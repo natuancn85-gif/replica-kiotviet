@@ -2,13 +2,13 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { HIEN, type Hien, LOAI_MAU, type MauIn, mauMacDinh, TEN_LOAI_MAU } from '../../../shared/mau-in.ts';
 import { XemGiay } from '../anh-svg.tsx';
-import { type Dong, goi, gui, sua, useTai } from '../api.ts';
-import { inPhieu, type MauCo, mauIn } from '../in.ts';
+import { goi, gui, sua, useTai } from '../api.ts';
+import { inPhieu, type MauCo, mauIn, type PhieuIn } from '../in.ts';
 import { bao, Cuon, Hop, O, Tich, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const CO: Record<string, string> = { K80: 'Giấy cuộn 80 mm', K58: 'Giấy cuộn 58 mm', A5: 'Giấy A5', A4: 'Giấy A4' };
 /** Phiếu ví dụ để xem trước, không lấy từ sổ thật. */
-const viDu = (loai: string): Dong => ({
+const viDu = (loai: string): PhieuIn => ({
   loai,
   ma: `${loai}000123`,
   trang_thai: 'hoan_thanh',

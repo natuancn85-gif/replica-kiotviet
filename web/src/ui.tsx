@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Download, Search, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { DongTong } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { type Dong, KY, lay, soLe, type Toi, thamSo, useTai, vnd } from './api.ts';
 import { taiExcel } from './excel.ts';
@@ -376,27 +377,27 @@ export const veHang = (h: HangTim) => (
 );
 
 // ---------------------------------------------------------------- bảng
-export interface Cot {
+export interface Cot<T = Dong> {
   ten: string;
-  ve: (r: Dong) => ReactNode;
+  ve: (r: T) => ReactNode;
   so?: boolean;
   sap?: string;
-  tong?: (t: Dong) => ReactNode;
-  csv?: (r: Dong) => string | number | null;
+  tong?: (t: DongTong) => ReactNode;
+  csv?: (r: T) => string | number | null | undefined;
 }
 
-const oFile = (c: Cot, r: Dong) => {
+const oFile = <T,>(c: Cot<T>, r: T) => {
   const v = c.csv ? c.csv(r) : c.ve(r);
   return typeof v === 'number' || typeof v === 'string' ? v : null;
 };
-export const taiBang = (ten: string, cot: Cot[], dong: Dong[]) =>
+export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
   taiExcel(
     ten,
     cot.map((c) => c.ten),
     dong.map((r) => cot.map((c) => oFile(c, r))),
   );
 
-export function Bang({
+export function Bang<T = Dong>({
   url,
   loc,
   cot,
@@ -410,8 +411,9 @@ export function Bang({
 }: {
   url: string;
   loc: Record<string, unknown>;
-  cot: Cot[];
-  chiTiet?: (r: Dong, lai: () => void) => ReactNode;
+  cot: Cot<T>[];
+  chiTiet?: (r: T, lai: () => void) => ReactNode;
+  /** Ô dùng làm mã của dòng: phải là chữ hoặc số, không trùng. */
   khoa?: string;
   rong?: string;
   file?: string;
@@ -423,15 +425,16 @@ export function Bang({
   const [co, datCo] = useState(() => Number(localStorage.getItem('sq.co')) || 15);
   const [sap, datSap] = useState('');
   const [mo, datMo] = useState<string | null>(null);
+  const maDong = (r: T) => String((r as Record<string, unknown>)[khoa]);
   const l = thamSo(loc);
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
   useEffect(() => (datTrang(1), datMo(null)), [l]);
-  const { data, loi, dang, lai } = useTai<{ dong: Dong[]; tong_so: number; tong?: Dong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
+  const { data, loi, dang, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: khoa là hằng của từng bảng
   useEffect(() => {
-    if (moSan && data?.dong.length === 1) datMo(data.dong[0]![khoa]);
+    if (moSan && data?.dong.length === 1) datMo(maDong(data.dong[0]!));
   }, [data, moSan]);
   const l2 = useLenh();
   const duocXuat = useCo();
@@ -482,13 +485,13 @@ export function Bang({
               </tr>
             )}
             {d.map((r) => (
-              <Fragment key={r[khoa]}>
+              <Fragment key={maDong(r)}>
                 <tr
-                  className={`${chiTiet ? 'bam' : ''} ${mo === r[khoa] ? 'mo-ra' : ''}`}
+                  className={`${chiTiet ? 'bam' : ''} ${mo === maDong(r) ? 'mo-ra' : ''}`}
                   tabIndex={chiTiet ? 0 : undefined}
-                  aria-expanded={chiTiet ? mo === r[khoa] : undefined}
-                  onClick={() => chiTiet && datMo(mo === r[khoa] ? null : r[khoa])}
-                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && datMo(mo === r[khoa] ? null : r[khoa])}
+                  aria-expanded={chiTiet ? mo === maDong(r) : undefined}
+                  onClick={() => chiTiet && datMo(mo === maDong(r) ? null : maDong(r))}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && datMo(mo === maDong(r) ? null : maDong(r))}
                 >
                   {cot.map((c) => (
                     <td key={c.ten} className={c.so ? 'so' : ''}>
@@ -496,7 +499,7 @@ export function Bang({
                     </td>
                   ))}
                 </tr>
-                {chiTiet && mo === r[khoa] && (
+                {chiTiet && mo === maDong(r) && (
                   <tr>
                     <td className="chi-tiet" colSpan={cot.length}>
                       {chiTiet(r, lai)}
@@ -547,7 +550,7 @@ export function Bang({
               type="button"
               className="nut day"
               disabled={l2.dang}
-              onClick={() => l2.chay(async () => taiBang(file, cot, (await lay(`${url}?${l}&co=5000&sap=${sap}`)).dong))}
+              onClick={() => l2.chay(async () => taiBang(file, cot, (await lay<{ dong: T[] }>(`${url}?${l}&co=5000&sap=${sap}`)).dong))}
             >
               <Download size={16} />
               Xuất file

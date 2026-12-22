@@ -1,27 +1,66 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { type Dong, gui, ngayVN, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
+import type { MaTen } from '../../../shared/kieu.ts';
+import { gui, ngayVN, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
+interface ChuongTrinh {
+  id: string;
+  ten: string;
+  pham_vi: string;
+  nhom_id: string | null;
+  nhom: string | null;
+  hang_hoa_id: string | null;
+  hang: string | null;
+  tien_tu: number;
+  sl_tu: string;
+  kieu: string;
+  muc: string;
+  tu_ngay: string;
+  den_ngay: string;
+  chi_nhanh_id: string | null;
+  chi_nhanh: string | null;
+  hoat_dong: boolean;
+  het_han: boolean;
+  chua_toi: boolean;
+}
+interface DongVoucher {
+  id: string;
+  ma: string;
+  dot: string;
+  kieu: string;
+  giam: number;
+  giam_toi_da: number;
+  don_tu: number;
+  den_ngay: string;
+  so_lan: number;
+  da_dung: number;
+  chung_tu_id: string | null;
+  ma_hoa_don: string | null;
+  hoat_dong: boolean;
+  het_han: boolean;
+}
+
 const ngay = (s: string) => s.split('-').reverse().join('/');
-const tinhTrang = (k: Dong): [string, string] =>
+const tinhTrang = (k: ChuongTrinh): [string, string] =>
   !k.hoat_dong ? ['Đã dừng', 'do'] : k.het_han ? ['Hết hạn', ''] : k.chua_toi ? ['Chưa tới ngày', 'vang'] : ['Đang chạy', 'xanh'];
-const dieuKien = (k: Dong) =>
+const dieuKien = (k: ChuongTrinh) =>
   k.pham_vi === 'hoa_don'
     ? `Hóa đơn${k.tien_tu ? ` từ ${vnd(k.tien_tu)} đ` : ''}`
     : `${k.pham_vi === 'nhom' ? `Nhóm ${k.nhom}` : k.hang}${Number(k.sl_tu) ? `, mua từ ${soLe(k.sl_tu)}` : ''}`;
-const mucGiam = (k: Dong) => (k.kieu === 'phan_tram' ? `${soLe(k.muc)}%` : `${vnd(k.muc)} đ${k.pham_vi === 'hoa_don' ? '' : ' mỗi đơn vị cơ bản'}`);
+const mucGiam = (k: ChuongTrinh) =>
+  k.kieu === 'phan_tram' ? `${soLe(k.muc)}%` : `${vnd(k.muc)} đ${k.pham_vi === 'hoa_don' ? '' : ' mỗi đơn vị cơ bản'}`;
 
 export function KhuyenMai() {
-  const { data, loi, lai } = useTai<Dong[]>('/api/khuyen-mai');
-  const [mo, datMo] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<ChuongTrinh[]>('/api/khuyen-mai');
+  const [mo, datMo] = useState<ChuongTrinh | 'moi' | null>(null);
   return (
     <main className="trang">
       <div className="tua">
         <h1>Khuyến mại</h1>
-        <button type="button" className="nut chinh day" onClick={() => datMo({})}>
+        <button type="button" className="nut chinh day" onClick={() => datMo('moi')}>
           <Plus size={16} />
           Thêm chương trình
         </button>
@@ -69,29 +108,29 @@ export function KhuyenMai() {
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có chương trình nào</div>}
       </Cuon>
-      {mo && <FormKm k={mo} dong={() => datMo(null)} xong={() => (datMo(null), lai())} />}
+      {mo && <FormKm k={mo === 'moi' ? null : mo} dong={() => datMo(null)} xong={() => (datMo(null), lai())} />}
     </main>
   );
 }
 
-function FormKm({ k, dong, xong }: { k: Dong; dong: () => void; xong: () => void }) {
+function FormKm({ k, dong, xong }: { k: ChuongTrinh | null; dong: () => void; xong: () => void }) {
   const toi = useToi();
-  const nhom = useTai<Dong[]>('/api/nhom-hang').data;
+  const nhom = useTai<MaTen[]>('/api/nhom-hang').data;
   const [b, dat] = useState({
-    ten: k.ten ?? '',
-    pham_vi: k.pham_vi ?? 'hoa_don',
-    nhom_id: k.nhom_id ?? '',
-    hang_hoa_id: k.hang_hoa_id ?? '',
-    tien_tu: k.tien_tu ?? 0,
-    sl_tu: Number(k.sl_tu ?? 0),
-    kieu: k.kieu ?? 'phan_tram',
-    muc: Number(k.muc ?? 0),
-    tu_ngay: k.tu_ngay ?? ngayVN(),
-    den_ngay: k.den_ngay ?? ngayVN(-30),
-    chi_nhanh_id: k.chi_nhanh_id ?? '',
-    hoat_dong: k.hoat_dong ?? true,
+    ten: k?.ten ?? '',
+    pham_vi: k?.pham_vi ?? 'hoa_don',
+    nhom_id: k?.nhom_id ?? '',
+    hang_hoa_id: k?.hang_hoa_id ?? '',
+    tien_tu: k?.tien_tu ?? 0,
+    sl_tu: Number(k?.sl_tu ?? 0),
+    kieu: k?.kieu ?? 'phan_tram',
+    muc: Number(k?.muc ?? 0),
+    tu_ngay: k?.tu_ngay ?? ngayVN(),
+    den_ngay: k?.den_ngay ?? ngayVN(-30),
+    chi_nhanh_id: k?.chi_nhanh_id ?? '',
+    hoat_dong: k?.hoat_dong ?? true,
   });
-  const [hang, datHang] = useState<string>(k.hang ?? '');
+  const [hang, datHang] = useState(k?.hang ?? '');
   const l = useLenh();
   const du =
     b.ten.trim() &&
@@ -102,7 +141,7 @@ function FormKm({ k, dong, xong }: { k: Dong; dong: () => void; xong: () => void
     (b.pham_vi !== 'hang' || b.hang_hoa_id);
   return (
     <Hop
-      ten={k.id ? 'Sửa chương trình' : 'Thêm chương trình khuyến mại'}
+      ten={k ? 'Sửa chương trình' : 'Thêm chương trình khuyến mại'}
       dong={dong}
       duoi={
         <button
@@ -112,7 +151,7 @@ function FormKm({ k, dong, xong }: { k: Dong; dong: () => void; xong: () => void
           onClick={() =>
             l.chay(async () => {
               const gt = { ...b, nhom_id: b.nhom_id || null, hang_hoa_id: b.hang_hoa_id || null, chi_nhanh_id: b.chi_nhanh_id || null };
-              await (k.id ? sua(`/api/khuyen-mai/${k.id}`, gt) : gui('/api/khuyen-mai', gt));
+              await (k ? sua(`/api/khuyen-mai/${k.id}`, gt) : gui('/api/khuyen-mai', gt));
               bao('Đã lưu chương trình khuyến mại');
               xong();
             })
@@ -206,12 +245,12 @@ function FormKm({ k, dong, xong }: { k: Dong; dong: () => void; xong: () => void
   );
 }
 
-const TT_V = (v: Dong): [string, string] =>
+const TT_V = (v: DongVoucher): [string, string] =>
   v.chung_tu_id ? ['Đã dùng', ''] : !v.hoat_dong ? ['Đã hủy', 'do'] : v.het_han ? ['Hết hạn', ''] : ['Còn dùng được', 'xanh'];
 export function Voucher() {
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('');
-  const [hop, datHop] = useState<'tao' | Dong | null>(null);
+  const [hop, datHop] = useState<'tao' | DongVoucher | null>(null);
   const [lan, datLan] = useState(0);
   const loc = { q: useCho(q), trang_thai: tt };
   return (
@@ -229,7 +268,7 @@ export function Voucher() {
           Tạo voucher
         </button>
       </div>
-      <Bang
+      <Bang<DongVoucher>
         url="/api/voucher"
         loc={loc}
         lamMoi={lan}
@@ -251,7 +290,7 @@ export function Voucher() {
             ten: 'Dùng ở',
             ve: (v) =>
               v.chung_tu_id ? (
-                <NoiPhieu id={v.chung_tu_id} ma={v.ma_hoa_don} />
+                <NoiPhieu id={v.chung_tu_id} ma={v.ma_hoa_don ?? ''} />
               ) : (
                 v.hoat_dong && (
                   <button type="button" className="nut trong" onClick={() => datHop(v)}>
@@ -279,7 +318,7 @@ export function Voucher() {
   );
 }
 
-const giamV = (v: Dong) => (v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`);
+const giamV = (v: DongVoucher) => (v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`);
 
 function TaoVoucher({ dong, xong }: { dong: () => void; xong: () => void }) {
   const [b, dat] = useState({

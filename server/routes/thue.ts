@@ -16,7 +16,7 @@ export function routeThue(app: Hono<Bien>) {
     locNgay(l, c, 'v.luc');
     const TIEN = 'sum(v.doanh_thu)::bigint as tong, sum(v.tien_thue)::bigint as thue, (sum(v.doanh_thu) - sum(v.tien_thue))::bigint as chua_thue';
     const dong = await x.db.q(
-      `select c.id, c.ma, c.loai, v.luc, v.luc = c.huy_luc as la_huy, v.thue as thue_suat, d.ten as khach, d.ma_so_thue, e.ky_hieu, e.so, e.ngay::text as ngay_hd, ${TIEN}
+      `select c.id, c.ma, c.loai, c.trang_thai, v.luc, v.luc = c.huy_luc as la_huy, v.thue as thue_suat, d.ten as khach, d.ma_so_thue, e.ky_hieu, e.so, e.ngay::text as ngay_hd, ${TIEN}
          from v_ban_hang v join chung_tu c on c.id = v.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id left join hoa_don_dien_tu e on e.chung_tu_id = c.id
          ${l.sql} group by c.id, v.luc, v.thue, d.id, e.chung_tu_id order by v.luc, c.ma, v.thue limit 20000`,
       l.ts,
@@ -64,7 +64,10 @@ export function routeThue(app: Hono<Bien>) {
       }),
     );
     await motLan(x, async (t) => {
-      const [ct] = await t.q('select ma, loai, trang_thai, chi_nhanh_id from chung_tu where id = $1 for update', [id]);
+      const [ct] = await t.q<{ ma: string; loai: string; trang_thai: string; chi_nhanh_id: string }>(
+        'select ma, loai, trang_thai, chi_nhanh_id from chung_tu where id = $1 for update',
+        [id],
+      );
       if (!ct || ct.chi_nhanh_id !== x.cn || !['HD', 'TH'].includes(ct.loai)) throw new Loi(404, 'Không thấy hóa đơn ở chi nhánh này');
       if (ct.trang_thai !== 'hoan_thanh') throw vuong('Hóa đơn đã hủy nên không ghi số hóa đơn điện tử được');
       const [cu] = await t.q('select ky_hieu, so from hoa_don_dien_tu where chung_tu_id = $1', [id]);

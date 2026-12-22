@@ -1,10 +1,78 @@
 import { ChevronLeft, ChevronRight, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { bo, type Dong, goi, gui, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import type { LoaiCong, MucLuong } from '../../../shared/cong.ts';
+import type { MaTen } from '../../../shared/kieu.ts';
+import { bo, goi, gui, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
 import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { HoaHong, LOAI_LUONG, Luong } from './Luong.tsx';
+
+/** Các ô của hồ sơ sửa được trên màn hình. Hồ sơ đang thêm thì chưa có mã dòng. */
+interface HoSoNhap {
+  id?: string;
+  ma: string;
+  ten: string;
+  sdt: string;
+  email: string;
+  phong_ban: string;
+  chuc_danh: string;
+  ghi_chu: string;
+  ngay_vao: string | null;
+  chi_nhanh_id: string;
+  chi_nhanh: string[];
+  nguoi_dung_id: string | null;
+  hoat_dong: boolean;
+  ten_dang_nhap?: string | null;
+}
+interface MucCuaNguoi extends MucLuong {
+  bang_hoa_hong_id: string | null;
+}
+type CoMuc = MaTen & MucCuaNguoi;
+/** Các ô tiền lương, trừ cách tính, bị giấu với người không có quyền xem lương. */
+type HoSoNv = HoSoNhap & { id: string; loai_luong: MucLuong['loai_luong'] } & Partial<Omit<MucCuaNguoi, 'loai_luong'>>;
+const coMuc = (n: HoSoNv): n is HoSoNv & CoMuc => n.muc_luong !== undefined;
+
+/** Ca làm việc. Chi nhánh trống là ca dùng cho mọi chi nhánh. */
+interface CaLam extends MaTen {
+  chi_nhanh_id: string | null;
+  bat_dau: string;
+  ket_thuc: string;
+  cong: string;
+  hoat_dong: boolean;
+}
+interface CaNhap {
+  id?: string;
+  ten: string;
+  bat_dau: string;
+  ket_thuc: string;
+  cong: number;
+  moi_chi_nhanh: boolean;
+  hoat_dong: boolean;
+}
+type NguoiLich = MaTen & { chuc_danh: string };
+/** Một lần chấm công. Ca trống là chấm theo ngày. */
+interface LanCham {
+  nhan_vien_id: string;
+  ngay: string;
+  ca_id: string | null;
+  loai: LoaiCong;
+  vao: string | null;
+  ra: string | null;
+  phut_muon: number;
+  phut_som: number;
+  phut_them: number;
+  ghi_chu: string;
+}
+interface CongNgay {
+  nhan_vien_id: string;
+  ngay: string;
+  cong: number;
+  phut_muon: number;
+  phut_them: number;
+  theo_ca: boolean;
+  phep: boolean;
+}
 
 const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const cong = (d: string, n: number) => new Date(Date.parse(d) + n * 86400_000).toISOString().slice(0, 10);
@@ -79,12 +147,12 @@ const COT_FILE: [string, string][] = [
 function HoSo() {
   const co = useCo();
   const toi = useToi();
-  const { data, loi, lai } = useTai<Dong[]>('/api/nhan-vien');
+  const { data, loi, lai } = useTai<HoSoNv[]>('/api/nhan-vien');
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('lam');
-  const [b, dat] = useState<Dong | null>(null);
-  const [muc, datMuc] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const [b, dat] = useState<HoSoNhap | null>(null);
+  const [muc, datMuc] = useState<CoMuc | null>(null);
+  const [xoa, datXoa] = useState<MaTen | null>(null);
   const l = useLenh();
   const suaDuoc = co('cham_cong.sua');
   const luong = co('luong.xem');
@@ -109,7 +177,7 @@ function HoSo() {
         .slice(1)
         .map((r) => Object.fromEntries(vt.map(([k, i]) => [k, i < 0 ? '' : String(r[i] ?? '').trim()])))
         .filter((r) => Object.values(r).some(Boolean));
-      const r = await gui('/api/nhan-vien/nhap-file', { dong });
+      const r = await gui<{ them: number }>('/api/nhan-vien/nhap-file', { dong });
       bao(`Đã thêm ${r.them} nhân viên`);
       lai();
     });
@@ -225,7 +293,7 @@ function HoSo() {
                         Sửa
                       </button>
                     )}
-                    {luong && (
+                    {luong && coMuc(n) && (
                       <button type="button" className="nut" onClick={() => datMuc(n)}>
                         Mức lương
                       </button>
@@ -257,14 +325,14 @@ function HoSo() {
   );
 }
 
-function FormHoSo({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () => void }) {
+function FormHoSo({ cu, dong, xong }: { cu: HoSoNhap; dong: () => void; xong: () => void }) {
   const toi = useToi();
-  const nd = useTai<Dong[]>('/api/nguoi-dung/ten').data;
-  const [b, dat] = useState<Dong>({ ...cu, chi_nhanh: cu.chi_nhanh.length ? cu.chi_nhanh : [cu.chi_nhanh_id] });
+  const nd = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
+  const [b, dat] = useState<HoSoNhap>({ ...cu, chi_nhanh: cu.chi_nhanh.length ? cu.chi_nhanh : [cu.chi_nhanh_id] });
   const l = useLenh();
-  const chu = (k: string, ten: string, bat = false) => (
+  const chu = (k: 'ma' | 'ten' | 'sdt' | 'email' | 'phong_ban' | 'chuc_danh', ten: string, bat = false) => (
     <O ten={ten} bat={bat}>
-      <input value={b[k] ?? ''} placeholder={k === 'ma' ? 'Để trống thì tự sinh' : ''} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
+      <input value={b[k]} placeholder={k === 'ma' ? 'Để trống thì tự sinh' : ''} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
     </O>
   );
   return (
@@ -348,7 +416,7 @@ function FormHoSo({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () => 
               ten={c.ten}
               khoa={c.id === b.chi_nhanh_id}
               co={b.chi_nhanh.includes(c.id)}
-              doi={(v) => dat({ ...b, chi_nhanh: v ? [...b.chi_nhanh, c.id] : b.chi_nhanh.filter((x: string) => x !== c.id) })}
+              doi={(v) => dat({ ...b, chi_nhanh: v ? [...b.chi_nhanh, c.id] : b.chi_nhanh.filter((x) => x !== c.id) })}
             />
           ))}
         </fieldset>
@@ -405,17 +473,27 @@ function DsKhoan({ ten, ds, doi, kieu, mau }: { ten: string; ds: Khoan[]; doi: (
     </fieldset>
   );
 }
-function FormMuc({ n, dong, xong }: { n: Dong; dong: () => void; xong: () => void }) {
-  const bang = useTai<Dong[]>('/api/hoa-hong').data;
-  const [b, dat] = useState({
-    loai_luong: n.loai_luong as string,
-    muc_luong: n.muc_luong as number,
-    he_so_them: Number(n.he_so_them),
-    hoa_hong: Number(n.pt_hoa_hong ?? n.hoa_hong),
-    bang_hoa_hong_id: (n.bang_hoa_hong_id ?? '') as string,
-    phu_cap: (n.muc_phu_cap ?? n.phu_cap) as Khoan[],
-    giam_tru: (n.muc_giam_tru ?? n.giam_tru) as Khoan[],
-    thuong_muc: (n.muc_thuong ?? n.thuong_muc) as { tu: number; thuong: number }[],
+interface MucNhap {
+  loai_luong: string;
+  muc_luong: number;
+  he_so_them: number;
+  hoa_hong: number;
+  bang_hoa_hong_id: string;
+  phu_cap: Khoan[];
+  giam_tru: Khoan[];
+  thuong_muc: MucLuong['thuong_muc'];
+}
+function FormMuc({ n, dong, xong }: { n: CoMuc; dong: () => void; xong: () => void }) {
+  const bang = useTai<MaTen[]>('/api/hoa-hong').data;
+  const [b, dat] = useState<MucNhap>({
+    loai_luong: n.loai_luong,
+    muc_luong: n.muc_luong,
+    he_so_them: n.he_so_them,
+    hoa_hong: Number(n.hoa_hong),
+    bang_hoa_hong_id: n.bang_hoa_hong_id ?? '',
+    phu_cap: n.phu_cap,
+    giam_tru: n.giam_tru,
+    thuong_muc: n.thuong_muc,
   });
   const l = useLenh();
   const du = [...b.phu_cap, ...b.giam_tru].every((k) => k.ten.trim()) && b.thuong_muc.every((t) => t.tu > 0);
@@ -536,9 +614,9 @@ function FormMuc({ n, dong, xong }: { n: Dong; dong: () => void; xong: () => voi
 // ---------------------------------------------------------------- ca làm
 function Ca() {
   const co = useCo()('cham_cong.sua');
-  const { data, loi, lai } = useTai<Dong[]>('/api/ca-truc');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<CaLam[]>('/api/ca-truc');
+  const [b, dat] = useState<CaNhap | null>(null);
+  const [xoa, datXoa] = useState<MaTen | null>(null);
   const l = useLenh();
   const g = (s: string) => s.slice(0, 5);
   return (
@@ -670,8 +748,8 @@ function Ca() {
 }
 
 // ---------------------------------------------------------------- lịch tuần
-type Buoi = { n: Dong; ngay: string; ca: Dong | null; cham?: Dong };
-const chuCham = (k: Dong | undefined, ngay: string): [string, string] =>
+type Buoi = { n: MaTen; ngay: string; ca: CaLam | null; cham?: LanCham };
+const chuCham = (k: LanCham | undefined, ngay: string): [string, string] =>
   !k
     ? ngay <= ngayVN()
       ? ['Chưa chấm', '']
@@ -688,8 +766,10 @@ function Lich() {
   const homNay = ngayVN();
   const [dau, datDau] = useState(() => cong(homNay, -((new Date(homNay).getUTCDay() + 6) % 7)));
   const cuoi = cong(dau, 6);
-  const { data, loi, lai } = useTai<{ nguoi: Dong[]; lich: Dong[]; cham: Dong[] }>(`/api/lich-lam?tu=${dau}&den=${cuoi}`);
-  const ca = useTai<Dong[]>('/api/ca-truc').data;
+  const { data, loi, lai } = useTai<{ nguoi: NguoiLich[]; lich: Pick<LanCham, 'nhan_vien_id' | 'ngay' | 'ca_id'>[]; cham: LanCham[] }>(
+    `/api/lich-lam?tu=${dau}&den=${cuoi}`,
+  );
+  const ca = useTai<CaLam[]>('/api/ca-truc').data;
   const [xep, datXep] = useState<{ nguoi: string[]; ngay: string[] } | null>(null);
   const [buoi, datBuoi] = useState<Buoi | null>(null);
   const l = useLenh();
@@ -714,7 +794,7 @@ function Lich() {
               disabled={l.dang || dau > homNay}
               onClick={() =>
                 l.chay(async () => {
-                  const r = await gui('/api/nhan-vien/cham-hang-loat', { tu: dau, den: cuoi });
+                  const r = await gui<{ cham: number }>('/api/nhan-vien/cham-hang-loat', { tu: dau, den: cuoi });
                   bao(r.cham ? `Đã chấm đủ công ${r.cham} buổi` : 'Không còn buổi nào chưa chấm');
                   lai();
                 })
@@ -759,11 +839,7 @@ function Lich() {
                   <div className="mo nho">{n.chuc_danh}</div>
                 </td>
                 {ngay.map((d) => {
-                  const id = [
-                    ...new Set(
-                      [...data.lich, ...data.cham].filter((x) => x.nhan_vien_id === n.id && x.ngay === d).map((x) => x.ca_id as string | null),
-                    ),
-                  ];
+                  const id = [...new Set([...data.lich, ...data.cham].filter((x) => x.nhan_vien_id === n.id && x.ngay === d).map((x) => x.ca_id))];
                   return (
                     <td key={d}>
                       {id.map((i) => {
@@ -825,8 +901,8 @@ function XepLich({
   xong,
 }: {
   san: { nguoi: string[]; ngay: string[] };
-  nguoi: Dong[];
-  ca: Dong[];
+  nguoi: MaTen[];
+  ca: CaLam[];
   tuan: string[];
   dong: () => void;
   xong: () => void;
@@ -848,7 +924,7 @@ function XepLich({
           disabled={l.dang || !ng.length || !ngay.length || !caId}
           onClick={() =>
             l.chay(async () => {
-              const r = await gui('/api/lich-lam', { nhan_vien: ng, ca_id: caId, ngay, lap_den: lap || null });
+              const r = await gui<{ them: number }>('/api/lich-lam', { nhan_vien: ng, ca_id: caId, ngay, lap_den: lap || null });
               bao(r.them ? `Đã xếp ${r.them} buổi` : 'Các buổi này đã có trong lịch');
               xong();
             })
@@ -893,7 +969,7 @@ function XepLich({
   );
 }
 function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => void }) {
-  const [loai, datLoai] = useState(b.cham?.loai ?? 'lam');
+  const [loai, datLoai] = useState<string>(b.cham?.loai ?? 'lam');
   const [vao, datVao] = useState<string>(b.cham?.vao?.slice(0, 5) ?? b.ca?.bat_dau.slice(0, 5) ?? '');
   const [ra, datRa] = useState<string>(b.cham?.ra?.slice(0, 5) ?? b.ca?.ket_thuc.slice(0, 5) ?? '');
   const [gc, datGc] = useState(b.cham?.ghi_chu ?? '');
@@ -901,7 +977,7 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
   const goc = { nhan_vien_id: b.n.id, ngay: b.ngay, ca_id: b.ca?.id ?? null };
   const boLich = (ca_sau: boolean) =>
     l.chay(async () => {
-      const r = await gui('/api/lich-lam/xoa', { ...goc, ca_sau });
+      const r = await gui<{ bo: number }>('/api/lich-lam/xoa', { ...goc, ca_sau });
       bao(`Đã bỏ ${r.bo} buổi khỏi lịch`);
       xong();
     });
@@ -998,14 +1074,14 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
 const MUC = [0, 1, 0.5]; // bấm ô để đổi lần lượt: nghỉ, đủ công, nửa công
 function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode }) {
   const co = useCo()('cham_cong.sua');
-  const { data, loi } = useTai<{ nguoi: Dong[]; cong: Dong[] }>(`/api/nhan-vien/cham-cong?thang=${thang}`);
+  const { data, loi } = useTai<{ nguoi: MaTen[]; cong: CongNgay[] }>(`/api/nhan-vien/cham-cong?thang=${thang}`);
   const [sua1, datSua] = useState<Record<string, number>>({});
   const l = useLenh();
   const [y, m] = thang.split('-').map(Number) as [number, number];
   const ngay = Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() }, (_, i) => `${thang}-${String(i + 1).padStart(2, '0')}`);
   const goc = new Map(data?.cong.map((c) => [`${c.nhan_vien_id}|${c.ngay}`, c]));
   const soCong = (k: string) => sua1[k] ?? goc.get(k)?.cong ?? 0;
-  const tong = (n: Dong, f: 'cong' | 'phut_muon' | 'phut_them') =>
+  const tong = (n: MaTen, f: 'cong' | 'phut_muon' | 'phut_them') =>
     ngay.reduce((a, d) => a + (f === 'cong' ? soCong(`${n.id}|${d}`) : (goc.get(`${n.id}|${d}`)?.[f] ?? 0)), 0);
   const hangCho = useRef<Promise<void>>(Promise.resolve());
   const [dangLuu, datDangLuu] = useState(0);

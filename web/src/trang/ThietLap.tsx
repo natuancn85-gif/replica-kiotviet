@@ -2,14 +2,42 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useContext, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
+import type { MaTen } from '../../../shared/kieu.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, type Dong, gio, goi, gui, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, gio, goi, gui, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
+
+/** Biểu mẫu thêm thì chưa có mã. */
+type Them<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
+interface DongChiNhanh {
+  id: string;
+  ten: string;
+  dia_chi: string;
+  sdt: string;
+  hoat_dong: boolean;
+  khoa_so: string | null;
+}
+/** Nhóm hàng có mã; thương hiệu, vị trí chỉ là chữ ghi trên hàng. */
+interface NhanHang {
+  id?: string;
+  ten: string;
+  so_hang: number;
+}
+interface DongNhatKy {
+  stt: number;
+  viec: string;
+  mo_ta: string;
+  thoi_gian: string;
+  chung_tu_id: string | null;
+  nguoi: string | null;
+  chi_nhanh: string | null;
+}
 
 const MUC: [string, [string, string, () => ReactNode][]][] = [
   [
@@ -228,9 +256,9 @@ function KenhBan() {
 }
 
 function TaiKhoan() {
-  const { data, loi, lai } = useTai<Dong[]>('/api/tai-khoan-quy?tat_ca=1');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1');
+  const [b, dat] = useState<Them<TaiKhoanQuy> | null>(null);
+  const [xoa, datXoa] = useState<TaiKhoanQuy | null>(null);
   const l = useLenh();
   const nh = b?.loai === 'ngan_hang';
   return (
@@ -361,9 +389,9 @@ function TaiKhoan() {
 
 function ChiNhanh() {
   const { toi, lai: napToi } = useContext(ToiCtx);
-  const { data, loi, lai } = useTai<Dong[]>('/api/chi-nhanh');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<DongChiNhanh[]>('/api/chi-nhanh');
+  const [b, dat] = useState<Omit<Them<DongChiNhanh>, 'khoa_so'> | null>(null);
+  const [xoa, datXoa] = useState<DongChiNhanh | null>(null);
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   return (
@@ -472,13 +500,13 @@ function ChiNhanh() {
 
 function KhoaSo() {
   const toi = useToi();
-  const { data, loi, lai } = useTai<Dong[]>('/api/chi-nhanh');
+  const { data, loi, lai } = useTai<DongChiNhanh[]>('/api/chi-nhanh');
   const [ngay, datNgay] = useState<Record<string, string>>({});
-  const [mo, datMo] = useState<Dong | null>(null);
+  const [mo, datMo] = useState<DongChiNhanh | null>(null);
   const l = useLenh();
   const chu = toi.vai_tro === 'chu';
   const vn = (d: string) => d.split('-').reverse().join('/');
-  const luu = async (c: Dong, den_ngay: string | null) => (
+  const luu = async (c: DongChiNhanh, den_ngay: string | null) => (
     await sua(`/api/chi-nhanh/${c.id}/khoa-so`, { den_ngay }),
     bao(den_ngay ? `Đã khóa sổ ${c.ten} đến hết ${vn(den_ngay)}` : `Đã mở sổ ${c.ten}`),
     datNgay({}),
@@ -547,14 +575,14 @@ function KhoaSo() {
 }
 
 function NhomHang() {
-  const nhom = useTai<Dong[]>('/api/nhom-hang');
-  const nhan = useTai<Record<'thuong_hieu' | 'vi_tri', Dong[]>>('/api/nhan-hang');
+  const nhom = useTai<NhanHang[]>('/api/nhom-hang');
+  const nhan = useTai<Record<'thuong_hieu' | 'vi_tri', NhanHang[]>>('/api/nhan-hang');
   const [hop, datHop] = useState<{ loai: 'nhom' | 'thuong_hieu' | 'vi_tri'; id?: string; cu?: string; ten: string } | null>(null);
   const [xoa, datXoa] = useState<{ cau: string; lam: () => Promise<unknown> } | null>(null);
   const l = useLenh();
   const lai = () => (nhom.lai(), nhan.lai());
   const TEN = { nhom: 'nhóm hàng', thuong_hieu: 'thương hiệu', vi_tri: 'vị trí' };
-  const bang = (loai: 'nhom' | 'thuong_hieu' | 'vi_tri', ds?: Dong[]) => (
+  const bang = (loai: 'nhom' | 'thuong_hieu' | 'vi_tri', ds?: NhanHang[]) => (
     <Cuon>
       <table>
         <thead>
@@ -655,10 +683,10 @@ function NhomHang() {
 }
 
 function BangGiaDs() {
-  const { data, lai } = useTai<Dong[]>('/api/bang-gia');
+  const { data, lai } = useTai<MaTen[]>('/api/bang-gia');
   const di = useNavigate();
-  const [hop, datHop] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const [hop, datHop] = useState<Them<MaTen> | null>(null);
+  const [xoa, datXoa] = useState<MaTen | null>(null);
   const l = useLenh();
   return (
     <Khoi ten="Bảng giá" mo="Mỗi bảng giá là một mức bán riêng, ví dụ giá sỉ. Gắn được vào nhóm khách để tự áp khi bán.">
@@ -819,7 +847,7 @@ function NhatKy() {
   const [nguoi, datNguoi] = useState('');
   const [viec, datViec] = useState('');
   const [tatCa, datTatCa] = useState(false);
-  const ds = useTai<Dong[]>('/api/nguoi-dung/ten').data;
+  const ds = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
   return (
     <>
       <section className="khoi">
@@ -850,7 +878,7 @@ function NhatKy() {
           {toi.chi_nhanh.length > 1 && <Tich ten="Mọi chi nhánh" co={tatCa} doi={datTatCa} />}
         </div>
       </section>
-      <Bang
+      <Bang<DongNhatKy>
         khoa="stt"
         url="/api/nhat-ky"
         loc={{ tu: ky[0], den: ky[1], q: useCho(q), nguoi, viec, tat_ca: tatCa ? 1 : '' }}
@@ -859,7 +887,7 @@ function NhatKy() {
         cot={[
           { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
           { ten: 'Người làm', ve: (r) => r.nguoi },
-          ...(tatCa ? [{ ten: 'Chi nhánh', ve: (r: Dong) => r.chi_nhanh }] : []),
+          ...(tatCa ? [{ ten: 'Chi nhánh', ve: (r: DongNhatKy) => r.chi_nhanh }] : []),
           { ten: 'Nội dung', ve: (r) => r.mo_ta },
           { ten: 'Phiếu', ve: (r) => (r.chung_tu_id ? <NoiPhieu id={r.chung_tu_id} ma="Xem phiếu" /> : ''), csv: () => '' },
         ]}

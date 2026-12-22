@@ -22,7 +22,7 @@ afterAll(async () => {
 const BO_QUA = ['phien', 'phien_ma_cu', 'chan_thu', 'thiet_bi', 'thiet_bi_nguoi', 'lenh_da_ghi', 'phien_ban_csdl'];
 let bang: string[] = [];
 async function dauVan() {
-  bang = bang.length ? bang : (await m.db.q(`select tablename as t from pg_tables where schemaname = 'public' order by 1`)).map((r) => r.t).filter((t) => !BO_QUA.includes(t)); // biome-ignore format: gọn
+  bang = bang.length ? bang : (await m.db.q<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'public' order by 1`)).map((r) => r.t).filter((t) => !BO_QUA.includes(t)); // biome-ignore format: gọn
   const r = await m.db.q(bang.map((t) => `select '${t}' as t, count(*)::int as n, coalesce(sum(hashtextextended(x::text, 0)), 0)::text as h from ${t} x`).join(' union all ')); // biome-ignore format: gọn
   return Object.fromEntries(r.map((x) => [x.t, `${x.n} ${x.h}`]));
 }

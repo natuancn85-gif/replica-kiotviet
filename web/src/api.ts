@@ -4,8 +4,7 @@ import type { Quyen } from '../../shared/quyen.ts';
 import { khoaNgau } from './khoa.ts';
 import { nho, traLoiKhiMatMang } from './mat-mang.ts';
 
-// biome-ignore lint/suspicious/noExplicitAny: hình dạng câu trả lời do máy chủ định và đã có bài thử riêng; nơi cần chắc kiểu thì khai kiểu ngay ở lay<...>
-export type Dong = Record<string, any>;
+export type Dong = Record<string, unknown>;
 export class LoiApi extends Error {
   constructor(
     public ma: number,

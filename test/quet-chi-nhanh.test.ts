@@ -26,10 +26,10 @@ const boQua = (vai: string, d: string) => vai === 'chu' && CHU_DUOC.includes(d);
 
 /** Mọi dòng thuộc chi nhánh B, tìm bảng và khóa ngoại thẳng từ cơ sở dữ liệu. */
 async function anh() {
-  const cot = await m.db.q(
+  const cot = await m.db.q<{ b: string }>(
     `select c.table_name as b from information_schema.columns c join information_schema.tables t using (table_schema, table_name) where c.table_schema = 'public' and c.column_name = 'chi_nhanh_id' and t.table_type = 'BASE TABLE' order by 1`,
   );
-  const con = await m.db.q(
+  const con = await m.db.q<{ b: string; cot: string; cha: string }>(
     `select k.conrelid::regclass::text as b, a.attname as cot, k.confrelid::regclass::text as cha from pg_constraint k join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
      where k.contype = 'f' and k.confrelid::regclass::text in ('chung_tu','doi_tac','nhan_vien') order by 1, 2`,
   );
@@ -37,13 +37,15 @@ async function anh() {
   for (const { b: bang } of cot) {
     if (['nhat_ky', 'nguoi_dung_chi_nhanh'].includes(bang)) continue;
     ra[bang] = (
-      await m.db.q(`select coalesce(string_agg(x::text, E'\\n' order by x::text), '') as s from ${bang} x where chi_nhanh_id = $1`, [m.b])
+      await m.db.q<{ s: string }>(`select coalesce(string_agg(x::text, E'\\n' order by x::text), '') as s from ${bang} x where chi_nhanh_id = $1`, [
+        m.b,
+      ])
     )[0]!.s;
   }
   for (const { b: bang, cot: c, cha } of con)
     if (bang !== 'nhat_ky')
       ra[`${bang}.${c}`] = (
-        await m.db.q(`select coalesce(string_agg(x::text, E'\\n' order by x::text), '') as s from ${bang} x where ${c} in (select id from ${cha} where chi_nhanh_id = $1)`, [m.b]) // biome-ignore format: gọn
+        await m.db.q<{ s: string }>(`select coalesce(string_agg(x::text, E'\\n' order by x::text), '') as s from ${bang} x where ${c} in (select id from ${cha} where chi_nhanh_id = $1)`, [m.b]) // biome-ignore format: gọn
       )[0]!.s;
   return ra;
 }

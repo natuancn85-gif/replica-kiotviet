@@ -57,6 +57,8 @@ describe('2.15 bảng kê thuế theo tháng, quý', () => {
       thueQuy += r.tong.thue;
     }
     const q = await ke('2026-01-01', '2026-03-31');
+    // Hóa đơn đã hủy có hai dòng, cả hai đều mang trạng thái hủy để màn hình không cho ghi số hóa đơn điện tử.
+    expect(q.dong.filter((d: { id: string }) => d.id === x.id).map((d: { la_huy: boolean | null; trang_thai: string }) => [!!d.la_huy, d.trang_thai])).toEqual([[false, 'huy'], [true, 'huy']]); // biome-ignore format: gọn
     expect(Object.fromEntries(q.theo_thue_suat.map((d: { thue_suat: string; tong: number }) => [d.thue_suat, d.tong]))).toEqual(quy);
     expect(q.tong.thue).toBe(thueQuy);
     // Tính tay: mỗi hóa đơn một dòng, thuế làm tròn ở từng dòng.

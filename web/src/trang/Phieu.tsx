@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import type { AnTien, DoiTac, Hang, MaTen, PhieuDayDu, PhieuTrongDanhSach, ThanhPhan } from '../../../shared/kieu.ts';
 import { giamTheoSl, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
-import { type Dong, gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import {
   Bang,
@@ -29,6 +30,14 @@ import { ChiTietPhieu, ChonPT, LA_KHO, Lech, LOAI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import { guiChon, guiNhap, type LoDong, NutLo } from './Lo.tsx';
 
+type DongDs = AnTien<PhieuTrongDanhSach>;
+type DoiTacChon = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'>;
+type NguyenLieu = Required<ThanhPhan>;
+interface DaLap {
+  id: string;
+  ma: string;
+}
+
 export default function DanhSachPhieu() {
   const loai = useParams().loai ?? 'HD';
   return LOAI[loai] ? (
@@ -53,7 +62,7 @@ function DanhSach({ loai }: { loai: string }) {
   const kenh = useToi().thiet_lap.kenh_ban;
   const [nhanh, datNhanh] = useState(false);
   const [lan, datLan] = useState(0);
-  const { data: nguoi } = useTai<Dong[]>('/api/nguoi-dung/ten');
+  const { data: nguoi } = useTai<MaTen[]>('/api/nguoi-dung/ten');
   const chon = (k: keyof typeof loc, ten: string, ds: [string, string][]) => (
     <O ten={ten}>
       <select value={loc[k]} onChange={(e) => datLoc({ ...loc, [k]: e.target.value })}>
@@ -75,7 +84,7 @@ function DanhSach({ loai }: { loai: string }) {
           ? ['hoan_thanh', 'huy']
           : ['tam', 'hoan_thanh', 'huy']
   ).map((k) => [k, TRANG_THAI[k]![0]] as [string, string]);
-  const tienCot = (ten: string, k: string, sap?: string): Cot => ({
+  const tienCot = (ten: string, k: 'tien_hang' | 'giam_gia' | 'tong' | 'da_tra', sap?: string): Cot<DongDs> => ({
     ten,
     so: true,
     sap,
@@ -83,20 +92,20 @@ function DanhSach({ loai }: { loai: string }) {
     csv: (r) => r[k],
     tong: (t) => vnd(t[k]),
   });
-  const cot: Cot[] = [
+  const cot: Cot<DongDs>[] = [
     { ten: 'Mã phiếu', sap: 'ma', ve: (r) => <b>{r.ma}</b>, csv: (r) => r.ma },
     { ten: 'Thời gian', sap: 'thoi_gian', ve: (r) => gio(r.thoi_gian) },
     ...(loai === 'CH'
       ? [
-          { ten: 'Từ chi nhánh', ve: (r: Dong) => r.chi_nhanh },
-          { ten: 'Đến chi nhánh', ve: (r: Dong) => r.chi_nhanh_den },
+          { ten: 'Từ chi nhánh', ve: (r: DongDs) => r.chi_nhanh },
+          { ten: 'Đến chi nhánh', ve: (r: DongDs) => r.chi_nhanh_den },
         ]
       : []),
-    ...(!kho ? [{ ten: nhap ? 'Nhà cung cấp' : 'Khách hàng', ve: (r: Dong) => r.doi_tac ?? (nhap ? '' : 'Khách lẻ') }] : []),
-    ...(loai === 'TH' || loai === 'TN' ? [{ ten: 'Theo phiếu', ve: (r: Dong) => r.ma_goc ?? 'Trả nhanh' }] : []),
-    ...(loai === 'XH' ? [{ ten: 'Lý do', ve: (r: Dong) => r.ly_do }] : []),
-    ...(kho ? [{ ten: 'Số mặt hàng', so: true, ve: (r: Dong) => r.so_mat_hang }] : []),
-    ...(don ? [{ ten: 'Hẹn giao', ve: (r: Dong) => r.hen_ngay?.split('-').reverse().join('/') ?? '' }] : []),
+    ...(!kho ? [{ ten: nhap ? 'Nhà cung cấp' : 'Khách hàng', ve: (r: DongDs) => r.doi_tac ?? (nhap ? '' : 'Khách lẻ') }] : []),
+    ...(loai === 'TH' || loai === 'TN' ? [{ ten: 'Theo phiếu', ve: (r: DongDs) => r.ma_goc ?? 'Trả nhanh' }] : []),
+    ...(loai === 'XH' ? [{ ten: 'Lý do', ve: (r: DongDs) => r.ly_do }] : []),
+    ...(kho ? [{ ten: 'Số mặt hàng', so: true, ve: (r: DongDs) => r.so_mat_hang }] : []),
+    ...(don ? [{ ten: 'Hẹn giao', ve: (r: DongDs) => r.hen_ngay?.split('-').reverse().join('/') ?? '' }] : []),
     ...(loai === 'HD' || loai === 'PN' ? [tienCot('Tiền hàng', 'tien_hang'), tienCot('Giảm giá', 'giam_gia')] : []),
     ...(!kho
       ? [
@@ -172,7 +181,7 @@ function DanhSach({ loai }: { loai: string }) {
             </>
           )}
         </aside>
-        <Bang
+        <Bang<DongDs>
           url="/api/chung-tu"
           loc={{ loai, tu: ky[0], den: ky[1], q: useCho(q), ...loc }}
           cot={cot}
@@ -224,7 +233,7 @@ const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
 function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
   const [khoa] = useState(() => khoaNgau());
   const [ds, dat] = useState<DongPhieu[]>([]);
-  const [khach, datKhach] = useState<Dong | null>(null);
+  const [khach, datKhach] = useState<DoiTacChon | null>(null);
   const [phi, datPhi] = useState(0);
   const [pt, datPt] = useState('tien_mat');
   const l = useLenh();
@@ -245,7 +254,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
             l.chay(
               async () => (
                 bao(
-                  `Đã lập phiếu ${(await gui('/api/tra-hang', { khoa_lap: khoa, khach_id: khach?.id ?? null, phi_tra: phi, phuong_thuc: pt, dong: ds.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, lo_moi: d.lo?.length ? guiNhap(d.lo) : null })) })).ma}`,
+                  `Đã lập phiếu ${(await gui<DaLap>('/api/tra-hang', { khoa_lap: khoa, khach_id: khach?.id ?? null, phi_tra: phi, phuong_thuc: pt, dong: ds.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, lo_moi: d.lo?.length ? guiNhap(d.lo) : null })) })).ma}`,
                 ),
                 xong()
               ),
@@ -325,7 +334,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
           </button>
         </div>
       ) : (
-        <GoiY<Dong>
+        <GoiY<DoiTac>
           goiY="Khách lẻ. Tìm khách để trừ nợ"
           url={(q) => `/api/doi-tac?${thamSo({ loai: 'khach', q, co: 10 })}`}
           ve={(k) => (
@@ -360,18 +369,18 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
 
 /** Thành phần của các hàng đang sản xuất. */
 function useThanhPhan(hang: string[]) {
-  const [tp, dat] = useState<Record<string, Dong[]>>({});
+  const [tp, dat] = useState<Record<string, NguyenLieu[]>>({});
   const thieu = hang.filter((h) => !tp[h]).join();
   useEffect(() => {
     if (thieu)
-      void Promise.all(thieu.split(',').map((h) => lay<Dong>(`/api/hang-hoa/${h}`))).then(
+      void Promise.all(thieu.split(',').map((h) => lay<{ id: string; thanh_phan: NguyenLieu[] }>(`/api/hang-hoa/${h}`))).then(
         (r) => dat((x) => ({ ...x, ...Object.fromEntries(r.map((h) => [h.id, h.thanh_phan])) })),
         baoLoi,
       );
   }, [thieu]);
   return tp;
 }
-function congTp(ds: DongPhieu[], tp: Record<string, Dong[]>) {
+function congTp(ds: DongPhieu[], tp: Record<string, NguyenLieu[]>) {
   const m = new Map<string, { ten: string; don_vi: string; can: number; ton: number }>();
   for (const d of ds)
     for (const t of tp[d.hang] ?? []) {
@@ -424,33 +433,33 @@ function Lap({
     phuong_thuc: 'tien_mat',
     hen_ngay: '',
   });
-  const [ncc, datNcc] = useState<Dong | null>(null);
+  const [ncc, datNcc] = useState<DoiTacChon | null>(null);
   const [themNcc, datThemNcc] = useState<string | null>(null);
   const [hoi, datHoi] = useState(false);
-  const { data: cn } = useTai<Dong[]>(loai === 'CH' ? '/api/chi-nhanh' : null);
+  const { data: cn } = useTai<(MaTen & { hoat_dong: boolean })[]>(loai === 'CH' ? '/api/chi-nhanh' : null);
   const o = useRef<HTMLInputElement>(null);
   const l = useLenh();
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp phiếu một lần lúc mở trang, chạy lại sẽ mất dòng đang sửa
   useEffect(() => {
     const id = mo ?? chep ?? tuDon;
     if (!id) return;
-    lay(`/api/chung-tu/${id}`)
+    lay<PhieuDayDu>(`/api/chung-tu/${id}`)
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (p) => {
         if (mo && p.trang_thai !== 'tam') throw new Error(`${p.ma} không còn là phiếu tạm nên không mở để sửa được`);
-        const dv = await gui<Dong[]>('/api/hang-hoa/don-vi', { hang: [...new Set(p.dong.map((d: Dong) => d.hang_hoa_id))] });
+        const dv = await gui<{ don_vi_id: string; ton: string }[]>('/api/hang-hoa/don-vi', { hang: [...new Set(p.dong.map((d) => d.hang_hoa_id))] });
         // Phiếu tạm chỉ nhớ mã lô đã chọn, nên tra lại tên lô để hiện.
         const loTen = new Map<string, string>();
         if (mo)
-          for (const d of p.dong as Dong[])
-            if (d.lo_tam?.some((x: Dong) => x.id))
-              for (const x of await lay<Dong[]>(`/api/hang-hoa/${d.hang_hoa_id}/lo?tat_ca=1`)) loTen.set(x.id, x.so_lo);
+          for (const d of p.dong)
+            if (d.lo_tam?.some((x) => x.id))
+              for (const x of await lay<{ id: string; so_lo: string }[]>(`/api/hang-hoa/${d.hang_hoa_id}/lo?tat_ca=1`)) loTen.set(x.id, x.so_lo);
         if (tuDon) datDon({ id: p.id, ma: p.ma });
-        else if (mo && loai === 'PN' && p.goc_id) datDon({ id: p.goc_id, ma: p.ma_goc });
+        else if (mo && loai === 'PN' && p.goc_id) datDon({ id: p.goc_id, ma: p.ma_goc ?? '' });
         dat(
           p.dong
-            .filter((d: Dong) => !tuDon || Number(d.so_luong) > Number(d.so_da_tra))
-            .map((d: Dong) => ({
+            .filter((d) => !tuDon || Number(d.so_luong) > Number(d.so_da_tra))
+            .map((d) => ({
               dongDat: tuDon ? d.id : mo ? (d.dong_goc_id ?? undefined) : undefined,
               dv: d.don_vi_id,
               hang: d.hang_hoa_id,
@@ -463,7 +472,7 @@ function Lap({
               giam: tuDon ? giamTheoSl(d.giam_gia, Number(d.so_luong) - Number(d.so_da_tra), d.so_luong) : d.giam_gia,
               ghiChu: d.ghi_chu,
               theoDoi: d.theo_doi,
-              lo: mo ? (d.lo_tam as Dong[] | null)?.map((x) => ({ ...x, so_lo: x.so_lo ?? loTen.get(x.id) ?? 'Lô đã chọn' }) as LoDong) : null,
+              lo: mo ? d.lo_tam?.map((x) => ({ ...x, so_lo: x.so_lo ?? loTen.get(x.id ?? '') ?? 'Lô đã chọn' })) : null,
               ton: kiem ? Number(d.ton_luc_dem) : Number(dv.find((v) => v.don_vi_id === d.don_vi_id)?.ton ?? 0),
             })),
         );
@@ -473,15 +482,13 @@ function Lap({
           ly_do: p.ly_do,
           chi_nhanh_den_id: p.chi_nhanh_den_id ?? '',
           so_ngoai: mo ? p.so_ngoai : '',
-          giam_gia: tuDon
-            ? Math.max(0, p.giam_gia - p.tra.filter((t: Dong) => t.trang_thai !== 'huy').reduce((a: number, t: Dong) => a + t.giam_gia, 0))
-            : p.giam_gia,
+          giam_gia: tuDon ? Math.max(0, p.giam_gia - p.tra.filter((t) => t.trang_thai !== 'huy').reduce((a, t) => a + t.giam_gia, 0)) : p.giam_gia,
           chi_phi: p.phu_phi,
           chi_phi_khac: p.chi_phi_khac ?? 0,
           da_tra: mo ? p.da_tra : 0,
           hen_ngay: p.hen_ngay ?? '',
         }));
-        if (p.doi_tac_id) datNcc({ id: p.doi_tac_id, ten: p.doi_tac, sdt: p.doi_tac_sdt, no: p.doi_tac_no });
+        if (p.doi_tac_id) datNcc({ id: p.doi_tac_id, ten: p.doi_tac ?? '', sdt: p.doi_tac_sdt ?? '', no: p.doi_tac_no ?? 0 });
         datSan(true);
       })
       .catch((e) => (baoLoi(e), di(`/phieu/${loai}`)));
@@ -489,11 +496,7 @@ function Lap({
   // Mở từ trang hàng hóa: đưa sẵn hàng đó vào phiếu.
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ thêm hàng một lần lúc mở trang, chạy lại sẽ thêm trùng
   useEffect(() => {
-    if (hang)
-      lay<Dong>(`/api/hang-hoa/${hang}`).then(
-        (h) => them({ ...(h as object), don_vi_id: h.don_vi_id, hang_hoa_id: h.id, quy_doi: '1' } as HangTim),
-        baoLoi,
-      );
+    if (hang) lay<Hang>(`/api/hang-hoa/${hang}`).then((h) => them({ ...h, hang_hoa_id: h.id, quy_doi: '1', trung_ma: false, lo: null }), baoLoi);
   }, []);
   const tp = useThanhPhan(sx ? ds.map((d) => d.hang) : []);
   const canTp = sx ? congTp(ds, tp) : [];
@@ -554,7 +557,7 @@ function Lap({
       ...(d.theoDoi === 'khong' || datNhap ? {} : { lo: chonLo ? guiChon(d.lo) : kiem || d.lo?.length ? guiNhap(d.lo) : null }),
     }));
     const r = datNhap
-      ? await gui('/api/dat-nhap', {
+      ? await gui<DaLap>('/api/dat-nhap', {
           ...chung,
           doi_tac_id: ncc?.id ?? null,
           giam_gia: b.giam_gia,
@@ -562,7 +565,7 @@ function Lap({
           dong: ds.map((d, i) => ({ ...dong[i], dong_dat_id: null, don_gia: d.gia, giam_gia: d.giam })),
         })
       : nhap
-        ? await gui('/api/nhap-hang', {
+        ? await gui<DaLap>('/api/nhap-hang', {
             ...chung,
             ncc_id: ncc?.id ?? null,
             don_dat_id: don?.id ?? null,
@@ -575,12 +578,12 @@ function Lap({
             dong: ds.map((d, i) => ({ ...dong[i], don_gia: d.gia, giam_gia: d.giam })),
           })
         : kiem
-          ? await gui('/api/kiem-kho', { ...chung, dong: ds.map((d, i) => ({ ...dong[i], ton_luc_dem: d.ton })) })
+          ? await gui<DaLap>('/api/kiem-kho', { ...chung, dong: ds.map((d, i) => ({ ...dong[i], ton_luc_dem: d.ton })) })
           : sx
-            ? await gui('/api/san-xuat', { ...chung, dong })
+            ? await gui<DaLap>('/api/san-xuat', { ...chung, dong })
             : loai === 'XH'
-              ? await gui('/api/xuat-huy', { ...chung, ly_do: b.ly_do, dong })
-              : await gui('/api/chuyen-hang', { ...chung, chi_nhanh_den_id: b.chi_nhanh_den_id, dong });
+              ? await gui<DaLap>('/api/xuat-huy', { ...chung, ly_do: b.ly_do, dong })
+              : await gui<DaLap>('/api/chuyen-hang', { ...chung, chi_nhanh_den_id: b.chi_nhanh_den_id, dong });
     bao(hoan_thanh ? `Đã hoàn thành ${r.ma}` : `Đã lưu tạm ${r.ma}`);
     datKhoa(khoaNgau());
     di(`/phieu/${loai}`);
@@ -750,7 +753,7 @@ function Lap({
                   )}
                 </div>
               ) : (
-                <GoiY<Dong>
+                <GoiY<DoiTac>
                   goiY="Tìm nhà cung cấp"
                   url={(q) => `/api/doi-tac?${thamSo({ loai: 'ncc', q, co: 10 })}`}
                   ve={(k) => (

@@ -1,6 +1,6 @@
 import { Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { type Dong, lay, soLe, useTai } from '../api.ts';
+import { lay, soLe, useTai } from '../api.ts';
 import { bao, baoLoi, Cuon, Hop, OSo } from '../ui.tsx';
 
 /** Lô của một dòng phiếu; số lượng luôn tính theo đơn vị cơ bản. Serial là lô có đúng một cái. */
@@ -10,7 +10,15 @@ export interface LoDong {
   han_dung?: string | null;
   so_luong: number;
   ton?: number;
-  het_han?: boolean;
+  het_han?: boolean | null;
+}
+/** Lô, serial của một mặt hàng ở kho đang làm việc. */
+export interface LoCuaHang {
+  id: string;
+  so_lo: string;
+  han_dung: string | null;
+  ton: string;
+  het_han: boolean | null;
 }
 export const ngayLo = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 export const tongLo = (ds?: LoDong[] | null) => Math.round((ds ?? []).reduce((a, l) => a + l.so_luong, 0) * 1000) / 1000;
@@ -110,7 +118,7 @@ function HopNhap({
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp sẵn một lần lúc mở hộp, chạy lại sẽ mất số đang gõ
   useEffect(() => {
     if (sanCo && !cu?.length)
-      lay<Dong[]>(`/api/hang-hoa/${h.id}/lo`).then(
+      lay<LoCuaHang[]>(`/api/hang-hoa/${h.id}/lo`).then(
         (r) => r.length && dat(r.map((l) => ({ so_lo: l.so_lo, han_dung: l.han_dung, so_luong: Number(l.ton) }))),
         baoLoi,
       );
@@ -265,7 +273,7 @@ function HopChon({
   luu: (ds: LoDong[]) => void;
 }) {
   const sr = h.theo_doi === 'serial';
-  const { data, loi } = useTai<Dong[]>(nguon ? null : `/api/hang-hoa/${h.id}/lo`);
+  const { data, loi } = useTai<LoCuaHang[]>(nguon ? null : `/api/hang-hoa/${h.id}/lo`);
   const [sl, dat] = useState<Record<string, number>>(() => Object.fromEntries((cu ?? []).map((l) => [l.id, l.so_luong])));
   const [q, datQ] = useState('');
   const ds: LoDong[] =

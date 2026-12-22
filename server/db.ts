@@ -1,10 +1,23 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
+import type { DoiTac, DongPhieu, Phieu, PhieuQuy } from '../shared/kieu.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 
-// biome-ignore lint/suspicious/noExplicitAny: cột của một dòng tùy câu SQL; nơi cần chắc kiểu thì khai kiểu ngay ở q<...>
-export type Dong = Record<string, any>;
+export type Dong = Record<string, unknown>;
+/** Ô ngày giờ đọc thẳng từ cơ sở dữ liệu là Date, ra tới trình duyệt mới thành chữ. */
+type NgayGio<T, K extends keyof T> = Omit<T, K> & { [k in K]: null extends T[k] ? Date | null : Date };
+/** Dòng của bảng chung_tu, đọc bằng select *. */
+export type BangChungTu = NgayGio<
+  Omit<Phieu, 'doi_tac' | 'nguoi_tao' | 'nguoi_ban' | 'chi_nhanh' | 'chi_nhanh_den' | 'ma_goc'>,
+  'thoi_gian' | 'huy_luc' | 'nhan_luc' | 'tao_luc' | 'hen_ngay' | 'mat_mang_luc'
+>;
+/** Dòng của bảng chung_tu_dong. */
+export type BangDong = Omit<DongPhieu, 'gia_tri_von' | 'ma' | 'ten' | 'loai_hang' | 'theo_doi' | 'lo' | 'thanh_phan'> & { gia_tri_von: string };
+/** Dòng của bảng phieu_quy. */
+export type BangQuy = NgayGio<Omit<PhieuQuy, 'tai_khoan' | 'ma_chung_tu' | 'nguoi_tao'>, 'thoi_gian'>;
+/** Dòng của bảng doi_tac. */
+export type BangDoiTac = NgayGio<Omit<DoiTac, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua'>, 'tao_luc'> & { ten_tim: string };
 export interface Tx {
   q<T = Dong>(sql: string, thamSo?: unknown[]): Promise<T[]>;
 }

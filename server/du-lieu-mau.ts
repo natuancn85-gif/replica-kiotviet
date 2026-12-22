@@ -37,10 +37,10 @@ const HANG: [string, string, string, number, number, number, string, [string, nu
 
 export async function napDuLieuMau(db: Db) {
   const mk = await taoMatKhau(MAT_KHAU_MAU);
-  const [cn1, cn2] = await db.q(
+  const [cn1, cn2] = await db.q<{ id: string; ten: string }>(
     `insert into chi_nhanh (ten, dia_chi, sdt, tao_luc) values ('Chi nhánh Trung tâm','Số 1 đường Mẫu','0900000001', now() - interval '2 minutes'), ('Chi nhánh Ngoại thành','Số 2 đường Mẫu','0900000002', now()) returning id, ten`,
   );
-  const nguoi = await db.q(
+  const nguoi = await db.q<{ id: string; ten: string; ten_dang_nhap: string }>(
     `insert into nguoi_dung (ten_dang_nhap, ten, vai_tro, mat_khau) values ('chu','Chủ cửa hàng','chu',$1), ('quanly','Quản lý mẫu','quan_ly',$1), ('thungan','Thu ngân mẫu','thu_ngan',$1), ('thukho','Thủ kho mẫu','kho',$1), ('ketoan','Kế toán mẫu','ke_toan',$1) returning id, ten, ten_dang_nhap`,
     [mk],
   );
@@ -52,7 +52,7 @@ export async function napDuLieuMau(db: Db) {
         n.ten,
         n.id,
         cn1!.id,
-        { quanly: 'Quản lý', thungan: 'Thu ngân', thukho: 'Thủ kho', ketoan: 'Kế toán' }[n.ten_dang_nhap as string],
+        { quanly: 'Quản lý', thungan: 'Thu ngân', thukho: 'Thủ kho', ketoan: 'Kế toán' }[n.ten_dang_nhap],
         n.ten_dang_nhap === 'quanly' ? 350000 : 250000,
       ]);
     if (n.ten_dang_nhap === 'quanly') await db.q('insert into nguoi_dung_chi_nhanh values ($1,$2)', [n.id, cn2!.id]);
@@ -71,7 +71,8 @@ export async function napDuLieuMau(db: Db) {
     nd: { id: nguoi[0]!.id, ten: 'Chủ cửa hàng', tenDangNhap: 'chu', vaiTro: 'chu', quyen: new Set(MOI_QUYEN), chiNhanh: [] },
   };
   const nhom = new Map<string, string>();
-  for (const ten of new Set(HANG.map((h) => h[1]))) nhom.set(ten, (await db.q('insert into nhom_hang (ten) values ($1) returning id', [ten]))[0]!.id);
+  for (const ten of new Set(HANG.map((h) => h[1])))
+    nhom.set(ten, (await db.q<{ id: string }>('insert into nhom_hang (ten) values ($1) returning id', [ten]))[0]!.id);
   for (const [ten, n, dv, gia, nhap, ton, vach, phu] of HANG) {
     const id = await db.tx((t) =>
       taoHang(
@@ -124,7 +125,7 @@ export async function napDuLieuMau(db: Db) {
 
   const them = async (loai: string, ma: string, ten: string, sdt: string) =>
     (
-      await db.q('insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim, sdt) values ($1,$2,$3,$4,$5,$6) returning id', [
+      await db.q<{ id: string }>('insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim, sdt) values ($1,$2,$3,$4,$5,$6) returning id', [
         loai,
         cn1!.id,
         ma,
@@ -132,14 +133,16 @@ export async function napDuLieuMau(db: Db) {
         boDau(`${ten} ${ma} ${sdt}`),
         sdt,
       ])
-    )[0]!.id as string;
+    )[0]!.id;
   const k1 = await them('khach', 'KHM01', 'Khách mẫu Bình', '0912000001');
   await them('khach', 'KHM02', 'Khách mẫu Lan', '0912000002');
   await them('khach', 'KHM03', 'Hợp tác xã mẫu', '0912000003');
   const n1 = await them('ncc', 'NCCM01', 'Công ty phân bón mẫu', '0913000001');
   await them('ncc', 'NCCM02', 'Đại lý hạt giống mẫu', '0913000002');
 
-  const dv = await db.q('select d.id, d.gia_ban, d.la_goc, h.ten from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id');
+  const dv = await db.q<{ id: string; gia_ban: number; la_goc: boolean; ten: string }>(
+    'select d.id, d.gia_ban, d.la_goc, h.ten from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id',
+  );
   const lay = (ten: string, goc = true) => dv.find((d) => d.ten.startsWith(ten) && d.la_goc === goc)!;
   await nhapHang(
     c,
@@ -154,7 +157,7 @@ export async function napDuLieuMau(db: Db) {
   );
   // Một hàng theo lô, một máy theo serial có bảo hành, một combo, một hàng tự sản xuất.
   const them1 = (o: Record<string, unknown>) => db.tx((t) => taoHang(t, c, zHang.parse({ don_vi: 'cái', gia_ban: 0, ...o })));
-  const dvCua = async (id: string) => (await db.q('select id from don_vi_tinh where hang_hoa_id = $1 and la_goc', [id]))[0]!.id as string;
+  const dvCua = async (id: string) => (await db.q<{ id: string }>('select id from don_vi_tinh where hang_hoa_id = $1 and la_goc', [id]))[0]!.id;
   const ngay = (n: number) => new Date(Date.now() + (n * 24 + 7) * 3600_000).toISOString().slice(0, 10);
   const lo = await them1({ ma: 'LO001', ten: 'Thuốc trừ bệnh theo lô 500ml', don_vi: 'chai', gia_ban: 145000, theo_doi: 'lo' });
   const may = await them1({ ma: 'MAY001', ten: 'Máy phun thuốc 20 lít', gia_ban: 2350000, theo_doi: 'serial', bao_hanh: 12, bao_tri: 6 });

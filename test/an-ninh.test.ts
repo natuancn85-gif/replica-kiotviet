@@ -42,7 +42,7 @@ describe('mật khẩu', () => {
   it('1.1 lưu bằng argon2id đúng mức đã chọn, không có mật khẩu rõ ở bất cứ bảng nào', async () => {
     const [n] = await m.db.q(`select mat_khau from nguoi_dung where ten_dang_nhap = 'chu'`);
     expect(n!.mat_khau).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
-    for (const { t } of await m.db.q(`select tablename as t from pg_tables where schemaname = 'public'`))
+    for (const { t } of await m.db.q<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'public'`))
       expect(await m.db.q(`select 1 from ${t} x where x::text like $1 limit 1`, [`%${MK}%`]), t).toEqual([]);
   });
   it('1.32 mật khẩu băm kiểu cũ được băm lại sau lần đăng nhập đúng', async () => {
@@ -450,7 +450,7 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     expect((await chu.thu('POST', `/api/doi-tac/${k.id}/xoa-du-lieu`, {})).status).toBe(409);
     await chu.post(`/api/doi-tac/${k.id}/thanh-toan`, { khoa_lap: khoa(), so_tien: 1000 });
     await chu.post(`/api/doi-tac/${k.id}/xoa-du-lieu`, {});
-    for (const { t } of await m.db.q(`select tablename as t from pg_tables where schemaname = 'public'`))
+    for (const { t } of await m.db.q<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'public'`))
       expect(await m.db.q(`select x::text as x from ${t} x where x::text ~ 'Trần Văn Quên|0987000111|Ngõ Xóa Tên' limit 1`), t).toEqual([]);
     expect((await chu.get(`/api/chung-tu/${hd.id}`)).tong).toBe(1000);
     // Phần mềm không có ô nào để nhập số căn cước.

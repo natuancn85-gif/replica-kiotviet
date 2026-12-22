@@ -1,32 +1,70 @@
 import { Copy, Pencil, Plus } from 'lucide-react';
 import { useContext, useState } from 'react';
 import { QUYEN, type Quyen } from '../../../shared/quyen.ts';
-import { bo, type Dong, gio, goi, gui, sua, useTai } from '../api.ts';
+import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const NHOM_QUYEN = [...new Set(Object.values(QUYEN).map(([n]) => n))];
 const cua = (n: string) => (Object.entries(QUYEN) as [Quyen, readonly [string, string]][]).filter(([, [g]]) => g === n);
 type Cn = { id: string; vai_tro: string | null };
+type GioVao = Record<string, [string, string]>;
+interface VaiTroDong {
+  ma: string;
+  ten: string;
+  quyen: Quyen[];
+  so_nguoi: number;
+}
+interface ChiNhanh {
+  id: string;
+  ten: string;
+  hoat_dong: boolean;
+}
+/** Người đang mở trong form; thêm mới hoặc sao chép thì chưa có id. */
+interface NguoiSua {
+  id?: string;
+  ten: string;
+  ten_dang_nhap: string;
+  vai_tro: string;
+  chi_nhanh: Cn[];
+  hoat_dong: boolean;
+  sdt: string;
+  email: string;
+  quyen_them: Quyen[];
+  quyen_bot: Quyen[];
+  gio_vao: GioVao | null;
+}
+interface NguoiDungDong extends NguoiSua {
+  id: string;
+  ten_vai_tro: string;
+  ma2_bat: boolean;
+  co_pin: boolean;
+  lan_cuoi: string | null;
+}
+interface MaDatLai {
+  ten_dang_nhap: string;
+  ma: string;
+  phut: number;
+}
 
 export function NguoiDung() {
   const toi = useToi();
-  const { data, loi, lai } = useTai<Dong[]>('/api/nguoi-dung');
-  const vt = useTai<Dong[]>('/api/vai-tro').data;
-  const cn = useTai<Dong[]>('/api/chi-nhanh').data;
-  const [sua1, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<NguoiDungDong[]>('/api/nguoi-dung');
+  const vt = useTai<VaiTroDong[]>('/api/vai-tro').data;
+  const cn = useTai<ChiNhanh[]>('/api/chi-nhanh').data;
+  const [sua1, dat] = useState<NguoiSua | null>(null);
+  const [xoa, datXoa] = useState<NguoiDungDong | null>(null);
   const [q, datQ] = useState('');
   const [loc, datLoc] = useState('');
-  const [ma, datMa] = useState<Dong | null>(null);
-  const [bo2, datBo2] = useState<Dong | null>(null);
+  const [ma, datMa] = useState<MaDatLai | null>(null);
+  const [bo2, datBo2] = useState<NguoiDungDong | null>(null);
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   const tenVt = (ma: string) => vt?.find((v) => v.ma === ma)?.ten;
   const ds = data?.filter(
     (n) =>
       (!q || `${n.ten} ${n.ten_dang_nhap} ${n.sdt}`.toLowerCase().includes(q.toLowerCase())) &&
-      (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k: Cn) => k.vai_tro === loc))),
+      (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k) => k.vai_tro === loc))),
   );
   return (
     <section className="khoi cot">
@@ -49,7 +87,18 @@ export function NguoiDung() {
           type="button"
           className="nut chinh day"
           onClick={() =>
-            dat({ vai_tro: 'thu_ngan', chi_nhanh: cn?.[0] ? [{ id: cn[0].id, vai_tro: null }] : [], quyen_them: [], quyen_bot: [], hoat_dong: true })
+            dat({
+              ten: '',
+              ten_dang_nhap: '',
+              vai_tro: 'thu_ngan',
+              chi_nhanh: cn?.[0] ? [{ id: cn[0].id, vai_tro: null }] : [],
+              hoat_dong: true,
+              sdt: '',
+              email: '',
+              quyen_them: [],
+              quyen_bot: [],
+              gio_vao: null,
+            })
           }
         >
           <Plus size={16} />
@@ -88,7 +137,7 @@ export function NguoiDung() {
                 <td>
                   {n.vai_tro === 'chu'
                     ? 'Tất cả'
-                    : n.chi_nhanh.map((k: Cn) => (
+                    : n.chi_nhanh.map((k) => (
                         <div key={k.id}>
                           {cn?.find((c) => c.id === k.id)?.ten}
                           {k.vai_tro && <span className="mo nho"> ({tenVt(k.vai_tro)})</span>}
@@ -119,7 +168,7 @@ export function NguoiDung() {
                         type="button"
                         className="nut"
                         disabled={l.dang}
-                        onClick={() => l.chay(async () => datMa(await gui(`/api/nguoi-dung/${n.id}/ma-dat-lai`)))}
+                        onClick={() => l.chay(async () => datMa(await gui<MaDatLai>(`/api/nguoi-dung/${n.id}/ma-dat-lai`)))}
                       >
                         Đặt lại mật khẩu
                       </button>
@@ -172,27 +221,27 @@ export function NguoiDung() {
   );
 }
 
-function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[]; dong: () => void; xong: () => void }) {
+function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[]; cn: ChiNhanh[]; dong: () => void; xong: () => void }) {
   const toi = useToi();
   const co = useCo();
   const { lai: napToi } = useContext(ToiCtx);
   const [b, dat] = useState({
-    ten: cu.ten ?? '',
-    ten_dang_nhap: cu.ten_dang_nhap ?? '',
-    vai_tro: cu.vai_tro as string,
-    chi_nhanh: cu.chi_nhanh as Cn[],
-    hoat_dong: cu.hoat_dong as boolean,
+    ten: cu.ten,
+    ten_dang_nhap: cu.ten_dang_nhap,
+    vai_tro: cu.vai_tro,
+    chi_nhanh: cu.chi_nhanh,
+    hoat_dong: cu.hoat_dong,
     mat_khau: '',
-    sdt: cu.sdt ?? '',
-    email: cu.email ?? '',
-    quyen_them: cu.quyen_them as Quyen[],
-    quyen_bot: cu.quyen_bot as Quyen[],
-    gio_vao: (cu.gio_vao ?? null) as Record<string, [string, string]> | null,
+    sdt: cu.sdt,
+    email: cu.email,
+    quyen_them: cu.quyen_them,
+    quyen_bot: cu.quyen_bot,
+    gio_vao: cu.gio_vao,
     tao_nhan_vien: !cu.id,
   });
   const l = useLenh();
   const laChu = b.vai_tro === 'chu';
-  const san = (vt.find((v) => v.ma === b.vai_tro)?.quyen ?? []) as Quyen[];
+  const san = vt.find((v) => v.ma === b.vai_tro)?.quyen ?? [];
   const coQ = (q: Quyen) => !b.quyen_bot.includes(q) && (san.includes(q) || b.quyen_them.includes(q));
   const doiQ = (q: Quyen, v: boolean) =>
     dat({
@@ -325,7 +374,12 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[
             <Tich
               ten="Chỉ cho vào phần mềm trong khung giờ đặt trước"
               co={!!b.gio_vao}
-              doi={(v) => dat({ ...b, gio_vao: v ? Object.fromEntries([1, 2, 3, 4, 5, 6].map((t) => [t, ['07:00', '18:00']])) : null })}
+              doi={(v) =>
+                dat({
+                  ...b,
+                  gio_vao: v ? Object.fromEntries([1, 2, 3, 4, 5, 6].map((t): [number, [string, string]] => [t, ['07:00', '18:00']])) : null,
+                })
+              }
             />
             {b.gio_vao && (
               <div className="cot" style={{ gap: 8, marginTop: 8 }}>
@@ -334,7 +388,7 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[
                   const dat1 = (v: [string, string] | undefined) =>
                     dat({
                       ...b,
-                      gio_vao: Object.fromEntries(Object.entries({ ...b.gio_vao, [t]: v }).filter(([, x]) => x)) as Record<string, [string, string]>,
+                      gio_vao: Object.fromEntries(Object.entries({ ...b.gio_vao, [t]: v }).filter(([, x]) => x)) as GioVao,
                     });
                   return (
                     <div key={t} className="hang-nut">
@@ -381,13 +435,13 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[
 
 export function VaiTro() {
   const toi = useToi();
-  const { data, loi, lai } = useTai<Dong[]>('/api/vai-tro');
-  const [doi, datDoi] = useState<Record<string, string[]>>({});
+  const { data, loi, lai } = useTai<VaiTroDong[]>('/api/vai-tro');
+  const [doi, datDoi] = useState<Record<string, Quyen[]>>({});
   const [hop, datHop] = useState<{ ma?: string; ten: string; tu: string } | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const [xoa, datXoa] = useState<VaiTroDong | null>(null);
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
-  const q = (v: Dong) => doi[v.ma] ?? v.quyen;
+  const q = (v: VaiTroDong) => doi[v.ma] ?? v.quyen;
   const khoa = toi.vai_tro !== 'chu';
   const san = ['chu', 'quan_ly', 'thu_ngan', 'kho', 'ke_toan'];
   return (
@@ -471,7 +525,7 @@ export function VaiTro() {
                         aria-label={`${v.ten}: ${ten}`}
                         disabled={khoa || v.ma === 'chu'}
                         checked={v.ma === 'chu' || q(v).includes(k)}
-                        onChange={(e) => datDoi({ ...doi, [v.ma]: e.target.checked ? [...q(v), k] : q(v).filter((x: string) => x !== k) })}
+                        onChange={(e) => datDoi({ ...doi, [v.ma]: e.target.checked ? [...q(v), k] : q(v).filter((x) => x !== k) })}
                       />
                     </td>
                   ))}

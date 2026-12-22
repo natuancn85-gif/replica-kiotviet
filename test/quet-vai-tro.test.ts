@@ -13,7 +13,7 @@ let coSan: string[];
 beforeAll(async () => {
   m = await dung();
   b = await bo(m);
-  coSan = (await m.db.q('select ma from vai_tro order by ma')).map((r) => r.ma);
+  coSan = (await m.db.q<{ ma: string }>('select ma from vai_tro order by ma')).map((r) => r.ma);
 });
 afterAll(() => m.don());
 

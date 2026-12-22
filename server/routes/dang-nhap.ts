@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ipBiChan, ipSai, suKien } from '../an-ninh.ts';
 import type { CauHinh } from '../cau-hinh.ts';
 import { diaChiMang } from '../chan.ts';
-import type { Db, Dong, Tx } from '../db.ts';
+import type { Db, Tx } from '../db.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import {
   bamGia,
@@ -31,6 +31,24 @@ const VAO_GIAY = 15 * 60;
 /** Vai trò phải bật xác thực hai bước khi chạy thật. */
 export const VAI_TRO_2_BUOC = ['chu', 'quan_ly', 'ke_toan'];
 const DUOC_KHI_CHUA_MA2 = new Set(['/api/toi', '/api/toi/ma2/bat-dau', '/api/toi/ma2/bat', '/api/doi-mat-khau']);
+
+type GioVao = Record<string, [string, string]> | null;
+/** Dòng của bảng nguoi_dung, những ô cần khi đăng nhập. */
+interface BangNguoiDung {
+  id: string;
+  ten: string;
+  ten_dang_nhap: string;
+  mat_khau: string;
+  vai_tro: string;
+  hoat_dong: boolean;
+  khoa_den: Date | null;
+  gio_vao: GioVao;
+  pin: string | null;
+  ma2_khoa: string | null;
+  ma2_bat: boolean;
+  ma2_buoc: number;
+  ma2_sai: number;
+}
 
 /** Người dùng tại một chi nhánh: vai trò của chi nhánh đó (hoặc vai trò chung), cộng quyền thêm, trừ quyền bớt. */
 async function docNguoi(t: Tx, id: string, xin?: string): Promise<NguoiDung> {
@@ -57,7 +75,7 @@ async function docNguoi(t: Tx, id: string, xin?: string): Promise<NguoiDung> {
 }
 
 /** Giờ được vào theo thứ trong tuần (0 là chủ nhật), giờ Việt Nam. Trống: không giới hạn. */
-export function trongGio(gio: Record<string, [string, string]> | null, luc = new Date()) {
+export function trongGio(gio: GioVao, luc = new Date()) {
   if (!gio) return true;
   const vn = new Date(luc.getTime() + 7 * 3600_000);
   const g = gio[vn.getUTCDay()];
@@ -75,7 +93,7 @@ export const batDangNhap =
           id: string;
           nguoi_dung_id: string;
           thiet_bi_id: string | null;
-          gio_vao: Record<string, [string, string]> | null;
+          gio_vao: GioVao;
           vai_tro: string;
           ma2_bat: boolean;
         }>(
@@ -129,7 +147,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
   };
 
   /** Kiểm mã hai bước hoặc mã dự phòng. Mã đúng thì đánh dấu đã dùng ngay, nên không dùng lại được. */
-  const kiemMa2 = async (n: Dong, ma: string, ip: string) => {
+  const kiemMa2 = async (n: BangNguoiDung, ma: string, ip: string) => {
     // Đếm trước khi so mã: nhiều yêu cầu gửi cùng lúc cũng không thử được quá số lần cho phép.
     const [s] = await db.q<{ ma2_sai: number }>('update nguoi_dung set ma2_sai = ma2_sai + 1 where id = $1 and ma2_sai < $2 returning ma2_sai', [
       n.id,
@@ -145,7 +163,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       await suKien(db, 'ma2', `${n.ten} đăng nhập bằng mã dự phòng`, { nguoi: n.id, ip, nang: true });
       return;
     }
-    const buoc = s.ma2_sai <= SAI_TOI_DA && /^\d{6}$/.test(ma) ? khop2Buoc(giaiMa(n.ma2_khoa, ch.khoaMaHoa), ma, n.ma2_buoc) : null;
+    const buoc = s.ma2_sai <= SAI_TOI_DA && /^\d{6}$/.test(ma) ? khop2Buoc(giaiMa(n.ma2_khoa!, ch.khoaMaHoa), ma, n.ma2_buoc) : null;
     // Điều kiện ma2_buoc < bước này chặn hai máy cùng dùng một mã một lúc.
     if (
       buoc !== null &&
@@ -178,7 +196,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     );
     const ip = ipCua(c);
     if (await ipBiChan(db, ip)) throw new Loi(429, 'Có quá nhiều lần đăng nhập sai từ mạng này. Hãy đợi 15 phút rồi thử lại');
-    const [n] = await db.q('select * from nguoi_dung where ten_dang_nhap = $1', [b.ten_dang_nhap]);
+    const [n] = await db.q<BangNguoiDung>('select * from nguoi_dung where ten_dang_nhap = $1', [b.ten_dang_nhap]);
     const khoa = n?.khoa_den && n.khoa_den > new Date();
     const dung = await dungMatKhau(b.mat_khau, n?.mat_khau ?? (await bamGia()));
     if (khoa) throw new Loi(403, 'Đăng nhập sai nhiều lần. Hãy thử lại sau 5 phút');
@@ -252,7 +270,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     const ip = ipCua(c);
     // Tăng số lần sai trước khi so mã, để nhiều yêu cầu cùng lúc không vượt được giới hạn.
     const [n] = may
-      ? await db.q(
+      ? await db.q<BangNguoiDung & { pin: string; lan: number }>(
           'update thiet_bi_nguoi m set pin_sai = pin_sai + 1 from nguoi_dung n where n.id = m.nguoi_dung_id and m.thiet_bi_id = $1 and m.nguoi_dung_id = $2 and m.pin_sai < $3 and n.hoat_dong and n.pin is not null returning n.*, m.pin_sai as lan',
           [may, b.nguoi_dung_id, SAI_TOI_DA],
         )
@@ -325,7 +343,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
   /** Luôn trả cùng một câu, để người ngoài không dò được tài khoản nào có thật. Chủ cửa hàng nhận báo rồi cấp mã. */
   app.post('/api/quen-mat-khau', async (c) => {
     const b = await body(c, z.object({ ten_dang_nhap: z.string().trim().toLowerCase().min(1, 'Chưa nhập tên đăng nhập').max(60) }));
-    const [n] = await db.q('select id, ten from nguoi_dung where ten_dang_nhap = $1 and hoat_dong', [b.ten_dang_nhap]);
+    const [n] = await db.q<{ id: string; ten: string }>('select id, ten from nguoi_dung where ten_dang_nhap = $1 and hoat_dong', [b.ten_dang_nhap]);
     if (n)
       await suKien(db, 'quen_mat_khau', `${n.ten} báo quên mật khẩu. Mở Thiết lập, Người dùng để cấp mã đặt lại`, {
         nguoi: n.id,
@@ -345,7 +363,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     const bam = bamMa(b.ma.toUpperCase().replace(/[^A-Z0-9]/g, ''));
     const moi = await taoMatKhau(b.moi);
     const ok = await db.tx(async (t) => {
-      const [m] = await t.q(
+      const [m] = await t.q<{ id: string; nguoi_dung_id: string; bam: string; ten: string }>(
         'select m.*, n.ten from dat_lai_mk m join nguoi_dung n on n.id = m.nguoi_dung_id where n.ten_dang_nhap = $1 and n.hoat_dong and m.dung_luc is null and m.het_han > now() and m.sai < $2 order by m.het_han desc limit 1 for update of m',
         [b.ten_dang_nhap, SAI_TOI_DA],
       );
@@ -388,7 +406,7 @@ const tenMay = (ua: string) => {
 export function routeToi(app: Hono<Bien>, ch: CauHinh) {
   const doiMk = async (c: C, mk: string) => {
     const { nd, db } = c.get('ctx');
-    const [n] = await db.q('select * from nguoi_dung where id = $1', [nd.id]);
+    const [n] = await db.q<BangNguoiDung>('select * from nguoi_dung where id = $1', [nd.id]);
     if (n?.khoa_den && n.khoa_den > new Date()) throw new Loi(403, 'Nhập sai mật khẩu nhiều lần. Hãy thử lại sau 5 phút');
     if (!n || !(await dungMatKhau(mk, n.mat_khau))) {
       await db.q(
@@ -471,7 +489,10 @@ export function routeToi(app: Hono<Bien>, ch: CauHinh) {
           .regex(/^\d{6}$/, 'Mã xác thực gồm 6 số'),
       }),
     );
-    const [n] = await db.q('select ma2_khoa, ma2_bat, ma2_sai from nguoi_dung where id = $1', [nd.id]);
+    const [n] = await db.q<Pick<BangNguoiDung, 'ma2_khoa' | 'ma2_bat' | 'ma2_sai'>>(
+      'select ma2_khoa, ma2_bat, ma2_sai from nguoi_dung where id = $1',
+      [nd.id],
+    );
     if (!n?.ma2_khoa || n.ma2_bat) throw vuong('Hãy bấm Bắt đầu để lấy mã QR trước');
     if (n.ma2_sai >= SAI_TOI_DA) throw vuong('Mã sai nhiều lần. Hãy bấm Bắt đầu lại để lấy mã QR mới');
     const buoc = khop2Buoc(giaiMa(n.ma2_khoa, ch.khoaMaHoa), b.ma, 0);

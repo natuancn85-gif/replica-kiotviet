@@ -128,7 +128,7 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/doi-tac/${b.n.khach}/thanh-toan`, body: { khoa_lap: khoa(), so_tien: 700, chiet_khau: 300 } };
   },
   'POST /api/doi-tac/:id/dieu-chinh': async (b) => {
-    const [d] = await b.m.db.q('select no from doi_tac where id = $1', [b.n.khach]);
+    const [d] = await b.m.db.q<{ no: number }>('select no from doi_tac where id = $1', [b.n.khach]);
     return { url: `/api/doi-tac/${b.n.khach}/dieu-chinh`, body: { no_cu: d!.no, no_moi: d!.no + 1000, ...ghiChu } };
   },
   'POST /api/doi-tac/:id/diem': async (b) => {

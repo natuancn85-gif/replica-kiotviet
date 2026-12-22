@@ -409,6 +409,13 @@ describe('T063 serial và T067 bảo hành', () => {
     expect((await loi(chu, 'POST', '/api/ban-hang', mua()))[1]).toMatch(/serial S2 không còn/);
     const bh = (await chu.get('/api/bao-hanh?q=s2')).dong[0];
     expect([bh.ma, bh.serial, bh.bao_hanh, bh.con_ngay > 360, bh.bao_tri_toi > homNay()]).toEqual([hd.ma, 'S2', 12, true, true]);
+    // Hàng chỉ có lịch bảo trì: không có ngày hết bảo hành, cũng không nằm trong danh sách đã hết hạn.
+    const bt = await taoHang(chu, 'Máy chỉ bảo trì', { gia_ban: 1000, bao_tri: 6 });
+    await nhap([{ don_vi_id: bt.dv, so_luong: 1, don_gia: 500 }]);
+    await chu.post('/api/ban-hang', ban([{ don_vi_id: bt.dv, so_luong: 1, don_gia: 1000 }]));
+    const [chi] = (await chu.get('/api/bao-hanh?q=may+chi+bao+tri')).dong;
+    expect([chi.bao_hanh, chi.het_bao_hanh, chi.con_ngay]).toEqual([0, null, null]);
+    for (const tt of ['het', 'con']) expect((await chu.get(`/api/bao-hanh?q=may+chi+bao+tri&trang_thai=${tt}`)).dong).toEqual([]);
     const d = (await chu.get(`/api/chung-tu/${hd.id}`)).dong[0];
     await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: hd.id, dong: [{ dong_goc_id: d.id, so_luong: 1 }] });
     expect((await chu.get('/api/bao-hanh?q=s2')).dong).toEqual([]);

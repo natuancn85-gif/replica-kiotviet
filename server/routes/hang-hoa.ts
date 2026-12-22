@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau, docThapPhan, THUE } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import type { Dong, Tx } from '../db.ts';
+import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -85,7 +85,9 @@ async function ghiDonVi(t: Tx, hang: string, b: Hang) {
       b.ma_vach,
     ]);
   const cu = new Map(
-    (await t.q('select * from don_vi_tinh where hang_hoa_id = $1 and not la_goc and hoat_dong', [hang])).map((d) => [d.id as string, d]),
+    (
+      await t.q<{ id: string; ten: string; quy_doi: string }>('select * from don_vi_tinh where hang_hoa_id = $1 and not la_goc and hoat_dong', [hang])
+    ).map((d) => [d.id, d]),
   );
   const giu = new Set(b.don_vi_phu.map((d) => d.id).filter(Boolean));
   // Đơn vị bị bỏ vẫn còn trong phiếu cũ, nên chỉ ngừng dùng và nhả mã vạch.
@@ -126,7 +128,10 @@ async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
   if (!dung) return;
   const ids = b.thanh_phan.map((p) => p.hang_hoa_id);
   if (new Set(ids).size !== ids.length) throw new Loi(400, 'Một thành phần bị nhập hai lần');
-  const cua = await t.q('select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[])', [ids]);
+  const cua = await t.q<{ id: string; ten: string; loai: string; theo_doi: string }>(
+    'select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[])',
+    [ids],
+  );
   if (cua.length !== ids.length || cua.some((h) => h.loai !== 'hang')) throw new Loi(400, 'Thành phần phải là hàng hóa thường');
   const serial = cua.find((h) => h.theo_doi === 'serial');
   if (serial) throw vuong(`${serial.ten} quản lý theo serial nên không làm thành phần được`);
@@ -181,7 +186,7 @@ const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu,
   d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
-const anVon = (c: NguCanh, r: Dong) => {
+const anVon = <T extends { gia_von?: string; gia_tri?: string }>(c: NguCanh, r: T) => {
   if (co(c, 'gia_von.xem')) return r;
   const { gia_von: _v, gia_tri: _t, ...con } = r;
   return con;
@@ -279,7 +284,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       'h.tao_luc desc, h.id',
     );
     const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, l.ts);
-    const [s] = await x.db.q(
+    const [s] = await x.db.q<{ tong_so: number; ton: string; gia_tri: string }>(
       `select count(*)::int as tong_so, coalesce(sum(k.so_luong),0) as ton, coalesce(sum(k.gia_tri),0) as gia_tri ${TU} ${l.sql}`,
       l.ts,
     );
@@ -308,7 +313,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const cl = h.cung_loai
       ? await x.db.q('select id, ma, ten from hang_hoa where cung_loai = $1 and id <> $2 order by ten_tim limit 200', [h.cung_loai, id])
       : [];
-    const [a] = await x.db.q('select anh from hang_hoa where id = $1', [id]);
+    const [a] = await x.db.q<{ anh: string }>('select anh from hang_hoa where id = $1', [id]);
     return c.json({
       ...anVon(x, h),
       anh: a!.anh,
@@ -321,7 +326,7 @@ export function routeHangHoa(app: Hono<Bien>) {
 
   // Ảnh tải riêng để danh sách hàng luôn nhẹ, kể cả bản lưu trên máy lúc mất mạng.
   app.get('/api/hang-hoa/:id/anh', async (c) => {
-    const [a] = await c.get('ctx').db.q('select anh from hang_hoa where id = $1', [zId.parse(c.req.param('id'))]);
+    const [a] = await c.get('ctx').db.q<{ anh: string }>('select anh from hang_hoa where id = $1', [zId.parse(c.req.param('id'))]);
     const m = /^data:(image\/\w+);base64,(.+)$/.exec(a?.anh ?? '');
     if (!m) throw new Loi(404, 'Hàng này chưa có ảnh');
     return c.body(Uint8Array.from(Buffer.from(m[2]!, 'base64')), 200, {
@@ -335,7 +340,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const ts = [x.cn, await coHang(x, c.req.param('id'))];
-    const dong = await x.db.q(
+    const dong = await x.db.q<{ loai: string; gia_gd: number; gia_von: string }>(
       `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac
          from the_kho k left join chung_tu c on c.id = k.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id
         where k.chi_nhanh_id = $1 and k.hang_hoa_id = $2 order by k.stt desc ${trang(c)}`,
@@ -464,13 +469,15 @@ export function routeHangHoa(app: Hono<Bien>) {
     return c.json(
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
       await motLan(x, async (t) => {
-        const daCo = new Map((await t.q('select h.id, lower(h.ma) as ma, h.loai from hang_hoa h')).map((h) => [h.ma as string, h]));
+        const daCo = new Map(
+          (await t.q<{ id: string; ma: string; loai: string }>('select h.id, lower(h.ma) as ma, h.loai from hang_hoa h')).map((h) => [h.ma, h]),
+        );
         const vach = new Map(
           (
-            await t.q(
+            await t.q<{ v: string; ma: string; la_goc: boolean }>(
               'select lower(d.ma_vach) as v, lower(h.ma) as ma, d.la_goc from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id where d.ma_vach is not null',
             )
-          ).map((d) => [d.v as string, d]),
+          ).map((d) => [d.v, d]),
         );
         const trongFile = new Map<string, number>();
         const loi: { dong: number; loi: string }[] = [];
@@ -492,16 +499,16 @@ export function routeHangHoa(app: Hono<Bien>) {
             else trongFile.set(k, i);
           }
           const v = h.ma_vach ? vach.get(h.ma_vach.toLowerCase()) : undefined;
-          if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${String(v.ma).toUpperCase()}` });
+          if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${v.ma.toUpperCase()}` });
           tot.push({ ...h, cu: cu?.id });
         }
         const kq = { loi, moi: tot.filter((h) => !h.cu).length, sua: tot.filter((h) => h.cu).length, da_ghi: false };
         if (loi.length || b.thu) return kq;
-        const nhom = new Map((await t.q('select id, lower(ten) as ten from nhom_hang')).map((n) => [n.ten as string, n.id as string]));
+        const nhom = new Map((await t.q<{ id: string; ten: string }>('select id, lower(ten) as ten from nhom_hang')).map((n) => [n.ten, n.id]));
         for (const h of tot) {
           let nid = nhom.get(h.nhom.toLowerCase());
           if (h.nhom && !nid) {
-            nid = (await t.q('insert into nhom_hang (ten) values ($1) returning id', [h.nhom]))[0]!.id as string;
+            nid = (await t.q<{ id: string }>('insert into nhom_hang (ten) values ($1) returning id', [h.nhom]))[0]!.id;
             nhom.set(h.nhom.toLowerCase(), nid);
           }
           if (h.cu) {

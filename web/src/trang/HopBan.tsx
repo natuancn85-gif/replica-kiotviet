@@ -1,15 +1,16 @@
 // Lưới hàng và các hộp nhỏ của màn hình bán hàng.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import type { MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
-import { type Dong, lay, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { lay, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
 import type { DongGio, Phieu } from './gio-hang.ts';
 
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
   const [trang, datTrang] = useState(1);
   const [nhom, datNhom] = useState('');
-  const { data: ds } = useTai<Dong[]>('/api/nhom-hang');
+  const { data: ds } = useTai<MaTen[]>('/api/nhom-hang');
   const { data, loi } = useTai<(HangTim & { tong_so: number })[]>(`/api/hang-hoa/tim?${thamSo({ co: 24, trang, nhom, bang_gia: bangGia })}`);
   const cuoi = Math.max(1, Math.ceil((data?.[0]?.tong_so ?? 0) / 24));
   return (
@@ -173,7 +174,7 @@ export function HopGhi({ chu, dong, luu, themDong }: { chu: string; dong: () => 
 export function HopVoucher({ dong, xong }: { dong: () => void; xong: (v: Phieu) => void }) {
   const [ma, dat] = useState('');
   const l = useLenh();
-  const tra = () => l.chay(async () => xong(await lay(`/api/voucher/tra?${thamSo({ ma })}`)));
+  const tra = () => l.chay(async () => xong(await lay<Phieu>(`/api/voucher/tra?${thamSo({ ma })}`)));
   return (
     <Hop
       ten="Dùng voucher"

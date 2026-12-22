@@ -1,7 +1,8 @@
 // Hóa đơn đang bán trên màn hình: hình dạng dữ liệu và phép tính, không dính tới giao diện để thử riêng được.
+
 import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
+import type { DoiTac } from '../../../shared/kieu.ts';
 import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
-import type { Dong } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { Doi, Giao } from './BanThem.tsx';
 import type { LoDong } from './Lo.tsx';
@@ -43,7 +44,10 @@ export interface Phieu {
   giam_toi_da: number;
   don_tu: number;
 }
-export const tuKhach = (k: Dong): Khach => ({
+/** Dòng khách từ máy chủ; khách vừa thêm chưa có điểm và ưu đãi của nhóm. */
+export type DongKhach = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'> &
+  Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'dia_chi'>>;
+export const tuKhach = (k: DongKhach): Khach => ({
   id: k.id,
   ten: k.ten,
   sdt: k.sdt,

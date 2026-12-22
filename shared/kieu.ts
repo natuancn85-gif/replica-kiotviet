@@ -1,0 +1,269 @@
+// Hình dạng dữ liệu máy chủ trả về, dùng chung cho máy chủ và giao diện.
+// Số tiền là số nguyên (number); số lượng, giá vốn, giá trị kho là chữ số thập phân (string) để không mất số lẻ.
+// Ô có dấu ? là ô bị giấu với người không có quyền xem, hoặc chỉ có ở một vài câu trả lời.
+
+/** Dòng tổng của một bảng: tiền là số, số lượng là chữ. */
+export type DongTong = Record<string, number | string | null>;
+
+/** Lô hoặc serial của một dòng hàng. */
+export interface LoCuaDong {
+  id: string;
+  so_lo: string;
+  han_dung: string | null;
+  so_luong: number;
+}
+export interface ThanhPhan {
+  hang_hoa_id: string;
+  ma: string;
+  ten: string;
+  so_luong: string;
+  don_vi?: string;
+  ton?: string;
+}
+
+export interface DongPhieu {
+  id: string;
+  chung_tu_id: string;
+  thu_tu: number;
+  hang_hoa_id: string;
+  don_vi_id: string;
+  ten_don_vi: string;
+  quy_doi: string;
+  so_luong: string;
+  don_gia: number;
+  giam_gia: number;
+  thanh_tien: number;
+  giam_phan_bo: number;
+  phi_phan_bo: number;
+  gia_tri_von?: string;
+  ton_luc_dem: string | null;
+  dong_goc_id: string | null;
+  so_da_tra: string;
+  tien_da_tra: number;
+  ghi_chu: string;
+  bao_hanh: number;
+  bao_tri: number;
+  lo_tam: { id?: string; so_lo?: string; han_dung?: string | null; so_luong: number }[] | null;
+  thue: string;
+  tien_thue: number;
+  ma: string;
+  ten: string;
+  loai_hang: string;
+  theo_doi: string;
+  lo: LoCuaDong[] | null;
+  thanh_phan: { ma: string; ten: string; so_luong: number }[] | null;
+}
+
+/** Một phiếu trong danh sách. */
+export interface Phieu {
+  id: string;
+  khoa_lap: string;
+  loai: string;
+  ma: string;
+  trang_thai: string;
+  chi_nhanh_id: string;
+  chi_nhanh_den_id: string | null;
+  doi_tac_id: string | null;
+  goc_id: string | null;
+  thay_cho_id: string | null;
+  bang_gia_id: string | null;
+  nguoi_tao_id: string;
+  nguoi_ban_id: string | null;
+  thoi_gian: string;
+  tien_hang: number;
+  giam_gia: number;
+  phu_phi: number;
+  tong: number;
+  da_tra: number;
+  khach_dua: number;
+  tru_no: number;
+  so_ngoai: string;
+  ly_do: string;
+  ghi_chu: string;
+  huy_luc: string | null;
+  huy_boi_id: string | null;
+  huy_ly_do: string;
+  nhan_luc: string | null;
+  nhan_boi_id: string | null;
+  tao_luc: string;
+  coc_con: number;
+  tru_coc: number;
+  hen_ngay: string | null;
+  mat_mang_luc: string | null;
+  khuyen_mai: string;
+  diem_muc: number;
+  diem_dung: number;
+  kenh: string;
+  voucher_id: string | null;
+  chi_phi_khac: number;
+  doi_cung_id: string | null;
+  tien_thue: number;
+  doi_tac: string | null;
+  nguoi_tao: string;
+  nguoi_ban: string | null;
+  chi_nhanh: string;
+  chi_nhanh_den: string | null;
+  ma_goc: string | null;
+}
+/** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
+export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
+export interface PhieuTrongDanhSach extends Phieu {
+  ma_tra: string | null;
+  so_mat_hang: number;
+}
+
+export interface GiaoCuaPhieu {
+  chung_tu_id: string;
+  doi_tac_id: string | null;
+  doi_tac: string | null;
+  nguoi_nhan: string;
+  sdt: string;
+  dia_chi: string;
+  ma_van_don: string;
+  phi: number;
+  thu_ho: number;
+  hen_giao: string | null;
+  ghi_chu: string;
+  trang_thai: string;
+  sua_luc: string;
+}
+export interface TienCuaPhieu {
+  id: string;
+  ma: string;
+  chieu: string;
+  so_tien: number;
+  phuong_thuc: string;
+  tai_khoan_id: string;
+  tai_khoan: string;
+  da_huy: boolean;
+  dao_cua_id: string | null;
+}
+/** Một phiếu mở ra xem đủ. */
+export interface PhieuDayDu extends Phieu {
+  hoa_don_dt: { ky_hieu: string; so: string; ngay: string } | null;
+  doi_tac_ma: string | null;
+  doi_tac_sdt: string | null;
+  doi_tac_dia_chi: string | null;
+  doi_tac_no: number | null;
+  doi_tac_diem: number | null;
+  chi_nhanh_dia_chi: string;
+  chi_nhanh_sdt: string;
+  huy_boi: string | null;
+  nhan_boi: string | null;
+  giao: GiaoCuaPhieu | null;
+  doi_cung: { id: string; ma: string; loai: string } | null;
+  dong: DongPhieu[];
+  quy: TienCuaPhieu[];
+  tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];
+}
+
+/** Khách, nhà cung cấp hoặc bên giao hàng. */
+export interface DoiTac {
+  id: string;
+  loai: string;
+  chi_nhanh_id: string;
+  ma: string;
+  ten: string;
+  sdt: string;
+  dia_chi: string;
+  email: string;
+  ma_so_thue: string;
+  nhom: string;
+  ghi_chu: string;
+  no: number;
+  diem: number;
+  no_toi_da: number;
+  hoat_dong: boolean;
+  tao_luc: string;
+  nhom_giam: string | null;
+  nhom_bang_gia: string | null;
+  tong_mua: number;
+}
+
+/** Một mặt hàng trong danh sách. */
+export interface Hang {
+  id: string;
+  ma: string;
+  ten: string;
+  loai: string;
+  nhom_id: string | null;
+  nhom: string | null;
+  thuong_hieu: string;
+  vi_tri: string;
+  mo_ta: string;
+  ton_min: string;
+  ton_max: string;
+  hoat_dong: boolean;
+  tao_luc: string;
+  theo_doi: string;
+  san_xuat: boolean;
+  bao_hanh: number;
+  bao_tri: number;
+  co_anh: boolean;
+  cung_loai: string | null;
+  thue: string;
+  don_vi_id: string;
+  don_vi: string;
+  gia_ban: number;
+  ma_vach: string | null;
+  ton: string;
+  gia_von?: string;
+  gia_tri?: string;
+}
+
+/** Một đơn vị bán được, trả về khi tìm hàng. */
+export interface HangTim {
+  don_vi_id: string;
+  hang_hoa_id: string;
+  nhom_id: string | null;
+  ma: string;
+  ten: string;
+  loai: string;
+  theo_doi: string;
+  san_xuat: boolean;
+  bao_hanh: number;
+  thue: string;
+  co_anh: boolean;
+  don_vi: string;
+  quy_doi: string;
+  la_goc: boolean;
+  gia_ban: number;
+  ma_vach: string | null;
+  ton: string;
+  gia_von?: string;
+  lo: Omit<LoCuaDong, 'so_luong'> | null;
+  trung_ma: boolean;
+  tong_so: number;
+}
+
+/** Phiếu thu, phiếu chi. */
+export interface PhieuQuy {
+  id: string;
+  khoa_lap: string;
+  ma: string;
+  chi_nhanh_id: string;
+  tai_khoan_id: string;
+  tai_khoan: string;
+  chieu: string;
+  so_tien: number;
+  loai: string;
+  phuong_thuc: string;
+  dien_giai: string;
+  doi_tac_id: string | null;
+  nguoi: string;
+  chung_tu_id: string | null;
+  ma_chung_tu: string | null;
+  dao_cua_id: string | null;
+  hach_toan: boolean;
+  da_huy: boolean;
+  nguoi_tao_id: string;
+  nguoi_tao: string;
+  thoi_gian: string;
+  nhan_vien_id: string | null;
+  bang_luong_id: string | null;
+}
+/** Dòng danh sách chỉ có mã và tên, để chọn. */
+export interface MaTen {
+  id: string;
+  ten: string;
+}

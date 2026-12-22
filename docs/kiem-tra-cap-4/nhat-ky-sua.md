@@ -50,3 +50,6 @@ Mỗi dòng một lần sửa, ghi ngay khi sửa. Cột cuối là bài thử g
 | 4.3 | Phục hồi xong thì cơ sở dữ liệu chưa có số liệu thống kê, báo cáo chạy chậm trong những phút đầu | `van-hanh/phuc-hoi.sh` | `van-hanh/thu-van-hanh.sh` |
 | 7.13 | Chạy xáo thứ tự: bài dữ liệu xấu khóa tài khoản chủ làm bài sau không đăng nhập được | `test/quet-xau.test.ts` | CI chạy xáo thứ tự, đỏ ở lượt 51040461208 |
 | 5.6 | Bài thử khổ giấy dựng lại tờ in thiếu dòng khai báo đầu trang nên đo sai trên vài hóa đơn. Sửa bài thử; đo thật 24 hóa đơn trên hai khổ giấy cuộn, tờ nào cũng còn dư từ 4 mm | `e2e/quay.spec.ts` | `e2e/quay.spec.ts` 5.6 |
+| 4.13 | Kiểu của một dòng dữ liệu là `any` nên gõ sai tên ô không bị báo. Khai kiểu cho từng câu truy vấn và từng câu trả lời ở 58 tệp, không còn `any` nào trong mã chạy thật | `shared/kieu.ts`, `server/db.ts`, `web/src/api.ts` và các tệp dùng tới | `npx tsc --noEmit`, `npx biome ci --error-on-warnings` |
+| 4.13 | Khai kiểu làm lộ lỗi: hàng chỉ có lịch bảo trì vẫn hiện ngày hết bảo hành là ngày bán và báo "Hết hạn" | `server/routes/bao-hanh.ts`, `web/src/trang/BaoHanh.tsx` | `test/day-du.test.ts` bài serial, bảo hành |
+| 4.13 | Khai kiểu làm lộ lỗi: hóa đơn đã hủy vẫn có nút "Ghi số" ở bảng kê thuế, bấm lưu thì máy chủ từ chối | `server/routes/thue.ts`, `web/src/trang/Thue.tsx` | `test/thue-doi-soat.test.ts` |

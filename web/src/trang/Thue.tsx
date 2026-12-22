@@ -1,14 +1,48 @@
 // Báo cáo thuế đầu ra và đối soát sổ sách.
 import { Download } from 'lucide-react';
 import { useState } from 'react';
-import { type Dong, gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
+import { gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { bao, ChonKy, type Cot, Cuon, Hop, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+
+type TienThue = { tong: number; thue: number; chua_thue: number };
+/** Ba ô của hóa đơn điện tử trống khi chưa ghi số. */
+interface PhieuGhiSo {
+  id: string;
+  ma: string;
+  ky_hieu: string | null;
+  so: string | null;
+  ngay_hd: string | null;
+}
+interface DongKe extends PhieuGhiSo, TienThue {
+  loai: string;
+  trang_thai: string;
+  luc: string;
+  la_huy: boolean | null;
+  thue_suat: string;
+  khach: string | null;
+  ma_so_thue: string | null;
+}
+interface DongDieuChinh extends PhieuGhiSo {
+  loai: string;
+  thoi_gian: string;
+  ma_goc: string;
+  ky_hieu_goc: string;
+  so_goc: string;
+  ngay_goc: string;
+  tong: number;
+  thue: number;
+}
+interface SoDoiSoat {
+  muc: { ma: string; ten: string; so_sach: number; chung_tu: number; lech: { ten: string; so_sach: string; chung_tu: string }[] }[];
+  quy: { ten: string; thu: number; chi: number; ton: number }[];
+  ca: { id: string; nguoi: string; ket_luc: string; tien_phai_co: number; tien_dem: number; lech: number; ly_do: string }[];
+}
 
 const tenThue = (m: string) => THUE_SUAT[m] ?? 'Chưa ghi thuế suất';
 const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
 
-function BangTinh({ cot, dong, rong }: { cot: Cot[]; dong: Dong[]; rong: string }) {
+function BangTinh<T extends { khoa: string }>({ cot, dong, rong }: { cot: Cot<T>[]; dong: T[]; rong: string }) {
   if (!dong.length) return <div className="trong-rong">{rong}</div>;
   return (
     <Cuon>
@@ -38,7 +72,7 @@ function BangTinh({ cot, dong, rong }: { cot: Cot[]; dong: Dong[]; rong: string 
   );
 }
 
-function GhiSo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+function GhiSo({ d, dong, xong }: { d: PhieuGhiSo; dong: () => void; xong: () => void }) {
   const [b, dat] = useState({ ky_hieu: d.ky_hieu ?? '', so: d.so ?? '', ngay: d.ngay_hd ?? ngayVN() });
   const l = useLenh();
   return (
@@ -70,17 +104,17 @@ function GhiSo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void 
   );
 }
 
-const tien = (ten: string, k: string): Cot => ({ ten, so: true, ve: (r) => vnd(r[k]), csv: (r) => r[k] });
+const tien = <K extends string>(ten: string, k: K): Cot<Record<K, number>> => ({ ten, so: true, ve: (r) => vnd(r[k]), csv: (r) => r[k] });
 
 export function BaoCaoThue() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
-  const { data, loi, lai } = useTai<{ dong: Dong[]; theo_thue_suat: Dong[]; tong: Dong }>(
+  const { data, loi, lai } = useTai<{ dong: DongKe[]; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
     ky[0] ? `/api/thue/bang-ke?${thamSo({ tu: ky[0], den: ky[1] })}` : null,
   );
-  const dc = useTai<Dong[]>('/api/thue/dieu-chinh');
-  const [ghi, datGhi] = useState<Dong | null>(null);
-  const nut = (r: Dong) =>
+  const dc = useTai<DongDieuChinh[]>('/api/thue/dieu-chinh');
+  const [ghi, datGhi] = useState<PhieuGhiSo | null>(null);
+  const nut = (r: PhieuGhiSo & { la_huy?: boolean | null; trang_thai?: string }) =>
     co('thue.sua') && !r.la_huy && r.trang_thai !== 'huy' ? (
       <button type="button" className="nut" onClick={() => datGhi(r)}>
         {r.so ? 'Sửa số' : 'Ghi số'}
@@ -88,7 +122,7 @@ export function BaoCaoThue() {
     ) : (
       ''
     );
-  const cot: Cot[] = [
+  const cot: Cot<DongKe>[] = [
     { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
     { ten: 'Ngày', ve: (r) => gio(r.luc), csv: (r) => gio(r.luc) },
     { ten: 'Loại', ve: (r) => (r.la_huy ? 'Hủy hóa đơn' : r.loai === 'TH' ? 'Trả hàng' : 'Bán hàng') },
@@ -158,8 +192,8 @@ export function BaoCaoThue() {
 export function DoiSoat() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
-  const { data, loi } = useTai<{ muc: Dong[]; quy: Dong[]; ca: Dong[] }>(ky[0] ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
-  const cot: Cot[] = [
+  const { data, loi } = useTai<SoDoiSoat>(ky[0] ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
+  const cot: Cot<SoDoiSoat['muc'][number]>[] = [
     { ten: 'Đối chiếu', ve: (r) => r.ten },
     { ten: 'Trên sổ', so: true, ve: (r) => soLe(r.so_sach), csv: (r) => r.so_sach },
     { ten: 'Cộng từ chứng từ', so: true, ve: (r) => soLe(r.chung_tu), csv: (r) => r.chung_tu },
@@ -169,7 +203,7 @@ export function DoiSoat() {
       csv: (r) => (r.lech.length ? `Lệch ${r.lech.length}` : 'Khớp'),
     },
   ];
-  const muc = data?.muc.map((m) => ({ ...m, khoa: m.ma as string })) ?? [];
+  const muc = data?.muc.map((m) => ({ ...m, khoa: m.ma })) ?? [];
   return (
     <>
       {loi && <p className="loi">{loi}</p>}
@@ -188,12 +222,12 @@ export function DoiSoat() {
         </p>
         <BangTinh rong="Đang tính" dong={muc} cot={cot} />
         {muc
-          .filter((m: Dong) => m.lech.length)
-          .map((m: Dong) => (
+          .filter((m) => m.lech.length)
+          .map((m) => (
             <div key={m.ma}>
               <b>{m.ten}</b>
               <ul>
-                {m.lech.map((x: Dong) => (
+                {m.lech.map((x) => (
                   <li key={x.ten}>
                     {x.ten}: sổ {soLe(x.so_sach)}, chứng từ {soLe(x.chung_tu)}
                   </li>

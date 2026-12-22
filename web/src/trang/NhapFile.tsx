@@ -48,7 +48,9 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
         .slice(1)
         .map((d, i) => ({
           so: i + 2,
-          h: Object.fromEntries(viTri.filter(([, j]) => j >= 0).map(([k, j]) => [k, d[j] instanceof Date ? 'ngày tháng' : (d[j] ?? '')])),
+          h: Object.fromEntries(
+            viTri.filter(([, j]) => j >= 0).map(([k, j]): [string, unknown] => [k, d[j] instanceof Date ? 'ngày tháng' : (d[j] ?? '')]),
+          ),
         }))
         .filter((d) => Object.values(d.h).some((v) => String(v).trim()));
       if (!r.length) throw new Error('File không có dòng hàng nào');

@@ -27,7 +27,7 @@ describe('lược đồ', () => {
   afterAll(() => m.don());
 
   it('3.14 mọi cột trỏ sang bảng khác đều có khóa ngoại', async () => {
-    const r = await m.db.q(
+    const r = await m.db.q<{ cot: string }>(
       `select c.table_name || '.' || c.column_name as cot from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
         where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.data_type = 'uuid' and c.column_name <> 'id'
           and not exists (select 1 from pg_constraint k where k.contype = 'f' and k.conrelid = c.table_name::regclass
@@ -87,7 +87,7 @@ describe('lược đồ', () => {
     'chung_tu_dong.ton_luc_dem': 'số trên sổ lúc đếm có thể đang âm',
   };
   it('3.4 số tiền, số lượng không âm do cơ sở dữ liệu chặn; cột được âm phải ghi lý do', async () => {
-    const r = await m.db.q(
+    const r = await m.db.q<{ cot: string }>(
       `select c.table_name || '.' || c.column_name as cot from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
         where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.data_type in ('bigint', 'numeric') and c.column_name not in ('stt', 'so', 'noi')
           and not exists (select 1 from pg_constraint k where k.contype = 'c' and k.conrelid = c.table_name::regclass and pg_get_constraintdef(k.oid) ~ ('\\m' || c.column_name || '\\M\\)? *(>|>=|between)'))
@@ -127,13 +127,13 @@ describe('lược đồ', () => {
   const khac = (c: string, k: string) => KIEU.find(([r]) => r.test(k))![1](c);
   it.each(SO)('3.18 sổ %s: cơ sở dữ liệu tự chặn sửa từng cột, xóa, xóa sạch', async (bang) => {
     const dk = bang === 'chung_tu' ? `where trang_thai = 'hoan_thanh'` : bang === 'chung_tu_dong' ? `where chung_tu_id in (select id from chung_tu where trang_thai = 'hoan_thanh')` : ''; // biome-ignore format: gọn
-    const khoa1 = (await m.db.q(`select a.attname as k from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0] where i.indrelid = $1::regclass and i.indisprimary`, [bang]))[0]!.k; // biome-ignore format: gọn
+    const khoa1 = (await m.db.q<{ k: string }>(`select a.attname as k from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0] where i.indrelid = $1::regclass and i.indisprimary`, [bang]))[0]!.k; // biome-ignore format: gọn
     const [d] = await m.db.q(`select * from ${bang} ${dk} limit 1`);
     expect(d, 'phải có dòng thật để thử').toBeTruthy();
     const chan = (sql: string) => expect(m.db.q(sql, sql.includes('$1') ? [d![khoa1]] : []), sql).rejects.toMatchObject({ code: 'P0S02' });
     await chan(`delete from ${bang} where ${khoa1} = $1`);
     await chan(`truncate ${bang} cascade`);
-    const cot = await m.db.q(
+    const cot = await m.db.q<{ c: string; k: string }>(
       `select column_name as c, data_type as k from information_schema.columns where table_schema = 'public' and table_name = $1`,
       [bang],
     );
@@ -267,7 +267,7 @@ describe('3.11 nâng cấp khi đang có dữ liệu', () => {
     });
   };
   const BANG = ['chi_nhanh', 'nguoi_dung', 'hang_hoa', 'don_vi_tinh', 'doi_tac', 'chung_tu', 'chung_tu_dong', 'ton_kho', 'the_kho', 'phieu_quy', 'so_no', 'nhat_ky', 'bo_dem', 'tai_khoan_quy']; // biome-ignore format: gọn
-  const chup = async (db: Db) => Object.fromEntries(await Promise.all(BANG.map(async (b) => [b, (await db.q(`select to_jsonb(x) as d from ${b} x`)).map((r) => r.d)] as const))); // biome-ignore format: gọn
+  const chup = async (db: Db) => Object.fromEntries(await Promise.all(BANG.map(async (b) => [b, (await db.q<{ d: Record<string, unknown> }>(`select to_jsonb(x) as d from ${b} x`)).map((r) => r.d)] as const))); // biome-ignore format: gọn
 
   it.each(TEP.slice(0, -1).map((t) => t.slice(0, 4)))(
     'từ bản %s lên bản mới nhất: dữ liệu cũ còn nguyên, sổ khớp, hóa đơn cũ hủy được',
@@ -296,7 +296,7 @@ describe('3.11 nâng cấp khi đang có dữ liệu', () => {
         const dau = { 'x-ung-dung': '1', 'content-type': 'application/json' };
         const v = await app.request('/api/dang-nhap', { method: 'POST', headers: dau, body: JSON.stringify({ ten_dang_nhap: 'chucu', mat_khau: MK }) }, tuMay('10.9.9.9')); // biome-ignore format: gọn
         expect(v.status).toBe(200);
-        const [cn] = await db.q('select id from chi_nhanh');
+        const [cn] = await db.q<{ id: string }>('select id from chi_nhanh');
         const goi = (url: string, body?: unknown) => app.request(url, { method: body ? 'POST' : 'GET', headers: { ...dau, cookie: cookie(v), 'x-chi-nhanh': cn!.id }, body: body ? JSON.stringify(body) : undefined }); // biome-ignore format: gọn
         const hd = truoc.chung_tu![0] as { id: string };
         expect((await goi(`/api/chung-tu/${hd.id}`)).status).toBe(200);

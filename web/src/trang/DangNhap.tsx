@@ -1,7 +1,8 @@
 import { ChartNoAxesCombined, Eye, EyeOff, ShoppingCart } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Dong, gui, lay } from '../api.ts';
+import type { MaTen } from '../../../shared/kieu.ts';
+import { gui, lay } from '../api.ts';
 import { O, Tich } from '../ui.tsx';
 
 type Buoc = 'mat_khau' | 'ma2' | 'pin' | 'quen' | 'dat_lai';
@@ -37,10 +38,10 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   const [tin, datTin] = useState('');
   const [dang, datDang] = useState(false);
   const [dich, datDich] = useState('/');
-  const [nguoi, datNguoi] = useState<Dong[]>([]);
-  const [chon, datChon] = useState<Dong | null>(null);
+  const [nguoi, datNguoi] = useState<MaTen[]>([]);
+  const [chon, datChon] = useState<MaTen | null>(null);
   useEffect(() => {
-    lay<Dong[]>('/api/may-nay').then(
+    lay<MaTen[]>('/api/may-nay').then(
       (ds) => {
         datNguoi(ds);
         if (ds.length) datBuoc('pin');

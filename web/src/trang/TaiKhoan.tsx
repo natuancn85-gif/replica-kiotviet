@@ -1,7 +1,7 @@
 // Tài khoản của tôi: mật khẩu, PIN vào nhanh, xác thực hai bước, các máy đang đăng nhập.
 import { useContext, useState } from 'react';
 import { AnhSvg } from '../anh-svg.tsx';
-import { type Dong, gio, gui, useTai } from '../api.ts';
+import { gio, gui, useTai } from '../api.ts';
 import { svgQr } from '../qr.ts';
 import { bao, Cuon, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 
@@ -177,9 +177,19 @@ function HaiBuoc() {
   );
 }
 
+interface Phien {
+  id: string;
+  ip: string;
+  tao_luc: string;
+  dung_luc: string;
+  het_han: string;
+  may: string | null;
+  nguoi: string;
+  la_may_nay: boolean;
+}
 /** Các máy đang đăng nhập. `tatCa`: mọi người, chỉ chủ cửa hàng xem được. */
 export function MayDangNhap({ tatCa }: { tatCa?: boolean }) {
-  const { data, loi, lai } = useTai<Dong[]>(`/api/toi/phien${tatCa ? '?tat_ca=1' : ''}`);
+  const { data, loi, lai } = useTai<Phien[]>(`/api/toi/phien${tatCa ? '?tat_ca=1' : ''}`);
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   return (

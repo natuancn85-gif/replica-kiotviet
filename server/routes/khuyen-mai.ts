@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { kmDangChay, zTien } from '../chung-tu.ts';
+import type { BangDoiTac } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiDiem } from '../so-cai.ts';
@@ -95,7 +96,18 @@ export function routeKhuyenMai(app: Hono<Bien>) {
   app.get('/api/voucher/tra', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
-    const [v] = await x.db.q(
+    const [v] = await x.db.q<{
+      ma: string;
+      giam: number;
+      kieu: string;
+      giam_toi_da: number;
+      so_lan: number;
+      da_dung: number;
+      don_tu: number;
+      chung_tu_id: string | null;
+      hoat_dong: boolean;
+      het_han: boolean;
+    }>(
       `select v.ma, v.giam, v.kieu, v.giam_toi_da, v.so_lan, ${DA_DUNG} as da_dung, v.don_tu, v.chung_tu_id, v.hoat_dong, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher v where lower(v.ma) = lower($1)`,
       [(c.req.query('ma') ?? '').trim()],
     );
@@ -157,7 +169,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     can(x, 'khuyen_mai.sua');
     return c.json(
       await motLan(x, async (t) => {
-        const [v] = await t.q('update voucher set hoat_dong = false where id = $1 and chung_tu_id is null returning ma', [
+        const [v] = await t.q<{ ma: string }>('update voucher set hoat_dong = false where id = $1 and chung_tu_id is null returning ma', [
           zId.parse(c.req.param('id')),
         ]);
         if (!v) throw vuong('Voucher đã dùng nên không hủy được');
@@ -193,7 +205,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     );
     return c.json(
       await motLan(x, async (t) => {
-        const [d] = await t.q(`select * from doi_tac where id = $1 and loai = 'khach' and chi_nhanh_id = $2 for update`, [
+        const [d] = await t.q<BangDoiTac>(`select * from doi_tac where id = $1 and loai = 'khach' and chi_nhanh_id = $2 for update`, [
           zId.parse(c.req.param('id')),
           x.cn,
         ]);

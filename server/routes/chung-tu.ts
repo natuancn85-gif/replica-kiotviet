@@ -25,7 +25,7 @@ import {
   zTraNhap,
   zXuat,
 } from '../chung-tu.ts';
-import type { Dong } from '../db.ts';
+import type { BangChungTu, BangDong } from '../db.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, cheSdt, co, type NguCanh } from '../ngu-canh.ts';
 import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
@@ -81,8 +81,10 @@ function loc(c: C, x: NguCanh) {
   return l;
 }
 
+/** Phiếu gửi ra màn hình: ngày hẹn đã đổi thành chữ trong câu lệnh. */
+type PhieuXem = Omit<BangChungTu, 'hen_ngay'> & { hen_ngay: string | null };
 /** Giá trị phiếu kho tính theo giá vốn, chỉ người có quyền mới thấy. */
-const anVon = (x: NguCanh, r: Dong) => {
+const anVon = <T extends { loai: string; gia_tri_von?: string }>(x: NguCanh, r: T) => {
   if (co(x, 'gia_von.xem')) return r;
   const { gia_tri_von: _g, ...con } = r;
   return ['KK', 'CH', 'XH', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null } : con;
@@ -124,14 +126,14 @@ export function routeChungTu(app: Hono<Bien>) {
     const x = c.get('ctx');
     const l = loc(c, x);
     const sx = sapXep(c, { ma: 'c.ma', thoi_gian: 'c.thoi_gian', tong: 'c.tong', da_tra: 'c.da_tra' }, 'c.thoi_gian desc, c.ma desc');
-    const dong = await x.db.q(
+    const dong = await x.db.q<PhieuXem>(
       `select c.*, c.hen_ngay::text, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
               (select string_agg(t.ma, ', ' order by t.ma) from chung_tu t where t.goc_id = c.id and t.trang_thai <> 'huy') as ma_tra,
               (select count(*)::int from chung_tu_dong y where y.chung_tu_id = c.id) as so_mat_hang ${TU} ${l.sql} ${sx} ${trang(c)}`,
       l.ts,
     );
     // Dòng tổng bỏ qua phiếu tạm và phiếu đã hủy.
-    const [s] = await x.db.q(
+    const [s] = await x.db.q<{ tong_so: number; tong: number; da_tra: number; giam_gia: number; tien_hang: number }>(
       `select count(*)::int as tong_so, coalesce(sum(c.tong) filter (where s),0)::bigint as tong, coalesce(sum(c.da_tra) filter (where s),0)::bigint as da_tra,
         coalesce(sum(c.giam_gia) filter (where s),0)::bigint as giam_gia, coalesce(sum(c.tien_hang) filter (where s),0)::bigint as tien_hang
         ${TU} cross join lateral (select c.trang_thai not in ('tam','huy') as s) y ${l.sql}`,
@@ -144,7 +146,7 @@ export function routeChungTu(app: Hono<Bien>) {
   app.get('/api/chung-tu/:id', async (c) => {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
-    const [ct] = await x.db.q(
+    const [ct] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
       `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh,
         cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, den.ten as chi_nhanh_den, g.ma as ma_goc, h.ten as huy_boi, r.ten as nhan_boi
         ${TU} left join nguoi_dung h on h.id = c.huy_boi_id left join nguoi_dung r on r.id = c.nhan_boi_id where c.id = $1`,
@@ -154,7 +156,7 @@ export function routeChungTu(app: Hono<Bien>) {
     canLoai(x, ct.loai);
     if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn)
       can(x, 'chung_tu.xem_het', 'Phiếu của người khác');
-    const dong = await x.db.q(
+    const dong = await x.db.q<BangDong>(
       `select y.*, h.ma, h.ten, h.loai as loai_hang, h.theo_doi,
         (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung, 'hang_hoa_id', o.hang_hoa_id, 'so_luong', s.sl) order by o.han_dung, o.so_lo) from (select z.lo_id, abs(sum(z.so_luong)) as sl from the_lo z where z.dong_id = y.id and z.chi_nhanh_id = c.chi_nhanh_id and (c.trang_thai <> 'huy' or z.thoi_gian < c.huy_luc) group by 1 having sum(z.so_luong) <> 0) s join lo_hang o on o.id = s.lo_id) as lo,
         (select json_agg(json_build_object('ma', tp.ma, 'ten', tp.ten, 'so_luong', p.so_luong)) from chung_tu_tp p join hang_hoa tp on tp.id = p.hang_hoa_id where p.dong_id = y.id) as thanh_phan from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = $1 order by y.thu_tu`,

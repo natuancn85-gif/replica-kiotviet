@@ -1,13 +1,16 @@
 import { ArrowLeftRight, Copy, PackageCheck, Pencil, Printer, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { AnTien, DongPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { tienTraDong } from '../../../shared/tinh.ts';
-import { type Dong, gio, gui, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
+import { gio, gui, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { guiChon, type LoDong, NutLo, ngayLo } from './Lo.tsx';
+
+type PhieuXem = AnTien<PhieuDayDu>;
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: { ten: 'Hóa đơn', quyen: ['ban.tao', 'bao_cao.xem'], rong: 'Không có hóa đơn nào khớp' },
@@ -60,7 +63,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const co = useCo();
   const toi = useToi();
   const di = useNavigate();
-  const { data: p, loi, lai: nap } = useTai<Dong>(`/api/chung-tu/${id}`);
+  const { data: p, loi, lai: nap } = useTai<PhieuXem>(`/api/chung-tu/${id}`);
   const [hop, datHop] = useState<null | 'huy' | 'sua' | 'tra' | 'nhan' | 'ket'>(null);
   const [mau, datMau] = useState('');
   const mauCo = useTai<MauCo[]>('/api/mau-in').data?.filter((m) => m.loai === p?.loai) ?? [];
@@ -77,7 +80,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
     ['tam', 'cho', ...(laDon ? [] : ['hoan_thanh']), 'dang_chuyen'].includes(p.trang_thai) &&
     (co('chung_tu.huy') || (p.trang_thai === 'tam' && p.nguoi_tao_id === toi.id));
   const lap = LOAI[p.loai]!.lap;
-  const con = laDon ? 0 : p.tong - p.da_tra - p.tru_no;
+  const con = laDon ? 0 : (p.tong ?? 0) - p.da_tra - p.tru_no;
   return (
     <>
       <div className="luoi2" style={{ marginBottom: 12 }}>
@@ -114,7 +117,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                 ['Đến', p.chi_nhanh_den],
               ]
             : []),
-          ...(p.ma_goc ? [['Theo phiếu', <NoiPhieu key="g" id={p.goc_id} ma={p.ma_goc} />]] : []),
+          ...(p.ma_goc && p.goc_id ? [['Theo phiếu', <NoiPhieu key="g" id={p.goc_id} ma={p.ma_goc} />]] : []),
           ...(p.so_ngoai ? [['Số hóa đơn của nhà cung cấp', p.so_ngoai]] : []),
           ...(p.ly_do ? [['Lý do', p.ly_do]] : []),
           ...(p.nhan_luc ? [['Nhận hàng', `${gio(p.nhan_luc)}, ${p.nhan_boi}`]] : []),
@@ -149,7 +152,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             </tr>
           </thead>
           <tbody>
-            {p.dong.map((d: Dong) => (
+            {p.dong.map((d) => (
               <tr key={d.id}>
                 <td>{d.ma}</td>
                 <td>
@@ -158,14 +161,14 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                   {d.lo && (
                     <div className="nho">
                       {d.theo_doi === 'serial'
-                        ? `Serial: ${d.lo.map((x: Dong) => x.so_lo).join(', ')}`
-                        : d.lo.map((x: Dong) => `Lô ${x.so_lo}${x.han_dung ? `, hạn ${ngayLo(x.han_dung)}` : ''}: ${soLe(x.so_luong)}`).join('; ')}
+                        ? `Serial: ${d.lo.map((x) => x.so_lo).join(', ')}`
+                        : d.lo.map((x) => `Lô ${x.so_lo}${x.han_dung ? `, hạn ${ngayLo(x.han_dung)}` : ''}: ${soLe(x.so_luong)}`).join('; ')}
                     </div>
                   )}
                   {d.thanh_phan && (
                     <div className="mo nho">
                       {p.loai === 'SX' ? 'Nguyên liệu: ' : 'Gồm: '}
-                      {d.thanh_phan.map((x: Dong) => `${soLe(x.so_luong)} ${x.ten}`).join(', ')}
+                      {d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${x.ten}`).join(', ')}
                     </div>
                   )}
                   {Number(d.so_da_tra) > 0 && (
@@ -197,13 +200,13 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
       </Cuon>
       <div className="hang-nut" style={{ alignItems: 'start', marginTop: 12 }}>
         <div>
-          {p.quy.map((q: Dong) => (
+          {p.quy.map((q) => (
             <div key={q.id} className="mo">
               {q.ma}: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
               {q.dao_cua_id ? ', phiếu hủy' : ''}
             </div>
           ))}
-          {p.tra.map((t: Dong) => (
+          {p.tra.map((t) => (
             <div key={t.id}>
               {{ TH: 'Phiếu trả ', TN: 'Phiếu trả ', HD: 'Hóa đơn giao ', PN: 'Phiếu nhập ' }[t.loai as string]}
               <NoiPhieu id={t.id} ma={t.ma} />, {vnd(t.tong)} đ{t.trang_thai === 'huy' ? ', đã hủy' : ''}
@@ -428,7 +431,7 @@ export const Lech = ({ n }: { n: number }) => (
 );
 
 /** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
-function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void }) {
+function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => void }) {
   const ban = p.loai === 'HD';
   const [khoa] = useState(() => khoaNgau());
   const [sl, datSl] = useState<Record<string, number>>({});
@@ -437,15 +440,15 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
   const [pt, datPt] = useState('tien_mat');
   const [ghi, datGhi] = useState('');
   const l = useLenh();
-  const con = (d: Dong) => Number(d.so_luong) - Number(d.so_da_tra);
-  const tienTra = (d: Dong) => {
+  const con = (d: DongPhieu) => Number(d.so_luong) - Number(d.so_da_tra);
+  const tienTra = (d: DongPhieu) => {
     return tienTraDong({ thu: d.thanh_tien - d.giam_phan_bo, daTra: d.tien_da_tra, mua: d.so_luong, con: con(d) }, sl[d.id] ?? 0);
   };
-  const hang = p.dong.filter((d: Dong) => con(d) > 0);
-  const chon = hang.filter((d: Dong) => sl[d.id]);
-  const tien = chon.reduce((a: number, d: Dong) => a + tienTra(d), 0);
+  const hang = p.dong.filter((d) => con(d) > 0);
+  const chon = hang.filter((d) => sl[d.id]);
+  const tien = chon.reduce((a, d) => a + tienTra(d), 0);
   const tong = tien - phi;
-  const truNo = p.doi_tac_id ? Math.min(Math.max(p.doi_tac_no, 0), Math.max(tong, 0)) : 0;
+  const truNo = p.doi_tac_id ? Math.min(Math.max(p.doi_tac_no ?? 0, 0), Math.max(tong, 0)) : 0;
   return (
     <Hop
       rong
@@ -462,9 +465,9 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
                 khoa_lap: khoa,
                 phuong_thuc: pt,
                 ghi_chu: ghi,
-                dong: chon.map((d: Dong) => ({ dong_goc_id: d.id, so_luong: sl[d.id], lo: guiChon(lo[d.id]) })),
+                dong: chon.map((d) => ({ dong_goc_id: d.id, so_luong: sl[d.id], lo: guiChon(lo[d.id]) })),
               };
-              const r = await gui(
+              const r = await gui<{ ma: string }>(
                 ban ? '/api/tra-hang' : '/api/tra-nhap',
                 ban ? { ...chung, hoa_don_id: p.id, phi_tra: phi } : { ...chung, phieu_nhap_id: p.id },
               );
@@ -485,7 +488,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
             <p className="mo" style={{ margin: 0 }}>
               Gõ số lượng trả ở từng dòng.
             </p>
-            <button type="button" className="nut day" onClick={() => datSl(Object.fromEntries(hang.map((d: Dong) => [d.id, con(d)])))}>
+            <button type="button" className="nut day" onClick={() => datSl(Object.fromEntries(hang.map((d) => [d.id, con(d)])))}>
               Trả tất cả
             </button>
           </div>
@@ -502,7 +505,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
                 </tr>
               </thead>
               <tbody>
-                {hang.map((d: Dong) => (
+                {hang.map((d) => (
                   <tr key={d.id}>
                     <td>
                       {d.ten}
@@ -515,7 +518,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
                             can={sl[d.id]! * Number(d.quy_doi)}
                             donVi={d.ten_don_vi}
                             ds={lo[d.id]}
-                            nguon={d.lo.map((x: Dong) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) }))}
+                            nguon={d.lo.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) }))}
                             doi={(x, t) => (
                               datLo({ ...lo, [d.id]: x }), x.length && datSl({ ...sl, [d.id]: Math.min(con(d), t / Number(d.quy_doi)) })
                             )}

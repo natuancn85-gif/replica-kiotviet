@@ -263,7 +263,7 @@ export function routeThietLap(app: Hono<Bien>) {
     const b = await body(c, z.object({ tien_dem: zTien, ly_do: chu.default('') }));
     return c.json(
       await motLan(x, async (t) => {
-        const [a] = await t.q(
+        const [a] = await t.q<{ id: string; phai_co: number }>(
           `select a.*, ${PHAI_CO} as phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null for update`,
           [x.cn, x.nd.id],
         );

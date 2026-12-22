@@ -96,7 +96,7 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
   app.get('/api/ban-luu/khach', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
-    const ds = await x.db.q(
+    const ds = await x.db.q<{ sdt: string }>(
       `select d.id, d.ma, d.ten, d.sdt, d.no, d.diem, d.nhom, d.no_toi_da, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia from doi_tac d left join nhom_khach n on n.ten = d.nhom where d.loai = 'khach' and d.hoat_dong and d.chi_nhanh_id = $1 order by d.tao_luc desc limit 5000`,
       [x.cn],
     );

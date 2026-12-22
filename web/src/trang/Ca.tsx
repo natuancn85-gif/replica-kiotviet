@@ -1,9 +1,22 @@
 import { useState } from 'react';
-import { type Dong, gio, gui, useTai, vnd } from '../api.ts';
+import { gio, gui, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh } from '../ui.tsx';
 
+interface CaDang {
+  id: string;
+  mo_luc: string;
+  tien_dau_ca: number;
+  tien_phai_co: number;
+}
+interface CaDaKet extends CaDang {
+  ket_luc: string;
+  tien_dem: number;
+  ly_do: string;
+  nguoi: string;
+}
+
 export function HopCa({ dong }: { dong: () => void }) {
-  const { data, loi, lai } = useTai<{ dang: Dong | null; dong: Dong[] }>('/api/ca');
+  const { data, loi, lai } = useTai<{ dang: CaDang | null; dong: CaDaKet[] }>('/api/ca');
   const [so, dat] = useState(0);
   const [lyDo, datLyDo] = useState('');
   const l = useLenh();

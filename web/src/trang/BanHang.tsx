@@ -21,18 +21,22 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
+import type { DoiTac, PhieuDayDu } from '../../../shared/kieu.ts';
 import { menhGia, phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
-import { type Dong, doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
-import { tkNhan } from '../qr.ts';
+import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { type DongGio, type DonVi, type HoaDon, type Khach, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
+import { type DongGio, type DongKhach, type DonVi, type HoaDon, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
+
+/** Phương thức trả tiền nào thì vào loại tài khoản quỹ nào. */
+const LOAI_TK: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
@@ -79,7 +83,7 @@ export default function BanHang() {
   const lenh = useLenh();
   const { data: bangGia } = useTai<{ id: string; ten: string }[]>('/api/bang-gia');
   const { data: nguoi } = useTai<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
-  const { data: taiKhoan } = useTai<Dong[]>('/api/tai-khoan-quy');
+  const { data: taiKhoan } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy');
 
   const { data: kms } = useTai<KhuyenMai[]>('/api/khuyen-mai/dang-chay');
 
@@ -136,20 +140,20 @@ export default function BanHang() {
     const laDon = !!ts.get('don');
     const laDoi = !!ts.get('doi');
     datTs({}, { replace: true });
-    lay(`/api/chung-tu/${id}`)
+    lay<PhieuDayDu>(`/api/chung-tu/${id}`)
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (c) => {
         // Khách lấy lại từ danh sách để có đủ điểm, nhóm, hạn mức nợ.
         const k = c.doi_tac_id
           ? (
-              await lay<{ dong: Dong[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: c.doi_tac_ma, trang_thai: 'tat_ca', co: 50 })}`).catch(
+              await lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: c.doi_tac_ma, trang_thai: 'tat_ca', co: 50 })}`).catch(
                 () => null,
               )
             )?.dong.find((d) => d.id === c.doi_tac_id)
           : undefined;
         const x: HoaDon = {
           ...moi(0),
-          dong: c.dong.map((d: Dong) => ({
+          dong: c.dong.map((d) => ({
             k: khoaMoi(),
             hang: d.hang_hoa_id,
             dv: d.don_vi_id,
@@ -164,23 +168,23 @@ export default function BanHang() {
             ghiChu: d.ghi_chu,
             theoDoi: d.theo_doi,
             quyDoi: Number(d.quy_doi),
-            lo: laSua ? d.lo?.map((l: Dong) => ({ ...l, so_luong: Number(l.so_luong) })) : null,
+            lo: laSua ? d.lo?.map((l) => ({ ...l, so_luong: Number(l.so_luong) })) : null,
           })),
-          khach: k ? tuKhach(k) : c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac, sdt: c.doi_tac_sdt, no: c.doi_tac_no } : null,
+          khach: k ? tuKhach(k) : c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac ?? '', sdt: c.doi_tac_sdt ?? '', no: c.doi_tac_no ?? 0 } : null,
           kenh: c.kenh || undefined,
           giam: c.giam_gia,
           giamTay: laSua || c.giam_gia > 0,
           thuKhac: c.phu_phi,
           ghiChu: c.ghi_chu,
           bangGia: c.bang_gia_id ?? '',
-          nguoiBan: laSua ? c.nguoi_ban_id : '',
+          nguoiBan: laSua ? (c.nguoi_ban_id ?? '') : '',
           ...(laSua
             ? {
                 thayCho: { id: c.id, ma: c.ma },
                 tuNhap: true,
                 tra: c.quy
-                  .filter((q: Dong) => q.chieu === 'thu')
-                  .map((q: Dong) => ({ phuong_thuc: q.phuong_thuc, tai_khoan_id: q.tai_khoan_id, so_tien: q.so_tien })),
+                  .filter((q) => q.chieu === 'thu')
+                  .map((q) => ({ phuong_thuc: q.phuong_thuc, tai_khoan_id: q.tai_khoan_id, so_tien: q.so_tien })),
               }
             : {}),
         };
@@ -208,11 +212,11 @@ export default function BanHang() {
           x.don = { id: c.id, ma: c.ma, coc: c.coc_con };
           x.dong = x.dong
             .map((d, i) => {
-              const g = c.dong[i];
+              const g = c.dong[i]!;
               return { ...d, giam: 0, sl: Number(g.so_luong) - Number(g.so_da_tra), dongDat: { id: g.id, sl: Number(g.so_luong), giam: g.giam_gia } };
             })
             .filter((d) => d.sl > 0);
-          x.giam = Math.max(0, c.giam_gia - c.tra.filter((t: Dong) => t.trang_thai !== 'huy').reduce((a: number, t: Dong) => a + t.giam_gia, 0));
+          x.giam = Math.max(0, c.giam_gia - c.tra.filter((t) => t.trang_thai !== 'huy').reduce((a, t) => a + t.giam_gia, 0));
           x.giamTay = x.giam > 0;
         }
         datDs((a) => {
@@ -310,7 +314,7 @@ export default function BanHang() {
     });
     oTim.current?.focus();
   };
-  const chonKhach = (k: Dong) => {
+  const chonKhach = (k: DongKhach) => {
     const kh = tuKhach(k);
     doi((x) => ({ ...x, khach: kh, diem: 0, ...(kh.bangGia ? { bangGia: kh.bangGia } : {}) }));
     if (kh.bangGia && kh.bangGia !== h.bangGia) void napDonVi(kh.bangGia, h.khoa, true);
@@ -437,7 +441,7 @@ export default function BanHang() {
         bao(
           `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${no ? `. ${h.giao?.thu_ho ? 'Bên giao thu hộ' : 'Còn nợ'} ${vnd(no)} đ` : ''}`,
         );
-      await xongPhieu(() => (r.id ? lay(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
+      await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
     });
   const xongPhieu = async (viecIn: () => Promise<unknown>) => {
     if (ds.length === 1) {
@@ -452,7 +456,7 @@ export default function BanHang() {
   const doiHang = async () => {
     const d = h.doi!;
     if (d.ghiNo && !h.khach) throw new Error('Khách lẻ phải trả đủ tiền');
-    const r = await gui<{ tra: Dong; ban: Dong }>('/api/doi-hang', {
+    const r = await gui<Record<'tra' | 'ban', { id: string; ma: string }>>('/api/doi-hang', {
       tra: {
         khoa_lap: d.khoa,
         hoa_don_id: d.id,
@@ -488,7 +492,7 @@ export default function BanHang() {
       `Đã đổi hàng: nhận lại ${r.tra.ma}, bán ${r.ban.ma}. ${chenh > 0 ? `Khách trả thêm ${vnd(chenh)} đ` : chenh < 0 ? `Trả lại khách ${vnd(-chenh)} đ` : 'Hai bên bằng tiền'}`,
     );
     await xongPhieu(async () => {
-      for (const id of [r.tra.id, r.ban.id]) await inChungTu(await lay(`/api/chung-tu/${id}`), tl);
+      for (const id of [r.tra.id, r.ban.id]) await inChungTu(await lay<PhieuDayDu>(`/api/chung-tu/${id}`), tl);
     });
   };
 
@@ -797,11 +801,11 @@ export default function BanHang() {
               <b>Khách lẻ</b> <span className="mo">theo hóa đơn cũ</span>
             </p>
           ) : (
-            <GoiY<Khach>
+            <GoiY<DongKhach>
               goiY="Khách lẻ. Tìm khách (F4)"
               o={oKhach}
               url={(q) => `/api/doi-tac?${thamSo({ loai: 'khach', q, co: 10 })}`}
-              chon={(k) => (chonKhach(k as unknown as Dong), oTim.current?.focus())}
+              chon={(k) => (chonKhach(k), oTim.current?.focus())}
               ve={(k) => (
                 <span>
                   <b>{k.ten}</b>
@@ -966,10 +970,7 @@ export default function BanHang() {
             </div>
           )}
           {h.tra.slice(0, h.doi ? 1 : undefined).map((t, i) => {
-            const tk =
-              taiKhoan?.filter(
-                (k) => k.loai === ({ tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' } as Dong)[t.phuong_thuc],
-              ) ?? [];
+            const tk = taiKhoan?.filter((k) => k.loai === LOAI_TK[t.phuong_thuc]) ?? [];
             return (
               <div key={i} className="cot" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
                 <div className="pt" role="group" aria-label="Phương thức thanh toán">
@@ -1186,7 +1187,7 @@ export default function BanHang() {
           tong={Math.max(0, datGoc - datGiam)}
           dong={() => datHop(null)}
           luu={async (o) => {
-            const r = await gui('/api/dat-hang', {
+            const r = await gui<{ id: string; ma: string }>('/api/dat-hang', {
               khoa_lap: h.khoa,
               doi_tac_id: h.khach!.id,
               nguoi_ban_id: h.nguoiBan || null,
@@ -1200,7 +1201,7 @@ export default function BanHang() {
             datHop(null);
             dongTab(h.khoa);
             if (tuIn)
-              await lay(`/api/chung-tu/${r.id}`)
+              await lay<PhieuDayDu>(`/api/chung-tu/${r.id}`)
                 .then((p) => inChungTu(p, toi.thiet_lap))
                 .catch(baoLoi);
           }}
@@ -1252,9 +1253,9 @@ export default function BanHang() {
           dong={() => datHop(null)}
           xong={(k) => (
             datHop(null),
-            chonKhach({ no: 0, ...k }),
+            chonKhach(k),
             k.nhom &&
-              void lay<{ dong: Dong[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: k.ma, co: 20 })}`).then(
+              void lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: k.ma, co: 20 })}`).then(
                 (r) => r.dong.filter((d) => d.id === k.id).forEach(chonKhach),
                 baoLoi,
               )

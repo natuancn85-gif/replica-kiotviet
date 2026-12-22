@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { bo, type Dong, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
+import type { DoiTac as DoiTacChung, DongTong, MaTen, PhieuQuy, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
+import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
@@ -9,6 +10,47 @@ import { NoiPhieu } from './ChiTietPhieu.tsx';
 type Loai = 'khach' | 'ncc' | 'giao_hang';
 const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };
 const QUYEN_SUA = { khach: 'khach.sua', ncc: 'ncc.sua', giao_hang: 'giao_hang.sua' } as const;
+
+/** Một dòng danh sách đối tác. */
+interface DoiTacDong extends DoiTacChung {
+  loai: Loai;
+}
+/** Hồ sơ vừa thêm hoặc vừa sửa: chưa kèm mức giảm, bảng giá của nhóm và tổng mua. */
+export type HoSoDoiTac = Omit<DoiTacDong, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua'>;
+type FormDt = Pick<DoiTacDong, 'loai' | 'ma' | 'ten' | 'sdt' | 'dia_chi' | 'email' | 'ma_so_thue' | 'nhom' | 'ghi_chu' | 'hoat_dong' | 'no_toi_da'>;
+interface DongNo {
+  stt: number;
+  loai: string;
+  chung_tu_id: string | null;
+  ma: string;
+  so_tien: number;
+  du_cuoi: number;
+  ghi_chu: string;
+  thoi_gian: string;
+}
+/** Điểm sinh ra từ phiếu thì có mã phiếu, điểm cộng trừ tay thì không. */
+type DongDiem = { stt: number; diem: number; du_cuoi: number; ghi_chu: string; thoi_gian: string } & (
+  | { chung_tu_id: string; ma: string }
+  | { chung_tu_id: null; ma: null }
+);
+interface NhomKhachDong {
+  id: string;
+  ten: string;
+  giam: string;
+  bang_gia_id: string | null;
+  bang_gia: string | null;
+  mua_tu: number;
+  ghi_chu: string;
+  so_khach: number;
+}
+interface FormNhom {
+  id?: string;
+  ten: string;
+  giam: number;
+  bang_gia_id: string | null;
+  mua_tu: number;
+  ghi_chu: string;
+}
 
 export function FormDoiTac({
   loai,
@@ -18,13 +60,13 @@ export function FormDoiTac({
   xong,
 }: {
   loai: Loai;
-  cu?: Dong;
+  cu?: HoSoDoiTac;
   tenSan?: string;
   dong: () => void;
-  xong: (d: Dong) => void;
+  xong: (d: HoSoDoiTac) => void;
 }) {
   const laSo = /^[\d .+-]{6,}$/.test(tenSan);
-  const [b, dat] = useState<Dong>({
+  const [b, dat] = useState<FormDt>({
     loai,
     ma: cu?.ma ?? '',
     ten: cu?.ten ?? (laSo ? '' : tenSan),
@@ -37,18 +79,18 @@ export function FormDoiTac({
     hoat_dong: cu?.hoat_dong ?? true,
     no_toi_da: cu?.no_toi_da ?? 0,
   });
-  const { data: nhom } = useTai<Dong[]>(loai === 'khach' ? '/api/nhom-khach' : null);
+  const { data: nhom } = useTai<MaTen[]>(loai === 'khach' ? '/api/nhom-khach' : null);
   const l = useLenh();
-  const o = (k: string, ten: string, them: object = {}) => (
+  const o = (k: Exclude<keyof FormDt, 'loai' | 'hoat_dong' | 'no_toi_da'>, ten: string, them: object = {}) => (
     <O ten={ten} bat={k === 'ten'}>
       <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} {...them} />
     </O>
   );
   const luu = () =>
     l.chay(async () => {
-      const r = cu ? await sua(`/api/doi-tac/${cu.id}`, b) : await gui('/api/doi-tac', b);
+      const r = cu ? (await sua(`/api/doi-tac/${cu.id}`, b), { ...cu, ...b }) : await gui<HoSoDoiTac>('/api/doi-tac', b);
       bao(cu ? 'Đã lưu' : `Đã thêm ${b.ten}`);
-      xong(cu ? { ...cu, ...b } : r);
+      xong(r);
     });
   return (
     <Hop
@@ -87,7 +129,7 @@ export function FormDoiTac({
 }
 
 /** Bên giao hàng: nợ dương là mình phải trả phí, nợ âm là họ đang giữ tiền thu hộ. */
-function HopQuyetToan({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
   const nhan = d.no < 0;
   const [so, dat] = useState(Math.abs(d.no));
   const [pt, datPt] = useState('chuyen_khoan');
@@ -149,7 +191,7 @@ function HopQuyetToan({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
   );
 }
 
-function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
   const khach = d.loai === 'khach';
   const duocGiam = useCo()('no.dieu_chinh');
   const [so, dat] = useState(Math.max(d.no, 0));
@@ -223,7 +265,7 @@ function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void 
   );
 }
 
-function HopDieuChinh({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+function HopDieuChinh({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
   const giao = d.loai === 'giao_hang';
   const [am, datAm] = useState(d.no < 0);
   const [so0, dat] = useState(Math.max(giao ? Math.abs(d.no) : d.no, 0));
@@ -271,7 +313,7 @@ function HopDieuChinh({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
   );
 }
 
-function HopDiem({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+function HopDiem({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
   const duocCong = useCo()('no.dieu_chinh');
   const [viec, datViec] = useState<'tru' | 'cong'>('tru');
   const [so, dat] = useState(0);
@@ -331,19 +373,19 @@ const LOAI_NO: Record<string, string> = {
 };
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
+function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const co = useCo();
   const khach = r.loai === 'khach';
   const giao = r.loai === 'giao_hang';
   const duocNo = co(khach ? 'khach.no' : giao ? 'quy.lap' : 'ncc.sua');
-  const duocSua = co(QUYEN_SUA[r.loai as Loai]);
+  const duocSua = co(QUYEN_SUA[r.loai]);
   const toi = useToi();
   const muc = toi.thiet_lap.diem_muc;
   const [tab, datTab] = useState('tt');
   const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl'>(null);
   const [lan, datLan] = useState(0);
   const xong = () => (datHop(null), datLan((n) => n + 1), lai());
-  const cotNo: Cot[] = [
+  const cotNo: Cot<DongNo>[] = [
     { ten: 'Phiếu', ve: (d) => (d.chung_tu_id ? <NoiPhieu id={d.chung_tu_id} ma={d.ma} /> : d.ma), csv: (d) => d.ma },
     { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
     { ten: 'Loại', ve: (d) => LOAI_NO[d.loai] },
@@ -400,7 +442,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
         </div>
       )}
       {['HD', 'TH', 'PN', 'TN'].includes(tab) && (
-        <Bang
+        <Bang<PhieuTrongDanhSach>
           url="/api/chung-tu"
           loc={{ loai: tab, doi_tac: r.id }}
           cot={[
@@ -411,7 +453,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
           ]}
         />
       )}
-      {tab === 'no' && <Bang key={lan} khoa="stt" url={`/api/doi-tac/${r.id}/so-no`} loc={{}} cot={cotNo} file={`cong-no-${r.ma}`} />}
+      {tab === 'no' && <Bang<DongNo> key={lan} khoa="stt" url={`/api/doi-tac/${r.id}/so-no`} loc={{}} cot={cotNo} file={`cong-no-${r.ma}`} />}
       {tab === 'diem' && (
         <>
           <p>
@@ -422,7 +464,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
               </button>
             )}
           </p>
-          <Bang
+          <Bang<DongDiem>
             key={lan}
             khoa="stt"
             url={`/api/doi-tac/${r.id}/so-diem`}
@@ -489,7 +531,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
       {hop === 'dc' && <HopDieuChinh d={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'xoa' && (
         <XacNhan
-          cau={`Xóa ${TEN[r.loai as Loai]} ${r.ten}?`}
+          cau={`Xóa ${TEN[r.loai]} ${r.ten}?`}
           nut="Xóa"
           dong={() => datHop(null)}
           lam={async () => (await goi('DELETE', `/api/doi-tac/${r.id}`), bao('Đã xóa'), lai())}
@@ -513,8 +555,8 @@ function DanhSach({ loai }: { loai: Loai }) {
   const [lan, datLan] = useState(0);
   const khach = loai === 'khach';
   const giao = loai === 'giao_hang';
-  const { data: dsNhom } = useTai<Dong[]>(khach ? '/api/nhom-khach' : null);
-  const cot: Cot[] = [
+  const { data: dsNhom } = useTai<MaTen[]>(khach ? '/api/nhom-khach' : null);
+  const cot: Cot<DoiTacDong>[] = [
     { ten: 'Mã', sap: 'ma', ve: (r) => r.ma },
     { ten: khach ? 'Tên khách hàng' : giao ? 'Tên bên giao hàng' : 'Tên nhà cung cấp', sap: 'ten', ve: (r) => r.ten },
     { ten: 'Điện thoại', ve: (r) => r.sdt },
@@ -534,10 +576,10 @@ function DanhSach({ loai }: { loai: Loai }) {
             ten: khach ? 'Tổng bán trừ trả' : 'Tổng mua trừ trả',
             so: true,
             sap: 'tong_mua',
-            ve: (r) => vnd(r.tong_mua),
-            csv: (r) => r.tong_mua,
-            tong: (t) => vnd(t.tong_mua),
-          } as Cot,
+            ve: (r: DoiTacDong) => vnd(r.tong_mua),
+            csv: (r: DoiTacDong) => r.tong_mua,
+            tong: (t: DongTong) => vnd(t.tong_mua),
+          },
         ]),
   ];
   return (
@@ -582,7 +624,7 @@ function DanhSach({ loai }: { loai: Loai }) {
             </select>
           </O>
         </aside>
-        <Bang
+        <Bang<DoiTacDong>
           url="/api/doi-tac"
           loc={{ loai, nhom, q: useCho(q), no_tu: { co: 1, lon: 1_000_000, 10: 10_000_000 }[no], trang_thai: tt }}
           cot={cot}
@@ -607,10 +649,10 @@ export function SoQuy() {
   const [chieu, datChieu] = useState('');
   const [q, datQ] = useState('');
   const [hop, datHop] = useState<null | 'thu' | 'chi'>(null);
-  const [huy, datHuy] = useState<Dong | null>(null);
+  const [huy, datHuy] = useState<PhieuQuy | null>(null);
   const [lan, datLan] = useState(0);
   const loc = { quy, tu: ky[0], den: ky[1], chieu, q: useCho(q) };
-  const { data, lai } = useTai<{ tong: Dong }>(`/api/so-quy?${thamSo({ ...loc, co: 1 })}`);
+  const { data, lai } = useTai<{ tong: { dau_ky: number; thu: number; chi: number; ton: number } }>(`/api/so-quy?${thamSo({ ...loc, co: 1 })}`);
   const nap = () => (datLan((n) => n + 1), lai());
   return (
     <main className="trang">
@@ -637,9 +679,9 @@ export function SoQuy() {
           ['Tổng chi', data?.tong.chi],
           ['Tồn quỹ', data?.tong.ton],
         ].map(([t, n]) => (
-          <div className="khoi" key={t as string}>
+          <div className="khoi" key={t}>
             <span className="mo">{t}</span>
-            <b>{vnd(n as number)}</b>
+            <b>{vnd(n)}</b>
           </div>
         ))}
       </div>
@@ -662,7 +704,7 @@ export function SoQuy() {
             </select>
           </O>
         </aside>
-        <Bang
+        <Bang<PhieuQuy>
           url="/api/so-quy"
           loc={loc}
           lamMoi={lan}
@@ -709,7 +751,7 @@ export function SoQuy() {
                   <div key={t}>
                     <span className="mo nho">{t}</span>
                     <br />
-                    {t === 'Chứng từ' && v ? <NoiPhieu id={r.chung_tu_id} ma={v} /> : v || 'Không có'}
+                    {t === 'Chứng từ' && v && r.chung_tu_id ? <NoiPhieu id={r.chung_tu_id} ma={v} /> : v || 'Không có'}
                   </div>
                 ))}
               </div>
@@ -755,7 +797,7 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.so_tien || !b.dien_giai.trim()}
-          onClick={() => l.chay(async () => (bao(`Đã lập ${(await gui('/api/so-quy', b)).ma}`), xong()))}
+          onClick={() => l.chay(async () => (bao(`Đã lập ${(await gui<{ id: string; ma: string }>('/api/so-quy', b)).ma}`), xong()))}
         >
           Lưu phiếu
         </button>
@@ -796,10 +838,10 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
 
 /** Nhóm khách: giảm giá, bảng giá riêng, tự xếp nhóm khi mua đủ tiền. */
 export function NhomKhach() {
-  const { data, loi, lai } = useTai<Dong[]>('/api/nhom-khach');
-  const { data: bg } = useTai<Dong[]>('/api/bang-gia');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<NhomKhachDong[]>('/api/nhom-khach');
+  const { data: bg } = useTai<MaTen[]>('/api/bang-gia');
+  const [b, dat] = useState<FormNhom | null>(null);
+  const [xoa, datXoa] = useState<NhomKhachDong | null>(null);
   const l = useLenh();
   const luu = () =>
     l.chay(async () => {

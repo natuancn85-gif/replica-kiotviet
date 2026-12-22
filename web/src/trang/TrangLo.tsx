@@ -1,10 +1,33 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { type Dong, gio, soLe, useTai, vnd } from '../api.ts';
+import { gio, soLe, useTai, vnd } from '../api.ts';
 import { Bang, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
-import { ngayLo } from './Lo.tsx';
+import { type LoCuaHang, ngayLo } from './Lo.tsx';
+
+interface LoTrongKho {
+  id: string;
+  hang_hoa_id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  so_lo: string;
+  han_dung: string | null;
+  ton: string;
+  con_ngay: number | null;
+  gia_tri?: string | null;
+}
+interface DongTheLo {
+  stt: number;
+  so_luong: string;
+  thoi_gian: string;
+  chi_nhanh: string;
+  chung_tu_id: string | null;
+  ma: string | null;
+  loai: string | null;
+  doi_tac: string | null;
+}
 
 export function TrangLo() {
   const co = useCo();
@@ -42,7 +65,7 @@ export function TrangLo() {
         dang={tab}
         doi={datTab}
       />
-      <Bang
+      <Bang<LoTrongKho>
         key={tab}
         url="/api/lo"
         loc={{ loai: tab, q: useCho(q), han: lo ? han : '', da_xuat: lo ? '' : xuat }}
@@ -54,12 +77,12 @@ export function TrangLo() {
           { ten: 'Tên hàng', ve: (r) => r.ten },
           ...(lo
             ? [
-                { ten: 'Hạn dùng', ve: (r: Dong) => ngayLo(r.han_dung) },
-                { ten: 'Tình trạng', ve: (r: Dong) => the(tinhHan(r.con_ngay)), csv: (r: Dong) => tinhHan(r.con_ngay)[0] },
-                { ten: 'Còn', so: true, ve: (r: Dong) => `${soLe(r.ton)} ${r.don_vi}`, csv: (r: Dong) => Number(r.ton) },
+                { ten: 'Hạn dùng', ve: (r: LoTrongKho) => ngayLo(r.han_dung) },
+                { ten: 'Tình trạng', ve: (r: LoTrongKho) => the(tinhHan(r.con_ngay)), csv: (r: LoTrongKho) => tinhHan(r.con_ngay)[0] },
+                { ten: 'Còn', so: true, ve: (r: LoTrongKho) => `${soLe(r.ton)} ${r.don_vi}`, csv: (r: LoTrongKho) => Number(r.ton) },
               ]
             : []),
-          ...(von && lo ? [{ ten: 'Giá trị', so: true, ve: (r: Dong) => vnd(r.gia_tri), csv: (r: Dong) => Number(r.gia_tri) }] : []),
+          ...(von && lo ? [{ ten: 'Giá trị', so: true, ve: (r: LoTrongKho) => vnd(r.gia_tri), csv: (r: LoTrongKho) => Number(r.gia_tri) }] : []),
         ]}
         chiTiet={(r) => <LichSuLo id={r.id} />}
       />
@@ -79,7 +102,7 @@ const LOAI: Record<string, string> = {
   SX: 'Sản xuất',
 };
 export function LichSuLo({ id }: { id: string }) {
-  const { data, loi } = useTai<Dong[]>(`/api/lo/${id}/lich-su`);
+  const { data, loi } = useTai<DongTheLo[]>(`/api/lo/${id}/lich-su`);
   if (loi) return <p className="loi">{loi}</p>;
   return (
     <table>
@@ -97,8 +120,8 @@ export function LichSuLo({ id }: { id: string }) {
         {data?.map((r) => (
           <tr key={r.stt}>
             <td>{gio(r.thoi_gian)}</td>
-            <td>{LOAI[r.loai]}</td>
-            <td>{r.chung_tu_id && <NoiPhieu id={r.chung_tu_id} ma={r.ma} />}</td>
+            <td>{LOAI[r.loai ?? '']}</td>
+            <td>{r.chung_tu_id && <NoiPhieu id={r.chung_tu_id} ma={r.ma ?? ''} />}</td>
             <td>{r.doi_tac}</td>
             <td>{r.chi_nhanh}</td>
             <td className="so">
@@ -115,7 +138,7 @@ export function LichSuLo({ id }: { id: string }) {
 }
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
-  const { data, loi } = useTai<Dong[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);
+  const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);
   const [mo, datMo] = useState<string | null>(null);
   if (loi) return <p className="loi">{loi}</p>;
   return (

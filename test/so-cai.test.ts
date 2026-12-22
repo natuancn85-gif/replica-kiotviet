@@ -1,7 +1,7 @@
 // 7.11: gọi thẳng bộ ghi sổ, so từng ô ghi xuống. Dùng cả để thử đột biến server/so-cai.ts.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Dong, Tx } from '../server/db.ts';
+import type { BangChungTu, BangQuy, Tx } from '../server/db.ts';
 import { conUng, daoChungTu, daoQuy, ghiDiem, ghiKho, ghiNo, ghiQuy, gonSo, khoaTon, layMa, tinhLaiDiem } from '../server/so-cai.ts';
 import { dung, type May } from './giup.ts';
 
@@ -11,29 +11,43 @@ let khach: string;
 let hang: string[];
 beforeAll(async () => {
   m = await dung();
-  nguoi = (await m.db.q(`select id from nguoi_dung where ten_dang_nhap = 'chu'`))[0]!.id;
+  nguoi = (await m.db.q<{ id: string }>(`select id from nguoi_dung where ten_dang_nhap = 'chu'`))[0]!.id;
 });
 afterAll(() => m.don());
 beforeEach(async () => {
   khach = (
-    await m.db.q(`insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim) values ('khach', $1, $2, 'K', 'k') returning id`, [m.a, randomUUID()])
+    await m.db.q<{ id: string }>(`insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim) values ('khach', $1, $2, 'K', 'k') returning id`, [
+      m.a,
+      randomUUID(),
+    ])
   )[0]!.id;
   hang = [];
   for (const ten of ['Cam', 'Táo'])
-    hang.push((await m.db.q(`insert into hang_hoa (ma, ten, ten_tim) values ($1, $2, $2) returning id`, [randomUUID(), ten]))[0]!.id);
+    hang.push((await m.db.q<{ id: string }>(`insert into hang_hoa (ma, ten, ten_tim) values ($1, $2, $2) returning id`, [randomUUID(), ten]))[0]!.id);
 });
 const tx = <T>(f: (t: Tx) => Promise<T>) => m.db.tx(f);
+interface DongKho {
+  loai: string;
+  chung_tu_id: string | null;
+  ma_chung_tu: string;
+  sl: number;
+  gia_gd: number;
+  gv: number;
+  gt: number;
+  dc: number;
+  ton: number;
+}
 const kho = (id: string) =>
-  m.db.q('select loai, chung_tu_id, ma_chung_tu, so_luong::float8 as sl, gia_gd, gia_von::float8 as gv, gia_tri::float8 as gt, dieu_chinh::float8 as dc, ton_cuoi::float8 as ton from the_kho where hang_hoa_id = $1 order by stt', [id]); // biome-ignore format: gọn
+  m.db.q<DongKho>('select loai, chung_tu_id, ma_chung_tu, so_luong::float8 as sl, gia_gd, gia_von::float8 as gv, gia_tri::float8 as gt, dieu_chinh::float8 as dc, ton_cuoi::float8 as ton from the_kho where hang_hoa_id = $1 order by stt', [id]); // biome-ignore format: gọn
 const ton = async (id: string, cn = m.a) => (await m.db.q('select so_luong::float8 as sl, gia_tri::float8 as gt, gia_von::float8 as gv from ton_kho where hang_hoa_id = $1 and chi_nhanh_id = $2', [id, cn]))[0]; // biome-ignore format: gọn
-const quy = (id: string) => m.db.q('select * from phieu_quy where id = $1', [id]).then((r) => r[0]!);
+const quy = (id: string) => m.db.q<BangQuy>('select * from phieu_quy where id = $1', [id]).then((r) => r[0]!);
 const nhap = (i: number, sl: bigint, tien: bigint, o: object = {}) =>
   tx(async (t) => ghiKho(t, await khoaTon(t, m.a, [hang[i]!]), { chiNhanh: m.a, hang: hang[i]!, ten: 'Cam', loai: sl < 0n ? 'ban' : 'nhap', sl: sl * 1000n, giaTri: tien ? tien * 10_000n : undefined, choAm: false, ...o })); // biome-ignore format: gọn
 /** Một chứng từ một dòng, trả đủ tiền, đúng luật cân của cơ sở dữ liệu. */
-const phieu = async (t: Tx, o: Dong = {}) => {
+const phieu = async (t: Tx, o: Partial<BangChungTu> = {}) => {
   const c = { loai: 'XH', tong: 0, diem_muc: 0, doi_tac_id: null, goc_id: null, phu_phi: 0, ...o };
   const tienHang = c.loai === 'TH' ? c.tong + c.phu_phi : c.tong;
-  const [r] = await t.q(
+  const [r] = await t.q<BangChungTu>(
     `insert into chung_tu (khoa_lap, loai, ma, trang_thai, chi_nhanh_id, nguoi_tao_id, tien_hang, tong, da_tra, diem_muc, doi_tac_id, goc_id, phu_phi) values ($1, $2, $3, 'hoan_thanh', $4, $5, $6, $7, $7, $8, $9, $10, $11) returning *`,
     [randomUUID(), c.loai, `${c.loai}-${randomUUID()}`, m.a, nguoi, tienHang, c.tong, c.diem_muc, c.doi_tac_id, c.goc_id, c.phu_phi],
   );
@@ -205,7 +219,7 @@ describe('sổ quỹ', () => {
     }
   });
   it('tài khoản chọn tay phải hợp phương thức; không còn tài khoản nào thì báo', async () => {
-    const [nh] = await m.db.q(`insert into tai_khoan_quy (loai, ten) values ('ngan_hang', $1) returning id`, [`NH ${randomUUID()}`]);
+    const [nh] = await m.db.q<{ id: string }>(`insert into tai_khoan_quy (loai, ten) values ('ngan_hang', $1) returning id`, [`NH ${randomUUID()}`]);
     expect((await quy((await tx((t) => ghiQuy(t, { ...nen(), taiKhoan: nh!.id, phuongThuc: 'the' }))).id)).tai_khoan_id).toBe(nh!.id);
     await expect(tx((t) => ghiQuy(t, { ...nen(), taiKhoan: nh!.id }))).rejects.toThrow('Tài khoản quỹ không hợp với phương thức thanh toán');
     await expect(tx((t) => ghiQuy(t, { ...nen(), taiKhoan: randomUUID() }))).rejects.toThrow('không hợp');
@@ -250,7 +264,7 @@ describe('đảo cả chứng từ', () => {
     expect(await ton(hang[0]!)).toEqual({ sl: 10, gt: 1000, gv: 100 });
     expect((await ton(hang[0]!, m.b))!.sl).toBe(0);
     const dao = (await kho(hang[0]!)).filter((k) => k.loai === 'huy');
-    expect(dao.map((k) => [k.sl, k.gt, k.gia_gd, k.ma_chung_tu, k.chung_tu_id]).sort((a, b) => a[0] - b[0])).toEqual([[-4, -400, 77, ct.ma, ct.id], [4, 400, 77, ct.ma, ct.id]]); // biome-ignore format: gọn
+    expect(dao.map((k) => [k.sl, k.gt, k.gia_gd, k.ma_chung_tu, k.chung_tu_id] as const).sort((a, b) => a[0] - b[0])).toEqual([[-4, -400, 77, ct.ma, ct.id], [4, 400, 77, ct.ma, ct.id]]); // biome-ignore format: gọn
     expect((await m.db.q('select no from doi_tac where id = $1', [khach]))[0]!.no).toBe(0);
     expect((await m.db.q(`select so_tien, ma, chung_tu_id from so_no where doi_tac_id = $1 and loai = 'huy'`, [khach]))[0]).toEqual({
       so_tien: -800,
@@ -286,7 +300,7 @@ describe('đảo cả chứng từ', () => {
 });
 
 it('tiền ứng còn lại: chỉ phiếu tạm ứng chưa hủy, trừ phần bảng lương đã trừ, cắt đúng cuối tháng', async () => {
-  const [nv] = await m.db.q(`select id from nhan_vien where ma = 'thungan'`);
+  const [nv] = await m.db.q<{ id: string }>(`select id from nhan_vien where ma = 'thungan'`);
   const ung = (soTien: number, loai = 'tam_ung') =>
     tx((t) => ghiQuy(t, { chiNhanh: m.a, chieu: 'chi', soTien, loai, nhanVien: nv!.id, nguoiTao: nguoi }));
   await ung(300);

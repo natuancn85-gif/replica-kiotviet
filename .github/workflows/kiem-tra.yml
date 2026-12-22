@@ -138,7 +138,9 @@ jobs:
           tar -xzf /tmp/t.tgz -C /tmp trivy
           docker build -q -t so-quay:quet . && docker build -q -t so-quay-csdl:quet van-hanh
           docker images --digests
-          for a in so-quay:quet so-quay-csdl:quet; do
+          cong=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' compose.yaml)
+          test -n "$cong"
+          for a in so-quay:quet so-quay-csdl:quet "$cong"; do
             /tmp/trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$a"
           done
 

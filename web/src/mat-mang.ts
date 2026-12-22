@@ -1,7 +1,12 @@
 // Bán khi mất mạng: giữ sẵn danh mục để tra, và hàng đợi các hóa đơn chưa gửi được.
 import { useEffect, useState } from 'react';
+import type { DoiTac, HangTim } from '../../shared/kieu.ts';
 import { boDau } from '../../shared/tinh.ts';
 import type { Dong } from './api.ts';
+
+/** Hàng và khách trong bản lưu: chỉ có những ô cần để bán. */
+type HangLuu = Omit<HangTim, 'san_xuat' | 'gia_von' | 'lo' | 'trung_ma' | 'tong_so'>;
+type KhachLuu = Pick<DoiTac, 'id' | 'ma' | 'ten' | 'sdt' | 'no' | 'diem' | 'nhom' | 'no_toi_da' | 'nhom_giam' | 'nhom_bang_gia'>;
 
 const KHO = 'sq-du-lieu';
 const NHO = new Set([
@@ -35,12 +40,12 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   if (!co()) return undefined;
   const u = new URL(url, location.origin);
   const t = u.searchParams;
-  const dm = (bg: string | null) => doc<Dong[]>(cn, bg ? `${DM_HANG}?bang_gia=${bg}` : DM_HANG);
+  const dm = (bg: string | null) => doc<HangLuu[]>(cn, bg ? `${DM_HANG}?bang_gia=${bg}` : DM_HANG);
   if (method === 'GET' && NHO.has(url)) return doc(cn, url);
   if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {
     const q = (t.get('q') ?? '').trim();
     const ds = (await dm(t.get('bang_gia')))
-      ?.map((h) => ({ ...h, trung_ma: !!q && [h.ma_vach, h.ma].some((m) => m?.toLowerCase() === q.toLowerCase()) }) as Dong)
+      ?.map((h) => ({ ...h, trung_ma: !!q && [h.ma_vach, h.ma].some((m) => m?.toLowerCase() === q.toLowerCase()) }))
       .filter((h) => (!q || h.trung_ma || khop(boDau(`${h.ten} ${h.ma}`), q)) && (!t.get('nhom') || h.nhom_id === t.get('nhom')))
       .sort((a, b) => Number(b.trung_ma) - Number(a.trung_ma));
     const n = Number(t.get('co') ?? 15);
@@ -52,7 +57,7 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
     return (await dm(b.bang_gia_id))?.filter((h) => b.hang.includes(h.hang_hoa_id));
   }
   if (method === 'GET' && u.pathname === '/api/doi-tac' && t.get('loai') === 'khach' && t.get('co') === '10') {
-    const ds = await doc<{ dong: Dong[] }>(cn, DM_KHACH);
+    const ds = await doc<{ dong: KhachLuu[] }>(cn, DM_KHACH);
     return ds && { dong: ds.dong.filter((k) => khop(boDau(`${k.ten} ${k.ma} ${k.sdt}`), t.get('q') ?? '')).slice(0, 10) };
   }
   return undefined;

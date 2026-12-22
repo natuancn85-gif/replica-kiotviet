@@ -1,7 +1,9 @@
 // Bảng hoa hồng, bảng lương.
 import { Plus, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { bo, type Dong, goi, gui, ngayVN, PHUONG_THUC, soLe, useTai, vnd } from '../api.ts';
+import type { MucLuong } from '../../../shared/cong.ts';
+import type { MaTen } from '../../../shared/kieu.ts';
+import { bo, goi, gui, ngayVN, PHUONG_THUC, soLe, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
@@ -16,10 +18,16 @@ export const LOAI_LUONG: Record<string, [string, string]> = {
 
 // ---------------------------------------------------------------- bảng hoa hồng
 type DongHH = { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number; ten: string };
+interface BangHH extends MaTen {
+  muc_chung: string;
+  dong: DongHH[];
+  so_nguoi: number;
+}
+type BangHHNhap = { id?: string; ten: string; muc_chung: string | number; dong: DongHH[] };
 export function HoaHong() {
-  const { data, loi, lai } = useTai<Dong[]>('/api/hoa-hong');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
+  const { data, loi, lai } = useTai<BangHH[]>('/api/hoa-hong');
+  const [b, dat] = useState<BangHHNhap | null>(null);
+  const [xoa, datXoa] = useState<MaTen | null>(null);
   return (
     <section className="khoi cot">
       <div className="hang-nut">
@@ -80,11 +88,11 @@ export function HoaHong() {
     </section>
   );
 }
-function FormHoaHong({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () => void }) {
-  const nhom = useTai<Dong[]>('/api/nhom-hang').data;
-  const [ten, datTen] = useState<string>(cu.ten);
+function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xong: () => void }) {
+  const nhom = useTai<MaTen[]>('/api/nhom-hang').data;
+  const [ten, datTen] = useState(cu.ten);
   const [chung, datChung] = useState(Number(cu.muc_chung));
-  const [ds, datDs] = useState<DongHH[]>(() => cu.dong.map((d: Dong) => ({ ...d, muc: Number(d.muc) }) as DongHH));
+  const [ds, datDs] = useState(cu.dong);
   const l = useLenh();
   const them = (d: DongHH) =>
     ds.some((x) => (x.nhom_id ?? x.hang_hoa_id) === (d.nhom_id ?? d.hang_hoa_id)) ? bao(`${d.ten} đã có trong bảng`) : datDs([...ds, d]);
@@ -211,7 +219,41 @@ const TT: Record<string, [string, string]> = {
   tra_mot_phan: ['Đã trả một phần', 'vang'],
   da_tra: ['Đã trả đủ', 'xanh'],
 };
-const COT: [string, string][] = [
+/** Lương một người trong tháng. Công và giờ là số khi tạm tính, là chữ khi đã chốt. */
+interface LuongThang {
+  id: string;
+  ma: string;
+  ten: string;
+  loai_luong: MucLuong['loai_luong'];
+  muc_luong: number;
+  cong: number | string;
+  gio: number | string;
+  doanh_thu: number;
+  luong_chinh: number;
+  lam_them: number;
+  hoa_hong: number;
+  phu_cap: number;
+  thuong_muc: number;
+  giam_tru: number;
+  chi_tiet: { ten: string; so: number }[];
+  thuong: number;
+  phat: number;
+  tam_ung: number;
+  thuc_nhan: number;
+  da_tra: number;
+  trang_thai: string;
+  ma_phieu?: string | null;
+  /** Hai ô này không có ở người đã nghỉ mà lương đã chốt. */
+  gop?: number;
+  no_ung?: number;
+}
+interface LuongHien extends LuongThang {
+  thuong_tong: number;
+  tru_tong: number;
+  con_tra: number;
+}
+type CotLuong = 'cong' | 'luong_chinh' | 'lam_them' | 'hoa_hong' | 'phu_cap' | 'thuong_tong' | 'tru_tong' | 'tam_ung' | 'thuc_nhan' | 'con_tra';
+const COT: [CotLuong, string][] = [
   ['cong', 'Công'],
   ['luong_chinh', 'Lương chính'],
   ['lam_them', 'Làm thêm'],
@@ -223,16 +265,18 @@ const COT: [string, string][] = [
   ['thuc_nhan', 'Thực nhận'],
   ['con_tra', 'Còn phải trả'],
 ];
-type Viec = 'muc' | 'ung' | 'chot' | 'tra' | 'bo' | 'xem' | 'het';
+type Viec = 'ung' | 'chot' | 'tra' | 'bo' | 'xem';
 export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNode }) {
-  const { data, loi, lai } = useTai<Dong[]>(`/api/nhan-vien/luong?thang=${thang}`);
-  const [hop, datHop] = useState<{ viec: Viec; n: Dong } | null>(null);
+  const { data, loi, lai } = useTai<LuongThang[]>(`/api/nhan-vien/luong?thang=${thang}`);
+  const [hop, datHop] = useState<{ viec: Viec; n: LuongHien } | { viec: 'het' } | null>(null);
   const l = useLenh();
   const xong = () => (datHop(null), lai());
   const dong = () => datHop(null);
-  const ds = data?.map((n): Dong => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }));
-  const tong = (k: string) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
-  const nut = (viec: Viec, chu: string, n: Dong, lop = '') => (
+  const ds = data?.map(
+    (n): LuongHien => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }),
+  );
+  const tong = (k: CotLuong) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
+  const nut = (viec: Viec, chu: string, n: LuongHien, lop = '') => (
     <button type="button" className={`nut ${lop}`} onClick={() => datHop({ viec, n })}>
       {chu}
     </button>
@@ -259,7 +303,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
             Xuất file
           </button>
           {ds?.some((n) => n.trang_thai === 'tam_tinh') && (
-            <button type="button" className="nut chinh" onClick={() => datHop({ viec: 'het', n: {} })}>
+            <button type="button" className="nut chinh" onClick={() => datHop({ viec: 'het' })}>
               Chốt lương cả bảng
             </button>
           )}
@@ -347,33 +391,36 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
           nut="Chốt cả bảng"
           dong={dong}
           lam={async () => {
-            const r = await gui('/api/nhan-vien/chot-het', { thang });
+            const r = await gui<{ chot: number }>('/api/nhan-vien/chot-het', { thang });
             bao(`Đã chốt lương ${r.chot} người`);
             xong();
           }}
         />
       )}
       {hop?.viec === 'xem' && <PhieuLuong n={hop.n} thang={thang} dong={dong} />}
-      {hop && ['ung', 'chot', 'tra'].includes(hop.viec) && <HopLuong viec={hop.viec as 'ung'} n={hop.n} thang={thang} dong={dong} xong={xong} />}
+      {(hop?.viec === 'ung' || hop?.viec === 'chot' || hop?.viec === 'tra') && (
+        <HopLuong viec={hop.viec} n={hop.n} thang={thang} dong={dong} xong={xong} />
+      )}
     </section>
   );
 }
 
-const dongLuong = (n: Dong): [string, string][] => [
+const dongLuong = (n: LuongThang): [string, string][] => [
   ['Số công', soLe(n.cong)],
   ['Số giờ làm', soLe(n.gio)],
   [`Lương chính (${vnd(n.muc_luong)} ${LOAI_LUONG[n.loai_luong]?.[1] ?? ''})`, vnd(n.luong_chinh)],
   ...(n.lam_them ? [['Lương làm thêm', vnd(n.lam_them)] as [string, string]] : []),
   ...(n.hoa_hong ? [[`Hoa hồng trên doanh thu ${vnd(n.doanh_thu)}`, vnd(n.hoa_hong)] as [string, string]] : []),
-  ...(n.chi_tiet as { ten: string; so: number }[]).map((c): [string, string] => [c.ten, vnd(c.so)]),
+  ...n.chi_tiet.map((c): [string, string] => [c.ten, vnd(c.so)]),
   ...(n.thuong_muc ? [['Thưởng doanh thu', vnd(n.thuong_muc)] as [string, string]] : []),
   ...(n.thuong ? [['Thưởng thêm', vnd(n.thuong)] as [string, string]] : []),
   ...(n.phat ? [['Phạt', vnd(-n.phat)] as [string, string]] : []),
   ...(n.tam_ung ? [['Trừ tiền đã ứng', vnd(-n.tam_ung)] as [string, string]] : []),
 ];
-function PhieuLuong({ n, thang, dong }: { n: Dong; thang: string; dong: () => void }) {
+function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: () => void }) {
   const toi = useToi();
   const d = dongLuong(n);
+  const noUng = n.no_ung ?? 0;
   const ky = `${thang.slice(5)}/${thang.slice(0, 4)}`;
   const in1 = () =>
     void inPhieu(
@@ -401,13 +448,13 @@ function PhieuLuong({ n, thang, dong }: { n: Dong; thang: string; dong: () => vo
           </>
         )}
       </div>
-      {n.no_ung > n.tam_ung && n.trang_thai === 'tam_tinh' && <p className="mo">Tiền ứng còn {vnd(n.no_ung - n.tam_ung)} đ sẽ trừ vào tháng sau.</p>}
+      {noUng > n.tam_ung && n.trang_thai === 'tam_tinh' && <p className="mo">Tiền ứng còn {vnd(noUng - n.tam_ung)} đ sẽ trừ vào tháng sau.</p>}
       {n.trang_thai === 'tam_tinh' && <p className="mo">Số này còn thay đổi cho đến khi chốt lương.</p>}
     </Hop>
   );
 }
 
-function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'; n: Dong; thang: string; dong: () => void; xong: () => void }) {
+function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'; n: LuongHien; thang: string; dong: () => void; xong: () => void }) {
   const [a, datA] = useState(viec === 'tra' ? n.con_tra : 0);
   const [b, datB] = useState(0);
   const [pt, datPt] = useState('tien_mat');

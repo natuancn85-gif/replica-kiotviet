@@ -1,11 +1,12 @@
 // Các hộp phụ của màn hình bán: giao hàng, mã QR, đổi hàng.
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
+import type { DoiTac, PhieuDayDu, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import { tienTraDong } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { type Dong, gio, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { gio, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { qrChuyen } from '../qr.ts';
+import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
 import { GoiY, Hop, O, OSo, Tich, useCo } from '../ui.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
 
@@ -45,7 +46,7 @@ export interface Doi {
   dong: DongTra[];
 }
 
-export const moDoi = (p: Dong): Doi => ({
+export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
   id: p.id,
   ma: p.ma,
   khoa: khoaNgau(),
@@ -53,7 +54,7 @@ export const moDoi = (p: Dong): Doi => ({
   ghiNo: 0,
   dong: p.dong
     .map(
-      (d: Dong): DongTra => ({
+      (d): DongTra => ({
         id: d.id,
         hang: d.hang_hoa_id,
         ten: d.ten,
@@ -65,10 +66,10 @@ export const moDoi = (p: Dong): Doi => ({
         thu: d.thanh_tien - d.giam_phan_bo,
         daTra: d.tien_da_tra,
         sl: 0,
-        nguon: d.lo?.map((x: Dong) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
+        nguon: d.lo?.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
       }),
     )
-    .filter((d: DongTra) => d.con > 0),
+    .filter((d) => d.con > 0),
 });
 /** Tiền trả của một dòng, cùng cách tính với máy chủ: lần trả cuối lấy hết phần còn lại. */
 const tienTra = (d: DongTra) => tienTraDong(d, d.sl);
@@ -127,7 +128,7 @@ export function HopChonHD({ dong, chon }: { dong: () => void; chon: (id: string)
   return (
     <Hop ten="Đổi hàng" dong={dong}>
       <p className="mo">Tìm hóa đơn khách đã mua, theo mã hóa đơn, tên hoặc số điện thoại khách.</p>
-      <GoiY<Dong>
+      <GoiY<PhieuTrongDanhSach>
         goiY="Mã hóa đơn, tên khách"
         url={(q) => `/api/chung-tu?${thamSo({ loai: 'HD', trang_thai: 'hoan_thanh', q, co: 10 })}`}
         chon={(p) => chon(p.id)}
@@ -173,7 +174,7 @@ export function HopGiao({
       ghi_chu: '',
     },
   );
-  const { data } = useTai<{ dong: Dong[] }>('/api/doi-tac?loai=giao_hang&co=200');
+  const { data } = useTai<{ dong: DoiTac[] }>('/api/doi-tac?loai=giao_hang&co=200');
   const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string, bat = false) => (
     <O ten={ten} bat={bat}>
       <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
@@ -246,7 +247,7 @@ export function HopGiao({
   );
 }
 
-export function HopQr({ tk, tien, noiDung, dong }: { tk: Dong; tien: number; noiDung: string; dong: () => void }) {
+export function HopQr({ tk, tien, noiDung, dong }: { tk: TaiKhoanQuy; tien: number; noiDung: string; dong: () => void }) {
   return (
     <Hop
       ten="Khách quét mã để chuyển khoản"

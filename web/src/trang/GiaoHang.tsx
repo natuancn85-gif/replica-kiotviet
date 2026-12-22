@@ -1,7 +1,20 @@
 import { useState } from 'react';
-import { type Dong, gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
+import type { DoiTac, GiaoCuaPhieu } from '../../../shared/kieu.ts';
+import { gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { Bang, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+
+interface DonGiao extends GiaoCuaPhieu {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  tong: number;
+  trang_thai_hd: string;
+  khach: string | null;
+}
+type BenGiao = Pick<DoiTac, 'id' | 'ten' | 'hoat_dong'>;
+/** Ô trống trên form là chuỗi rỗng, lúc gửi mới đổi thành null. */
+type FormGiao = Omit<GiaoCuaPhieu, 'doi_tac_id' | 'hen_giao'> & { doi_tac_id: string; hen_giao: string };
 
 const KE: Record<string, [string, string][]> = {
   cho_giao: [
@@ -20,14 +33,14 @@ const KE: Record<string, [string, string][]> = {
   da_hoan: [],
   huy: [],
 };
-const ngay = (s?: string) => (s ? s.split('-').reverse().join('/') : '');
+const ngay = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
 
 export function GiaoHang() {
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   const [ben, datBen] = useState('');
-  const { data } = useTai<{ dong: Dong[] }>('/api/doi-tac?loai=giao_hang&co=200&trang_thai=tat_ca');
+  const { data } = useTai<{ dong: BenGiao[] }>('/api/doi-tac?loai=giao_hang&co=200&trang_thai=tat_ca');
   return (
     <main className="trang">
       <div className="tua">
@@ -59,7 +72,7 @@ export function GiaoHang() {
           </O>
           <ChonKy ky={ky} doi={datKy} />
         </aside>
-        <Bang
+        <Bang<DonGiao>
           url="/api/giao-hang"
           loc={{ q: useCho(q), trang_thai: tt, doi_tac: ben, tu: ky[0], den: ky[1] }}
           file="giao-hang"
@@ -91,15 +104,15 @@ export function GiaoHang() {
   );
 }
 
-function ChiTiet({ r, lai, ben }: { r: Dong; lai: () => void; ben: Dong[] }) {
+function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] }) {
   const co = useCo();
   const l = useLenh();
   const [hoi, datHoi] = useState<[string, string] | null>(null);
-  const [b, dat] = useState<Dong | null>(null);
+  const [b, dat] = useState<FormGiao | null>(null);
   const doi = async (tt: string) => (
     await gui(`/api/giao-hang/${r.id}/trang-thai`, { trang_thai: tt }), bao(`${r.ma}: ${TT_GIAO[tt]![0].toLowerCase()}`), lai()
   );
-  const o = (k: string, ten: string) => (
+  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string) => (
     <O ten={ten}>
       <input value={b![k]} onChange={(e) => dat({ ...b!, [k]: e.target.value })} />
     </O>

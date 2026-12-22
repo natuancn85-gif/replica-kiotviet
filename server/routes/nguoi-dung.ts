@@ -96,12 +96,12 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const mk = b.mat_khau ? await taoMatKhau(b.mat_khau) : null;
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     return motLan(x, async (t) => {
-      const vt = new Map((await t.q('select * from vai_tro')).map((v) => [v.ma as string, v]));
+      const vt = new Map((await t.q<{ ma: string; ten: string; quyen: string[] }>('select * from vai_tro')).map((v) => [v.ma, v]));
       const dung = [b.vai_tro, ...b.chi_nhanh.map((k) => k.vai_tro).filter((v): v is string => !!v)];
       if (dung.some((v) => !vt.has(v))) throw new Loi(400, 'Vai trò không hợp lệ');
       // Không ai cấp được quyền, chi nhánh mà chính mình không có.
       if (!laChu) {
-        const cap = [...dung.flatMap((v) => vt.get(v)!.quyen as string[]), ...b.quyen_them];
+        const cap = [...dung.flatMap((v) => vt.get(v)!.quyen), ...b.quyen_them];
         if (b.vai_tro === 'chu' || cap.some((q) => !x.nd.quyen.has(q))) throw new Loi(403, 'Không cấp được vai trò cao hơn vai trò của bạn');
         const duoc = cnQuanLy(x);
         if (b.chi_nhanh.some((k) => !duoc.includes(k.id))) throw new Loi(403, 'Không gán được chi nhánh bạn không quản lý');
@@ -121,7 +121,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
       let nid = id;
       if (id) {
         const cu = await canSua(t, x, id);
-        const [truoc] = await t.q('select quyen_them, quyen_bot from nguoi_dung where id = $1', [id]);
+        const [truoc] = await t.q<{ quyen_them: string[]; quyen_bot: string[] }>('select quyen_them, quyen_bot from nguoi_dung where id = $1', [id]);
         if (
           id === x.nd.id &&
           (!b.hoat_dong ||
@@ -144,10 +144,10 @@ export function routeNguoiDung(app: Hono<Bien>) {
           await suKien(t, 'doi_quyen', `${x.nd.ten} đổi quyền của ${b.ten}`, { nguoi: id, nang: true });
       } else
         nid = (
-          await t.q(`insert into nguoi_dung (mat_khau, ${k.join(', ')}) values ($1, ${k.map((_, i) => `$${i + 2}`).join(', ')}) returning id`, [
-            mk,
-            ...Object.values(o),
-          ])
+          await t.q<{ id: string }>(
+            `insert into nguoi_dung (mat_khau, ${k.join(', ')}) values ($1, ${k.map((_, i) => `$${i + 2}`).join(', ')}) returning id`,
+            [mk, ...Object.values(o)],
+          )
         )[0]!.id;
       for (const n of b.chi_nhanh)
         await t.q('insert into nguoi_dung_chi_nhanh (nguoi_dung_id, chi_nhanh_id, vai_tro) values ($1,$2,$3)', [

@@ -12,8 +12,22 @@ const ky = (c: C) => ({ tu: ngay.parse(c.req.query('tu')), den: ngay.parse(c.req
 
 /** Người không có quyền báo cáo chỉ thấy phần của mình. */
 const cuaMinh = (l: Loc, x: NguCanh, cot = 'v.nguoi_ban_id') => (co(x, 'bao_cao.xem') ? l : l.them(`${cot} = ?`, x.nd.id));
-const boVon = (x: NguCanh, r: Dong) => {
-  if (co(x, 'gia_von.xem')) return { ...r, loi_nhuan: r.doanh_thu - veDong(r.gia_von), gia_von: veDong(r.gia_von) };
+/** Các ô của SO_BAN; bảng chia theo hàng, khách có thêm tên, mã, số lượng. */
+interface SoBan {
+  id?: string;
+  ma?: string;
+  ten?: string;
+  so_luong?: string | null;
+  doanh_thu: number;
+  gia_von: string;
+  tien_ban: number;
+  tien_tra: number;
+  so_hoa_don: number;
+  so_phieu_tra: number;
+}
+const themLai = (r: SoBan) => ({ ...r, loi_nhuan: r.doanh_thu - veDong(r.gia_von), gia_von: veDong(r.gia_von) });
+const boVon = (x: NguCanh, r: SoBan) => {
+  if (co(x, 'gia_von.xem')) return themLai(r);
   const { gia_von: _g, ...con } = r;
   return con;
 };
@@ -31,9 +45,9 @@ export function routeBaoCao(app: Hono<Bien>) {
     const nen = () => cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     const l = nen();
     locNgay(l, c, 'v.luc');
-    const [nay] = await x.db.q(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [nay] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
     const t = nen().them(`v.luc >= (?::date - (?::date - ?::date + 1))::timestamp ${VN} and v.luc < (?::date)::timestamp ${VN}`, tu, den, tu, tu);
-    const [truoc] = await x.db.q(`select ${SO_BAN} from ${BAN} v ${t.sql}`, t.ts);
+    const [truoc] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${t.sql}`, t.ts);
     const theoGio = tu === den;
     const bieuDo = await x.db.q(
       `select ${theoGio ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v_ban_hang v ${l.sql} group by 1 order by 1`,
@@ -81,7 +95,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     if (!co(x, 'bao_cao.xem')) can(x, 'ban.tao');
     const l = cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     locNgay(l, c, 'v.luc');
-    const [ban] = await x.db.q(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [ban] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
     const q = cuaMinh(new Loc().them('p.chi_nhanh_id = ?', x.cn), x, 'p.nguoi_tao_id');
     locNgay(q, c, 'p.thoi_gian');
     const quy = await x.db.q(
@@ -141,16 +155,16 @@ export function routeBaoCao(app: Hono<Bien>) {
       );
     else l.them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
-    const dong = await x.db.q(
+    const dong = await x.db.q<SoBan>(
       `select ${k.cot}, sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom} order by ${k.nhom === '1' ? '1' : `doanh_thu desc, ${k.nhom}`} ${DAI.has(theo) ? trang(c) : 'limit 2000'}`,
       l.ts,
     );
-    const [tong] = await x.db.q(
+    const [tong] = await x.db.q<SoBan>(
       `select sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${l.sql}${k.chiHang ? ' and v.hang_hoa_id is not null' : ''}`,
       l.ts,
     );
     const [dem] = DAI.has(theo)
-      ? await x.db.q(`select count(*)::int as n from (select 1 from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom}) z`, l.ts)
+      ? await x.db.q<{ n: number }>(`select count(*)::int as n from (select 1 from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom}) z`, l.ts)
       : [{ n: dong.length }];
     return c.json({ dong: dong.map((r) => boVon(x, r)), tong_so: dem!.n, tong: boVon(x, tong!) });
   });
@@ -206,31 +220,34 @@ export function routeBaoCao(app: Hono<Bien>) {
     ky(c);
     const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
-    const [ban] = await x.db.q(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [ban] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
     const k = new Loc().them('k.chi_nhanh_id = ?', x.cn).them(`c.loai in ('XH','KK')`);
     const gh = new Loc().them(`d.chi_nhanh_id = ? and s.loai = 'phi_giao'`, x.cn);
     locNgay(gh, c, 's.thoi_gian');
-    const [phi] = await x.db.q(`select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id ${gh.sql}`, gh.ts);
+    const [phi] = await x.db.q<{ n: number }>(
+      `select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id ${gh.sql}`,
+      gh.ts,
+    );
     locNgay(k, c, 'k.thoi_gian');
-    const kho = await x.db.q(
+    const kho = await x.db.q<{ loai: string; chi_phi: string }>(
       `select c.loai, -sum(k.gia_tri) as chi_phi from the_kho k join chung_tu c on c.id = k.chung_tu_id ${k.sql} group by 1`,
       k.ts,
     );
     const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
     locNgay(p, c, 'p.thoi_gian');
     // Phiếu đảo ghi ngược chiều, nên trừ vào đúng phía của phiếu gốc.
-    const [q] = await x.db.q(
+    const [q] = await x.db.q<{ thu: number; chi: number }>(
       `select coalesce(sum(case when p.chieu='thu' and p.dao_cua_id is null then p.so_tien when p.chieu='chi' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as thu,
         coalesce(sum(case when p.chieu='chi' and p.dao_cua_id is null then p.so_tien when p.chieu='thu' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as chi from phieu_quy p ${p.sql}`,
       p.ts,
     );
     const s = new Loc().them(`d.chi_nhanh_id = ? and s.loai = 'chiet_khau'`, x.cn);
     locNgay(s, c, 's.thoi_gian');
-    const [ck] = await x.db.q(
+    const [ck] = await x.db.q<{ cho_khach: number; duoc_huong: number }>(
       `select coalesce(-sum(s.so_tien) filter (where d.loai='khach'),0)::bigint as cho_khach, coalesce(-sum(s.so_tien) filter (where d.loai='ncc'),0)::bigint as duoc_huong from so_no s join doi_tac d on d.id = s.doi_tac_id ${s.sql}`,
       s.ts,
     );
-    const b = boVon(x, ban!);
+    const b = themLai(ban!);
     const lay = (loai: string) => veDong(kho.find((r) => r.loai === loai)?.chi_phi ?? '0');
     const r = {
       doanh_thu: b.doanh_thu,

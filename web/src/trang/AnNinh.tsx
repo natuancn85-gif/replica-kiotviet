@@ -1,6 +1,6 @@
 // Trang của chủ cửa hàng: báo động an ninh, máy đang đăng nhập, tình trạng máy chủ, phiên bản.
 import { useContext } from 'react';
-import { type Dong, gio, gui, useTai, vnd } from '../api.ts';
+import { gio, gui, useTai, vnd } from '../api.ts';
 import { Bang, bao, Cuon, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 import { MayDangNhap } from './TaiKhoan.tsx';
 
@@ -17,6 +17,18 @@ const LOAI: Record<string, string> = {
   nhat_ky_sai: 'Nhật ký bị sửa',
   he_thong: 'Máy chủ',
 };
+
+interface SuKien {
+  stt: number;
+  loai: string;
+  nang: boolean;
+  nguoi_dung_id: string | null;
+  nguoi: string | null;
+  mo_ta: string;
+  ip: string;
+  thoi_gian: string;
+  da_xem: boolean;
+}
 
 export function AnNinh() {
   const toi = useToi();
@@ -48,7 +60,7 @@ export function AnNinh() {
           </div>
         )}
       </section>
-      <Bang
+      <Bang<SuKien>
         khoa="stt"
         url="/api/an-ninh"
         loc={{}}
@@ -71,7 +83,7 @@ export function AnNinh() {
 interface DoLuongTraVe {
   tu: string;
   canh_bao: string[];
-  duong: Dong[];
+  duong: { duong: string; lan: number; loi: number; ti_le_loi: number; trung_binh_ms: number; p95_ms: number; lau_nhat_ms: number }[];
 }
 export function MayChu() {
   const toi = useToi();

@@ -1,10 +1,65 @@
 import { Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { type Dong, gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
+import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
+import { gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+
+/** Một dòng hóa đơn đang được theo dõi bảo hành hoặc bảo trì. */
+interface HangBaoHanh {
+  id: string;
+  chung_tu_id: string;
+  ma: string;
+  thoi_gian: string;
+  ten: string;
+  so_luong: string;
+  ten_don_vi: string;
+  bao_hanh: number;
+  bao_tri: number;
+  khach_id: string | null;
+  khach: string | null;
+  sdt: string | null;
+  het_bao_hanh: string | null;
+  con_ngay: number | null;
+  bao_tri_toi: string | null;
+  serial: string | null;
+}
+interface PhieuSua {
+  id: string;
+  ma: string;
+  doi_tac_id: string | null;
+  dong_id: string | null;
+  ten_hang: string;
+  serial: string;
+  tinh_trang: string;
+  ket_qua: string;
+  trong_bao_hanh: boolean;
+  ky_thuat_id: string | null;
+  hen_tra: string | null;
+  phi: number;
+  trang_thai: string;
+  tao_luc: string;
+  qua_hen: boolean | null;
+  khach: string | null;
+  sdt: string | null;
+  ky_thuat: string | null;
+  ma_hoa_don: string | null;
+  ma_phieu: string | null;
+}
+/** Ô trống trên form là chuỗi rỗng, lúc gửi mới đổi thành null. */
+interface OSua {
+  dong_id: string | null;
+  ten_hang: string;
+  serial: string;
+  tinh_trang: string;
+  ket_qua: string;
+  trong_bao_hanh: boolean;
+  ky_thuat_id: string;
+  hen_tra: string;
+  phi: number;
+}
 
 const TT: Record<string, [string, string]> = {
   tiep_nhan: ['Mới nhận', 'vang'],
@@ -26,12 +81,12 @@ const KE: Record<string, [string, string][]> = {
   da_tra: [['xong', 'Mở lại phiếu']],
   huy: [['tiep_nhan', 'Mở lại phiếu']],
 };
-const ngay = (s?: string | null) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
+const ngay = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '');
 
 export function BaoHanh() {
   const tab = useParams().tab === 'sua-chua' ? 'sua-chua' : 'tra-cuu';
   const di = useNavigate();
-  const [nhan, datNhan] = useState<Dong | null>(null);
+  const [nhan, datNhan] = useState<Partial<HangBaoHanh> | null>(null);
   const [lan, datLan] = useState(0);
   return (
     <main className="trang">
@@ -56,11 +111,11 @@ export function BaoHanh() {
   );
 }
 
-function TraCuu({ nhan }: { nhan: (d: Dong) => void }) {
+function TraCuu({ nhan }: { nhan: (d: HangBaoHanh) => void }) {
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('');
-  const tinh = (r: Dong): [string, string] =>
-    !r.het_bao_hanh
+  const tinh = (r: HangBaoHanh): [string, string] =>
+    r.con_ngay === null
       ? ['Không bảo hành', '']
       : r.con_ngay < 0
         ? [`Hết hạn ${-r.con_ngay} ngày`, 'do']
@@ -77,7 +132,7 @@ function TraCuu({ nhan }: { nhan: (d: Dong) => void }) {
           <option value="bao_tri">Đến hạn bảo trì</option>
         </select>
       </div>
-      <Bang
+      <Bang<HangBaoHanh>
         url="/api/bao-hanh"
         loc={{ q: useCho(q), trang_thai: tt }}
         file="bao-hanh"
@@ -145,7 +200,7 @@ function SuaChua({ lan }: { lan: number }) {
         </O>
         <ChonKy ky={ky} doi={datKy} />
       </aside>
-      <Bang
+      <Bang<PhieuSua>
         url="/api/sua-chua"
         loc={{ q: useCho(q), trang_thai: tt, tu: ky[0], den: ky[1] }}
         lamMoi={lan}
@@ -194,7 +249,7 @@ function SuaChua({ lan }: { lan: number }) {
   );
 }
 
-function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
+function ChiTiet({ r, lai }: { r: PhieuSua; lai: () => void }) {
   const tl = useToi().thiet_lap;
   const l = useLenh();
   const [hop, datHop] = useState<null | 'sua' | 'tra' | 'huy'>(null);
@@ -283,11 +338,11 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
   );
 }
 
-function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: () => void; xong: () => void }) {
+function FormSua({ cu, dong_: g, dong, xong }: { cu?: PhieuSua; dong_: Partial<HangBaoHanh>; dong: () => void; xong: () => void }) {
   const [khach, datKhach] = useState<{ id: string; ten: string } | null>(
-    cu?.doi_tac_id ? { id: cu.doi_tac_id, ten: cu.khach } : g.khach_id ? { id: g.khach_id, ten: g.khach } : null,
+    cu?.doi_tac_id ? { id: cu.doi_tac_id, ten: cu.khach ?? '' } : g.khach_id ? { id: g.khach_id, ten: g.khach ?? '' } : null,
   );
-  const [b, dat] = useState<Dong>(
+  const [b, dat] = useState<OSua>(
     cu
       ? { ...cu, ky_thuat_id: cu.ky_thuat_id ?? '', hen_tra: cu.hen_tra ?? '' }
       : {
@@ -302,9 +357,9 @@ function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: (
           phi: 0,
         },
   );
-  const { data: tho } = useTai<Dong[]>('/api/nguoi-dung/ten');
+  const { data: tho } = useTai<MaTen[]>('/api/nguoi-dung/ten');
   const l = useLenh();
-  const o = (k: string, ten: string, bat = false) => (
+  const o = (k: 'ten_hang' | 'serial' | 'tinh_trang' | 'ket_qua', ten: string, bat = false) => (
     <O ten={ten} bat={bat}>
       <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
     </O>
@@ -323,8 +378,10 @@ function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: (
         hen_tra: b.hen_tra || null,
         phi: b.phi,
       };
-      const r = cu ? await sua(`/api/sua-chua/${cu.id}`, gt) : await gui('/api/sua-chua', gt);
-      bao(cu ? 'Đã lưu' : `Đã nhận sửa, phiếu ${(r as Dong).ma}`);
+      if (cu) {
+        await sua(`/api/sua-chua/${cu.id}`, gt);
+        bao('Đã lưu');
+      } else bao(`Đã nhận sửa, phiếu ${(await gui<{ ma: string }>('/api/sua-chua', gt)).ma}`);
       xong();
     });
   return (
@@ -347,7 +404,7 @@ function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: (
           </button>
         </div>
       ) : (
-        <GoiY<Dong>
+        <GoiY<DoiTac>
           goiY="Tìm khách, bỏ trống nếu khách lẻ"
           url={(q) => `/api/doi-tac?${thamSo({ loai: 'khach', q, co: 10 })}`}
           chon={(k) => datKhach({ id: k.id, ten: k.ten })}
