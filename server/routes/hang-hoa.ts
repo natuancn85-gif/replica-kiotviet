@@ -79,7 +79,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     if (c.req.query('nhom')) l.them('h.nhom_id = ?', zId.parse(c.req.query('nhom')));
     if (c.req.query('kho')) l.them(`h.loai = 'hang'`);
     const r = await x.db.q(
-      `select d.id as don_vi_id, h.id as hang_hoa_id, h.ma, h.ten, h.loai, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
+      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
               coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von,
               (lower(d.ma_vach) = $2 or lower(h.ma) = $2) is true as trung_ma, count(*) over ()::int as tong_so
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1
@@ -93,8 +93,8 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     const b = await body(c, z.object({ hang: z.array(zId).max(1000), bang_gia_id: zId.nullish() }));
     return c.json(await x.db.q(
-      `select d.id as don_vi_id, d.hang_hoa_id, d.ten as don_vi, d.quy_doi, coalesce(g.gia, d.gia_ban) as gia_ban, coalesce(k.so_luong, 0) as ton
-         from don_vi_tinh d left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
+      `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, d.ten as don_vi, d.quy_doi, coalesce(g.gia, d.gia_ban) as gia_ban, coalesce(k.so_luong, 0) as ton
+         from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
          left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1
         where d.hang_hoa_id = any($2::uuid[]) and d.hoat_dong order by d.quy_doi`, [x.cn, b.hang, b.bang_gia_id ?? null]));
   });
@@ -151,6 +151,60 @@ export function routeHangHoa(app: Hono<Bien>) {
     can(x, 'hang.sua');
     const b = await body(c, zHang);
     return c.json({ id: await x.db.tx((t) => taoHang(t, x, b)) });
+  });
+
+  // Nhập từ file: máy khách đọc file rồi gửi từng dòng. Có dòng lỗi thì không ghi gì. Mã đã có: chỉ sửa tên, nhóm, giá, mã vạch; không đụng tồn.
+  app.post('/api/hang-hoa/nhap-file', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.sua');
+    const b = await body(c, z.object({ thu: z.boolean(), dong: z.array(z.record(z.string(), z.unknown())).min(1, 'File không có dòng nào').max(5000, 'Mỗi lần nhập tối đa 5.000 dòng') }));
+    const so = (max: number, le = 0) => z.union([z.number(), z.string()]).nullish().transform((v, k) => {
+      if (v === null || v === undefined || v === '') return null;
+      // Ô chữ kiểu Việt Nam: 12.500 hoặc 1.250,5
+      const n = typeof v === 'number' ? v : /^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(v.trim()) ? Number(v.trim().replaceAll('.', '').replace(',', '.')) : NaN;
+      if (!(n >= 0 && n <= max) || Math.abs(n * 10 ** le - Math.round(n * 10 ** le)) > 1e-6) {
+        k.addIssue({ code: 'custom', message: 'phải là số' });
+        return z.NEVER;
+      }
+      return n;
+    });
+    const chuO = (max: number) => z.union([z.string(), z.number()]).nullish().transform((v) => String(v ?? '').trim()).pipe(z.string().max(max, 'quá dài'));
+    const zO = z.object({ ma: chuO(40), ten: chuO(300).pipe(z.string().min(1, 'đang trống')), nhom: chuO(100), don_vi: chuO(40), gia_ban: so(1e11), gia_von: so(1e11), ton: so(1e6, 3), ma_vach: chuO(60).pipe(z.string().regex(/^[\x21-\x7e]*$/, 'chỉ gồm chữ không dấu và số')), thuong_hieu: chuO(300), vi_tri: chuO(300) });
+    const TEN: Record<string, string> = { ma: 'Mã hàng', ten: 'Tên hàng', nhom: 'Nhóm hàng', don_vi: 'Đơn vị', gia_ban: 'Giá bán', gia_von: 'Giá vốn', ton: 'Tồn kho', ma_vach: 'Mã vạch', thuong_hieu: 'Thương hiệu', vi_tri: 'Vị trí' };
+    return c.json(await x.db.tx(async (t) => {
+      const daCo = new Map((await t.q('select h.id, lower(h.ma) as ma, h.loai from hang_hoa h')).map((h) => [h.ma as string, h]));
+      const vach = new Map((await t.q('select lower(d.ma_vach) as v, lower(h.ma) as ma, d.la_goc from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id where d.ma_vach is not null')).map((d) => [d.v as string, d]));
+      const trongFile = new Map<string, number>();
+      const loi: { dong: number; loi: string }[] = [];
+      const tot: (z.infer<typeof zO> & { cu?: string })[] = [];
+      b.dong.forEach((d, i) => {
+        const r = zO.safeParse(d);
+        if (!r.success) return void loi.push({ dong: i, loi: r.error.issues.map((e) => `Ô ${TEN[String(e.path[0])] ?? '?'} ${e.message}`).join('; ') });
+        const h = r.data;
+        const cu = h.ma ? daCo.get(h.ma.toLowerCase()) : undefined;
+        for (const [k, ten] of [[h.ma && `m:${h.ma.toLowerCase()}`, 'Mã hàng'], [h.ma_vach && `v:${h.ma_vach.toLowerCase()}`, 'Mã vạch']] as const) {
+          if (!k) continue;
+          if (trongFile.has(k)) loi.push({ dong: i, loi: `${ten} trùng với dòng ${trongFile.get(k)! + 1} trong file` });
+          else trongFile.set(k, i);
+        }
+        const v = h.ma_vach ? vach.get(h.ma_vach.toLowerCase()) : undefined;
+        if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${String(v.ma).toUpperCase()}` });
+        tot.push({ ...h, cu: cu?.id });
+      });
+      const kq = { loi, moi: tot.filter((h) => !h.cu).length, sua: tot.filter((h) => h.cu).length, da_ghi: false };
+      if (loi.length || b.thu) return kq;
+      const nhom = new Map((await t.q('select id, lower(ten) as ten from nhom_hang')).map((n) => [n.ten as string, n.id as string]));
+      for (const h of tot) {
+        let nid = nhom.get(h.nhom.toLowerCase());
+        if (h.nhom && !nid) nhom.set(h.nhom.toLowerCase(), (nid = (await t.q('insert into nhom_hang (ten) values ($1) returning id', [h.nhom]))[0]!.id as string));
+        if (h.cu) {
+          await t.q(`update hang_hoa set ten = $2, ten_tim = $3, nhom_id = coalesce($4, nhom_id), thuong_hieu = coalesce(nullif($5, ''), thuong_hieu), vi_tri = coalesce(nullif($6, ''), vi_tri), sua_luc = now() where id = $1`, [h.cu, h.ten, boDau(`${h.ten} ${h.ma}`), nid ?? null, h.thuong_hieu, h.vi_tri]);
+          await t.q(`update don_vi_tinh set gia_ban = coalesce($2, gia_ban), ma_vach = coalesce(nullif($3, ''), ma_vach) where hang_hoa_id = $1 and la_goc`, [h.cu, h.gia_ban, h.ma_vach]);
+        } else await taoHang(t, x, zHang.parse({ ma: h.ma, ten: h.ten, nhom_id: nid, thuong_hieu: h.thuong_hieu, vi_tri: h.vi_tri, don_vi: h.don_vi || 'cái', gia_ban: h.gia_ban ?? 0, ma_vach: h.ma_vach, ton_dau: h.ton ?? 0, gia_von_dau: h.gia_von ?? 0 }));
+      }
+      await nhatKy(t, x, 'hang_hoa', `Nhập file hàng hóa: thêm ${kq.moi}, sửa ${kq.sua}`);
+      return { ...kq, da_ghi: true };
+    }));
   });
 
   app.put('/api/hang-hoa/:id', async (c) => {

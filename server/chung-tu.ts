@@ -2,23 +2,30 @@
 // Thứ tự khóa bắt buộc: chứng từ gốc -> đối tác -> số phiếu -> tồn kho -> số phiếu quỹ. Đổi thứ tự là các máy khóa chéo nhau.
 import { z } from 'zod';
 import { chiaTron, docThapPhan, ghiThapPhan, nghin, phanBo, tinhHoaDon, tinhThanhToan } from '../shared/tinh.ts';
+import { giamTheoDong, giamTheoHoaDon, type KhuyenMai } from '../shared/khuyen-mai.ts';
 import type { Tx } from './db.ts';
 import { Loi, sai, vuong } from './loi.ts';
 import { can, co, docThietLap, nhatKy, tien, type NguCanh } from './ngu-canh.ts';
-import { daoChungTu, ghiKho, ghiNo, ghiQuy, khoaTon, layMa, type BangTon } from './so-cai.ts';
+import { daoChungTu, ghiKho, ghiNo, ghiQuy, khoaTon, layMa, tinhLaiDiem, type BangTon } from './so-cai.ts';
 
 const TIEN_MAX = 1_000_000_000_000;
 export const zTien = z.number().int().min(0).max(TIEN_MAX);
 const zSl = z.coerce.number().positive().max(1_000_000).refine((x) => Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6, 'tối đa 3 số lẻ');
 const zId = z.uuid();
 const zChu = z.string().trim().max(500).default('');
-const zDong = z.object({ don_vi_id: zId, so_luong: zSl, don_gia: zTien.default(0), giam_gia: zTien.default(0), ghi_chu: zChu });
+/** `dong_dat_id`: dòng của đơn đặt mà dòng này giao. */
+const zDong = z.object({ dong_dat_id: zId.nullish(), don_vi_id: zId, so_luong: zSl, don_gia: zTien.default(0), giam_gia: zTien.default(0), ghi_chu: zChu });
 const zTra = z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']), tai_khoan_id: zId.nullish(), so_tien: zTien });
 const nhieuDong = <T extends z.ZodType>(d: T) => z.array(d).min(1, 'Chưa có hàng nào').max(1000);
 
 export const zBan = z.object({
   khoa_lap: zId, khach_id: zId.nullish(), nguoi_ban_id: zId.nullish(), bang_gia_id: zId.nullish(), dong: nhieuDong(zDong),
   giam_gia: zTien.default(0), thu_khac: zTien.default(0), thanh_toan: z.array(zTra).max(10).default([]), ghi_chu: zChu, thay_cho_id: zId.nullish(),
+  don_dat_id: zId.nullish(), voucher: z.string().trim().max(60).nullish(), mat_mang_luc: z.iso.datetime({ offset: true }).nullish(),
+});
+export const zDat = z.object({
+  khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean().default(true), doi_tac_id: zId.nullish(), nguoi_ban_id: zId.nullish(), bang_gia_id: zId.nullish(), dong: nhieuDong(zDong), giam_gia: zTien.default(0),
+  coc: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), hen_ngay: z.iso.date().nullish(), ghi_chu: zChu,
 });
 export const zTraHang = z.object({
   khoa_lap: zId, hoa_don_id: zId.nullish(), khach_id: zId.nullish(), phi_tra: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
@@ -28,7 +35,7 @@ export const zTraHang = z.object({
 export const zNhap = z.object({
   khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean(), ncc_id: zId.nullish(), dong: nhieuDong(zDong), giam_gia: zTien.default(0),
   chi_phi: zTien.default(0), da_tra: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(),
-  so_ngoai: zChu, ghi_chu: zChu,
+  so_ngoai: zChu, ghi_chu: zChu, don_dat_id: zId.nullish(),
 });
 export const zTraNhap = z.object({
   khoa_lap: zId, phieu_nhap_id: zId, dong: nhieuDong(z.object({ dong_goc_id: zId, so_luong: zSl })),
@@ -41,12 +48,12 @@ export const zKiem = zPhieuKho.extend({
 export const zXuat = zPhieuKho.extend({ ly_do: z.string().trim().min(1, 'Phải ghi lý do xuất').max(500), dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true })) });
 export const zChuyen = zPhieuKho.extend({ chi_nhanh_den_id: zId, dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true })) });
 
-type Dv = { id: string; ten: string; quy_doi: string; gia_ban: number; hang_hoa_id: string; ten_hang: string; loai: string; hoat_dong: boolean };
+type Dv = { id: string; ten: string; quy_doi: string; gia_ban: number; hang_hoa_id: string; ten_hang: string; loai: string; nhom_id: string | null; hoat_dong: boolean };
 export type KetQuaLap = { id: string; ma: string; da_co?: true };
 
 async function layDonVi(t: Tx, ids: string[]): Promise<Map<string, Dv>> {
   const r = await t.q<Dv>(
-    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, (h.hoat_dong and d.hoat_dong) as hoat_dong
+    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, h.nhom_id, (h.hoat_dong and d.hoat_dong) as hoat_dong
        from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id where d.id = any($1::uuid[])`, [[...new Set(ids)]]);
   const m = new Map(r.map((x) => [x.id, x]));
   if (ids.some((i) => !m.has(i))) throw sai('Có hàng không còn trong danh mục');
@@ -96,6 +103,103 @@ async function xuatHang(t: Tx, bang: BangTon, dv: Dv, o: { chiNhanh: string; loa
 }
 const hangKho = (dv: Iterable<Dv>) => [...dv].filter((d) => d.loai !== 'dich_vu').map((d) => d.hang_hoa_id);
 
+// ---------------------------------------------------------------- đơn đặt (DH đặt hàng của khách, DN đặt hàng nhà cung cấp)
+
+export const kmDangChay = (t: Tx, cn: string) => t.q<KhuyenMai>(
+  `select id, ten, pham_vi, nhom_id, hang_hoa_id, tien_tu, sl_tu, kieu, muc from khuyen_mai
+    where hoat_dong and (chi_nhanh_id is null or chi_nhanh_id = $1) and (now() at time zone 'Asia/Ho_Chi_Minh')::date between tu_ngay and den_ngay order by tao_luc`, [cn]);
+
+async function khoaDonDat(t: Tx, c: NguCanh, id: string, loai: 'DH' | 'DN') {
+  const d = await khoaChungTu(t, c, id, loai);
+  if (!['cho', 'mot_phan'].includes(d.trang_thai)) throw vuong(`Đơn ${d.ma} không còn chờ giao`);
+  return d;
+}
+
+/** Kiểm các dòng giao khớp đơn đặt và không vượt số còn lại. */
+async function dongDat(t: Tx, don: Record<string, any>, dong: { dong_dat_id?: string | null; don_vi_id: string; so_luong: number }[]) {
+  const m = new Map((await t.q('select * from chung_tu_dong where chung_tu_id = $1', [don.id])).map((d) => [d.id as string, d]));
+  const giao = dong.filter((d) => d.dong_dat_id);
+  if (new Set(giao.map((d) => d.dong_dat_id)).size !== giao.length) throw sai('Một dòng của đơn đặt bị nhập hai lần');
+  for (const d of giao) {
+    const g = m.get(d.dong_dat_id!);
+    if (!g || g.don_vi_id !== d.don_vi_id) throw sai('Hàng không có trong đơn đặt');
+    const con = docThapPhan(g.so_luong, 3) - docThapPhan(g.so_da_tra, 3);
+    if (nghin(d.so_luong) > con) throw vuong(`Đơn ${don.ma} chỉ còn ${Number(con) / 1000} ${g.ten_don_vi} chưa giao`);
+  }
+  return m;
+}
+
+const giamConLai = async (t: Tx, don: Record<string, any>) =>
+  Math.max(0, don.giam_gia - (await t.q<{ n: number }>(`select coalesce(sum(giam_gia), 0)::bigint as n from chung_tu where goc_id = $1 and trang_thai <> 'huy'`, [don.id]))[0]!.n);
+
+/** Trạng thái đơn suy ra từ số đã giao (so_da_tra của dòng đơn đặt là số đã giao). */
+const capNhatDon = (t: Tx, id: string) => t.q(
+  `update chung_tu c set trang_thai = case when s.con = 0 then 'hoan_thanh' when s.da > 0 then 'mot_phan' else 'cho' end
+     from (select sum(so_luong - so_da_tra) as con, sum(so_da_tra) as da from chung_tu_dong where chung_tu_id = $1) s where c.id = $1`, [id]);
+
+async function giaoDon(t: Tx, don: Record<string, any>, dong: { dong_dat_id?: string | null; so_luong: number }[], truCoc = 0) {
+  for (const d of dong) if (d.dong_dat_id) await t.q('update chung_tu_dong set so_da_tra = so_da_tra + $2 where id = $1', [d.dong_dat_id, d.so_luong]);
+  if (truCoc) await t.q('update chung_tu set coc_con = coc_con - $2 where id = $1', [don.id, truCoc]);
+  await capNhatDon(t, don.id);
+}
+
+export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>): Promise<KetQuaLap> {
+  can(c, loai === 'DH' ? 'ban.tao' : 'nhap.tao');
+  return c.db.tx(async (t) => {
+    const cu = await daGhi(t, c, b.khoa_lap);
+    if (cu) return cu;
+    if (b.id) await khoaChungTu(t, c, b.id, loai);
+    const dt = await kiemDoiTac(t, c, b.doi_tac_id, loai === 'DH' ? 'khach' : 'ncc');
+    if (loai === 'DH' && !dt) throw vuong('Đặt hàng thì phải chọn khách');
+    if (loai === 'DN' && b.hoan_thanh && !dt) throw vuong('Chọn nhà cung cấp trước khi gửi đơn đặt');
+    if (b.coc && (loai === 'DN' || !b.hoan_thanh)) throw sai('Chỉ nhận cọc khi lập đơn đặt hàng của khách');
+    const { ma } = await moPhieu(t, c, loai, b);
+    const dv = await layDonVi(t, b.dong.map((d) => d.don_vi_id));
+    if (loai === 'DN' && [...dv.values()].some((d) => d.loai === 'dich_vu')) throw sai('Dịch vụ không nhập kho');
+    let kq;
+    try {
+      kq = tinhHoaDon(b.dong.map((d) => ({ soLuong: d.so_luong, donGia: d.don_gia, giamGia: d.giam_gia })), b.giam_gia);
+    } catch (e) {
+      throw sai((e as Error).message);
+    }
+    if (b.coc > kq.tong) throw sai('Tiền cọc lớn hơn giá trị đơn');
+    if (loai === 'DH') {
+      const gia = new Map(b.bang_gia_id ? (await t.q('select don_vi_id, gia from bang_gia_dong where bang_gia_id = $1 and don_vi_id = any($2::uuid[])', [b.bang_gia_id, [...dv.keys()]])).map((g) => [g.don_vi_id as string, g.gia as number]) : []);
+      if (b.giam_gia || b.dong.some((d) => d.giam_gia || d.don_gia !== (gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban))) can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
+    }
+    const id = await chen(t, 'chung_tu', {
+      khoa_lap: b.khoa_lap, loai, ma, trang_thai: b.hoan_thanh ? 'cho' : 'tam', chi_nhanh_id: c.cn, doi_tac_id: dt?.id, bang_gia_id: b.bang_gia_id, nguoi_tao_id: c.nd.id, nguoi_ban_id: b.nguoi_ban_id ?? c.nd.id,
+      tien_hang: kq.tienHang, giam_gia: b.giam_gia, tong: kq.tong, da_tra: b.coc, coc_con: b.coc, hen_ngay: b.hen_ngay, ghi_chu: b.ghi_chu,
+    });
+    for (const [i, d] of b.dong.entries()) {
+      const u = dv.get(d.don_vi_id)!;
+      await chen(t, 'chung_tu_dong', { chung_tu_id: id, thu_tu: i, hang_hoa_id: u.hang_hoa_id, don_vi_id: u.id, ten_don_vi: u.ten, quy_doi: u.quy_doi, so_luong: d.so_luong, don_gia: d.don_gia, giam_gia: d.giam_gia, thanh_tien: kq.dong[i]!.thanhTien, giam_phan_bo: kq.dong[i]!.giamPhanBo, ghi_chu: d.ghi_chu });
+    }
+    if (b.coc) await ghiQuy(t, { chiNhanh: c.cn, chieu: 'thu', soTien: b.coc, loai: 'dat_coc', phuongThuc: b.phuong_thuc, taiKhoan: b.tai_khoan_id, doiTac: dt!.id, nguoi: dt!.ten, chungTu: id, dienGiai: `Cọc đơn ${ma}`, nguoiTao: c.nd.id });
+    await nhatKy(t, c, loai === 'DH' ? 'dat_hang' : 'dat_nhap', `${b.hoan_thanh ? 'Lập' : 'Lưu tạm'} đơn ${loai === 'DH' ? 'đặt hàng' : 'đặt hàng nhập'} ${ma}, ${tien(kq.tong)}${dt ? `, ${dt.ten}` : ''}${b.coc ? `, cọc ${tien(b.coc)}` : ''}`, id);
+    return { id, ma };
+  });
+}
+
+/** Thôi không giao phần còn lại: đóng đơn và hoàn cọc chưa dùng. */
+export function ketThucDon(c: NguCanh, id: string, b: { phuong_thuc: z.infer<typeof zTra>['phuong_thuc'] }): Promise<KetQuaLap & { hoan: number }> {
+  return c.db.tx(async (t) => {
+    const [x] = await t.q('select loai from chung_tu where id = $1', [id]);
+    const loai = x?.loai === 'DN' ? 'DN' : 'DH';
+    can(c, loai === 'DH' ? 'ban.tao' : 'nhap.tao');
+    const d = await khoaChungTu(t, c, id, loai);
+    if (!['cho', 'mot_phan', 'hoan_thanh'].includes(d.trang_thai) || (d.trang_thai === 'hoan_thanh' && !d.coc_con)) throw vuong(`Đơn ${d.ma} đã kết thúc`);
+    if (d.nguoi_tao_id !== c.nd.id) can(c, 'chung_tu.xem_het', 'Đơn của người khác');
+    if (d.coc_con) {
+      const [k] = await t.q('select ten from doi_tac where id = $1 for update', [d.doi_tac_id]);
+      await ghiQuy(t, { chiNhanh: c.cn, chieu: 'chi', soTien: d.coc_con, loai: 'dat_coc', phuongThuc: b.phuong_thuc, doiTac: d.doi_tac_id, nguoi: k!.ten, chungTu: id, dienGiai: `Hoàn cọc đơn ${d.ma}`, nguoiTao: c.nd.id });
+    }
+    await t.q(`update chung_tu set trang_thai = 'hoan_thanh', coc_con = 0 where id = $1`, [id]);
+    await nhatKy(t, c, loai === 'DH' ? 'dat_hang' : 'dat_nhap', `Kết thúc đơn ${d.ma}${d.coc_con ? `, hoàn cọc ${tien(d.coc_con)}` : ''}`, id);
+    return { id, ma: d.ma, hoan: d.coc_con };
+  });
+}
+
 // ---------------------------------------------------------------- bán hàng
 
 export function banHang(c: NguCanh, b: z.infer<typeof zBan>): Promise<KetQuaLap> {
@@ -105,7 +209,10 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>): Promise<KetQuaLap>
     if (cu) return cu;
     const tl = await docThietLap(t);
 
+    const don = b.don_dat_id ? await khoaDonDat(t, c, b.don_dat_id, 'DH') : null;
     const goc = b.thay_cho_id ? await khoaChungTu(t, c, b.thay_cho_id, 'HD') : null;
+    if (goc?.goc_id) throw vuong(`${goc.ma} giao từ một đơn đặt hàng nên không sửa thẳng được. Hãy hủy hóa đơn rồi giao lại từ đơn đặt`);
+    if (don && don.doi_tac_id !== b.khach_id) throw sai(`Khách trên hóa đơn phải là khách của đơn ${don.ma}`);
     await khoaNhieuDoiTac(t, [goc?.doi_tac_id, b.khach_id]);
     const khach = await kiemDoiTac(t, c, b.khach_id, 'khach');
     const dv = await layDonVi(t, b.dong.map((d) => d.don_vi_id));
@@ -125,39 +232,75 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>): Promise<KetQuaLap>
     }
     let kq;
     let tt;
+    let truCoc = 0;
     try {
       kq = tinhHoaDon(b.dong.map((d) => ({ soLuong: d.so_luong, donGia: d.don_gia, giamGia: d.giam_gia })), b.giam_gia, b.thu_khac);
-      tt = tinhThanhToan(kq.tong, b.thanh_toan.map((x) => ({ phuongThuc: x.phuong_thuc, soTien: x.so_tien, tk: x.tai_khoan_id })));
+      truCoc = Math.min(don?.coc_con ?? 0, kq.tong);
+      tt = tinhThanhToan(kq.tong - truCoc, b.thanh_toan.map((x) => ({ phuongThuc: x.phuong_thuc, soTien: x.so_tien, tk: x.tai_khoan_id })));
     } catch (e) {
       throw sai((e as Error).message);
     }
-    for (const d of b.dong) if (!dv.get(d.don_vi_id)!.hoat_dong) throw vuong(`${dv.get(d.don_vi_id)!.ten_hang} đã ngừng bán`);
-    const doiGia = b.dong.some((d) => d.giam_gia > 0 || d.don_gia !== (gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban));
-    if (doiGia || b.giam_gia > 0) can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
-    const conNo = kq.tong - tt.daTra;
+    const matMang = !!b.mat_mang_luc;
+    if (matMang && (Date.parse(b.mat_mang_luc!) > Date.now() + 300_000 || Date.parse(b.mat_mang_luc!) < Date.now() - 30 * 86400_000)) throw sai('Giờ bán lúc mất mạng không hợp lệ. Hãy xem lại đồng hồ của máy');
+    // Bán lúc mất mạng thì hàng đã giao cho khách, nên vẫn nhận dù hàng vừa ngừng bán.
+    if (!matMang) for (const d of b.dong) if (!dv.get(d.don_vi_id)!.hoat_dong) throw vuong(`${dv.get(d.don_vi_id)!.ten_hang} đã ngừng bán`);
+    const dat = don ? await dongDat(t, don, b.dong) : null;
+
+    // Khuyến mại và voucher do máy chủ tính lại; phần giảm nằm trong mức này thì không cần quyền giảm giá.
+    const kms = await kmDangChay(t, c.cn);
+    const kmDong = giamTheoDong(b.dong.map((d) => ({ hang: dv.get(d.don_vi_id)!.hang_hoa_id, nhom: dv.get(d.don_vi_id)!.nhom_id, soLuong: d.so_luong, quyDoi: dv.get(d.don_vi_id)!.quy_doi, donGia: d.don_gia })), kms);
+    const kmHd = giamTheoHoaDon(kq.tienHang, kms);
+    let vc: Record<string, any> | undefined;
+    if (b.voucher) {
+      [vc] = await t.q(`select *, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher where lower(ma) = lower($1) for update`, [b.voucher]);
+      if (!vc || !vc.hoat_dong) throw vuong(`Không có voucher ${b.voucher}`);
+      if (vc.chung_tu_id) throw vuong(`Voucher ${vc.ma} đã dùng rồi`);
+      if (vc.het_han && !matMang) throw vuong(`Voucher ${vc.ma} đã hết hạn`);
+      if (kq.tienHang < vc.don_tu) throw vuong(`Voucher ${vc.ma} chỉ dùng cho hóa đơn từ ${tien(vc.don_tu)}`);
+    }
+    const giaGoc = (d: (typeof b.dong)[number]) => dat?.get(d.dong_dat_id ?? '')?.don_gia ?? gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban;
+    const giamDuoc = (d: (typeof b.dong)[number], i: number) => {
+      const g = dat?.get(d.dong_dat_id ?? '');
+      return Math.max(kmDong[i]!.giam, g ? Math.ceil((g.giam_gia * d.so_luong) / Number(g.so_luong)) : 0);
+    };
+    const lechGia = b.dong.filter((d) => d.don_gia !== giaGoc(d));
+    const giamThem = b.dong.some((d, i) => d.giam_gia > giamDuoc(d, i)) || b.giam_gia > Math.max(kmHd.giam, don ? await giamConLai(t, don) : 0) + (vc?.giam ?? 0);
+    if (giamThem || (lechGia.length && !matMang)) can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
+    const tenKm = [...new Set([...b.dong.map((d, i) => (d.giam_gia > 0 && d.giam_gia === kmDong[i]!.giam ? kmDong[i]!.ten : '')), b.giam_gia > 0 && kmHd.giam > 0 && b.giam_gia >= kmHd.giam ? kmHd.ten : '', vc ? `Voucher ${vc.ma}` : ''])].filter(Boolean).join(', ');
+    const daTra = tt.daTra + truCoc;
+    const conNo = kq.tong - daTra;
     if (conNo > 0 && !khach) throw vuong('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
     if (conNo > 0) can(c, 'ban.no', 'Bạn không có quyền cho khách nợ');
 
     const id = await chen(t, 'chung_tu', {
       khoa_lap: b.khoa_lap, loai: 'HD', ma, trang_thai: 'hoan_thanh', chi_nhanh_id: c.cn, doi_tac_id: khach?.id, thay_cho_id: b.thay_cho_id,
       bang_gia_id: b.bang_gia_id, nguoi_tao_id: c.nd.id, nguoi_ban_id: b.nguoi_ban_id ?? c.nd.id, tien_hang: kq.tienHang, giam_gia: b.giam_gia,
-      phu_phi: b.thu_khac, tong: kq.tong, da_tra: tt.daTra, khach_dua: tt.khachDua, ghi_chu: b.ghi_chu,
+      phu_phi: b.thu_khac, tong: kq.tong, da_tra: daTra, khach_dua: tt.khachDua, ghi_chu: b.ghi_chu,
+      goc_id: don?.id, tru_coc: truCoc, mat_mang_luc: b.mat_mang_luc, khuyen_mai: tenKm, diem_muc: khach ? tl.diem_muc : 0,
     });
     const bang = await khoaTon(t, c.cn, hangKho(dv.values()));
     for (const [i, d] of b.dong.entries()) {
       const u = dv.get(d.don_vi_id)!;
-      const von = await xuatHang(t, bang, u, { chiNhanh: c.cn, loai: 'ban', id, ma, sl: -coBan(d.so_luong, u.quy_doi), giaGd: d.don_gia, choAm: tl.cho_ban_am });
+      const von = await xuatHang(t, bang, u, { chiNhanh: c.cn, loai: 'ban', id, ma, sl: -coBan(d.so_luong, u.quy_doi), giaGd: d.don_gia, choAm: tl.cho_ban_am || matMang });
       await chen(t, 'chung_tu_dong', {
         chung_tu_id: id, thu_tu: i, hang_hoa_id: u.hang_hoa_id, don_vi_id: u.id, ten_don_vi: u.ten, quy_doi: u.quy_doi, so_luong: d.so_luong,
         don_gia: d.don_gia, giam_gia: d.giam_gia, thanh_tien: kq.dong[i]!.thanhTien, giam_phan_bo: kq.dong[i]!.giamPhanBo,
-        gia_tri_von: ghiThapPhan(von, 4), ghi_chu: d.ghi_chu,
+        gia_tri_von: ghiThapPhan(von, 4), ghi_chu: d.ghi_chu, dong_goc_id: dat ? d.dong_dat_id : null,
       });
     }
+    if (vc) await t.q('update voucher set chung_tu_id = $2 where id = $1', [vc.id, id]);
+    if (don) await giaoDon(t, don, b.dong, truCoc);
     if (khach) await ghiNo(t, { doiTac: khach.id, loai: 'ban_hang', soTien: conNo, chungTu: id, ma });
     for (const x of tt.thuc) {
       await ghiQuy(t, { chiNhanh: c.cn, chieu: 'thu', soTien: x.soTien, loai: 'ban_hang', phuongThuc: x.phuongThuc, taiKhoan: x.tk, doiTac: khach?.id, nguoi: khach?.ten ?? 'Khách lẻ', chungTu: id, dienGiai: `Bán hàng ${ma}`, nguoiTao: c.nd.id });
     }
-    await nhatKy(t, c, 'ban_hang', `${b.thay_cho_id ? 'Sửa hóa đơn thành' : 'Bán hóa đơn'} ${ma}, ${tien(kq.tong)}${khach ? `, khách ${khach.ten}` : ''}${conNo ? `, còn nợ ${tien(conNo)}` : ''}`, id);
+    await nhatKy(t, c, 'ban_hang', `${b.thay_cho_id ? 'Sửa hóa đơn thành' : 'Bán hóa đơn'} ${ma}, ${tien(kq.tong)}${khach ? `, khách ${khach.ten}` : ''}${conNo ? `, còn nợ ${tien(conNo)}` : ''}${don ? `, giao đơn ${don.ma}` : ''}`, id);
+    if (matMang) {
+      const am = [...bang.entries()].filter(([, x]) => x.sl < 0n).map(([h]) => [...dv.values()].find((d) => d.hang_hoa_id === h)!.ten_hang);
+      const luuY = [lechGia.length ? `giá khác giá hiện hành ở ${lechGia.length} dòng` : '', am.length ? `tồn âm: ${am.join(', ')}` : ''].filter(Boolean).join('; ');
+      await nhatKy(t, c, 'mat_mang', `${ma} bán lúc mất mạng, vừa gửi lên${luuY ? `. Cần xem lại: ${luuY}` : ''}`, id);
+    }
+    await tinhLaiDiem(t, id, `Mua hàng ${ma}`);
     return { id, ma };
   });
 }
@@ -223,6 +366,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>): Promise<KetQua
     if (khach && truNo) await ghiNo(t, { doiTac: khach.id, loai: 'tra_hang', soTien: -truNo, chungTu: id, ma });
     if (chi) await ghiQuy(t, { chiNhanh: c.cn, chieu: 'chi', soTien: chi, loai: 'tra_hang', phuongThuc: b.phuong_thuc, taiKhoan: b.tai_khoan_id, doiTac: khach?.id, nguoi: khach?.ten ?? 'Khách lẻ', chungTu: id, dienGiai: `Trả hàng ${ma}`, nguoiTao: c.nd.id });
     await nhatKy(t, c, 'tra_hang', `Nhận trả hàng ${ma}${hd ? ` của hóa đơn ${hd.ma}` : ' (không hóa đơn)'}, ${tien(tong)}`, id);
+    if (hd) await tinhLaiDiem(t, hd.id, `Trả hàng ${ma}`);
     return { id, ma };
   });
 }
@@ -243,8 +387,11 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
   return c.db.tx(async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
+    const don = b.don_dat_id ? await khoaDonDat(t, c, b.don_dat_id, 'DN') : null;
     if (b.id) await khoaChungTu(t, c, b.id, 'PN');
     const ncc = await kiemDoiTac(t, c, b.ncc_id, 'ncc');
+    if (don && don.doi_tac_id !== b.ncc_id) throw sai(`Nhà cung cấp phải là nhà cung cấp của đơn ${don.ma}`);
+    if (don) await dongDat(t, don, b.dong);
     const { ma } = await moPhieu(t, c, 'PN', b);
     const dv = await layDonVi(t, b.dong.map((d) => d.don_vi_id));
     if ([...dv.values()].some((d) => d.loai === 'dich_vu')) throw sai('Dịch vụ không nhập kho');
@@ -262,7 +409,7 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
 
     const id = await chen(t, 'chung_tu', {
       khoa_lap: b.khoa_lap, loai: 'PN', ma, trang_thai: b.hoan_thanh ? 'hoan_thanh' : 'tam', chi_nhanh_id: c.cn, doi_tac_id: ncc?.id, nguoi_tao_id: c.nd.id,
-      tien_hang: kq.tienHang, giam_gia: b.giam_gia, phu_phi: b.chi_phi, tong: kq.tong, da_tra: b.da_tra, so_ngoai: b.so_ngoai, ghi_chu: b.ghi_chu,
+      tien_hang: kq.tienHang, giam_gia: b.giam_gia, phu_phi: b.chi_phi, tong: kq.tong, da_tra: b.da_tra, so_ngoai: b.so_ngoai, ghi_chu: b.ghi_chu, goc_id: don?.id,
     });
     const bang = b.hoan_thanh ? await khoaTon(t, c.cn, hangKho(dv.values())) : new Map();
     for (const [i, d] of b.dong.entries()) {
@@ -271,10 +418,11 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
       if (b.hoan_thanh) await xuatHang(t, bang, u, { chiNhanh: c.cn, loai: 'nhap', id, ma, sl: coBan(d.so_luong, u.quy_doi), giaTri, giaGd: d.don_gia, choAm: true });
       await chen(t, 'chung_tu_dong', {
         chung_tu_id: id, thu_tu: i, hang_hoa_id: u.hang_hoa_id, don_vi_id: u.id, ten_don_vi: u.ten, quy_doi: u.quy_doi, so_luong: d.so_luong, don_gia: d.don_gia,
-        giam_gia: d.giam_gia, thanh_tien: kq.dong[i]!.thanhTien, giam_phan_bo: kq.dong[i]!.giamPhanBo, phi_phan_bo: phi[i], gia_tri_von: ghiThapPhan(giaTri, 4), ghi_chu: d.ghi_chu,
+        giam_gia: d.giam_gia, thanh_tien: kq.dong[i]!.thanhTien, giam_phan_bo: kq.dong[i]!.giamPhanBo, phi_phan_bo: phi[i], gia_tri_von: ghiThapPhan(giaTri, 4), ghi_chu: d.ghi_chu, dong_goc_id: don ? d.dong_dat_id : null,
       });
     }
     if (b.hoan_thanh) {
+      if (don) await giaoDon(t, don, b.dong);
       if (ncc) await ghiNo(t, { doiTac: ncc.id, loai: 'nhap_hang', soTien: kq.tong - b.da_tra, chungTu: id, ma });
       if (b.da_tra) await ghiQuy(t, { chiNhanh: c.cn, chieu: 'chi', soTien: b.da_tra, loai: 'nhap_hang', phuongThuc: b.phuong_thuc, taiKhoan: b.tai_khoan_id, doiTac: ncc?.id, nguoi: ncc?.ten ?? '', chungTu: id, dienGiai: `Nhập hàng ${ma}`, nguoiTao: c.nd.id });
     }
@@ -402,15 +550,24 @@ async function huyTrong(t: Tx, c: NguCanh, ct: Record<string, any>, choAm: boole
     can(c, 'chung_tu.huy', 'Bạn không có quyền hủy hoặc sửa chứng từ đã hoàn thành');
     if (ct.trang_thai === 'da_nhan') throw vuong('Hàng đã nhận, không hủy phiếu chuyển được. Hãy lập phiếu chuyển ngược lại');
     const [con] = await t.q(`select ma from chung_tu where goc_id = $1 and trang_thai <> 'huy' limit 1`, [ct.id]);
-    if (con) throw vuong(`${ct.ma} đã có phiếu trả ${con.ma}. Hủy phiếu trả trước`);
+    if (con) throw vuong(`${ct.ma} đã có phiếu ${con.ma}. Hủy phiếu đó trước`);
     await khoaNhieuDoiTac(t, [ct.doi_tac_id]);
     await daoChungTu(t, ct, c.nd.id, choAm);
     if (ct.loai === 'TH' || ct.loai === 'TN') {
       await t.q(`update chung_tu_dong g set so_da_tra = g.so_da_tra - d.so_luong, tien_da_tra = g.tien_da_tra - d.thanh_tien
                    from chung_tu_dong d where d.chung_tu_id = $1 and g.id = d.dong_goc_id`, [ct.id]);
     }
+    // Hóa đơn, phiếu nhập giao từ đơn đặt: trả lại số chưa giao và tiền cọc cho đơn.
+    if ((ct.loai === 'HD' || ct.loai === 'PN') && ct.goc_id) {
+      await t.q('update chung_tu_dong g set so_da_tra = g.so_da_tra - d.so_luong from chung_tu_dong d where d.chung_tu_id = $1 and g.id = d.dong_goc_id', [ct.id]);
+      await t.q('update chung_tu set coc_con = coc_con + $2 where id = $1', [ct.goc_id, ct.tru_coc]);
+      await capNhatDon(t, ct.goc_id);
+    }
+    if (ct.loai === 'HD') await t.q('update voucher set chung_tu_id = null where chung_tu_id = $1', [ct.id]);
   }
-  await t.q(`update chung_tu set trang_thai = 'huy', huy_luc = now(), huy_boi_id = $2 where id = $1`, [ct.id, c.nd.id]);
+  await t.q(`update chung_tu set trang_thai = 'huy', huy_luc = now(), huy_boi_id = $2, coc_con = 0 where id = $1`, [ct.id, c.nd.id]);
+  if (ct.loai === 'HD') await tinhLaiDiem(t, ct.id, `Hủy ${ct.ma}`);
+  if (ct.loai === 'TH' && ct.goc_id) await tinhLaiDiem(t, ct.goc_id, `Hủy ${ct.ma}`);
   await nhatKy(t, c, 'huy', `Hủy ${ct.ma}, ${tien(ct.tong)}`, ct.id);
 }
 

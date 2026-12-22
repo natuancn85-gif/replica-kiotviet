@@ -18,9 +18,11 @@ export const QUYEN = {
   'kho.xuat_huy': ['Kho', 'Xuất hủy, xuất nội bộ'],
   'khach.sua': ['Khách hàng', 'Thêm, sửa khách hàng'],
   'khach.no': ['Khách hàng', 'Thu nợ, điều chỉnh nợ'],
+  'khuyen_mai.sua': ['Khách hàng', 'Khuyến mại, voucher'],
   'quy.xem': ['Sổ quỹ', 'Xem sổ quỹ'],
   'quy.lap': ['Sổ quỹ', 'Lập và hủy phiếu thu, chi'],
   'bao_cao.xem': ['Báo cáo', 'Xem báo cáo'],
+  'luong.xem': ['Nhân viên', 'Chấm công, tính và trả lương'],
   'thiet_lap.sua': ['Thiết lập', 'Sửa thiết lập, người dùng, chi nhánh'],
 } as const;
 

@@ -12,12 +12,14 @@ import { routeChungTu } from './routes/chung-tu.ts';
 import { batDangNhap, routeDangNhap, routeToi } from './routes/dang-nhap.ts';
 import { routeDoiTac } from './routes/doi-tac.ts';
 import { routeHangHoa } from './routes/hang-hoa.ts';
+import { routeKhuyenMai } from './routes/khuyen-mai.ts';
+import { routeNhanVien } from './routes/nhan-vien.ts';
 import { routeThietLap } from './routes/thiet-lap.ts';
 
 const TRUNG: Record<string, string> = {
   hang_hoa_ma_key: 'Mã hàng đã có', don_vi_tinh_ma_vach_key: 'Mã vạch đã có ở hàng khác', don_vi_tinh_hang_hoa_id_lower_idx: 'Đơn vị tính bị trùng tên',
   doi_tac_ma_key: 'Mã đã có', doi_tac_loai_chi_nhanh_id_sdt_idx: 'Số điện thoại đã có ở chi nhánh này', nhom_hang_ten_key: 'Tên nhóm đã có', bang_gia_ten_key: 'Tên bảng giá đã có',
-  nguoi_dung_ten_dang_nhap_key: 'Tên đăng nhập đã có', chi_nhanh_ten_key: 'Tên chi nhánh đã có', tai_khoan_quy_ten_key: 'Tên tài khoản đã có',
+  nguoi_dung_ten_dang_nhap_key: 'Tên đăng nhập đã có', chi_nhanh_ten_key: 'Tên chi nhánh đã có', tai_khoan_quy_ten_key: 'Tên tài khoản đã có', voucher_ma_key: 'Mã voucher đã có', mau_in_loai_ten_key: 'Tên mẫu in đã có',
 };
 
 export function taoApp(db: Db, o: { dist?: string } = {}) {
@@ -51,6 +53,8 @@ export function taoApp(db: Db, o: { dist?: string } = {}) {
   routeChungTu(app);
   routeDoiTac(app);
   routeBaoCao(app);
+  routeKhuyenMai(app);
+  routeNhanVien(app);
   routeThietLap(app);
   app.all('/api/*', () => {
     throw new Loi(404, 'Không có chức năng này');
@@ -63,7 +67,7 @@ export function taoApp(db: Db, o: { dist?: string } = {}) {
   return app;
 }
 
-const QUAN_LY = MOI_QUYEN.filter((q) => q !== 'thiet_lap.sua' && q !== 'chung_tu.huy');
+const QUAN_LY = MOI_QUYEN.filter((q) => !['thiet_lap.sua', 'chung_tu.huy', 'luong.xem'].includes(q));
 const VAI_TRO: [string, string, Quyen[]][] = [
   ['chu', 'Chủ cửa hàng', MOI_QUYEN],
   ['quan_ly', 'Quản lý', QUAN_LY],

@@ -1,13 +1,14 @@
 import type { Hono } from 'hono';
+import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
-import { banHang, huyChungTu, nhanHang, nhapHang, phieuKho, traHang, traNhap, zBan, zChuyen, zKiem, zNhap, zTraHang, zTraNhap, zXuat } from '../chung-tu.ts';
+import { banHang, datHang, huyChungTu, ketThucDon, nhanHang, nhapHang, phieuKho, traHang, traNhap, zBan, zChuyen, zDat, zKiem, zNhap, zTraHang, zTraNhap, zXuat } from '../chung-tu.ts';
 import { Loi } from '../loi.ts';
 import { can, co, type Bien, type NguCanh } from '../ngu-canh.ts';
 import { body, Loc, locNgay, sapXep, trang, tuTim, zId, type C } from './chung.ts';
 
 const QUYEN_LOAI: Record<string, Quyen[]> = {
-  HD: ['ban.tao', 'bao_cao.xem'], TH: ['ban.tao', 'tra_hang.tao'], PN: ['nhap.tao'], TN: ['nhap.tao'], KK: ['kho.kiem'], CH: ['kho.chuyen'], XH: ['kho.xuat_huy'],
+  HD: ['ban.tao', 'bao_cao.xem'], TH: ['ban.tao', 'tra_hang.tao'], PN: ['nhap.tao'], TN: ['nhap.tao'], KK: ['kho.kiem'], CH: ['kho.chuyen'], XH: ['kho.xuat_huy'], DH: ['ban.tao', 'bao_cao.xem'], DN: ['nhap.tao'],
 };
 function canLoai(x: NguCanh, loai: string) {
   if (!QUYEN_LOAI[loai]?.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem loại phiếu này');
@@ -51,6 +52,9 @@ export function routeChungTu(app: Hono<Bien>) {
   app.post('/api/xuat-huy', async (c) => c.json(await phieuKho(c.get('ctx'), { loai: 'XH', b: await body(c, zXuat) })));
   app.post('/api/chuyen-hang', async (c) => c.json(await phieuKho(c.get('ctx'), { loai: 'CH', b: await body(c, zChuyen) })));
   app.post('/api/chuyen-hang/:id/nhan', async (c) => c.json(await nhanHang(c.get('ctx'), zId.parse(c.req.param('id')))));
+  app.post('/api/dat-hang', async (c) => c.json(await datHang(c.get('ctx'), 'DH', await body(c, zDat))));
+  app.post('/api/dat-nhap', async (c) => c.json(await datHang(c.get('ctx'), 'DN', await body(c, zDat))));
+  app.post('/api/chung-tu/:id/ket-thuc', async (c) => c.json(await ketThucDon(c.get('ctx'), zId.parse(c.req.param('id')), await body(c, z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat') })))));
   app.post('/api/chung-tu/:id/huy', async (c) => c.json(await huyChungTu(c.get('ctx'), zId.parse(c.req.param('id')))));
 
   app.get('/api/chung-tu', async (c) => {
@@ -80,7 +84,7 @@ export function routeChungTu(app: Hono<Bien>) {
     if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn) can(x, 'chung_tu.xem_het', 'Phiếu của người khác');
     const dong = await x.db.q(`select y.*, h.ma, h.ten, h.loai as loai_hang from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = $1 order by y.thu_tu`, [id]);
     const quy = await x.db.q(`select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, k.ten as tai_khoan from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`, [id]);
-    const tra = await x.db.q(`select id, ma, tong, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);
+    const tra = await x.db.q(`select id, loai, ma, tong, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);
     return c.json({ ...anVon(x, ct), dong: dong.map((d) => (co(x, 'gia_von.xem') ? d : { ...d, gia_tri_von: undefined })), quy, tra });
   });
 }

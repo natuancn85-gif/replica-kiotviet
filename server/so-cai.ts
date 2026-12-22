@@ -1,6 +1,7 @@
 // Nơi DUY NHẤT ghi ba sổ: thẻ kho, sổ nợ, sổ quỹ. Mọi hàm chạy trong giao dịch của người gọi.
 import { randomUUID } from 'node:crypto';
 import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
+import { diemCua } from '../shared/khuyen-mai.ts';
 import type { Tx } from './db.ts';
 import { vuong } from './loi.ts';
 
@@ -76,6 +77,7 @@ export interface PhieuMoi {
   chungTu?: string;
   daoCua?: string;
   hachToan?: boolean;
+  nhanVien?: string | null;
   nguoiTao: string;
 }
 
@@ -94,10 +96,10 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
   }
   const ma = await layMa(t, p.chieu === 'thu' ? 'PT' : 'PC');
   const [r] = await t.q<{ id: string }>(
-    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning id`,
+    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
     [p.khoaLap ?? randomUUID(), ma, p.chiNhanh, tk, p.chieu, p.soTien, p.loai, pt, p.dienGiai ?? '', p.doiTac ?? null, p.nguoi ?? '',
-      p.chungTu ?? null, p.daoCua ?? null, p.hachToan ?? false, p.nguoiTao]);
+      p.chungTu ?? null, p.daoCua ?? null, p.hachToan ?? false, p.nguoiTao, p.nhanVien ?? null]);
   return { id: r!.id, ma };
 }
 
@@ -108,7 +110,7 @@ export async function daoQuy(t: Tx, p: Record<string, any>, nguoiTao: string) {
   return ghiQuy(t, {
     chiNhanh: p.chi_nhanh_id, chieu: p.chieu === 'thu' ? 'chi' : 'thu', soTien: p.so_tien, loai: p.loai, phuongThuc: p.phuong_thuc,
     taiKhoan: p.tai_khoan_id, dienGiai: `Hủy ${p.ma}`, doiTac: p.doi_tac_id, nguoi: p.nguoi, chungTu: p.chung_tu_id ?? undefined,
-    daoCua: p.id, hachToan: p.hach_toan, nguoiTao,
+    daoCua: p.id, hachToan: p.hach_toan, nhanVien: p.nhan_vien_id, nguoiTao,
   });
 }
 
@@ -132,4 +134,18 @@ export async function daoChungTu(t: Tx, ct: Record<string, any>, nguoiTao: strin
   for (const p of await t.q('select * from phieu_quy where chung_tu_id = $1 and dao_cua_id is null and not da_huy order by ma', [ct.id])) {
     await daoQuy(t, p, nguoiTao);
   }
+}
+
+export async function ghiDiem(t: Tx, d: { khach: string; diem: number; chungTu?: string; ghiChu: string }) {
+  if (!d.diem) return;
+  const [r] = await t.q<{ diem: number }>('update doi_tac set diem = diem + $2 where id = $1 returning diem', [d.khach, d.diem]);
+  await t.q('insert into so_diem (doi_tac_id, chung_tu_id, diem, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5)', [d.khach, d.chungTu ?? null, d.diem, r!.diem, d.ghiChu]);
+}
+
+/** Điểm của một hóa đơn = phần nguyên (tiền còn lại sau khi trả hàng / mức). Gọi lại sau mỗi lần bán, trả, hủy; chỉ ghi phần chênh. */
+export async function tinhLaiDiem(t: Tx, hd: string, ghiChu: string) {
+  const [h] = await t.q(`select c.doi_tac_id, c.diem_muc, c.trang_thai, c.tong - coalesce((select sum(r.tong + r.phu_phi) from chung_tu r where r.goc_id = c.id and r.loai = 'TH' and r.trang_thai <> 'huy'), 0)::bigint as con,
+      coalesce((select sum(d.diem) from so_diem d where d.chung_tu_id = c.id), 0)::bigint as da_co from chung_tu c where c.id = $1`, [hd]);
+  if (!h?.doi_tac_id || !h.diem_muc) return;
+  await ghiDiem(t, { khach: h.doi_tac_id, diem: (h.trang_thai === 'huy' ? 0 : diemCua(h.con, h.diem_muc)) - h.da_co, chungTu: hd, ghiChu });
 }

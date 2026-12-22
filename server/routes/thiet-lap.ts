@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { LOAI_MAU, zMauIn } from '../../shared/mau-in.ts';
 import { MOI_QUYEN } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
@@ -10,7 +11,7 @@ import { taoMatKhau } from './dang-nhap.ts';
 
 const chu = z.string().trim().max(300);
 const zThietLap = z.object({
-  ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(),
+  ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(), diem_muc: zTien,
 }).partial().strict();
 const zNd = z.object({
   ten_dang_nhap: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/, 'Tên đăng nhập gồm 3 đến 40 chữ không dấu, số'), ten: chu.min(1, 'Chưa nhập tên'), vai_tro: z.string(),
@@ -126,6 +127,32 @@ export function routeThietLap(app: Hono<Bien>) {
     const dong = await x.db.q(`select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi ${tu} ${l.sql} order by k.stt desc ${trang(c)}`, l.ts);
     const [s] = await x.db.q(`select count(*)::int as n ${tu} ${l.sql}`, l.ts);
     return c.json({ dong, tong_so: s!.n });
+  });
+
+  // ---------------------------------------------------------------- mẫu in
+  app.get('/api/mau-in', async (c) => c.json(await c.get('ctx').db.q('select * from mau_in order by loai, mac_dinh desc, ten')));
+  const luuMau = async (c: Parameters<typeof body>[0], id: string | null) => {
+    const x = c.get('ctx');
+    can(x, 'thiet_lap.sua');
+    const b = await body(c, z.object({ loai: z.enum(LOAI_MAU), ten: chu.min(1, 'Chưa nhập tên mẫu'), mac_dinh: z.boolean(), cau_hinh: zMauIn }));
+    return x.db.tx(async (t) => {
+      if (b.mac_dinh) await t.q('update mau_in set mac_dinh = false where loai = $1 and id is distinct from $2::uuid', [b.loai, id]);
+      const [r] = id ? await t.q('update mau_in set ten = $2, mac_dinh = $3, cau_hinh = $4::jsonb where id = $1 and loai = $5 returning id', [id, b.ten, b.mac_dinh, JSON.stringify(b.cau_hinh), b.loai])
+        : await t.q('insert into mau_in (loai, ten, mac_dinh, cau_hinh) values ($1,$2,$3,$4::jsonb) returning id', [b.loai, b.ten, b.mac_dinh, JSON.stringify(b.cau_hinh)]);
+      if (!r) throw new Loi(404, 'Không thấy mẫu in');
+      await nhatKy(t, x, 'mau_in', `${id ? 'Sửa' : 'Thêm'} mẫu in ${b.ten}`);
+      return r;
+    });
+  };
+  app.post('/api/mau-in', async (c) => c.json(await luuMau(c, null)));
+  app.put('/api/mau-in/:id', async (c) => c.json(await luuMau(c, zId.parse(c.req.param('id')))));
+  app.delete('/api/mau-in/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'thiet_lap.sua');
+    const [r] = await x.db.q('delete from mau_in where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
+    if (!r) throw new Loi(404, 'Không thấy mẫu in');
+    await nhatKy(x.db, x, 'mau_in', `Xóa mẫu in ${r.ten}`);
+    return c.json({ ok: true });
   });
 
   // ---------------------------------------------------------------- ca làm việc

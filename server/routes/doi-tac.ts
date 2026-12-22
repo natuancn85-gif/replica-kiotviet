@@ -201,6 +201,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       if (p.chung_tu_id) throw vuong('Phiếu này sinh ra từ chứng từ. Hãy hủy chứng từ đó');
       if (p.dao_cua_id) throw vuong('Đây là phiếu hủy, không hủy tiếp được');
       if (p.nguoi_tao_id !== x.nd.id || p.loai !== 'khac') can(x, 'chung_tu.huy', 'Bạn không có quyền hủy phiếu này');
+      if (p.loai === 'tam_ung' && (await t.q(`select 1 from bang_luong where nguoi_dung_id = $1 and chi_nhanh_id = $2 and thang = date_trunc('month', $3::timestamptz at time zone 'Asia/Ho_Chi_Minh')::date`, [p.nhan_vien_id, p.chi_nhanh_id, p.thoi_gian])).length) throw vuong('Lương tháng này đã chốt và đã trừ khoản ứng này. Bỏ chốt lương trước');
       if (p.doi_tac_id) await t.q('select 1 from doi_tac where id = $1 for update', [p.doi_tac_id]);
       const m = await daoQuy(t, p, x.nd.id);
       if (p.loai === 'thu_no' || p.loai === 'tra_no') await ghiNo(t, { doiTac: p.doi_tac_id, loai: 'huy', soTien: p.so_tien, phieu: m.id, ma: m.ma, ghiChu: `Hủy ${p.ma}` });

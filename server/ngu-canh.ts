@@ -33,6 +33,7 @@ export const THIET_LAP_MAC_DINH = {
   in_tu_dong: true,
   cho_ban_am: false,
   bat_ca: false,
+  diem_muc: 0, // số đồng cho một điểm, 0 là không tích điểm
 };
 export type ThietLap = typeof THIET_LAP_MAC_DINH;
 
