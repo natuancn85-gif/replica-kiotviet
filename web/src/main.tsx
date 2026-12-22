@@ -7,6 +7,7 @@ import '@fontsource/be-vietnam-pro/latin-500.css';
 import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import './app.css';
+import './nhan-vien.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';

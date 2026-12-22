@@ -191,6 +191,16 @@ test('T043 chấm công, đặt mức lương, ứng tiền, chốt rồi trả 
   const nguoi = 'Nhân viên chấm công';
   const { chi_nhanh } = await goi(page, 'get', '/api/toi');
   await goi(page, 'post', '/api/nhan-vien', { ten: nguoi, chi_nhanh_id: chi_nhanh[0].id });
+  // Đủ tiền trong quỹ để ứng và trả, không gặp câu hỏi quỹ âm.
+  const von = {
+    khoa_lap: crypto.randomUUID(),
+    chieu: 'thu',
+    so_tien: 1_000_000,
+    phuong_thuc: 'tien_mat',
+    dien_giai: 'Vốn trả lương',
+    hach_toan: false,
+  };
+  await goi(page, 'post', '/api/so-quy', von);
   await page.goto('/nhan-vien/ho-so');
   await page.locator('tbody tr').filter({ hasText: nguoi }).getByRole('button', { name: 'Mức lương' }).click();
   await page.getByLabel('Cách tính lương chính').selectOption('cong');

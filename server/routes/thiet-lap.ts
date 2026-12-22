@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { HIEN, type Hien, LOAI_MAU, type MauIn } from '../../shared/mau-in.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
+import type { Dong } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, co, docThietLap, motLan, nhatKy, tien } from '../ngu-canh.ts';
-import { body, Loc, locNgay, trang, zId } from './chung.ts';
+import { type Bien, can, co, docThietLap, motLan, nhatKy, type ThietLap, tien } from '../ngu-canh.ts';
+import { chuThietLap, TEN_THIET_LAP } from '../ten-thiet-lap.ts';
+import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
 const chu = z.string().trim().max(300);
 const zThietLap = z
@@ -55,7 +57,8 @@ const zMauIn: z.ZodType<MauIn> = z.object({
   cuoi: z.string().trim().max(600),
   hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]])),
 });
-const chuGon = (v: unknown) => (typeof v === 'object' ? JSON.stringify(v) : String(v));
+/** Chữ không dấu của một cột, để gõ "khoa so" cũng ra "Khóa sổ". */
+const MO_TA_KHONG_DAU = `lower(translate(regexp_replace(normalize(k.mo_ta, NFD), '[\\u0300-\\u036f]', '', 'g'), 'đĐ', 'dd'))`;
 
 export function routeThietLap(app: Hono<Bien>) {
   app.put('/api/thiet-lap', async (c) => {
@@ -69,10 +72,11 @@ export function routeThietLap(app: Hono<Bien>) {
           k,
           JSON.stringify(v),
         ]);
-      const doi = Object.entries(b)
-        .filter(([k, v]) => JSON.stringify(cu[k as keyof typeof cu]) !== JSON.stringify(v))
-        .map(([k, v]) => `${k}: ${chuGon(cu[k as keyof typeof cu])} thành ${chuGon(v)}`);
-      if (doi.length) await nhatKy(t, x, 'thiet_lap', `Đổi thiết lập ${doi.join('; ')}`);
+      const doi = (Object.entries(b) as [keyof ThietLap, never][])
+        .map(([k, v]) => [TEN_THIET_LAP[k], chuThietLap(k, cu[k]), chuThietLap(k, v)])
+        .filter(([, truoc, sau]) => truoc !== sau)
+        .map(([ten, truoc, sau]) => `${ten}: ${truoc} thành ${sau}`);
+      if (doi.length) await nhatKy(t, x, 'thiet_lap', `Đổi thiết lập. ${doi.join('; ')}`);
     });
     return c.json(await docThietLap(x.db));
   });
@@ -175,14 +179,30 @@ export function routeThietLap(app: Hono<Bien>) {
     locNgay(l, c, 'k.thoi_gian');
     const q = boDau(c.req.query('q') ?? '');
     if (c.req.query('nguoi')) l.them('k.nguoi_dung_id = ?', zId.parse(c.req.query('nguoi')));
-    if (q) l.them('lower(k.mo_ta) like ?', `%${(c.req.query('q') ?? '').toLowerCase().trim()}%`);
+    // Tên khách, nhà cung cấp không nằm trong nhật ký (nhật ký không xóa được, còn khách có quyền yêu cầu xóa tên), nên tìm ở hồ sơ.
+    if (q)
+      l.them(
+        `${MO_TA_KHONG_DAU} like all(?::text[]) or (k.viec = 'doi_tac' and exists (select 1 from doi_tac d where d.ten_tim like all(?::text[]) and k.mo_ta ~ ('^(Thêm|Sửa) ') and strpos(replace(k.mo_ta, '. ', '  ') || ' ', ' ' || d.ma || ' ') > 0))`,
+        tuTim(q),
+        tuTim(q),
+      );
     const tu = 'from nhat_ky k left join nguoi_dung n on n.id = k.nguoi_dung_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id';
     const dong = await x.db.q(
       `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh ${tu} ${l.sql} order by k.stt desc ${trang(c)}`,
       l.ts,
     );
     const [s] = await x.db.q(`select count(*)::int as n ${tu} ${l.sql}`, l.ts);
-    return c.json({ dong, tong_so: s!.n });
+    const maDt = (r: Dong) =>
+      r.viec === 'doi_tac' ? (/^(?:Thêm|Sửa) (?:khách hàng|nhà cung cấp|đối tác giao hàng) (.+?)(?=\. |$)/.exec(r.mo_ta as string)?.[1] ?? '') : '';
+    const ten = new Map(
+      (await x.db.q<{ ma: string; ten: string }>('select ma, ten from doi_tac where ma = any($1::text[])', [dong.map(maDt).filter(Boolean)])).map(
+        (d) => [d.ma, d.ten],
+      ),
+    );
+    return c.json({
+      dong: dong.map((r) => (ten.has(maDt(r)) ? { ...r, mo_ta: (r.mo_ta as string).replace(maDt(r), () => `${maDt(r)} ${ten.get(maDt(r))}`) } : r)),
+      tong_so: s!.n,
+    });
   });
 
   // ---------------------------------------------------------------- mẫu in

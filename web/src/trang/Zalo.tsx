@@ -63,6 +63,23 @@ export function Zalo() {
   if (!chu) return <p className="loi">Chỉ chủ cửa hàng xem được mục này.</p>;
   if (loi) return <p className="loi">{loi}</p>;
   if (!z) return null;
+  // Đã nối xong thì việc hằng ngày là xem tin nào không gửi được: đưa danh sách lên đầu, các bước cài gập lại.
+  const xong = z.da_noi && !!z.mau_tin;
+  const gap = xong && z.bat && !z.loi;
+  const bangTin = (
+    <Bang<DongTin>
+      url="/api/zalo/tin"
+      loc={{}}
+      rong="Chưa có tin nào"
+      cot={[
+        { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.chung_tu_id} ma={r.ma} /> },
+        { ten: 'Khách', ve: (r) => r.khach },
+        { ten: 'Thời gian', ve: (r) => gio(r.gui_luc ?? r.luc) },
+        { ten: 'Kết quả', ve: (r) => the(TT_TIN[r.trang_thai] ?? [r.trang_thai, '']) },
+        { ten: 'Lý do', ve: (r) => r.ghi_chu },
+      ]}
+    />
+  );
   return (
     <>
       <Khoi
@@ -76,22 +93,15 @@ export function Zalo() {
         {z.chay_thu && <p style={{ margin: 0 }}>Đây là bản chạy thử: mọi bước đều làm được nhưng không có tin nào đi ra ngoài.</p>}
         {z.loi && <p className="loi">Tin đang dừng: {z.loi}. App tự thử lại sau mỗi giờ.</p>}
       </Khoi>
-      <Noi z={z} lai={lai} />
-      {z.da_noi && <MauTin z={z} lai={lai} />}
-      {z.mau_tin && z.da_noi && <GuiThu />}
-      {z.mau_tin && z.da_noi && <BatGui key={`${z.bat}${z.moi_ngay}`} z={z} lai={lai} />}
-      <Bang<DongTin>
-        url="/api/zalo/tin"
-        loc={{}}
-        rong="Chưa có tin nào"
-        cot={[
-          { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.chung_tu_id} ma={r.ma} /> },
-          { ten: 'Khách', ve: (r) => r.khach },
-          { ten: 'Thời gian', ve: (r) => gio(r.gui_luc ?? r.luc) },
-          { ten: 'Kết quả', ve: (r) => the(TT_TIN[r.trang_thai] ?? [r.trang_thai, '']) },
-          { ten: 'Lý do', ve: (r) => r.ghi_chu },
-        ]}
-      />
+      {xong && bangTin}
+      <details key={String(gap)} className="cai-zalo" open={!gap}>
+        <summary className={xong ? 'khoi' : 'an'}>Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin</summary>
+        <Noi z={z} lai={lai} />
+        {z.da_noi && <MauTin z={z} lai={lai} />}
+        {xong && <GuiThu />}
+        {xong && <BatGui key={`${z.bat}${z.moi_ngay}`} z={z} lai={lai} />}
+      </details>
+      {!xong && bangTin}
     </>
   );
 }

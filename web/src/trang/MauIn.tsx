@@ -114,7 +114,7 @@ export function MauInTrang() {
           cau={`Xóa mẫu in ${xoa.ten}?`}
           nut="Xóa mẫu"
           dong={() => datXoa(null)}
-          lam={async () => (await goi('DELETE', `/api/mau-in/${xoa.id}`), lai())}
+          lam={async () => (await goi('DELETE', `/api/mau-in/${xoa.id}`), bao('Đã xóa mẫu in'), lai())}
         />
       )}
     </div>

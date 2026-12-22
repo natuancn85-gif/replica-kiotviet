@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useContext, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
@@ -147,6 +147,10 @@ function CuaHang() {
           </select>
         </O>
       </div>
+      <p className="mo" style={{ margin: 0 }}>
+        Phiếu in lấy địa chỉ và số điện thoại của chi nhánh lập phiếu, sửa ở mục <Link to="/thiet-lap/chi-nhanh">Chi nhánh</Link>. Chi nhánh nào để
+        trống thì phiếu mới lấy địa chỉ, số điện thoại ghi ở đây.
+      </p>
       <Tich ten="Tự in hóa đơn sau khi bán" co={b.in_tu_dong} doi={(v) => dat({ in_tu_dong: v })} />
       <Tich ten="In mã QR chuyển khoản khi khách còn thiếu tiền (cần khai tài khoản ngân hàng)" co={b.in_qr} doi={(v) => dat({ in_qr: v })} />
       {nut(!!b.ten_cua_hang.trim())}
@@ -409,7 +413,7 @@ function ChiNhanh() {
         </button>
       </div>
       <Cuon>
-        <table>
+        <table className="the-dt nhan-2">
           <thead>
             <tr>
               <th>Tên chi nhánh</th>
@@ -422,14 +426,14 @@ function ChiNhanh() {
           <tbody>
             {data?.map((c) => (
               <tr key={c.id}>
-                <td>
+                <td className="ca-dong">
                   <b>{c.ten}</b>
                 </td>
-                <td>{c.dia_chi}</td>
-                <td>{c.sdt}</td>
-                <td>{the(c.hoat_dong ? ['Đang hoạt động', 'xanh'] : ['Đã ngừng', 'do'])}</td>
-                <td>
-                  <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
+                <td data-ten="Địa chỉ">{c.dia_chi}</td>
+                <td data-ten="Số điện thoại">{c.sdt}</td>
+                <td data-ten="Trạng thái">{the(c.hoat_dong ? ['Đang hoạt động', 'xanh'] : ['Đã ngừng', 'do'])}</td>
+                <td className="ca-dong">
+                  <span className="hang-nut mot-hang">
                     <button type="button" className="nut" onClick={() => dat(c)}>
                       <Pencil size={16} />
                       Sửa
@@ -522,7 +526,7 @@ function KhoaSo() {
       {loi && <p className="loi">{loi}</p>}
       {!chu && <p className="mo">Chỉ chủ cửa hàng khóa và mở sổ được.</p>}
       <Cuon>
-        <table>
+        <table className="the-dt nhan-2">
           <thead>
             <tr>
               <th>Chi nhánh</th>
@@ -533,13 +537,15 @@ function KhoaSo() {
           <tbody>
             {data?.map((c) => (
               <tr key={c.id}>
-                <td>
+                <td className="ca-dong">
                   <b>{c.ten}</b>
                 </td>
-                <td>{c.khoa_so ? the([vn(c.khoa_so), 'vang']) : <span className="mo">Chưa khóa</span>}</td>
-                <td>
+                <td className="ca-dong" data-ten="Đang khóa đến hết ngày">
+                  {c.khoa_so ? the([vn(c.khoa_so), 'vang']) : <span className="mo">Chưa khóa</span>}
+                </td>
+                <td className="ca-dong" data-ten={chu ? 'Khóa đến hết ngày mới' : undefined}>
                   {chu && (
-                    <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
+                    <span className="hang-nut mot-hang">
                       <input
                         type="date"
                         style={{ width: 'auto' }}
@@ -781,7 +787,10 @@ function ChamCong() {
   );
   const suaLe = (i: number, o: Partial<Tl['ngay_le'][number]>) => dat({ ngay_le: b.ngay_le.map((n, j) => (j === i ? { ...n, ...o } : n)) });
   return (
-    <Khoi ten="Chấm công và ngày lễ" mo="Áp dụng cho các lần chấm công và bảng lương chưa chốt.">
+    <Khoi
+      ten="Chấm công và ngày lễ"
+      mo="Các mốc phút đi muộn, về sớm, làm thêm chỉ áp dụng cho lần chấm công từ lúc lưu trở đi. Lần đã chấm giữ nguyên số phút, muốn tính lại thì mở buổi đó ở Lịch làm rồi lưu lại. Giờ một công dùng để tính tiền làm thêm, công chuẩn và ngày lễ áp dụng cho mọi bảng lương chưa chốt."
+    >
       <div className="luoi2">
         {so('muon_tu', 'Tính đi muộn khi trễ quá mấy phút', 240)}
         {so('som_tu', 'Tính về sớm khi về trước quá mấy phút', 240)}
@@ -836,6 +845,8 @@ const VIEC: [string, string][] = [
   ['huy', 'Hủy phiếu'],
   ['hang_hoa,bang_gia', 'Hàng hóa, giá'],
   ['doi_tac,cong_no,diem,khuyen_mai', 'Khách, nhà cung cấp, công nợ'],
+  ['zalo', 'Nhắn Zalo cho khách'],
+  ['tien_ve', 'Tiền chuyển khoản về'],
   ['so_quy,ca', 'Sổ quỹ, ca'],
   ['nhan_vien,cham_cong,luong', 'Nhân viên, chấm công, lương'],
   ['nguoi_dung', 'Người dùng, phân quyền'],
