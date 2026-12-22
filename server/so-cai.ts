@@ -127,7 +127,8 @@ export interface PhieuMoi {
   nguoiTao: string;
 }
 
-const LOAI_QUY: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
+/** Phương thức thanh toán nào đi vào loại tài khoản quỹ nào. */
+export const LOAI_QUY: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
 
 export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: string }> {
   const pt = p.phuongThuc ?? 'tien_mat';

@@ -242,19 +242,22 @@ describe('T039 bán lúc mất mạng', () => {
     const p = {
       khoa_lap: khoa(),
       mat_mang_luc: new Date(Date.now() - 3600_000).toISOString(),
-      dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 9000 }],
-      thanh_toan: tm(27000),
+      dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 10000 }],
+      thanh_toan: tm(10000),
     };
+    // Trong lúc quầy mất mạng, chủ tăng giá và quầy khác bán mất cái cuối.
+    await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: p.dong, thanh_toan: p.thanh_toan });
+    await m.db.q('update don_vi_tinh set gia_ban = 11000 where id = $1', [h.dv]);
     const { mat_mang_luc: _, ...coMang } = p;
     expect((await thuNgan.thu('POST', '/api/ban-hang', { ...coMang, khoa_lap: khoa() })).status).toBe(403);
     const a = await thuNgan.post('/api/ban-hang', p);
     const b = await thuNgan.post('/api/ban-hang', p);
     expect([b.id, b.da_co]).toEqual([a.id, true]);
-    expect((await ton(chu, h.id))[0]).toBe(-2);
+    expect((await ton(chu, h.id))[0]).toBe(-1);
     const nk = (await chu.get(`/api/nhat-ky?q=mất mạng`)).dong[0].mo_ta;
     expect(nk).toMatch(/giá khác giá hiện hành ở 1 dòng; tồn âm: Mất mạng/);
     // giảm giá thêm vẫn cần quyền, và giờ bán vô lý bị từ chối
-    expect((await thuNgan.thu('POST', '/api/ban-hang', { ...p, khoa_lap: khoa(), giam_gia: 1000, thanh_toan: tm(26000) })).status).toBe(403);
+    expect((await thuNgan.thu('POST', '/api/ban-hang', { ...p, khoa_lap: khoa(), giam_gia: 1000, thanh_toan: tm(9000) })).status).toBe(403);
     expect((await thuNgan.thu('POST', '/api/ban-hang', { ...p, khoa_lap: khoa(), mat_mang_luc: '2020-01-01T00:00:00Z' })).status).toBe(400);
   });
 });

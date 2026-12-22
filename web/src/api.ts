@@ -9,6 +9,8 @@ export class LoiApi extends Error {
   constructor(
     public ma: number,
     cau: string,
+    /** Số liệu máy chủ gửi kèm để hỏi lại người dùng. */
+    public kem?: Dong,
   ) {
     super(cau);
   }
@@ -76,7 +78,7 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   // Máy chủ đã trả lời dứt khoát thì bỏ khóa. Lỗi 5xx có thể là đã ghi rồi mới đứt, nên giữ khóa cho lần gửi lại.
   if (r.status < 500) dangCho.delete(lenh);
   if (r.status === 401 && !CONG_KHAI.has(url) && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
-  if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại');
+  if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại', kq);
   if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
   return kq;
 }

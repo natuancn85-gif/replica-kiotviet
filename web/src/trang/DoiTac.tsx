@@ -6,6 +6,7 @@ import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vn
 import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { useTraBang } from './TraBang.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
 const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };
@@ -79,7 +80,11 @@ export function FormDoiTac({
     hoat_dong: cu?.hoat_dong ?? true,
     no_toi_da: cu?.no_toi_da ?? 0,
   });
-  const { data: nhom } = useTai<MaTen[]>(loai === 'khach' ? '/api/nhom-khach' : null);
+  const { data: nhom } = useTai<NhomKhachDong[]>(loai === 'khach' ? '/api/nhom-khach' : null);
+  const co = useCo();
+  const duocGiam = co('ban.giam_gia');
+  const coGiam = (n: NhomKhachDong) => Number(n.giam) > 0 || !!n.bang_gia_id;
+  const khoaNo = !!cu && !co('no.dieu_chinh');
   const l = useLenh();
   const o = (k: Exclude<keyof FormDt, 'loai' | 'hoat_dong' | 'no_toi_da'>, ten: string, them: object = {}) => (
     <O ten={ten} bat={k === 'ten'}>
@@ -113,16 +118,27 @@ export function FormDoiTac({
         {o('ghi_chu', 'Ghi chú')}
         {loai === 'khach' && (
           <O ten="Nợ tối đa, để 0 nếu không giới hạn">
-            <OSo gt={b.no_toi_da} toiDa={1e12} doi={(no_toi_da) => dat((x) => ({ ...x, no_toi_da }))} />
+            <OSo
+              gt={b.no_toi_da}
+              toiDa={1e12}
+              disabled={khoaNo}
+              title={khoaNo ? 'Chỉ người được điều chỉnh công nợ mới đổi được hạn mức' : undefined}
+              doi={(no_toi_da) => dat((x) => ({ ...x, no_toi_da }))}
+            />
           </O>
         )}
         <datalist id="ds-nhom">
-          {nhom?.map((n) => (
-            <option key={n.id} value={n.ten} />
-          ))}
+          {nhom
+            ?.filter((n) => duocGiam || !coGiam(n))
+            .map((n) => (
+              <option key={n.id} value={n.ten} />
+            ))}
         </datalist>
         <button type="button" hidden />
       </form>
+      {loai === 'khach' && !duocGiam && nhom?.some(coGiam) && (
+        <p className="mo">Nhóm được giảm giá không có trong gợi ý. Muốn xếp khách vào nhóm đó hãy nhờ người có quyền giảm giá.</p>
+      )}
       {cu && <Tich ten="Đang giao dịch" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
     </Hop>
   );
@@ -132,7 +148,7 @@ export function FormDoiTac({
 function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
   const nhan = d.no < 0;
   const [so, dat] = useState(Math.abs(d.no));
-  const [pt, datPt] = useState('chuyen_khoan');
+  const tra = useTraBang('chuyen_khoan');
   const [ghi, datGhi] = useState('');
   const [khoa] = useState(() => khoaNgau());
   const l = useLenh();
@@ -148,7 +164,7 @@ function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
           onClick={() =>
             l.chay(
               async () => (
-                await gui(`/api/doi-tac/${d.id}/thanh-toan`, { khoa_lap: khoa, so_tien: so, phuong_thuc: pt, ghi_chu: ghi }),
+                await gui(`/api/doi-tac/${d.id}/thanh-toan`, { khoa_lap: khoa, so_tien: so, ...tra.gui, ghi_chu: ghi }),
                 bao('Đã ghi quyết toán'),
                 xong()
               ),
@@ -174,15 +190,7 @@ function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
         <O ten={nhan ? 'Số tiền nhận' : 'Số tiền trả'}>
           <OSo gt={so} toiDa={Math.abs(d.no)} doi={dat} />
         </O>
-        <O ten="Phương thức">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
+        {tra.o('Phương thức')}
       </div>
       <O ten="Ghi chú">
         <input value={ghi} onChange={(e) => datGhi(e.target.value)} />
@@ -196,7 +204,7 @@ function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () =>
   const duocGiam = useCo()('no.dieu_chinh');
   const [so, dat] = useState(Math.max(d.no, 0));
   const [ck, datCk] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const [ghi, datGhi] = useState('');
   const [khoa] = useState(() => khoaNgau());
   const con = d.no - so - ck;
@@ -218,7 +226,7 @@ function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () =>
                   khoa_lap: khoa,
                   so_tien: so,
                   chiet_khau: ck,
-                  phuong_thuc: pt,
+                  ...tra.gui,
                   ghi_chu: ghi,
                   cho_tra_truoc: choDu,
                 }),
@@ -241,15 +249,7 @@ function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () =>
             <OSo gt={ck} toiDa={Math.max(d.no, 0)} doi={datCk} />
           </O>
         )}
-        <O ten="Phương thức">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
+        {tra.o('Phương thức')}
         <O ten="Ghi chú">
           <input value={ghi} onChange={(e) => datGhi(e.target.value)} />
         </O>
@@ -782,11 +782,11 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
     khoa_lap: khoaNgau(),
     chieu,
     so_tien: 0,
-    phuong_thuc: 'tien_mat',
     dien_giai: '',
     nguoi: '',
     hach_toan: true,
   });
+  const tra = useTraBang('tien_mat');
   const l = useLenh();
   return (
     <Hop
@@ -797,7 +797,9 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.so_tien || !b.dien_giai.trim()}
-          onClick={() => l.chay(async () => (bao(`Đã lập ${(await gui<{ id: string; ma: string }>('/api/so-quy', b)).ma}`), xong()))}
+          onClick={() =>
+            l.chay(async () => (bao(`Đã lập ${(await gui<{ id: string; ma: string }>('/api/so-quy', { ...b, ...tra.gui })).ma}`), xong()))
+          }
         >
           Lưu phiếu
         </button>
@@ -807,15 +809,7 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
         <O ten="Số tiền" bat>
           <OSo gt={b.so_tien} toiDa={1e12} doi={(so_tien) => dat({ ...b, so_tien })} />
         </O>
-        <O ten="Phương thức">
-          <select value={b.phuong_thuc} onChange={(e) => dat({ ...b, phuong_thuc: e.target.value })}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
+        {tra.o('Phương thức')}
         <O ten="Nội dung" bat>
           <input
             value={b.dien_giai}

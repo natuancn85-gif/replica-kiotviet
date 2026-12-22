@@ -3,9 +3,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
-import { lay, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { lay, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
 import type { DongGio, Phieu } from './gio-hang.ts';
+import { type CachTra, useTraBang } from './TraBang.tsx';
 
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
   const [trang, datTrang] = useState(1);
@@ -204,10 +205,10 @@ export function HopDat({
 }: {
   tong: number;
   dong: () => void;
-  luu: (o: { coc: number; phuong_thuc: string; hen_ngay: string | null }) => Promise<void>;
+  luu: (o: CachTra & { coc: number; hen_ngay: string | null }) => Promise<void>;
 }) {
   const [coc, datCoc] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const [hen, datHen] = useState('');
   const l = useLenh();
   return (
@@ -215,12 +216,7 @@ export function HopDat({
       ten="Lập đơn đặt hàng"
       dong={dong}
       duoi={
-        <button
-          type="button"
-          className="nut chinh"
-          disabled={l.dang}
-          onClick={() => l.chay(() => luu({ coc, phuong_thuc: pt, hen_ngay: hen || null }))}
-        >
+        <button type="button" className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => luu({ coc, ...tra.gui, hen_ngay: hen || null }))}>
           Lập đơn đặt hàng
         </button>
       }
@@ -230,15 +226,7 @@ export function HopDat({
         <O ten="Tiền cọc">
           <OSo gt={coc} toiDa={tong} doi={datCoc} />
         </O>
-        <O ten="Nhận cọc bằng">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
+        {tra.o('Nhận cọc bằng')}
         <O ten="Hẹn giao ngày">
           <input type="date" value={hen} onChange={(e) => datHen(e.target.value)} />
         </O>

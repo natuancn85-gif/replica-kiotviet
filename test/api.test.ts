@@ -283,12 +283,24 @@ describe('T015 T016 T022 mua hàng', () => {
 });
 
 describe('T017 T018 T019 kho', () => {
-  it('G-R12 kiểm kho: có bán trong lúc đếm', async () => {
+  it('G-R12 kiểm kho: có bán trong lúc đếm thì hỏi lại, đếm trước hay sau đều ra đúng tồn', async () => {
     const h = await taoHang(chu, 'Kiểm A', { gia_ban: 1, ton_dau: 10, gia_von_dau: 1000 });
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1 }], thanh_toan: tm(1) });
-    const kk = await chu.post('/api/kiem-kho', { khoa_lap: khoa(), hoan_thanh: true, dong: [{ don_vi_id: h.dv, so_luong: 8, ton_luc_dem: 10 }] });
+    const dem = (o: object) => ({ khoa_lap: khoa(), hoan_thanh: true, dong: [{ don_vi_id: h.dv, so_luong: 8, ton_luc_dem: 10, ...o }] });
+    const hoi = await chu.thu('POST', '/api/kiem-kho', dem({}));
+    expect([hoi.status, hoi.body.kho_doi]).toEqual([409, [{ don_vi_id: h.dv, ten: 'Kiểm A', truoc: 10, nay: 9 }]]);
+    expect((await chu.thu('POST', '/api/kiem-kho', dem({ ton_xac_nhan: 8 }))).status).toBe(409);
+    expect((await ton(chu, h.id))[0]).toBe(9);
+    // Đếm trước khi bán: thiếu 2 so với sổ, cái vừa bán đã được trừ riêng.
+    const kk = await chu.post('/api/kiem-kho', dem({ ton_xac_nhan: 9 }));
     expect(await ton(chu, h.id)).toEqual([7, 1000, 7000]);
     expect((await chu.get(`/api/chung-tu/${kk.id}`)).tong).toBe(-2000);
+    // Đếm sau khi bán: số đếm được chính là số còn trên kệ.
+    await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1 }], thanh_toan: tm(1) });
+    await chu.post('/api/kiem-kho', dem({ so_luong: 6, ton_luc_dem: 6 }));
+    expect((await ton(chu, h.id))[0]).toBe(6);
+    // Mốc không phải một mức tồn đã từng có thì không nhận.
+    expect((await chu.thu('POST', '/api/kiem-kho', dem({ so_luong: 6, ton_luc_dem: 77, ton_xac_nhan: 6 }))).status).toBe(409);
   });
   it('G-R13 chuyển hàng: ví dụ thẻ T018, nhận đúng giá trị, hủy khi đang chuyển', async () => {
     const h = await taoHang(chu, 'Chuyển A', { ton_dau: 10, gia_von_dau: 10000 });

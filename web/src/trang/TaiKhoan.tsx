@@ -12,6 +12,8 @@ const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string;
 );
 
 function MatKhau() {
+  const toi = useToi();
+  const { lai: nap } = useContext(ToiCtx);
   const [cu, datCu] = useState('');
   const [moi, datMoi] = useState('');
   const [lai, datLai] = useState('');
@@ -22,7 +24,9 @@ function MatKhau() {
       <OMk ten="Mật khẩu mới, từ 10 ký tự" v={moi} doi={datMoi} ac="new-password" />
       <OMk ten="Gõ lại mật khẩu mới" v={lai} doi={datLai} ac="new-password" />
       {lai && moi !== lai && <p className="loi">Hai lần gõ chưa giống nhau</p>}
-      <p className="mo">Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ bị đăng xuất.</p>
+      <p className="mo">
+        Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ bị đăng xuất. Mã PIN cũ cũng bị xóa, muốn vào nhanh thì đặt lại ở mục PIN.
+      </p>
       <button
         type="button"
         className="nut chinh"
@@ -30,7 +34,8 @@ function MatKhau() {
         onClick={() =>
           l.chay(async () => {
             await gui('/api/doi-mat-khau', { cu, moi });
-            bao('Đã đổi mật khẩu');
+            await nap();
+            bao(toi.co_pin ? 'Đã đổi mật khẩu. Mã PIN cũ đã xóa, hãy đặt lại nếu cần' : 'Đã đổi mật khẩu');
             datCu('');
             datMoi('');
             datLai('');

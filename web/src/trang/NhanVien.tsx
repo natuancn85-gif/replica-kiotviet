@@ -326,6 +326,7 @@ function HoSo() {
 }
 
 function FormHoSo({ cu, dong, xong }: { cu: HoSoNhap; dong: () => void; xong: () => void }) {
+  const co = useCo();
   const toi = useToi();
   const nd = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
   const [b, dat] = useState<HoSoNhap>({ ...cu, chi_nhanh: cu.chi_nhanh.length ? cu.chi_nhanh : [cu.chi_nhanh_id] });
@@ -382,7 +383,12 @@ function FormHoSo({ cu, dong, xong }: { cu: HoSoNhap; dong: () => void; xong: ()
           <input type="date" value={b.ngay_vao ?? ''} onChange={(e) => dat({ ...b, ngay_vao: e.target.value })} />
         </O>
         <O ten="Tài khoản đăng nhập, để tính hoa hồng bán hàng">
-          <select value={b.nguoi_dung_id ?? ''} onChange={(e) => dat({ ...b, nguoi_dung_id: e.target.value })}>
+          <select
+            value={b.nguoi_dung_id ?? ''}
+            disabled={!!cu.id && !co('luong.xem')}
+            title={cu.id && !co('luong.xem') ? 'Chỉ người được xem lương mới đổi được' : undefined}
+            onChange={(e) => dat({ ...b, nguoi_dung_id: e.target.value })}
+          >
             <option value="">Không có</option>
             {b.nguoi_dung_id && !nd?.some((n) => n.id === b.nguoi_dung_id) && (
               <option value={b.nguoi_dung_id}>{b.ten_dang_nhap ?? 'Tài khoản đang gắn'}</option>

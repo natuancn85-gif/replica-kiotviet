@@ -82,7 +82,7 @@ export function taoApp(db: Db, o: TuyChon) {
     gioiHan({ phut: o.cauHinh.gioiHanPhut, tinProxy: o.cauHinh.tinProxy }),
   );
   app.onError((e, c) => {
-    if (e instanceof Loi) return c.json({ loi: e.message }, e.trangThai);
+    if (e instanceof Loi) return c.json({ ...e.kem, loi: e.message }, e.trangThai);
     if (e instanceof ZodError) {
       const i = e.issues[0];
       const tuViet = /[À-ỹ]/.test(i?.message ?? '');

@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { type Bien, can, cheSdt } from '../ngu-canh.ts';
+import { type Bien, can } from '../ngu-canh.ts';
+import { xemKhach } from '../xem-khach.ts';
 import { Loc, locNgay } from './chung.ts';
 
 const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
@@ -203,10 +204,14 @@ export function routePhanTich(app: Hono<Bien>) {
       cu: { so: khach.length - moi.length, tien: cong(khach) - cong(moi) },
       le: { so: le?.lan ?? 0, tien: le?.mua ?? 0 },
       quay_lai: khach.length ? Math.round((khach.filter((k) => k.lan > 1).length / khach.length) * 100) : 0,
-      khach: khach
-        .map((k) => ({ ...k, sdt: cheSdt(x, k.sdt), loai: phan(k) }))
-        .sort((a, b) => b.mua - a.mua)
-        .slice(0, 1000),
+      khach: await xemKhach(
+        x,
+        khach
+          .map((k) => ({ ...k, loai: phan(k) }))
+          .sort((a, b) => b.mua - a.mua)
+          .slice(0, 1000),
+        (k) => k.id,
+      ),
       no: {
         tong: no.reduce((a, n) => a + n.no, 0),
         so: no.length,

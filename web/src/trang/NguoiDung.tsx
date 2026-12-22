@@ -281,9 +281,11 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
       <div className="luoi2">
         {chu('ten', 'Tên người dùng', true)}
         {chu('ten_dang_nhap', 'Tên đăng nhập', true)}
-        <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 10 ký tự'} bat={!cu.id}>
-          <input type="password" autoComplete="new-password" value={b.mat_khau} onChange={(e) => dat({ ...b, mat_khau: e.target.value })} />
-        </O>
+        {cu.id !== toi.id && (
+          <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 10 ký tự'} bat={!cu.id}>
+            <input type="password" autoComplete="new-password" value={b.mat_khau} onChange={(e) => dat({ ...b, mat_khau: e.target.value })} />
+          </O>
+        )}
         <O ten="Vai trò chung">
           <select
             value={b.vai_tro}
@@ -301,7 +303,8 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
         {chu('email', 'Email')}
       </div>
       {!laChu && (
-        <>
+        <fieldset disabled={cu.id === toi.id} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          {cu.id === toi.id && <p className="mo">Chi nhánh, quyền và giờ vào của chính bạn do người khác đặt.</p>}
           <fieldset className="o-nhom">
             <legend>Chi nhánh làm việc</legend>
             <div className="cot" style={{ gap: 8 }}>
@@ -422,7 +425,7 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
               </div>
             )}
           </fieldset>
-        </>
+        </fieldset>
       )}
       {cu.id ? (
         <Tich ten="Được đăng nhập" co={b.hoat_dong} khoa={cu.id === toi.id} doi={(v) => dat({ ...b, hoat_dong: v })} />

@@ -25,18 +25,16 @@ import type { DoiTac, PhieuDayDu } from '../../../shared/kieu.ts';
 import { menhGia, phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
 import { doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
-import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
+import { boCho, danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
-import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
+import { ChoDuyetGui, HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import { type DongGio, type DongKhach, type DonVi, type HoaDon, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
-
-/** Phương thức trả tiền nào thì vào loại tài khoản quỹ nào. */
-const LOAI_TK: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
+import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
@@ -90,6 +88,8 @@ export default function BanHang() {
   // Mất mạng: hóa đơn vào hàng đợi trên máy, có mạng thì tự gửi.
   const khoCho = `sq.cho.${toi.id}.${layChiNhanh()}`;
   const cho = useCho1(khoCho);
+  // Người có quyền giảm giá duyệt được hóa đơn bị giữ lại của người bán khác trên máy này.
+  const choDuyet = co('ban.giam_gia') ? docChoDuyet(toi.id, layChiNhanh()) : [];
   const mang = useMang();
   const guiHet = async () => {
     const ma = await guiCho(khoCho, (b) => gui('/api/ban-hang', b));
@@ -401,7 +401,7 @@ export default function BanHang() {
         giao: h.giao
           ? { ...h.giao, doi_tac_id: h.giao.doi_tac_id || null, hen_giao: h.giao.hen_giao || null, thu_ho: h.giao.thu_ho && no > 0, ten: undefined }
           : null,
-        thanh_toan: tra.filter((t) => t.so_tien > 0),
+        thanh_toan: tra.filter((t) => t.so_tien > 0).map((t) => roTaiKhoan(taiKhoan, t)),
         dong: h.dong.map((d, i) => ({
           don_vi_id: d.dv,
           dong_dat_id: d.dongDat?.id ?? null,
@@ -456,6 +456,7 @@ export default function BanHang() {
   const doiHang = async () => {
     const d = h.doi!;
     if (d.ghiNo && !h.khach) throw new Error('Khách lẻ phải trả đủ tiền');
+    const cachTra = roTaiKhoan(taiKhoan, h.tra[0]!);
     const r = await gui<Record<'tra' | 'ban', { id: string; ma: string }>>('/api/doi-hang', {
       tra: {
         khoa_lap: d.khoa,
@@ -483,8 +484,8 @@ export default function BanHang() {
           lo: guiChon(x.lo),
         })),
       },
-      phuong_thuc: h.tra[0]!.phuong_thuc,
-      tai_khoan_id: h.tra[0]!.tai_khoan_id,
+      phuong_thuc: cachTra.phuong_thuc,
+      tai_khoan_id: cachTra.tai_khoan_id,
       ghi_no: d.ghiNo,
       chenh,
     });
@@ -554,11 +555,12 @@ export default function BanHang() {
           </button>
         </div>
         <span className="day" />
-        {(!mang || cho.length > 0) && (
+        {(!mang || cho.length + choDuyet.length > 0) && (
           <button type="button" className="nut" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }} onClick={() => datHop('cho')}>
             <WifiOff size={16} />
             {mang ? '' : 'Mất mạng. '}
             {cho.length > 0 && `${cho.length} chờ gửi`}
+            {choDuyet.length > 0 && ` ${choDuyet.length} chờ duyệt`}
           </button>
         )}
         {toi.chi_nhanh.length > 1 && (
@@ -970,7 +972,6 @@ export default function BanHang() {
             </div>
           )}
           {h.tra.slice(0, h.doi ? 1 : undefined).map((t, i) => {
-            const tk = taiKhoan?.filter((k) => k.loai === LOAI_TK[t.phuong_thuc]) ?? [];
             return (
               <div key={i} className="cot" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
                 <div className="pt" role="group" aria-label="Phương thức thanh toán">
@@ -986,20 +987,7 @@ export default function BanHang() {
                     </button>
                   ))}
                 </div>
-                {tk.length > 1 && (
-                  <select
-                    aria-label="Tài khoản nhận"
-                    value={t.tai_khoan_id ?? ''}
-                    onChange={(e) => doiTra({ tai_khoan_id: e.target.value || null }, i)}
-                  >
-                    <option value="">Tài khoản mặc định</option>
-                    {tk.map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {k.ten} {k.so_tai_khoan}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <ChonTaiKhoan ds={taiKhoan} tra={t} ten="Tài khoản nhận" doi={(tai_khoan_id) => doiTra({ tai_khoan_id }, i)} />
                 {!h.doi && (
                   <div className="cap">
                     <label htmlFor={i ? undefined : 'khach-dua'}>Khách đưa{!i && ' (F8)'}</label>
@@ -1242,7 +1230,8 @@ export default function BanHang() {
               </button>
             </div>
           ))}
-          {!cho.length && <p>Không có hóa đơn nào chờ gửi.</p>}
+          {!cho.length && !choDuyet.length && <p>Không có hóa đơn nào chờ gửi.</p>}
+          <ChoDuyetGui ds={choDuyet} nguoi={nguoi} />
         </Hop>
       )}
       {hop === 'ca' && <HopCa dong={() => datHop(null)} />}

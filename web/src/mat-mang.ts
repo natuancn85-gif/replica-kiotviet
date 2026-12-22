@@ -89,6 +89,21 @@ export const boCho = (k: string, khoa: string) =>
     docCho(k).filter((x) => x.khoa !== khoa),
   );
 
+/** Hóa đơn của người bán khác trên cùng máy, cùng chi nhánh, mà máy chủ đòi người có quyền duyệt. */
+export interface ChoDuyet extends Cho {
+  kho: string;
+  nguoi: string;
+}
+export const docChoDuyet = (toi: string, cn: string): ChoDuyet[] =>
+  Object.keys(localStorage)
+    .map((kho) => ({ kho, m: /^sq\.cho\.([^.]+)\.(.+)$/.exec(kho) }))
+    .filter(({ m }) => m && m[1] !== toi && m[2] === cn)
+    .flatMap(({ kho, m }) =>
+      docCho(kho)
+        .filter((c) => c.loi)
+        .map((c) => ({ ...c, kho, nguoi: m![1]! })),
+    );
+
 let dangGui = false;
 /** Gửi lần lượt. Mất mạng tiếp thì dừng; máy chủ từ chối thì ghi lý do vào hóa đơn đó và gửi hóa đơn sau. */
 export async function guiCho(k: string, gui: (b: Dong) => Promise<{ ma: string }>): Promise<string[]> {

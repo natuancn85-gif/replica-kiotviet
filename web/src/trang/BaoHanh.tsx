@@ -2,10 +2,11 @@ import { Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
-import { gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { useTraBang } from './TraBang.tsx';
 
 /** Một dòng hóa đơn đang được theo dõi bảo hành hoặc bảo trì. */
 interface HangBaoHanh {
@@ -253,9 +254,9 @@ function ChiTiet({ r, lai }: { r: PhieuSua; lai: () => void }) {
   const tl = useToi().thiet_lap;
   const l = useLenh();
   const [hop, datHop] = useState<null | 'sua' | 'tra' | 'huy'>(null);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const doi = async (tt: string) => {
-    const k = await gui<{ ma_phieu: string | null }>(`/api/sua-chua/${r.id}/trang-thai`, { trang_thai: tt, phuong_thuc: pt });
+    const k = await gui<{ ma_phieu: string | null }>(`/api/sua-chua/${r.id}/trang-thai`, { trang_thai: tt, ...tra.gui });
     bao(`${r.ma}: ${TT[tt]![0].toLowerCase()}${k.ma_phieu ? `, phiếu thu ${k.ma_phieu}` : ''}`);
     lai();
   };
@@ -319,19 +320,7 @@ function ChiTiet({ r, lai }: { r: PhieuSua; lai: () => void }) {
             </button>
           }
         >
-          {r.phi ? (
-            <O ten="Khách trả bằng">
-              <select value={pt} onChange={(e) => datPt(e.target.value)}>
-                {Object.entries(PHUONG_THUC).map(([k, t]) => (
-                  <option key={k} value={k}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </O>
-          ) : (
-            <p>Phiếu này không thu tiền.</p>
-          )}
+          {r.phi ? <div className="luoi2">{tra.o('Khách trả bằng')}</div> : <p>Phiếu này không thu tiền.</p>}
         </Hop>
       )}
     </>
