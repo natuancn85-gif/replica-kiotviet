@@ -4,5 +4,5 @@
     "jsx": "react-jsx", "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true,
     "noUnusedLocals": true, "types": ["node", "vite/client"]
   },
-  "include": ["server", "shared", "web/src", "test", "*.config.ts"]
+  "include": ["server", "shared", "web/src", "test", "e2e", "cong-cu", "*.config.ts"]
 }

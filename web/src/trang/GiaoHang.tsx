@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { type Dong, gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { Bang, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 const KE: Record<string, [string, string][]> = {
   cho_giao: [

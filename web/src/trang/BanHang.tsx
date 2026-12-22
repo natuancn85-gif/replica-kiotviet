@@ -21,7 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
-import { phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
+import { menhGia, phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
 import { type Dong, doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
@@ -30,7 +30,7 @@ import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, use
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { type DongGio, type DonVi, type HoaDon, type Khach, khoaMoi, menhGia, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
+import { type DongGio, type DonVi, type HoaDon, type Khach, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
 

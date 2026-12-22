@@ -6,9 +6,8 @@ import { zTien } from '../chung-tu.ts';
 import type { Dong, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
-import { daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
+import { conUng, daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
 import { body, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
-import { conUng } from './nhan-vien.ts';
 
 const zLoai = z.enum(['khach', 'ncc', 'giao_hang']);
 const TEN_LOAI = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'đối tác giao hàng' };

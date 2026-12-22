@@ -2,13 +2,14 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useContext, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
+import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, type Dong, gio, goi, gui, KY, ngayVN, sua, useTai } from '../api.ts';
+import { bo, type Dong, gio, goi, gui, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { Bang, bao, ChonKy, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
-import { NoiPhieu } from './Phieu.tsx';
 
 const MUC: [string, [string, string, () => ReactNode][]][] = [
   [
@@ -146,8 +147,7 @@ function CachBan() {
       </div>
       {b.diem_muc > 0 && b.diem_gia > 0 && (
         <p className={b.diem_gia >= b.diem_muc ? 'loi' : 'mo'} style={{ margin: 0 }}>
-          Khách mua {b.diem_muc.toLocaleString('vi-VN')} đ được giảm {b.diem_gia.toLocaleString('vi-VN')} đ lần sau, bằng{' '}
-          {(Math.round((b.diem_gia / b.diem_muc) * 1000) / 10).toLocaleString('vi-VN')}% tiền hàng.
+          Khách mua {vnd(b.diem_muc)} đ được giảm {vnd(b.diem_gia)} đ lần sau, bằng {soLe(phanTramCua(b.diem_gia, b.diem_muc, 1))}% tiền hàng.
         </p>
       )}
       {nut()}

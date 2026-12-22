@@ -1,6 +1,7 @@
 // Các hộp phụ của màn hình bán: giao hàng, mã QR, đổi hàng.
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
+import { tienTraDong } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { type Dong, gio, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
@@ -70,7 +71,7 @@ export const moDoi = (p: Dong): Doi => ({
     .filter((d: DongTra) => d.con > 0),
 });
 /** Tiền trả của một dòng, cùng cách tính với máy chủ: lần trả cuối lấy hết phần còn lại. */
-const tienTra = (d: DongTra) => (!d.sl ? 0 : d.sl === d.con ? d.thu - d.daTra : Math.min(Math.round((d.thu * d.sl) / d.mua), d.thu - d.daTra));
+const tienTra = (d: DongTra) => tienTraDong(d, d.sl);
 export function tinhDoi(d: Doi, no: number) {
   const tien = d.dong.reduce((a, x) => a + tienTra(x), 0);
   const tong = Math.max(0, tien - d.phi);

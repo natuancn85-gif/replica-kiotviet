@@ -162,7 +162,10 @@ export async function traLo(t: Tx, o: Cho, h: HangLo, goc: string, sl: bigint, c
     if (n > 0n) await congLo(t, o, id, dau === -1 ? n : -n);
     can -= n;
   }
-  if (dau === 1 && can > 0n) await xuatLo(t, o, h, can, null, h.theo_doi === 'serial' ? 'ban_mem' : 'xuat');
+  if (dau !== 1 || can <= 0n) return;
+  // Chiếc đã bán rồi thì không trả nhà cung cấp được, dù kho còn đủ số lượng nhờ các chiếc khác.
+  if (h.theo_doi === 'serial') throw vuong(`${h.ten_hang}: có serial của phiếu nhập này không còn trong kho. Hãy chọn đúng serial còn lại để trả`);
+  await xuatLo(t, o, h, can, null, 'xuat');
 }
 
 /** Kiểm kho theo lô: đặt số của từng lô đúng như số đã đếm, lô không có trong danh sách về 0. */

@@ -19,7 +19,7 @@ export class LoiCauHinh extends Error {}
 const MK_YEU = new Set(['', 'postgres', 'password', 'admin', 'root', 'app', '123456', '12345678', 'changeme', 'doi-mat-khau', 'matkhau']);
 const docKhoa = (s: string) => (/^[0-9a-f]{64}$/i.test(s) ? Buffer.from(s, 'hex') : Buffer.from(s, 'base64'));
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: mỗi nhánh là một câu báo lỗi cho một ô cấu hình, đọc từ trên xuống; tách ra thì khó thấy đủ các ô bắt buộc
 export function docCauHinh(env: Record<string, string | undefined> = process.env): CauHinh {
   const loi: string[] = [];
   const mt = env.MOI_TRUONG ?? (env.DATABASE_URL ? 'that' : 'thu');

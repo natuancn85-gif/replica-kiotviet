@@ -86,9 +86,9 @@ POST /api/dat-nhap: chu quan_ly kho
 POST /api/doi-hang: chu quan_ly thu_ngan
 POST /api/doi-mat-khau: chu quan_ly thu_ngan ke_toan kho
 POST /api/doi-tac: chu quan_ly thu_ngan
-POST /api/doi-tac/:id/diem: chu quan_ly thu_ngan ke_toan
-POST /api/doi-tac/:id/dieu-chinh: chu quan_ly thu_ngan ke_toan
-POST /api/doi-tac/:id/thanh-toan: chu quan_ly thu_ngan ke_toan
+POST /api/doi-tac/:id/diem: chu quan_ly ke_toan
+POST /api/doi-tac/:id/dieu-chinh: chu quan_ly ke_toan
+POST /api/doi-tac/:id/thanh-toan: chu quan_ly ke_toan
 POST /api/doi-tac/:id/xoa-du-lieu: chu
 POST /api/giao-hang/:id/trang-thai: chu quan_ly thu_ngan kho
 POST /api/hang-hoa: chu quan_ly

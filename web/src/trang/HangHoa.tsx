@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { type Dong, gio, goi, gui, lay, soLe, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
 import { Bang, bao, baoLoi, type Cot, GoiY, type HangTim, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { DsLo } from './Lo.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { NhapFile } from './NhapFile.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { DsLo } from './TrangLo.tsx';
 
 interface DvPhu {
   id?: string | null;

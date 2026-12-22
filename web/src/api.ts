@@ -128,8 +128,8 @@ export interface Toi {
 
 export const vnd = (n: number | string | null | undefined) =>
   n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN');
-export const soLe = (n: number | string | null | undefined) =>
-  n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+export const soLe = (n: number | string | null | undefined, le = 3) =>
+  n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: le });
 export const gio = (s: string | null | undefined) =>
   s
     ? new Date(s).toLocaleString('vi-VN', {

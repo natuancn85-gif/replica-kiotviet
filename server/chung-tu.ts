@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../shared/khuyen-mai.ts';
-import { chiaTron, docThapPhan, ghiThapPhan, nghin, phanBo, phanTram, thueTrong, tinhHoaDon, tinhThanhToan } from '../shared/tinh.ts';
+import { chiaTron, docThapPhan, ghiThapPhan, nghin, phanBo, phanTram, thueTrong, tienTraDong, tinhHoaDon, tinhThanhToan } from '../shared/tinh.ts';
 import type { Dong, Tx } from './db.ts';
 import { demLo, type HangLo, nhanLo, nhapLo, traLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
@@ -228,6 +228,14 @@ async function khoaChungTu(t: Tx, c: NguCanh, id: string, loai?: string) {
   return r;
 }
 
+/** Phiếu tạm hoàn thành thì mang id mới, nên người đến sau không còn thấy phiếu cũ: nói rõ lý do thay vì báo không tìm thấy. */
+async function khoaPhieuTam(t: Tx, c: NguCanh, id: string, loai: string) {
+  await t.q('select 1 from chung_tu where id = $1 for update', [id]);
+  if (!(await t.q('select 1 from chung_tu where id = $1', [id])).length)
+    throw vuong('Phiếu tạm này vừa được người khác hoàn thành hoặc xóa. Hãy mở lại danh sách phiếu để xem');
+  return khoaChungTu(t, c, id, loai);
+}
+
 interface Xuat {
   chiNhanh: string;
   loai: string;
@@ -343,7 +351,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
   return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
-    if (b.id) await khoaChungTu(t, c, b.id, loai);
+    if (b.id) await khoaPhieuTam(t, c, b.id, loai);
     const dt = await kiemDoiTac(t, c, b.doi_tac_id, loai === 'DH' ? 'khach' : 'ncc');
     if (loai === 'DH' && !dt) throw vuong('Đặt hàng thì phải chọn khách');
     if (loai === 'DN' && b.hoan_thanh && !dt) throw vuong('Chọn nhà cung cấp trước khi gửi đơn đặt');
@@ -800,8 +808,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       if (sl > con) throw vuong(`${u.ten_hang} chỉ còn được trả ${Number(con) / 1000}`);
       const thu = g.thanh_tien - g.giam_phan_bo;
       const mua = docThapPhan(g.so_luong, 3);
-      // Lần trả cuối lấy phần tiền còn lại, để tổng tiền hoàn đúng bằng tiền đã mua.
-      const tienTra = sl === con ? thu - g.tien_da_tra : Math.min(Number(chiaTron(BigInt(thu) * sl, mua)), thu - g.tien_da_tra);
+      const tienTra = tienTraDong({ thu, daTra: g.tien_da_tra, mua: g.so_luong, con: ghiThapPhan(con, 3) }, d.so_luong);
       return {
         u,
         g,
@@ -958,7 +965,7 @@ export function doiHang(c: NguCanh, b: z.infer<typeof zDoiHang>) {
 /** Lấy lại phiếu tạm để ghi đè, hoặc cấp mã mới. */
 async function moPhieu(t: Tx, c: NguCanh, loai: string, b: { id?: string | null }): Promise<{ ma: string; cu?: Dong }> {
   if (!b.id) return { ma: await layMa(t, loai) };
-  const r = await khoaChungTu(t, c, b.id, loai);
+  const r = await khoaPhieuTam(t, c, b.id, loai);
   if (r.trang_thai !== 'tam') throw vuong(`Phiếu ${r.ma} không còn là phiếu tạm`);
   await t.q('delete from chung_tu where id = $1', [r.id]);
   return { ma: r.ma, cu: r };
@@ -971,7 +978,7 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const don = b.don_dat_id ? await khoaDonDat(t, c, b.don_dat_id, 'DN') : null;
-    if (b.id) await khoaChungTu(t, c, b.id, 'PN');
+    if (b.id) await khoaPhieuTam(t, c, b.id, 'PN');
     const ncc = await kiemDoiTac(t, c, b.ncc_id, 'ncc');
     if (don && don.doi_tac_id !== b.ncc_id) throw sai(`Nhà cung cấp phải là nhà cung cấp của đơn ${don.ma}`);
     if (don) await dongDat(t, don, b.dong);
@@ -1185,6 +1192,28 @@ export function traNhap(c: NguCanh, b: z.infer<typeof zTraNhap>): Promise<KetQua
 type PhieuKho = { loai: 'KK' | 'XH' | 'CH'; b: z.infer<typeof zKiem> | z.infer<typeof zXuat> | z.infer<typeof zChuyen> };
 const TEN: Record<string, string> = { KK: 'Kiểm kho', XH: 'Xuất hủy', CH: 'Chuyển hàng' };
 
+/**
+ * Hai người cùng đếm một món rồi cùng gửi phiếu: phần lệch chỉ được ghi một lần.
+ * Số trên sổ lúc đếm phải là một mức tồn đã có từ lần kiểm gần nhất trở đi; không phải thì phiếu này đếm trước lần kiểm đó.
+ */
+async function chanKiemTrung(t: Tx, cn: string, dong: { dv: Dv; dem: number }[]) {
+  for (const d of dong) {
+    const [k] = await t.q(
+      `select k.stt, k.ma_chung_tu from the_kho k join chung_tu c on c.id = k.chung_tu_id
+        where k.chi_nhanh_id = $1 and k.hang_hoa_id = $2 and k.loai = 'kiem_kho' and k.so_luong <> 0 and c.trang_thai <> 'huy' order by k.stt desc limit 1`,
+      [cn, d.dv.hang_hoa_id],
+    );
+    if (!k) continue;
+    const [co] = await t.q('select 1 from the_kho where chi_nhanh_id = $1 and hang_hoa_id = $2 and stt >= $3 and ton_cuoi = $4 limit 1', [
+      cn,
+      d.dv.hang_hoa_id,
+      k.stt,
+      d.dem,
+    ]);
+    if (!co) throw vuong(`${d.dv.ten_hang} vừa được kiểm ở phiếu ${k.ma_chung_tu}. Hãy mở lại phiếu để lấy số tồn mới rồi đếm lại`);
+  }
+}
+
 export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> {
   can(c, loai === 'KK' ? 'kho.kiem' : loai === 'XH' ? 'kho.xuat_huy' : 'kho.chuyen');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
@@ -1215,6 +1244,12 @@ export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> 
       ghi_chu: b.ghi_chu,
     });
     const bang = b.hoan_thanh ? await khoaTon(t, c.cn, hangKho(dv.values())) : new Map();
+    if (loai === 'KK' && b.hoan_thanh)
+      await chanKiemTrung(
+        t,
+        c.cn,
+        b.dong.map((d) => ({ dv: dv.get(d.don_vi_id)!, dem: 'ton_luc_dem' in d ? Number(d.ton_luc_dem) : 0 })),
+      );
     let tong = 0n;
     for (const [i, d] of b.dong.entries()) {
       const u = dv.get(d.don_vi_id)!;

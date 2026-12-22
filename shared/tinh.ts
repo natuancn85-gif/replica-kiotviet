@@ -46,6 +46,17 @@ export function phanBo(tong: number, trong: number[]): number[] {
     con -= phan;
   });
   kq[cuoi] = con;
+  // Giảm gần hết tiền hàng: phần dư có thể lớn hơn chính dòng cuối, dồn ngược lên các dòng còn chỗ để không dòng nào âm tiền.
+  if (BigInt(tong) <= cong) {
+    for (let i = cuoi; i > 0 && kq[i]! > trong[i]!; i--) {
+      kq[i - 1]! += kq[i]! - trong[i]!;
+      kq[i] = trong[i]!;
+    }
+    for (let i = 0; i < cuoi && kq[i]! > trong[i]!; i++) {
+      kq[i + 1]! += kq[i]! - trong[i]!;
+      kq[i] = trong[i]!;
+    }
+  }
   return kq;
 }
 
@@ -160,3 +171,26 @@ export function ghiThapPhan(n: bigint, le: number): string {
 
 /** Số nhỏ hơn trong hai số nguyên lớn. */
 export const beHon = (a: bigint, b: bigint) => (a < b ? a : b);
+
+/** Tiền trả lại của một dòng: theo tỉ lệ số lượng trả, lần trả cuối lấy hết phần còn lại để tổng tiền hoàn đúng bằng tiền đã mua. */
+export const tienTraDong = (d: { thu: number; daTra: number; mua: number | string; con: number | string }, sl: number | string): number => {
+  const con = d.thu - d.daTra;
+  if (nghin(sl) <= 0n) return 0;
+  return nghin(sl) === nghin(d.con) ? con : Math.min(Number(chiaTron(BigInt(d.thu) * nghin(sl), nghin(d.mua))), con);
+};
+/** Phần giảm giá đi theo `sl` trong tổng `goc` của một dòng đơn đặt, bỏ phần lẻ để không giảm lố. */
+export const giamTheoSl = (giam: number, sl: number | string, goc: number | string): number =>
+  nghin(goc) > 0n ? Number((BigInt(giam) * nghin(sl)) / nghin(goc)) : 0;
+/** Giá của một đơn vị khi biết thành tiền, chỉ để hiện cho người bán xem. */
+export const giaMotDonVi = (tien: number, sl: number | string): number => (nghin(sl) > 0n ? Number(chiaTron(BigInt(tien) * 1000n, nghin(sl))) : 0);
+/** Số điểm nhiều nhất dùng được cho số tiền này. */
+export const diemToiDa = (tien: number, diemGia: number): number => (diemGia > 0 ? Math.floor(Math.max(0, tien) / diemGia) : 0);
+/** Phần trăm a trong b, `le` số lẻ. Mẫu bằng 0 thì là 0. */
+export const phanTramCua = (a: number, b: number, le = 0): number => (b ? Math.round((a / b) * 100 * 10 ** le) / 10 ** le : 0);
+/** Trung bình một lượt, làm tròn đồng. */
+export const trungBinh = (tien: number, lan: number): number => (lan ? Number(chiaTron(BigInt(tien), BigInt(lan))) : 0);
+/** Các mệnh giá khách hay đưa: đúng số, rồi làm tròn lên từng nấc. */
+export const menhGia = (tong: number): number[] =>
+  [...new Set([tong, ...[1000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].map((m) => Math.ceil(tong / m) * m)])]
+    .filter((x) => x > 0)
+    .slice(0, 6);

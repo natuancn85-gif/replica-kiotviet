@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { type Dong, gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { ChonKy, Tab, the } from '../ui.tsx';
 import { CotDung, lapMoc } from './BaoCao.tsx';
@@ -81,7 +82,7 @@ function Thanh({ ten, ds }: { ten: string; ds: { ten: string; gt: number; phu?: 
               </span>
               <b className="day" style={{ whiteSpace: 'nowrap' }}>
                 {vnd(x.gt)}
-                {tong > 0 && <span className="mo nho"> {Math.round((x.gt / tong) * 100)}%</span>}
+                {tong > 0 && <span className="mo nho"> {phanTramCua(x.gt, tong)}%</span>}
               </b>
             </div>
             <div aria-hidden style={{ height: 8, borderRadius: 4, background: 'var(--surface-2)' }}>
@@ -150,7 +151,7 @@ const Bang = ({
 
 function KinhDoanh({ d, ky }: { d: Dong; ky: [string, string] }) {
   const lai = (x: Dong) => x.doanh_thu - x.gia_von;
-  const tb = (x: Dong) => (x.so_hoa_don ? Math.round((x.doanh_thu + x.tien_tra) / x.so_hoa_don) : 0);
+  const tb = (x: Dong) => trungBinh(x.doanh_thu + x.tien_tra, x.so_hoa_don);
   const thanh = (ds: Dong[]) => ds.map((x) => ({ ten: x.ten, gt: x.doanh_thu, phu: `lãi gộp ${vnd(lai(x))}` }));
   const gioB = d.theo_gio as Dong[];
   const cao = [...gioB].sort((a, b) => b.doanh_thu - a.doanh_thu)[0];
@@ -175,7 +176,7 @@ function KinhDoanh({ d, ky }: { d: Dong; ky: [string, string] }) {
           {d.nay.doanh_thu > 0 && (
             <>
               {' '}
-              Cứ 100 đồng bán được thì lãi gộp <b>{Math.round((lai(d.nay) / d.nay.doanh_thu) * 100)} đồng</b>.
+              Cứ 100 đồng bán được thì lãi gộp <b>{phanTramCua(lai(d.nay), d.nay.doanh_thu)} đồng</b>.
             </>
           )}
         </p>

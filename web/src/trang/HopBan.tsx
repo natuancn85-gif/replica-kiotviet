@@ -1,7 +1,7 @@
 // Lưới hàng và các hộp nhỏ của màn hình bán hàng.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { phanTram, tienDong } from '../../../shared/tinh.ts';
+import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
 import { type Dong, lay, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
 import type { DongGio, Phieu } from './gio-hang.ts';
@@ -107,7 +107,7 @@ export function HopGia({ d, dong, luu }: { d: DongGio; dong: () => void; luu: (g
   const [giam, datGiam] = useState(d.giam);
   const [pt, datPt] = useState(0);
   const tong = tienDong(d.sl, gia);
-  const ban = d.sl ? Math.round((tong - giam) / d.sl) : gia;
+  const ban = d.sl ? giaMotDonVi(tong - giam, d.sl) : gia;
   const ok = giam <= tong;
   return (
     <Hop

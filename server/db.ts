@@ -20,10 +20,10 @@ const soLon = (s: string) => {
   return n;
 };
 
-/** Có DATABASE_URL thì dùng máy chủ PostgreSQL; không có thì dùng PostgreSQL nhúng trong thư mục `du-lieu`. */
-export async function moDb(o: { url?: string; thuMuc?: string } = {}): Promise<Db> {
+/** Có DATABASE_URL thì dùng máy chủ PostgreSQL; không có thì dùng PostgreSQL nhúng trong thư mục `du-lieu`. `toi`: chỉ nâng cấp tới bản này (bài thử nâng cấp dùng). */
+export async function moDb(o: { url?: string; thuMuc?: string; toi?: string } = {}): Promise<Db> {
   const db = o.url ? moMayChu(o.url) : await moNhung(o.thuMuc);
-  await nangCap(db);
+  await nangCap(db, o.toi);
   return db;
 }
 
@@ -75,14 +75,14 @@ async function thuLai<T>(viec: () => Promise<T>, lan = 5): Promise<T> {
   }
 }
 
-async function nangCap(db: Db) {
+export async function nangCap(db: Db, toi = '9999') {
   const goc = new URL('./migrations/', import.meta.url);
   await db.q('create table if not exists phien_ban_csdl (ten text primary key, luc timestamptz not null default now())');
   const co = new Set((await db.q<{ ten: string }>('select ten from phien_ban_csdl')).map((r) => r.ten));
   for (const ten of readdirSync(goc)
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
-    if (co.has(ten)) continue;
+    if (co.has(ten) || ten.slice(0, 4) > toi) continue;
     const lenh = tachLenh(readFileSync(new URL(ten, goc), 'utf8'));
     await db.tx(async (t) => {
       for (const l of lenh) await t.q(l);

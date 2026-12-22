@@ -1,6 +1,6 @@
 // Hóa đơn đang bán trên màn hình: hình dạng dữ liệu và phép tính, không dính tới giao diện để thử riêng được.
 import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
-import { phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
+import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
 import type { Dong } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { Doi, Giao } from './BanThem.tsx';
@@ -102,7 +102,7 @@ export const khoaMoi = () => khoaNgau().slice(0, 8);
 
 /** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
 export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number) {
-  const giamDat = (d: DongGio) => (d.dongDat ? Math.floor((d.dongDat.giam * d.sl) / d.dongDat.sl) : 0);
+  const giamDat = (d: DongGio) => (d.dongDat ? giamTheoSl(d.dongDat.giam, d.sl, d.dongDat.sl) : 0);
   const km = giamTheoDong(
     h.dong.map((d) => {
       const u = donVi.find((x) => x.don_vi_id === d.dv);
@@ -132,7 +132,7 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
     if (h.voucher && hang >= h.voucher.don_tu) chung.giamVoucher = Math.min(giamVoucher(h.voucher, hang), hang - giam);
     giam += chung.giamVoucher;
     // Điểm dùng không quá số khách có và không quá số tiền còn lại.
-    if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, Math.floor((hang - giam) / diemGia));
+    if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, diemToiDa(hang - giam, diemGia));
     giam += chung.diem * diemGia;
     return { ...tinhHoaDon(dong, giam, h.thuKhac), ...chung, giam, loi: '' };
   } catch (e) {
@@ -147,9 +147,3 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
     };
   }
 }
-
-/** Các mệnh giá khách hay đưa: đúng số, rồi làm tròn lên từng nấc. */
-export const menhGia = (tong: number) =>
-  [...new Set([tong, ...[1000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].map((m) => Math.ceil(tong / m) * m)])]
-    .filter((x) => x > 0)
-    .slice(0, 6);

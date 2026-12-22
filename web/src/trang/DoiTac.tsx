@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { bo, type Dong, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, type Cot, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
 const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };

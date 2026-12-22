@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type Dong, gui, ngayVN, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, GoiY, type HangTim, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
 const tinhTrang = (k: Dong): [string, string] =>

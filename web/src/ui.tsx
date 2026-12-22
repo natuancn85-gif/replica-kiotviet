@@ -162,7 +162,7 @@ export function OSo({
   InputHTMLAttributes<HTMLInputElement>,
   'value' | 'onChange'
 >) {
-  const hien = (n: number | null) => (n === null ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: le }));
+  const hien = (n: number | null) => soLe(n, le);
   const [chu, dat] = useState<string | null>(null);
   return (
     <input
@@ -183,7 +183,7 @@ export function OSo({
         let n = Number(`${nguyen || 0}.${thap.join('').slice(0, le) || 0}`);
         if (toiDa !== undefined && n > toiDa) n = toiDa;
         const phan = thap.length ? `,${thap.join('').slice(0, le)}` : '';
-        dat(tho === '' ? '' : toiDa !== undefined && n === toiDa ? hien(n) : Number(nguyen || 0).toLocaleString('vi-VN') + phan);
+        dat(tho === '' ? '' : toiDa !== undefined && n === toiDa ? hien(n) : vnd(nguyen || 0) + phan);
         doi(n);
       }}
     />

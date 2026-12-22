@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { type Dong, gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { an, inPhieu } from '../in.ts';
 import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 const TT: Record<string, [string, string]> = {
   tiep_nhan: ['Mới nhận', 'vang'],

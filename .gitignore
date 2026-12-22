@@ -3,3 +3,9 @@ dist/
 du-lieu/
 .env
 test-results/
+.khoa-chay-thu
+playwright-report/
+coverage/
+reports/
+.stryker-tmp/
+sao-luu/

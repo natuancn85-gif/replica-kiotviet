@@ -5,7 +5,7 @@ import { zTien } from '../chung-tu.ts';
 import type { Dong, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
-import { ghiQuy, layMa } from '../so-cai.ts';
+import { conUng, ghiQuy, layMa } from '../so-cai.ts';
 import { body, zId } from './chung.ts';
 
 const zThang = z
@@ -56,16 +56,6 @@ const zMuc = z.object({
     .max(20)
     .default([]),
 });
-
-/** Tiền đã ứng mà chưa bảng lương nào trừ. */
-export const conUng = async (t: Tx, nv: string, cn: string, truocThang?: string) =>
-  (
-    await t.q<{ n: number }>(
-      `select coalesce((select sum(p.so_tien) from phieu_quy p where not p.da_huy and p.dao_cua_id is null and p.nhan_vien_id = $1 and p.chi_nhanh_id = $2 and p.loai = 'tam_ung' and ($3::date is null or p.thoi_gian < ($3::date + interval '1 month') ${VN})), 0)::bigint
-        - coalesce((select sum(tam_ung) from bang_luong where nhan_vien_id = $1 and chi_nhanh_id = $2), 0)::bigint as n`,
-      [nv, cn, truocThang ?? null],
-    )
-  )[0]!.n;
 
 /** Lương tạm tính của mọi người làm ở chi nhánh trong tháng: công, doanh thu, tạm ứng lấy từ sổ. */
 async function tamTinh(t: Tx, x: NguCanh, thang: string, chi?: string) {

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { type Dong, gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { Bang, baoLoi, ChonKy, type Cot, O, Tab, taiBang, useCo, useToi } from '../ui.tsx';
-import { NoiPhieu } from './Phieu.tsx';
+import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { BaoCaoThue, DoiSoat } from './Thue.tsx';
 
 const ngayNgan = (s: string) =>
