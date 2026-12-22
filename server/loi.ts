@@ -1,0 +1,10 @@
+export class Loi extends Error {
+  constructor(
+    public trangThai: 400 | 401 | 403 | 404 | 409,
+    cau: string,
+  ) {
+    super(cau);
+  }
+}
+export const sai = (cau: string) => new Loi(400, cau);
+export const vuong = (cau: string) => new Loi(409, cau);

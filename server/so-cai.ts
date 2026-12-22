@@ -1,0 +1,135 @@
+// Nơi DUY NHẤT ghi ba sổ: thẻ kho, sổ nợ, sổ quỹ. Mọi hàm chạy trong giao dịch của người gọi.
+import { randomUUID } from 'node:crypto';
+import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
+import type { Tx } from './db.ts';
+import { vuong } from './loi.ts';
+
+export async function layMa(t: Tx, loai: string): Promise<string> {
+  const [r] = await t.q<{ so: number }>(
+    'insert into bo_dem (loai, so) values ($1, 1) on conflict (loai) do update set so = bo_dem.so + 1 returning so', [loai]);
+  return loai + String(r!.so).padStart(6, '0');
+}
+
+export type BangTon = Map<string, Ton>;
+
+/** Khóa dòng tồn theo thứ tự id hàng, để hai máy bán không khóa chéo nhau. */
+export async function khoaTon(t: Tx, chiNhanh: string, hang: string[]): Promise<BangTon> {
+  const ids = [...new Set(hang)].sort();
+  if (!ids.length) return new Map();
+  await t.q(`insert into ton_kho (chi_nhanh_id, hang_hoa_id) select $1, x from unnest($2::uuid[]) x order by x on conflict do nothing`, [chiNhanh, ids]);
+  const r = await t.q('select * from ton_kho where chi_nhanh_id = $1 and hang_hoa_id = any($2::uuid[]) order by hang_hoa_id for update', [chiNhanh, ids]);
+  return new Map(r.map((x) => [x.hang_hoa_id, {
+    sl: docThapPhan(x.so_luong, 3), giaTri: docThapPhan(x.gia_tri, 4), giaVon: docThapPhan(x.gia_von, 4),
+  }]));
+}
+
+export interface DongKho {
+  chiNhanh: string;
+  hang: string;
+  ten: string;
+  loai: string;
+  chungTu?: string;
+  ma?: string;
+  sl: bigint;
+  giaTri?: bigint;
+  giaGd?: number;
+  choAm: boolean;
+}
+
+/** Trả về giá trị vốn của lượng hàng vừa đi qua kho (không dấu, 1/10.000 đồng). */
+export async function ghiKho(t: Tx, bang: BangTon, d: DongKho): Promise<bigint> {
+  const ton = bang.get(d.hang)!;
+  const b = buocKho(ton, d.sl, d.giaTri);
+  if (d.sl < 0n && b.moi.sl < 0n && !d.choAm) {
+    throw vuong(`Không đủ hàng: ${d.ten} chỉ còn ${gonSo(ghiThapPhan(ton.sl, 3))}`);
+  }
+  bang.set(d.hang, b.moi);
+  await t.q('update ton_kho set so_luong = $3, gia_tri = $4, gia_von = $5 where chi_nhanh_id = $1 and hang_hoa_id = $2',
+    [d.chiNhanh, d.hang, ghiThapPhan(b.moi.sl, 3), ghiThapPhan(b.moi.giaTri, 4), ghiThapPhan(b.moi.giaVon, 4)]);
+  await t.q(`insert into the_kho (chi_nhanh_id, hang_hoa_id, loai, chung_tu_id, ma_chung_tu, so_luong, gia_gd, gia_von, gia_tri, dieu_chinh, ton_cuoi)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+    [d.chiNhanh, d.hang, d.loai, d.chungTu ?? null, d.ma ?? '', ghiThapPhan(d.sl, 3), d.giaGd ?? 0, ghiThapPhan(b.giaVon, 4),
+      ghiThapPhan(d.sl < 0n ? -b.giaTri : b.giaTri, 4), ghiThapPhan(b.dieuChinh, 4), ghiThapPhan(b.moi.sl, 3)]);
+  return b.giaTri;
+}
+
+export const gonSo = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s).replace('.', ',');
+
+export async function ghiNo(t: Tx, d: { doiTac: string; loai: string; soTien: number; chungTu?: string; phieu?: string; ma?: string; ghiChu?: string }) {
+  if (!d.soTien) return;
+  const [r] = await t.q<{ no: number }>('update doi_tac set no = no + $2 where id = $1 returning no', [d.doiTac, d.soTien]);
+  await t.q('insert into so_no (doi_tac_id, loai, chung_tu_id, phieu_id, ma, so_tien, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8)',
+    [d.doiTac, d.loai, d.chungTu ?? null, d.phieu ?? null, d.ma ?? '', d.soTien, r!.no, d.ghiChu ?? '']);
+}
+
+export interface PhieuMoi {
+  khoaLap?: string;
+  chiNhanh: string;
+  chieu: 'thu' | 'chi';
+  soTien: number;
+  loai: string;
+  phuongThuc?: string;
+  taiKhoan?: string | null;
+  dienGiai?: string;
+  doiTac?: string | null;
+  nguoi?: string;
+  chungTu?: string;
+  daoCua?: string;
+  hachToan?: boolean;
+  nguoiTao: string;
+}
+
+const LOAI_QUY: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
+
+export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: string }> {
+  const pt = p.phuongThuc ?? 'tien_mat';
+  let tk = p.taiKhoan;
+  if (tk) {
+    const [r] = await t.q('select loai from tai_khoan_quy where id = $1', [tk]);
+    if (r?.loai !== LOAI_QUY[pt]) throw vuong('Tài khoản quỹ không hợp với phương thức thanh toán');
+  } else {
+    const [r] = await t.q<{ id: string }>('select id from tai_khoan_quy where loai = $1 and hoat_dong order by ten limit 1', [LOAI_QUY[pt]]);
+    if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');
+    tk = r.id;
+  }
+  const ma = await layMa(t, p.chieu === 'thu' ? 'PT' : 'PC');
+  const [r] = await t.q<{ id: string }>(
+    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning id`,
+    [p.khoaLap ?? randomUUID(), ma, p.chiNhanh, tk, p.chieu, p.soTien, p.loai, pt, p.dienGiai ?? '', p.doiTac ?? null, p.nguoi ?? '',
+      p.chungTu ?? null, p.daoCua ?? null, p.hachToan ?? false, p.nguoiTao]);
+  return { id: r!.id, ma };
+}
+
+/** Ghi phiếu ngược chiều tại thời điểm hủy; phiếu gốc giữ nguyên ngày và số tiền. */
+export async function daoQuy(t: Tx, p: Record<string, any>, nguoiTao: string) {
+  const [r] = await t.q('update phieu_quy set da_huy = true where id = $1 and not da_huy returning id', [p.id]);
+  if (!r) throw vuong(`Phiếu ${p.ma} đã hủy rồi`);
+  return ghiQuy(t, {
+    chiNhanh: p.chi_nhanh_id, chieu: p.chieu === 'thu' ? 'chi' : 'thu', soTien: p.so_tien, loai: p.loai, phuongThuc: p.phuong_thuc,
+    taiKhoan: p.tai_khoan_id, dienGiai: `Hủy ${p.ma}`, doiTac: p.doi_tac_id, nguoi: p.nguoi, chungTu: p.chung_tu_id ?? undefined,
+    daoCua: p.id, hachToan: p.hach_toan, nguoiTao,
+  });
+}
+
+/** R08: ghi đảo mọi dòng kho, quỹ, nợ mà một chứng từ đã sinh ra. */
+export async function daoChungTu(t: Tx, ct: Record<string, any>, nguoiTao: string, choAm: boolean) {
+  const kho = await t.q(`select k.*, h.ten from the_kho k join hang_hoa h on h.id = k.hang_hoa_id where k.chung_tu_id = $1 order by k.stt`, [ct.id]);
+  for (const cn of [...new Set(kho.map((k) => k.chi_nhanh_id as string))].sort()) {
+    const cua = kho.filter((k) => k.chi_nhanh_id === cn);
+    const bang = await khoaTon(t, cn, cua.map((k) => k.hang_hoa_id));
+    for (const k of cua) {
+      const gt = docThapPhan(k.gia_tri, 4);
+      await ghiKho(t, bang, {
+        chiNhanh: cn, hang: k.hang_hoa_id, ten: k.ten, loai: 'huy', chungTu: ct.id, ma: ct.ma, sl: -docThapPhan(k.so_luong, 3),
+        giaTri: gt < 0n ? -gt : gt, giaGd: k.gia_gd, choAm,
+      });
+    }
+  }
+  const [no] = await t.q<{ doi_tac_id: string; tong: number }>(
+    'select doi_tac_id, sum(so_tien)::bigint as tong from so_no where chung_tu_id = $1 group by doi_tac_id', [ct.id]);
+  if (no) await ghiNo(t, { doiTac: no.doi_tac_id, loai: 'huy', soTien: -no.tong, chungTu: ct.id, ma: ct.ma });
+  for (const p of await t.q('select * from phieu_quy where chung_tu_id = $1 and dao_cua_id is null and not da_huy order by ma', [ct.id])) {
+    await daoQuy(t, p, nguoiTao);
+  }
+}

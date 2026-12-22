@@ -1,0 +1,44 @@
+{
+  "name": "so-quay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "npm run build && npm run server",
+    "server": "tsx server/index.ts",
+    "dev": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "du-lieu-mau": "tsx server/du-lieu-mau.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "@vitejs/plugin-react": "^6.3.1",
+    "hono": "^5.0.4",
+    "lucide-react": "^1.94.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "tsx": "^4.23.16",
+    "vite": "^8.4.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

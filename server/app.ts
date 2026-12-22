@@ -1,0 +1,83 @@
+import { serveStatic } from '@hono/node-server/serve-static';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
+import { ZodError } from 'zod';
+import { MOI_QUYEN, type Quyen } from '../shared/quyen.ts';
+import type { Db } from './db.ts';
+import { Loi } from './loi.ts';
+import type { Bien } from './ngu-canh.ts';
+import { routeBaoCao } from './routes/bao-cao.ts';
+import { routeChungTu } from './routes/chung-tu.ts';
+import { batDangNhap, routeDangNhap, routeToi } from './routes/dang-nhap.ts';
+import { routeDoiTac } from './routes/doi-tac.ts';
+import { routeHangHoa } from './routes/hang-hoa.ts';
+import { routeThietLap } from './routes/thiet-lap.ts';
+
+const TRUNG: Record<string, string> = {
+  hang_hoa_ma_key: 'Mã hàng đã có', don_vi_tinh_ma_vach_key: 'Mã vạch đã có ở hàng khác', don_vi_tinh_hang_hoa_id_lower_idx: 'Đơn vị tính bị trùng tên',
+  doi_tac_ma_key: 'Mã đã có', doi_tac_loai_chi_nhanh_id_sdt_idx: 'Số điện thoại đã có ở chi nhánh này', nhom_hang_ten_key: 'Tên nhóm đã có', bang_gia_ten_key: 'Tên bảng giá đã có',
+  nguoi_dung_ten_dang_nhap_key: 'Tên đăng nhập đã có', chi_nhanh_ten_key: 'Tên chi nhánh đã có', tai_khoan_quy_ten_key: 'Tên tài khoản đã có',
+};
+
+export function taoApp(db: Db, o: { dist?: string } = {}) {
+  const app = new Hono<Bien>();
+  app.use(secureHeaders({ contentSecurityPolicy: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'", 'data:'], frameAncestors: ["'none'"] } }));
+  app.onError((e, c) => {
+    if (e instanceof Loi) return c.json({ loi: e.message }, e.trangThai);
+    if (e instanceof ZodError) {
+      const i = e.issues[0]!;
+      const tuViet = /[À-ỹ]/.test(i.message);
+      return c.json({ loi: tuViet ? i.message : `Dữ liệu chưa đúng ở ô ${i.path.join('.') || 'gửi lên'}` }, 400);
+    }
+    if (e instanceof SyntaxError) return c.json({ loi: 'Dữ liệu gửi lên không đọc được' }, 400);
+    const pg = e as { code?: string; constraint?: string };
+    if (pg.code === '23505') return c.json({ loi: TRUNG[pg.constraint ?? ''] ?? 'Dữ liệu bị trùng' }, 409);
+    console.error(e);
+    return c.json({ loi: 'Có lỗi ở máy chủ. Hãy thử lại' }, 500);
+  });
+
+  // Chỉ nhận lệnh ghi từ chính trang của app.
+  app.use('/api/*', bodyLimit({ maxSize: 4 * 1024 * 1024 }), async (c, next) => {
+    if (c.req.method !== 'GET' && c.req.header('x-ung-dung') !== '1') throw new Loi(403, 'Yêu cầu không hợp lệ');
+    await next();
+    c.header('cache-control', 'no-store');
+  });
+  app.get('/api/song', (c) => c.json({ ok: true }));
+  routeDangNhap(app, db);
+  app.use('/api/*', batDangNhap(db));
+  routeToi(app);
+  routeHangHoa(app);
+  routeChungTu(app);
+  routeDoiTac(app);
+  routeBaoCao(app);
+  routeThietLap(app);
+  app.all('/api/*', () => {
+    throw new Loi(404, 'Không có chức năng này');
+  });
+
+  if (o.dist) {
+    app.use(serveStatic({ root: o.dist }));
+    app.get('*', serveStatic({ root: o.dist, path: 'index.html' }));
+  }
+  return app;
+}
+
+const QUAN_LY = MOI_QUYEN.filter((q) => q !== 'thiet_lap.sua' && q !== 'chung_tu.huy');
+const VAI_TRO: [string, string, Quyen[]][] = [
+  ['chu', 'Chủ cửa hàng', MOI_QUYEN],
+  ['quan_ly', 'Quản lý', QUAN_LY],
+  ['thu_ngan', 'Thu ngân', ['ban.tao', 'tra_hang.tao', 'hang.xem', 'khach.sua', 'khach.no']],
+  ['kho', 'Thủ kho', ['hang.xem', 'nhap.tao', 'kho.kiem', 'kho.chuyen', 'kho.xuat_huy', 'chung_tu.xem_het']],
+];
+
+/** Dữ liệu tối thiểu để app chạy được. Chạy lại nhiều lần không sao. */
+export async function khoiTao(db: Db) {
+  await db.tx(async (t) => {
+    for (const [ma, ten, quyen] of VAI_TRO) {
+      await t.q('insert into vai_tro (ma, ten, quyen) values ($1,$2,$3) on conflict (ma) do nothing', [ma, ten, quyen]);
+    }
+    await t.q(`update vai_tro set quyen = $1 where ma = 'chu'`, [MOI_QUYEN]);
+    await t.q(`insert into tai_khoan_quy (loai, ten) values ('tien_mat','Tiền mặt'), ('ngan_hang','Tài khoản ngân hàng'), ('vi','Ví điện tử') on conflict do nothing`);
+  });
+}
