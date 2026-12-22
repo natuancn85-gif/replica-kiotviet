@@ -45,12 +45,16 @@ const KHOAN = new RegExp(
   'gi',
 );
 const CHU_RA = /\b(?:ghi no|bi tru|giam|thanh toan|rut tien|chuyen di)\b/i;
-/** Số có dấu mà không đọc chắc được, ví dụ "+1,234.567". Dãy số dài liền sau gạch nối là số tài khoản. */
-const SO_LA = /(?<![\dA-Za-z])[+-]\s?(?!\d{9,}(?![\d.,]))\d[\d.,]{3,}/;
+/** Ngày, giờ, số tài khoản che bớt: có chữ số nhưng chắc chắn không phải số tiền. */
+const NGAY_GIO =
+  /(?<!\+\s?)\b(?:20\d{2}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-](?:20)?\d{2})?|(?:[01]?\d|2[0-3])\s?[:hg]\s?[0-5]\d(?:\s?[:p]\s?(?:[0-5]\d)?)?)(?![\d.,/-]*\d)/gi;
+const TK_CHE = /\b\d*[xX*]{2,}[\dxX*]*/g;
+/** Số tiền không bao giờ bắt đầu bằng số 0, nên dãy này là số tài khoản không có nhãn. */
+const TK_TRAN = /(?<![\d.,])0\d{7,}(?![\d.,]*\d)/g;
 const TIEN_LA = /\b(?:USD|EUR|JPY|GBP|AUD|CAD|SGD|CNY|RMB|KRW|THB|HKD|CHF|NZD|TWD|LAK|KHR)\b|[$€£¥]/i;
 /** Từ nhãn này trở đi là chữ người chuyển tự gõ. */
 const NHAN_NOI_DUNG = /\b(?:ND|NDCK|noi dung|dien giai|mo ta|loi nhan|ref|content|description|remark|memo|message)\b/i;
-const TAI_KHOAN = String.raw`\b(?:STK|TK|tai khoan|account)\s*(?:so)?\s*[:.#]?\s*(?<so>[\dxX*.]*\d{3,})`;
+const TAI_KHOAN = String.raw`\b(?:STK|TK|tai khoan|account)\s*(?:so|\w*bank\b|(?:VCB|TCB|BIDV|CTG|MB|ACB|VPB|TPB|STB|HDB|SHB|VIB|OCB|MSB)\b)?\s*[:.#]?\s*(?<so>[\dxX*.]*\d{3,})(?!\d|\s*(?:VND|dong|d\b))`;
 /** Số dư ở phần đầu tin. "SD TK 0123 +500,000" không có dấu hai chấm là số tiền vừa vào, không phải số dư. */
 const SO_DU_DAU =
   /\b(?:so du|SDKD|SDC|SD|balance|bal)\b(?:\s*(?:kha dung|cuoi|hien tai|moi)\b)*(?:\s*(?:TK|tai khoan)\s*[\dxX*.]+\s*[:=]|\s*tai khoan\b)?\s*(?:la\b)?\s*[:=]?\s*[+-]?\s?\d[\d.,]*\s*(?:VND|dong|d\b)?/gi;
@@ -102,14 +106,14 @@ const cheTrang = (s: string, mau: RegExp) => s.replace(mau, (x) => ' '.repeat(x.
 
 /**
  * Tìm số tiền vừa vào hoặc vừa ra. Chỉ đọc phần do ngân hàng viết, và chỉ nhận khi số tiền đầu tiên có chiều rõ ràng.
- * Có hai số tiền cùng có chiều thì không đoán.
+ * Có hai số tiền cùng có chiều, hoặc phía trước còn số lạ, thì không đoán.
  */
 function docKhoan(s: string): { soTien: number; het: number } | LyDoBo {
   const dau = s.slice(0, NHAN_NOI_DUNG.exec(s)?.index ?? s.length);
-  const sach = cheTrang(cheTrang(dau, SO_DU_DAU), new RegExp(TAI_KHOAN, 'gi'));
+  const sach = [SO_DU_DAU, new RegExp(TAI_KHOAN, 'gi'), TK_CHE, TK_TRAN, NGAY_GIO].reduce(cheTrang, dau);
   const [m, ...sau] = sach.matchAll(KHOAN);
-  const la = SO_LA.exec(sach);
-  if (!m?.groups || (la && la.index < m.index)) return 'khong_hieu';
+  // Trước đó còn một số không đọc được thì đó mới có thể là số tiền thật.
+  if (!m?.groups || /\d/.test(sach.slice(0, m.index))) return 'khong_hieu';
   const { chu, ky, tach, lien } = m.groups;
   if (!chu && !ky) return 'khong_hieu';
   if (ky === '-' || CHU_RA.test(sach.slice(0, m.index + (chu?.length ?? 0)))) return 'tien_ra';

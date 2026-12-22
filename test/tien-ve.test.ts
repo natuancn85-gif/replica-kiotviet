@@ -42,6 +42,7 @@ describe('đọc tin nhắn ngân hàng', () => {
     ['TK 0011223344 tang 10,000 VND. So du 5,000,000 VND. ND giam 20,000 VND', 10_000],
     ['TK 0011223344 +50000 VND ND x', 50_000],
     ['VPB - 0011223344567: +50,000 VND ND x', 50_000],
+    ['Techcombank 2026-12-22 10:20 1903xxx789 +50,000 VND ND x', 50_000],
     ['So du TK 0011223344: +9,000,000 VND. GD: +10,000 VND ND x', 10_000],
     ['So du tai khoan 0011223344: 9,000,000 VND. GD: +10,000 VND ND x', 10_000],
     ['So du TK VCB 0011223344 +10,000VND luc 22-12-2026 10:20. SD 9,000,000VND. Ref x', 10_000],
@@ -55,6 +56,12 @@ describe('đọc tin nhắn ngân hàng', () => {
     ['TK 0011223344 vua nhan 10,000 VND. ND: +5,000,000 VND', 'khong_hieu'],
     ['TK 0011223344 +10000 luc 10:20 chuyen +5,000,000VND', 'khong_hieu'],
     ['TK 0011223344 +10,000VND luc 10:20 chuyen +5,000,000VND', 'khong_hieu'],
+    ['TK 1903xxx789 So tien GD:+500 x +5,000,000 VND', 'khong_hieu'],
+    ['TK 0011223344 ghi co 500 luc 10:20 x +5,000,000 VND', 'khong_hieu'],
+    ['TK 0011223344 PS:+5000000000 x +5,000,000 VND', 'khong_hieu'],
+    ['TK 0011223344 ghi no 5000000000 x +5,000,000 VND', 'khong_hieu'],
+    ['VPB 1911223344567: +50,000 VND ND x', 'khong_hieu'],
+    ['Ghi co vao TK 500000 VND x +5,000,000 VND', 'khong_hieu'],
     ['Hien co +9,000,000 VND. GD +10,000 VND', 'khong_hieu'],
     ['TK 0011223344 +1,234.56 USD ND x', 'khong_hieu'],
     ['TK 0011223344(USD) +1,234 VND', 'khong_hieu'],
@@ -75,6 +82,12 @@ describe('đọc tin nhắn ngân hàng', () => {
       ['SD TK 0011223344 -10,000VND luc 22-12-2026 10:20:30. SD 1,234,567VND. Ref {}', false],
       ['TK 0011223344 bi tru 10,000 VND luc 10:20 22/12/2026 {}', false],
       ['TK 0011223344 da chuyen 10,000 VND {}', false],
+      ...['10,000', '10000', '500', '+500', '+10000', '-500', '-10000', '1234567890'].flatMap((s): [string, boolean][] => [
+        [`TK 1903xxx789\nSo tien GD:${s}\nSo du:1,234,567\n{}`, s === '+10,000'],
+        [`TK 0011223344 ghi co ${s} luc 10:20 22/12/2026 {}`, s === '10,000'],
+        [`TK 0011223344 ghi no ${s} {}`, false],
+        [`Ngan hang 22/12 10h20 PS ${s} {}`, false],
+      ]),
     ];
     const CHU = ['+5,000,000VND', '+ 5.000.000 d', 'ghi co', 'nhan duoc 7,000,000 VND', '-9,000,000VND', 'ND:', 'So du', 'SD TK 01234', 'TK 998877', 'USD', '5000000 VND', 'SQ1A2B3C4D', '|', '.', ':', 'giam', '10:20']; // biome-ignore format: gọn
     let hat = 7;
@@ -83,7 +96,7 @@ describe('đọc tin nhắn ngân hàng', () => {
       return hat % n;
     };
     const sai = new Set<string>();
-    for (let i = 0; i < 20_000; i++) {
+    for (let i = 0; i < 60_000; i++) {
       const [mau, vao] = MAU[i % MAU.length]!;
       const nd = Array.from({ length: 1 + chon(5) }, () => CHU[chon(CHU.length)]).join(chon(2) ? ' ' : '');
       const d = docTin(mau.replace('{}', () => nd));
