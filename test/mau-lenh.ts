@@ -282,6 +282,7 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/tien-ve/:id/go': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/go`, body: HUY }),
   'POST /api/tien-ve/:id/bo-qua': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/bo-qua`, body: HUY }),
   'POST /api/tien-ve/:id/mo-lai': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b, 'Đã xem')).id}/mo-lai`, body: {} }),
+  'POST /api/tien-ve/:id/xoa-noi-dung': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/xoa-noi-dung`, body: {} }),
   'POST /api/tien-ve/canh-bao/:id/da-xem': async (b) => ({ url: `/api/tien-ve/canh-bao/${(await phieuCk(b)).id}/da-xem`, body: HUY }),
   'DELETE /api/tien-ve/canh-bao/:id/da-xem': async (b) => {
     const { id } = await phieuCk(b);

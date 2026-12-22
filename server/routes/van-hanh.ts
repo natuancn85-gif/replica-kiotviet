@@ -77,8 +77,13 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
       // Đường dẫn xem điểm hết mở được, và không còn được nhắn tin.
       await t.q('delete from zalo_khach where doi_tac_id = $1', [id]);
       await t.q(
-        `update tien_ve set noi_dung = 'Khách đã xóa' where id in (select k.tien_ve_id from khop_tien k join phieu_quy p on p.id = k.phieu_id where p.doi_tac_id = $1)`,
-        [id],
+        `update tien_ve v set noi_dung = 'Khách đã xóa' where v.noi_dung <> 'Khách đã xóa' and (
+           v.id in (select k.tien_ve_id from khop_tien k join phieu_quy p on p.id = k.phieu_id where p.doi_tac_id = $1)
+           or exists (select 1 from chung_tu c where c.doi_tac_id = $1 and (
+             strpos(upper(regexp_replace(v.noi_dung, '\\s', '', 'g')), 'SQ' || upper(left(c.khoa_lap::text, 8))) > 0
+             or upper(v.noi_dung) ~ ('(^|[^A-Z0-9])' || c.ma || '([^0-9]|$)')))
+           or (length($2) >= 9 and strpos(regexp_replace(v.noi_dung, '\\D', '', 'g'), $2) > 0))`,
+        [id, String(d.sdt).replace(/\D/g, '')],
       );
       await nhatKy(t, x, 'doi_tac', `Xóa dữ liệu cá nhân của ${d.ma} theo yêu cầu của khách`);
     });

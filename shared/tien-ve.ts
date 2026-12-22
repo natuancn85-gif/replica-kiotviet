@@ -39,11 +39,21 @@ const OTP = `(?:otp|ma xac (?:thuc|nhan|minh)|ma kich hoat|ma giao dich mot lan|
 const CO_OTP = new RegExp(String.raw`\b${OTP}\b\D{0,40}\b\d{4,8}\b|\b\d{4,8}\b\s*(?:la|is)\b.{0,30}\b${OTP}\b`, 'i');
 /** Số tiền phải có dấu tách nghìn hoặc chữ VND đi sau, để không nhầm số điện thoại, số tài khoản là tiền. */
 const TIEN = String.raw`(?:(?<tach>\d{1,3}(?<dau>[.,])\d{3}(?:\k<dau>\d{3})*)(?!\d|[.,]\d{3})(?:[.,]\d{1,2}(?!\d))?\s*(?:VND|dong|d\b)?|(?<lien>\d{1,12})\s*(?:VND|dong|d\b))`;
-const CO_DAU = new RegExp(String.raw`(?<![\dA-Za-z])(?<chieu>[+-])\s?${TIEN}`, 'i');
-const BANG_CHU = new RegExp(
-  String.raw`\b(?<chieu>ghi co|nhan duoc|duoc cong|tang|ghi no|bi tru|giam|thanh toan)\b\s*:?\s*(?:so tien\s*:?\s*)?${TIEN}`,
-  'i',
+/** Mọi số tiền trong phần đầu tin, kèm dấu hoặc chữ báo chiều tiền nếu có. */
+const KHOAN = new RegExp(
+  String.raw`(?<![\dA-Za-z*]|\d[.,])(?:\b(?<chu>ghi co|nhan duoc|duoc cong|tang|ghi no|bi tru|giam|thanh toan)\b\s*:?\s*(?:so tien\s*:?\s*)?)?(?:(?<ky>[+-])\s?)?${TIEN}`,
+  'gi',
 );
+const CHU_RA = /\b(?:ghi no|bi tru|giam|thanh toan|rut tien|chuyen di)\b/i;
+/** Số có dấu mà không đọc chắc được, ví dụ "+1,234.567". Dãy số dài liền sau gạch nối là số tài khoản. */
+const SO_LA = /(?<![\dA-Za-z])[+-]\s?(?!\d{9,}(?![\d.,]))\d[\d.,]{3,}/;
+const TIEN_LA = /\b(?:USD|EUR|JPY|GBP|AUD|CAD|SGD|CNY|RMB|KRW|THB|HKD|CHF|NZD|TWD|LAK|KHR)\b|[$€£¥]/i;
+/** Từ nhãn này trở đi là chữ người chuyển tự gõ. */
+const NHAN_NOI_DUNG = /\b(?:ND|NDCK|noi dung|dien giai|mo ta|loi nhan|ref|content|description|remark|memo|message)\b/i;
+const TAI_KHOAN = String.raw`\b(?:STK|TK|tai khoan|account)\s*(?:so)?\s*[:.#]?\s*(?<so>[\dxX*.]*\d{3,})`;
+/** Số dư ở phần đầu tin. "SD TK 0123 +500,000" không có dấu hai chấm là số tiền vừa vào, không phải số dư. */
+const SO_DU_DAU =
+  /\b(?:so du|SDKD|SDC|SD|balance|bal)\b(?:\s*(?:kha dung|cuoi|hien tai|moi)\b)*(?:\s*(?:TK|tai khoan)\s*[\dxX*.]+\s*[:=]|\s*tai khoan\b)?\s*(?:la\b)?\s*[:=]?\s*[+-]?\s?\d[\d.,]*\s*(?:VND|dong|d\b)?/gi;
 const SO_DU =
   /\b(?:so du(?: kha dung| cuoi| hien tai| moi| tai khoan)*|SDKD|SDC|SD)\b\s*(?:TK\s*\S+)?\s*(?:la)?\s*[:=]?\s*[+-]?\s?\d[\d.,]*\s*(?:VND|dong|d\b)?/gi;
 const CON_SO_DU = /\b(?:so du\D{0,20}|SDKD\D{0,6}|SDC\D{0,6}|SD\D{0,6})\d[\d.,]{3,}/i;
@@ -88,21 +98,40 @@ function docNoiDung(sau: string, ca: string): string {
     .slice(0, 300);
 }
 
+const cheTrang = (s: string, mau: RegExp) => s.replace(mau, (x) => ' '.repeat(x.length));
+
+/**
+ * Tìm số tiền vừa vào hoặc vừa ra. Chỉ đọc phần do ngân hàng viết, và chỉ nhận khi số tiền đầu tiên có chiều rõ ràng.
+ * Có hai số tiền cùng có chiều thì không đoán.
+ */
+function docKhoan(s: string): { soTien: number; het: number } | LyDoBo {
+  const dau = s.slice(0, NHAN_NOI_DUNG.exec(s)?.index ?? s.length);
+  const sach = cheTrang(cheTrang(dau, SO_DU_DAU), new RegExp(TAI_KHOAN, 'gi'));
+  const [m, ...sau] = sach.matchAll(KHOAN);
+  const la = SO_LA.exec(sach);
+  if (!m?.groups || (la && la.index < m.index)) return 'khong_hieu';
+  const { chu, ky, tach, lien } = m.groups;
+  if (!chu && !ky) return 'khong_hieu';
+  if (ky === '-' || CHU_RA.test(sach.slice(0, m.index + (chu?.length ?? 0)))) return 'tien_ra';
+  const het = m.index + m[0].length;
+  if (sau.some((x) => x.groups?.chu || x.groups?.ky) || TIEN_LA.test(dau.slice(0, het)) || TIEN_LA.test(/^\W*\w*/.exec(s.slice(het))?.[0] ?? ''))
+    return 'khong_hieu';
+  const soTien = Number((tach ?? lien ?? '').replace(/[.,]/g, ''));
+  return soTien > 0 && soTien <= 1e12 ? { soTien, het } : 'khong_hieu';
+}
+
 /** Đọc một tin nhắn báo biến động số dư. Không chắc là tiền về thì trả lý do, không đoán. */
 export function docTin(tin: string): TinDoc {
   const s = boDauGiuHoa(tin).replace(/\r?\n/g, ' | ').replace(/\s+/g, ' ').trim();
   if (CO_OTP.test(s)) return { duoc: false, lyDo: 'otp' };
-  const m = CO_DAU.exec(s) ?? BANG_CHU.exec(s);
-  if (!m?.groups) return { duoc: false, lyDo: 'khong_hieu' };
-  if (!/^(\+|ghi co|nhan duoc|duoc cong|tang)$/i.test(m.groups.chieu ?? '')) return { duoc: false, lyDo: 'tien_ra' };
-  const soTien = Number((m.groups.tach ?? m.groups.lien ?? '').replace(/[.,]/g, ''));
-  if (!(soTien > 0 && soTien <= 1e12)) return { duoc: false, lyDo: 'khong_hieu' };
-  const tk = /\b(?:STK|TK|tai khoan|account)\s*(?:so)?\s*[:.#]?\s*([\dxX*.]*\d{3,})/i.exec(s);
+  const k = docKhoan(s);
+  if (typeof k === 'string') return { duoc: false, lyDo: k };
+  const tk = new RegExp(TAI_KHOAN, 'i').exec(s.slice(0, NHAN_NOI_DUNG.exec(s)?.index ?? s.length));
   return {
     duoc: true,
-    soTien,
-    duoiTaiKhoan: /\d+$/.exec(tk?.[1] ?? '')?.[0] ?? '',
-    noiDung: docNoiDung(s.slice(m.index + m[0].length), s),
+    soTien: k.soTien,
+    duoiTaiKhoan: /\d+$/.exec(tk?.groups?.so ?? '')?.[0] ?? '',
+    noiDung: docNoiDung(s.slice(k.het), s),
     luc: docLuc(s),
   };
 }

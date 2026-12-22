@@ -2,6 +2,12 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.3.2 (22/12/2026)
+
+- Tiền chuyển khoản: đọc tin ngân hàng chặt hơn. App chỉ lấy số tiền ở phần ngân hàng viết, và bỏ qua tin không chắc chắn thay vì đoán.
+- Hai lần chuyển giống hệt nhau mà tin không ghi giờ nay được ghi đủ. Dán tay một tin app đã có thì app hỏi lại.
+- Khách yêu cầu xóa dữ liệu: nội dung chuyển khoản chưa khớp nhưng có mã hóa đơn hoặc số điện thoại của khách cũng được xóa. Chủ cửa hàng xóa được nội dung của từng khoản.
+
 ## 1.3.1 (22/12/2026)
 
 - Trên điện thoại và cửa sổ hẹp, các màn Hàng hóa, Hóa đơn, Khách hàng, Sổ quỹ, Thiết lập, Nhân viên và phần dưới của Tổng quan bị trống. Nay hiện đủ. Dữ liệu không bị ảnh hưởng.

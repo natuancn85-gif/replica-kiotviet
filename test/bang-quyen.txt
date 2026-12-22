@@ -138,6 +138,7 @@ POST /api/tien-ve/:id/bo-qua: chu quan_ly ke_toan
 POST /api/tien-ve/:id/go: chu quan_ly ke_toan
 POST /api/tien-ve/:id/khop: chu quan_ly ke_toan
 POST /api/tien-ve/:id/mo-lai: chu quan_ly ke_toan
+POST /api/tien-ve/:id/xoa-noi-dung: chu
 POST /api/tien-ve/canh-bao/:id/da-xem: chu quan_ly ke_toan
 POST /api/tien-ve/cau-hinh/khoa: chu
 POST /api/tien-ve/dan: chu quan_ly ke_toan

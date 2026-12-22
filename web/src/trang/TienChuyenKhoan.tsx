@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts';
 import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { Bang, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 /** Báo cho dải cảnh báo ở đầu trang xem lại. */
@@ -147,10 +147,11 @@ const Muc = ({ ten, children }: { ten: string; children: ReactNode }) => (
   </div>
 );
 
-type HopTien = { loai: 'khop' | 'go' | 'bo_qua'; v: DongTienVe };
+type HopTien = { loai: 'khop' | 'go' | 'bo_qua' | 'xoa'; v: DongTienVe };
 const ttTien = (r: DongTienVe): [string, string] =>
   r.bo_qua_ly_do ? ['Bỏ qua', 'vang'] : !r.con ? ['Đã khớp', 'xanh'] : r.khop.length ? ['Còn thừa', 'do'] : ['Chưa khớp', 'do'];
 function TienVe() {
+  const toi = useToi();
   const co = useCo();
   const [tt, datTt] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
@@ -256,6 +257,11 @@ function TienVe() {
                       Gỡ khớp
                     </button>
                   )}
+                  {toi.vai_tro === 'chu' && r.noi_dung && r.noi_dung !== 'Khách đã xóa' && (
+                    <button type="button" className="nut nguy" onClick={() => datHop({ loai: 'xoa', v: r })}>
+                      Xóa nội dung
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -271,6 +277,14 @@ function TienVe() {
           canLyDo
           dong={dong}
           lam={async (ly_do) => (await gui(`/api/tien-ve/${hop.v.id}/bo-qua`, { ly_do }), bao('Đã bỏ qua'), nap())}
+        />
+      )}
+      {hop?.loai === 'xoa' && (
+        <XacNhan
+          cau={`Khách đòi xóa dữ liệu cá nhân? Nội dung chuyển khoản của khoản ${vnd(hop.v.so_tien)} đ mất hẳn và không lấy lại được. Số tiền vẫn giữ. Khoản chưa khớp thì về sau phải khớp bằng tay.`}
+          nut="Xóa nội dung"
+          dong={dong}
+          lam={async () => (await gui(`/api/tien-ve/${hop.v.id}/xoa-noi-dung`), bao('Đã xóa nội dung'), nap())}
         />
       )}
       {hop?.loai === 'go' && (
@@ -292,10 +306,13 @@ const VI_SAO: Record<string, string> = {
   khong_hieu: 'App chưa đọc được số tiền trong tin này. Hãy dán đủ cả tin nhắn ngân hàng',
 };
 function HopDan({ dong, xong }: { dong: () => void; xong: () => void }) {
-  const [tin, dat] = useState('');
+  const [tin, datTin] = useState('');
+  const [trung, datTrung] = useState(false);
+  const dat = (s: string) => (datTin(s), datTrung(false));
   const l = useLenh();
   const ghi = async () => {
-    const r = await gui<{ ket_qua: string; ly_do?: string }>('/api/tien-ve/dan', { tin });
+    const r = await gui<{ ket_qua: string; ly_do?: string }>('/api/tien-ve/dan', { tin, ...(trung && { van_ghi: true }) });
+    if (r.ket_qua === 'co_the_trung') return datTrung(true);
     if (r.ket_qua === 'bo_qua') throw new Error(VI_SAO[r.ly_do ?? ''] ?? 'App không nhận tin này');
     bao(r.ket_qua === 'da_co' ? 'Tin này đã có rồi, app không ghi thêm' : 'Đã ghi tiền về');
     xong();
@@ -306,7 +323,7 @@ function HopDan({ dong, xong }: { dong: () => void; xong: () => void }) {
       dong={dong}
       duoi={
         <button type="button" className="nut chinh" disabled={l.dang || tin.trim().length < 5} onClick={() => l.chay(ghi)}>
-          Ghi tiền về
+          {trung ? 'Khoản khác, vẫn ghi' : 'Ghi tiền về'}
         </button>
       }
     >
@@ -314,6 +331,12 @@ function HopDan({ dong, xong }: { dong: () => void; xong: () => void }) {
       <O ten="Tin nhắn" bat>
         <textarea rows={5} maxLength={1500} value={tin} onChange={(e) => dat(e.target.value)} />
       </O>
+      {trung && (
+        <p className="loi" role="alert">
+          App đã có một khoản cùng số tiền, cùng tài khoản và cùng giờ hoặc nội dung. Nếu đây vẫn là tin đó thì đóng hộp này lại. Chỉ bấm ghi khi
+          khách chuyển hai lần thật.
+        </p>
+      )}
       <p className="mo">App chỉ giữ số tiền, giờ và nội dung chuyển khoản. Số dư không được lưu.</p>
     </Hop>
   );

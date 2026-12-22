@@ -26,6 +26,7 @@ import {
   type TienCho,
   tenGui,
   xetTien,
+  xoaNoiDung,
 } from '../tien-ve.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
@@ -34,6 +35,11 @@ const zTin = z.object({
   /** Không có tin là gọi để báo còn sống. */
   tin: z.object({ nguoi_gui: z.string().max(100), noi_dung: z.string().max(1500), luc: z.iso.datetime().optional() }).optional(),
   loi: z.enum(['thieu_quyen', 'loi']).optional(),
+});
+const zDan = z.object({
+  tin: z.string().trim().min(5, 'Chưa dán tin nhắn').max(1500, 'Tin quá dài. Mỗi lần dán một tin'),
+  /** Đã được hỏi và trả lời đây là một khoản khác. */
+  van_ghi: z.boolean().optional(),
 });
 /** Quá số phút này mà chương trình đọc tin không gọi vào thì coi là đang hỏng. */
 const IM_LANG = 10;
@@ -158,11 +164,11 @@ export function routeTienVe(app: Hono<Bien>, ch: CauHinh) {
   app.post('/api/tien-ve/dan', async (c) => {
     const x = c.get('ctx');
     can(x, 'quy.lap');
-    const b = await body(c, z.object({ tin: z.string().trim().min(5, 'Chưa dán tin nhắn').max(1500, 'Tin quá dài. Mỗi lần dán một tin') }));
+    const b = await body(c, zDan);
     return c.json(
       await motLan(x, async (t) => {
         if ((await docCauHinhTienVe(t)).kenh === 'tat') throw vuong('Chưa bật theo dõi tiền chuyển khoản. Vào mục Cài đặt để bật');
-        const kq = await nhanTinNhan(t, b.tin, { nguon: 'tay', khoaMaHoa: ch.khoaMaHoa, nguoiTao: x.nd.id });
+        const kq = await nhanTinNhan(t, b.tin, { nguon: 'tay', khoaMaHoa: ch.khoaMaHoa, nguoiTao: x.nd.id, vanGhi: b.van_ghi });
         if (kq.ket_qua === 'da_ghi') await nhatKy(t, x, 'tien_ve', 'Dán tay một tin báo tiền về');
         return kq;
       }),
@@ -214,6 +220,13 @@ export function routeTienVe(app: Hono<Bien>, ch: CauHinh) {
     can(x, 'quy.lap');
     const id = zId.parse(c.req.param('id'));
     return c.json(await motLan(x, (t) => boQua(t, x, id, '')));
+  });
+
+  app.post('/api/tien-ve/:id/xoa-noi-dung', async (c) => {
+    const x = c.get('ctx');
+    if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng làm được việc này');
+    const id = zId.parse(c.req.param('id'));
+    return c.json(await motLan(x, (t) => xoaNoiDung(t, x, id)));
   });
 
   // ---------------------------------------------------------------- cài đặt

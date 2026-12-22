@@ -68,7 +68,8 @@ Làm bước này ngay trên Mac mini thì bước sau dán được luôn.
 - **Chưa thấy tiền:** mở app ngân hàng xem. Tiền đã về thật thì bấm vào dòng đó, bấm **Đã xem, thôi cảnh báo** và ghi lý do. Tiền không về thì gọi khách hoặc hỏi người lập hóa đơn.
 - **Tiền về, chưa khớp:** bấm vào dòng đó. App ghi rõ vì sao chưa khớp. Bấm **Chọn hóa đơn để khớp**, đánh dấu hóa đơn đúng, bấm **Khớp**. Tiền góp vốn, tiền cho vay thì bấm **Không phải tiền bán hàng**.
 - **Khớp nhầm:** bấm **Gỡ khớp**, ghi lý do, rồi chọn lại.
-- **Không có tin nhắn tự động:** bấm **Dán tin nhắn**, dán từng tin ngân hàng vào.
+- **Không có tin nhắn tự động:** bấm **Dán tin nhắn**, dán từng tin ngân hàng vào. App hỏi lại khi đã có một khoản giống vậy; chỉ bấm **Khoản khác, vẫn ghi** khi khách chuyển hai lần thật.
+- **Tin có hai số tiền cùng dấu cộng, hoặc tiền ngoại tệ:** app không đoán nên bỏ qua. Hóa đơn đó nằm ở cảnh báo, hãy mở app ngân hàng xem rồi xử lý bằng tay.
 
 Khách phải giữ nguyên nội dung chuyển khoản trong mã QR, ví dụ `Thanh toan SQ1A2B3C4D`. App dựa vào mã đó để khớp. Mã QR in trên giấy có số hóa đơn, cũng khớp được.
 

@@ -1,7 +1,7 @@
 // Tiền chuyển khoản về: đọc tin ngân hàng, chống giả, chống trùng, tự khớp với phiếu thu, cảnh báo phiếu chưa thấy tiền (K1 đến K11).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { khopLai } from '../server/tien-ve.ts';
-import { docTin, laHoanTien, maQuay, timMa } from '../shared/tien-ve.ts';
+import { docTin, type LyDoBo, laHoanTien, maQuay, timMa } from '../shared/tien-ve.ts';
 import { biMat, dung, HUY, homNay, khoa, kiemSo, luiNgay, type May, type Nguoi, taoHang } from './giup.ts';
 
 describe('đọc tin nhắn ngân hàng', () => {
@@ -34,6 +34,69 @@ describe('đọc tin nhắn ngân hàng', () => {
     ['TK 123456 +0,000 VND', 'khong_hieu'],
     ['', 'khong_hieu'],
   ])('bỏ: %s', (tin, lyDo) => expect(docTin(tin)).toEqual({ duoc: false, lyDo }));
+  it.each<[string, number | LyDoBo]>([
+    ['TK 0011223344 ghi co 10,000 VND luc 22/12/2026 10:20. ND: +5,000,000 VND SQ1A2B3C4D', 10_000],
+    ['Tai khoan 0011223344 nhan duoc 10.000 VND. ND: + 5.000.000d SQ1A2B3C4D', 10_000],
+    ['TK 0011223344 ghi co: +10,000 VND. Noi dung chuyen tien +5,000,000 VND', 10_000],
+    ['TK 0011223344 +10,000VND ND: ghi co 5,000,000 VND', 10_000],
+    ['TK 0011223344 tang 10,000 VND. So du 5,000,000 VND. ND giam 20,000 VND', 10_000],
+    ['TK 0011223344 +50000 VND ND x', 50_000],
+    ['VPB - 0011223344567: +50,000 VND ND x', 50_000],
+    ['So du TK 0011223344: +9,000,000 VND. GD: +10,000 VND ND x', 10_000],
+    ['So du tai khoan 0011223344: 9,000,000 VND. GD: +10,000 VND ND x', 10_000],
+    ['So du TK VCB 0011223344 +10,000VND luc 22-12-2026 10:20. SD 9,000,000VND. Ref x', 10_000],
+    ['TK 0011223344 bi tru 10,000 VND. ND: +5,000,000 VND SQ1A2B3C4D', 'tien_ra'],
+    ['TK 0011223344 ghi no 10,000 VND ND +5,000,000 VND', 'tien_ra'],
+    ['TK 0011223344 ghi no: +10,000 VND', 'tien_ra'],
+    ['TK 0011223344 bi tru tien. So tien: +10,000 VND', 'tien_ra'],
+    ['TK 0011223344 -10,000VND ND: ghi co 5,000,000 VND', 'tien_ra'],
+    ['TK 0011223344 giam 10,000 VND. ND tang 20,000 VND', 'tien_ra'],
+    ['TK 0011223344 vua chuyen 10,000 VND toi A. +5,000,000 VND', 'khong_hieu'],
+    ['TK 0011223344 vua nhan 10,000 VND. ND: +5,000,000 VND', 'khong_hieu'],
+    ['TK 0011223344 +10000 luc 10:20 chuyen +5,000,000VND', 'khong_hieu'],
+    ['TK 0011223344 +10,000VND luc 10:20 chuyen +5,000,000VND', 'khong_hieu'],
+    ['Hien co +9,000,000 VND. GD +10,000 VND', 'khong_hieu'],
+    ['TK 0011223344 +1,234.56 USD ND x', 'khong_hieu'],
+    ['TK 0011223344(USD) +1,234 VND', 'khong_hieu'],
+    ['TK 0011223344 +50.00 USD, quy doi +1,250,000 VND', 'khong_hieu'],
+    ['TK 0011223344 +1,234.567 VND, sau do +5,000,000 VND', 'khong_hieu'],
+  ])('chỉ tin số tiền ngân hàng viết: %s', (tin, muon) => {
+    const d = docTin(tin);
+    expect(d.duoc ? d.soTien : d.lyDo).toBe(muon);
+  });
+  it('khách gõ gì vào nội dung thì số tiền đọc ra cũng là số ngân hàng viết, hoặc không đọc', () => {
+    const MAU: [string, boolean][] = [
+      ['SD TK 0011223344 +10,000VND luc 22-12-2026 10:20:30. SD 1,234,567VND. Ref {}', true],
+      ['TK 1903xxx789\nSo tien GD:+10,000\nSo du:1,234,567\n{}', true],
+      ['ACB: TK 1234567(VND) + 10,000 luc 10:20 22/12/2026. So du 1,234,567. GD: {}', true],
+      ['Agribank: 10h20p 22/12 TK 1500205123456: +10,000VND ({}). SD: 1,234,567VND.', true],
+      ['TK 0011223344 ghi co 10,000 VND luc 10:20 22/12/2026 {}', true],
+      ['TK 0011223344 vua nhan 10,000 VND {}', true],
+      ['SD TK 0011223344 -10,000VND luc 22-12-2026 10:20:30. SD 1,234,567VND. Ref {}', false],
+      ['TK 0011223344 bi tru 10,000 VND luc 10:20 22/12/2026 {}', false],
+      ['TK 0011223344 da chuyen 10,000 VND {}', false],
+    ];
+    const CHU = ['+5,000,000VND', '+ 5.000.000 d', 'ghi co', 'nhan duoc 7,000,000 VND', '-9,000,000VND', 'ND:', 'So du', 'SD TK 01234', 'TK 998877', 'USD', '5000000 VND', 'SQ1A2B3C4D', '|', '.', ':', 'giam', '10:20']; // biome-ignore format: gọn
+    let hat = 7;
+    const chon = (n: number) => {
+      hat = (hat * 48271) % 2147483647;
+      return hat % n;
+    };
+    const sai = new Set<string>();
+    for (let i = 0; i < 20_000; i++) {
+      const [mau, vao] = MAU[i % MAU.length]!;
+      const nd = Array.from({ length: 1 + chon(5) }, () => CHU[chon(CHU.length)]).join(chon(2) ? ' ' : '');
+      const d = docTin(mau.replace('{}', () => nd));
+      if (d.duoc && !(vao && d.soTien === 10_000)) sai.add(mau.replace('{}', nd));
+    }
+    expect([...sai].slice(0, 5)).toEqual([]);
+  });
+  it('số tài khoản và nội dung lấy đúng chỗ khi khách gõ thêm số tài khoản khác', () => {
+    expect(docTin('Ngan hang bao: +10,000VND. ND: TK 9988776655 SQ1A2B3C4D')).toMatchObject({
+      duoiTaiKhoan: '',
+      noiDung: 'TK 9988776655 SQ1A2B3C4D',
+    });
+  });
   it('mã ở quầy tìm được cả khi ngân hàng chèn dấu cách; mã lẫn trong số khác thì không nhận', () => {
     expect(timMa('thanh toan sq1a2b 3c4d')).toEqual({ quay: ['1a2b3c4d'], phieu: [] });
     expect(timMa('XHD000123 HD0001234567890 dh000005 DH000005')).toEqual({ quay: [], phieu: ['DH000005'] });
@@ -139,6 +202,31 @@ describe('nhận tin', () => {
     await nhan(loat[0]!);
     expect((await Promise.all(loat.map((t) => nhan(t)))).map((k) => k.body.ket_qua)).toEqual(['da_co', 'da_ghi']);
     expect((await phieu(b.id)).da_ve).toBe(100_000);
+  });
+  it('K16: hai lần chuyển giống hệt nhau mà tin không ghi giờ: ghi đủ hai; chương trình gửi lại thì không ghi thêm', async () => {
+    const y = `TK ${DUOI} +71,000VND ND giong het nhau`;
+    const gui = async (phut: number) =>
+      (await goi({ tin: { nguoi_gui: 'Vietcombank', noi_dung: y, luc: new Date(Date.UTC(2026, 11, 22, 3, phut)).toISOString() } })).body.ket_qua;
+    expect([await gui(1), await gui(1), await gui(2), await gui(2), await gui(1)]).toEqual(['da_ghi', 'da_co', 'da_ghi', 'da_co', 'da_co']);
+  });
+  it('K16: dán tay tin app đã có mà thừa vài chữ thì hỏi lại; nói là khoản khác mới ghi', async () => {
+    const dan = async (t: string, o: object = {}) => (await keToan.post('/api/tien-ve/dan', { tin: t, ...o })).ket_qua;
+    const co = tin(72_000, 'co gio');
+    await nhan(co);
+    const n = (await tienVe()).length;
+    expect([await dan(`${co} `), await dan(`Vietcombank: ${co}`), await dan(co, { van_ghi: true })]).toEqual(['da_co', 'co_the_trung', 'da_co']);
+    expect((await tienVe()).length).toBe(n);
+    expect(await dan(`Vietcombank: ${co}`, { van_ghi: true })).toBe('da_ghi');
+    const khong = `TK ${DUOI} +73,000VND ND khong gio`;
+    expect([await dan(khong), await dan(khong), await dan(khong, { van_ghi: true })]).toEqual(['da_ghi', 'co_the_trung', 'da_ghi']);
+  });
+  it('K16: đã dán tay lúc chương trình hỏng, chương trình chạy lại gửi đúng tin đó: không ghi thêm; lần chuyển sau vẫn ghi', async () => {
+    const y = `TK ${DUOI} +74,000VND ND dan truoc`;
+    const co = tin(75_000, 'dan truoc co gio');
+    for (const t of [y, `Vietcombank: ${co}`]) expect((await keToan.post('/api/tien-ve/dan', { tin: t })).ket_qua).toBe('da_ghi');
+    const gui = async (noi_dung: string, lech: number) =>
+      (await goi({ tin: { nguoi_gui: 'Vietcombank', noi_dung, luc: new Date(Date.now() + lech * 60_000).toISOString() } })).body.ket_qua;
+    expect([await gui(y, -5), await gui(co, -5), await gui(y, 5)]).toEqual(['da_co', 'da_co', 'da_ghi']);
   });
   it('gọi báo còn sống thì trả danh sách người gửi; mất quyền đọc hoặc im lâu thì báo trên app', async () => {
     expect((await goi({})).body).toEqual({ nguoi_gui: ['vietcombank'] });
@@ -400,12 +488,28 @@ describe('cảnh báo và quyền', () => {
       expect((await keToan.thu(mt, u, mt === 'GET' ? undefined : MO)).status, u).toBe(403);
   });
   it('khách đòi xóa dữ liệu cá nhân thì nội dung chuyển khoản cũng xóa', async () => {
-    const k = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Trần Thị Riêng' })).id;
+    const k = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Trần Thị Riêng', sdt: '0913000777' })).id;
     const h = await ban(100_000, { khach_id: k });
     await nhan(tin(100_000, `TRAN THI RIENG tra ${h.ma}`));
+    // Chưa khớp nhưng có mã hóa đơn hoặc số điện thoại của khách đó.
+    const [a, b] = [await ban(100_000, { khach_id: k }), await ban(100_000, { khach_id: k })];
+    const la = await ban();
+    await nhan(tin(90_000, `TRAN THI RIENG ${a.qr.slice(0, 6)} ${a.qr.slice(6)}`));
+    await nhan(tin(91_000, `TRAN THI RIENG ${b.ma}`));
+    await nhan(tin(92_000, 'TRAN THI RIENG 0913 000 777'));
+    await nhan(tin(93_000, `TRAN THI RIENG tra ho ${la.ma}`));
+    await nhan(tin(94_000, `NGUOI KHAC ${b.ma}9`));
     await chu.post(`/api/doi-tac/${k}/xoa-du-lieu`);
-    expect(await cuoi('RIENG')).toBeUndefined();
+    expect((await tienVe()).filter((v: { noi_dung: string }) => v.noi_dung.includes('RIENG')).map((v: { so_tien: number }) => v.so_tien)).toEqual([
+      93_000,
+    ]);
+    expect(await cuoi('NGUOI KHAC')).toBeDefined();
     expect((await phieu(h.id)).da_ve).toBe(100_000);
+    // Khoản app không biết của ai: chủ tìm rồi xóa từng khoản.
+    const { id } = await cuoi('RIENG');
+    expect((await keToan.thu('POST', `/api/tien-ve/${id}/xoa-noi-dung`)).status).toBe(403);
+    await chu.post(`/api/tien-ve/${id}/xoa-noi-dung`);
+    expect(await cuoi('RIENG')).toBeUndefined();
   });
   it('cơ sở dữ liệu tự chặn: sửa, xóa tiền về; khớp quá số; khớp với phiếu tiền mặt', async () => {
     const h = await ban(100_000, { thanh_toan: [{ phuong_thuc: 'tien_mat', so_tien: 100_000 }] });

@@ -6,6 +6,7 @@ import { expect, goi, soiMan, taoHang, test, them, tranNgang, vao } from './giup
 const rieng = (s: string) => `${s} ${randomBytes(3).toString('hex')}`;
 const so = () => String(Math.floor(Math.random() * 1e10)).padStart(10, '7');
 test.use({ actionTimeout: 8000 });
+let phut = 0;
 const TAT = { kenh: 'tat', nguoi_gui: [], khong_theo_doi: [], cho_phut: 15 };
 
 test('tiền chuyển khoản: bật, dán tin, tự khớp, khớp tay phần thiếu, cảnh báo, thôi cảnh báo', async ({ page }) => {
@@ -22,7 +23,7 @@ test('tiền chuyển khoản: bật, dán tin, tự khớp, khớp tay phần t
     return { ma: r.ma, qr: maQuay(khoa_lap) };
   };
   const tin = (tien: string, nd: string) =>
-    `SD TK ${stk} +${tien}VND luc 22-12-2026 10:20:30. SD 9,${Math.floor(Math.random() * 900 + 100)},000VND. Ref ${nd}`;
+    `SD TK ${stk} +${tien}VND luc 22-12-2026 10:${20 + ++phut}:30. SD 9,${Math.floor(Math.random() * 900 + 100)},000VND. Ref ${nd}`;
   try {
     // Bật cách dán tay.
     await page.goto('/tien-chuyen-khoan/cai-dat');
@@ -58,6 +59,22 @@ test('tiền chuyển khoản: bật, dán tin, tự khớp, khớp tay phần t
     await hop.getByRole('button', { name: /^Khớp/ }).click();
     await expect(dongThieu).toContainText('Đã khớp');
     await page.screenshot({ path: 'test-results/ck-tien-ve.png' });
+
+    // Dán lại tin đã có, thừa vài chữ: app hỏi lại, bấm nút ghi mới thêm. Chủ xóa được nội dung khi khách yêu cầu.
+    const lai = tin('31,000', rieng('dan lai'));
+    await dan(lai);
+    const dongLai = page.getByRole('row').filter({ hasText: /dan lai/ });
+    await expect(dongLai).toHaveCount(1);
+    await dan(`Ngan hang: ${lai}`);
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('App đã có một khoản');
+    expect(await soiMan(page)).toEqual([]);
+    await page.screenshot({ path: 'test-results/ck-trung.png' });
+    await page.getByRole('dialog').getByRole('button', { name: 'Khoản khác, vẫn ghi' }).click();
+    await expect(dongLai).toHaveCount(2);
+    await dongLai.first().click();
+    await page.getByRole('button', { name: 'Xóa nội dung' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Xóa nội dung' }).click();
+    await expect(dongLai).toHaveCount(1);
 
     // Khoản chưa về và khoản về thiếu nằm trong danh sách; khoản đủ thì không.
     await page.goto('/tien-chuyen-khoan');

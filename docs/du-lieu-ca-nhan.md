@@ -31,8 +31,9 @@ Trang tự xem điểm mở bằng mã ngẫu nhiên riêng của từng khách,
 ## Khách yêu cầu xóa
 
 1. Chủ cửa hàng mở **Khách hàng**, bấm vào tên khách, thu hoặc điều chỉnh nợ về 0.
-2. Bấm **Xóa dữ liệu cá nhân**. Tên, điện thoại, địa chỉ bị xóa ở hồ sơ, phiếu giao hàng, sổ quỹ và nội dung chuyển khoản đã khớp với khách đó; ô đồng ý nhận tin Zalo và trang xem điểm cũng mất. Hóa đơn vẫn còn nhưng không còn tên.
-3. Bản sao lưu cũ vẫn chứa dữ liệu đó cho tới khi hết hạn giữ. Nói rõ điều này với khách.
+2. Bấm **Xóa dữ liệu cá nhân**. Tên, điện thoại, địa chỉ bị xóa ở hồ sơ, phiếu giao hàng, sổ quỹ và nội dung chuyển khoản đã khớp với khách đó hoặc có ghi mã hóa đơn, số điện thoại của khách đó; ô đồng ý nhận tin Zalo và trang xem điểm cũng mất. Hóa đơn vẫn còn nhưng không còn tên.
+3. Khách có thể đã chuyển khoản mà không ghi mã hóa đơn, app không biết khoản đó của ai. Mở **Chuyển khoản**, **Tiền về**, gõ tên khách không dấu vào ô tìm. Khoản nào đúng của khách thì bấm vào dòng đó, bấm **Xóa nội dung**.
+4. Bản sao lưu cũ vẫn chứa dữ liệu đó cho tới khi hết hạn giữ. Nói rõ điều này với khách.
 
 ## Khi bị lộ dữ liệu
 

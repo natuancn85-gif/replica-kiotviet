@@ -1,6 +1,6 @@
 // Tiền chuyển khoản về ngân hàng: nhận tin, chống giả, chống trùng, khớp với phiếu thu, cảnh báo phiếu chưa thấy tiền.
 // Chỉ đối chiếu. Quỹ và nợ đã được ghi lúc lập hóa đơn, nên ở đây không bao giờ ghi thêm vào sổ.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { docTin, type LyDoBo, laHoanTien, timMa } from '../shared/tien-ve.ts';
 import { suKien } from './an-ninh.ts';
 import type { Db, Tx } from './db.ts';
@@ -52,7 +52,7 @@ interface TinMoi {
   luc: string | null;
   nguoiTao?: string;
 }
-export type KetQuaNhan = { ket_qua: 'da_ghi' | 'da_co' | 'bo_qua'; ly_do?: LyDoBo | 'nguoi_gui_la'; id?: string };
+export type KetQuaNhan = { ket_qua: 'da_ghi' | 'da_co' | 'co_the_trung' | 'bo_qua'; ly_do?: LyDoBo | 'nguoi_gui_la'; id?: string };
 
 async function timTaiKhoan(t: Tx, duoi: string): Promise<string | null> {
   if (duoi.length < 3) return null;
@@ -65,7 +65,6 @@ async function timTaiKhoan(t: Tx, duoi: string): Promise<string | null> {
 
 const KHOA_KHOP = `select pg_advisory_xact_lock(hashtextextended('khop_tien', 2))`;
 async function nhanTien(t: Tx, m: TinMoi): Promise<KetQuaNhan> {
-  await t.q(KHOA_KHOP);
   const [r] = await t.q<{ id: string }>(
     `insert into tien_ve (nguon, ma_ngoai, duoi_tai_khoan, so_tien, noi_dung, luc_ngan_hang, nguoi_tao_id) values ($1,$2,$3,$4,$5,$6,$7) on conflict (ma_ngoai) do nothing returning id`,
     [m.nguon, m.ma, m.duoi.slice(-6), m.soTien, m.noiDung, m.luc, m.nguoiTao ?? null],
@@ -75,16 +74,41 @@ async function nhanTien(t: Tx, m: TinMoi): Promise<KetQuaNhan> {
   return { ket_qua: 'da_ghi', id: r.id };
 }
 
-/** Tin nhắn không có mã giao dịch chung, nên lấy dấu băm của cả tin (có giờ và số dư nên không tin nào giống tin nào). Bản gốc không được lưu. */
+/**
+ * Tin nhắn không có mã giao dịch chung, nên lấy dấu băm của cả tin. Bản gốc không được lưu.
+ * Tin không ghi giờ thì hai lần chuyển có thể giống hệt nhau, nên băm thêm lúc điện thoại nhận tin.
+ * Dán tay mà giống một khoản đã có thì hỏi lại; `vanGhi` là người dán đã xem và nói đây là khoản khác.
+ */
 export async function nhanTinNhan(
   t: Tx,
   tin: string,
-  o: { nguon: 'sms' | 'tay'; khoaMaHoa: Buffer; nguoiTao?: string; luc?: string },
+  o: { nguon: 'sms' | 'tay'; khoaMaHoa: Buffer; nguoiTao?: string; luc?: string; vanGhi?: boolean },
 ): Promise<KetQuaNhan> {
   const sach = tin.replaceAll('\u0000', '').normalize('NFC').replace(/\s+/g, ' ').trim();
   const d = docTin(sach);
   if (!d.duoc) return { ket_qua: 'bo_qua', ly_do: d.lyDo };
-  const ma = createHmac('sha256', o.khoaMaHoa).update(sach).digest('hex');
+  await t.q(KHOA_KHOP);
+  const bam = (s: string) => createHmac('sha256', o.khoaMaHoa).update(s).digest('hex');
+  let ma = bam(sach);
+  if ((await t.q('select 1 from tien_ve where ma_ngoai = $1', [ma])).length && d.luc) return { ket_qua: 'da_co' };
+  const giong = `select 1 from tien_ve where so_tien = $1 and duoi_tai_khoan = $2`;
+  const khoan = [d.soTien, d.duoiTaiKhoan.slice(-6)];
+  if (o.nguon === 'sms') {
+    // Người ta đã dán tay chính tin này trong lúc chương trình đọc tin hỏng.
+    const daDan = await t.q(
+      `${giong} and nguon = 'tay' and noi_dung = $3 and (luc_ngan_hang = $4 or ($4::timestamptz is null and luc_ngan_hang is null and thoi_gian >= $5::timestamptz))`,
+      [...khoan, d.noiDung, d.luc, o.luc ?? null],
+    );
+    if (daDan.length) return { ket_qua: 'da_co' };
+    if (!d.luc && o.luc) ma = bam(`${sach} ${o.luc}`);
+  } else if (o.vanGhi) ma = bam(`${sach} ${randomUUID()}`);
+  else {
+    const trung = await t.q(
+      `${giong} and (luc_ngan_hang = $3 or ($3::timestamptz is null and noi_dung = $4 and thoi_gian > now() - interval '7 days'))`,
+      [...khoan, d.luc, d.noiDung],
+    );
+    if (trung.length) return { ket_qua: 'co_the_trung' };
+  }
   return nhanTien(t, { ...o, ma, duoi: d.duoiTaiKhoan, soTien: d.soTien, noiDung: d.noiDung, luc: d.luc ?? o.luc ?? null });
 }
 
@@ -271,6 +295,15 @@ export async function boQua(t: Tx, c: NguCanh, id: string, lyDo: string) {
     lyDo ? c.nd.id : null,
   ]);
   await nhatKy(t, c, 'tien_ve', lyDo ? `Bỏ qua khoản tiền về ${tien(v.so_tien)}: ${lyDo}` : `Mở lại khoản tiền về ${tien(v.so_tien)} đã bỏ qua`);
+  return { ok: true };
+}
+
+/** Khách đòi xóa dữ liệu mà khoản tiền không có mã hóa đơn: app không biết của ai, chủ cửa hàng tìm rồi xóa từng khoản. */
+export async function xoaNoiDung(t: Tx, c: NguCanh, id: string) {
+  await t.q(KHOA_KHOP);
+  const v = await layTien(t, c, id);
+  await t.q(`update tien_ve set noi_dung = 'Khách đã xóa' where id = $1`, [id]);
+  await nhatKy(t, c, 'tien_ve', `Xóa nội dung chuyển khoản của khoản tiền về ${tien(v.so_tien)} theo yêu cầu của khách`);
   return { ok: true };
 }
 
