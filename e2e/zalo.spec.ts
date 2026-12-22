@@ -69,4 +69,20 @@ test('T073 nối Zalo, chọn mẫu, gửi thử, bật; khách đồng ý ở q
   await page.waitForTimeout(500);
   expect(await page.evaluate(async () => (await (await caches.match('/'))?.text()) ?? '')).toContain('/assets/');
   await may.close();
+
+  // Đổi số điện thoại: ô đồng ý tự bỏ tích và app nhắc hỏi lại.
+  await page.goto('/doi-tac/khach');
+  await page.getByPlaceholder('Tìm theo tên, mã, số điện thoại').fill(khach.sdt);
+  await expect(page.locator('tr.bam')).toHaveCount(1);
+  await page.locator('tr.bam').first().click();
+  await expect(o).toBeChecked();
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.locator('dialog[open]').getByLabel('Số điện thoại').last().fill('0987000112');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Lưu', exact: true }).last().click();
+  await expect(page.getByText('hãy hỏi lại khách có nhận tin Zalo không')).toBeVisible();
+  // Đang tìm theo số cũ nên khách rời danh sách; tìm bằng số mới.
+  await page.getByPlaceholder('Tìm theo tên, mã, số điện thoại').fill('0987000112');
+  await expect(page.locator('tr.bam')).toHaveCount(1);
+  await page.locator('tr.bam').first().click();
+  await expect(o).not.toBeChecked();
 });

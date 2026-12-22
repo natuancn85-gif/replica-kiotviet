@@ -153,7 +153,24 @@ describe('nối với Zalo', () => {
     expect((await chu.thu('PUT', '/api/zalo/mau-tin', { mau_tin: '9' })).body.loi).toContain('bị từ chối');
     z.mau = { ...MAU, listParams: [...MAU.listParams, { name: 'dia_chi', require: true, type: 'STRING', maxLength: 50 }] };
     expect((await chu.thu('PUT', '/api/zalo/mau-tin', { mau_tin: '9' })).body.loi).toContain('dia_chi');
+    // Zalo cho 30 chữ khi tham số nằm trong phần chữ, 200 khi nằm trong đường dẫn của nút. Mã xem điểm dài 32.
+    const dai = (n: number, require = true) => ({
+      ...MAU,
+      listParams: MAU.listParams.map((p) => (p.name === 'ma_xem_diem' ? { ...p, require, maxLength: n } : p)),
+    });
+    for (const mau of [dai(30), dai(31), dai(30, false)]) {
+      z.mau = mau;
+      const r = await chu.thu('PUT', '/api/zalo/mau-tin', { mau_tin: '9' });
+      expect(r.status).toBe(409);
+      expect(r.body.loi).toContain('đường dẫn của nút');
+    }
     expect((await chu.get('/api/zalo')).mau_tin).toBe('555');
+    z.mau = dai(32);
+    await chu.put('/api/zalo/mau-tin', { mau_tin: '556' });
+    z.mau = { ...MAU, listParams: MAU.listParams.filter((p) => p.name !== 'ma_xem_diem') };
+    await chu.put('/api/zalo/mau-tin', { mau_tin: '557' });
+    z.mau = MAU;
+    await chu.put('/api/zalo/mau-tin', { mau_tin: '555' });
   });
   it('gửi thử chỉ dùng nội dung ví dụ, ở chế độ thử của Zalo', async () => {
     expect((await chu.thu('POST', '/api/zalo/gui-thu', { sdt: '0281234567' })).status).toBe(400);
@@ -378,6 +395,37 @@ describe('Z4 chỉ nhắn đúng khách', () => {
     await ban(k);
     await lui();
     expect(await chay()).toBe(1);
+  });
+  it('đổi số điện thoại thì phải hỏi lại, số mới không bị nhắn', async () => {
+    await batLai();
+    const suaKhach = (id: string, sdt: string) => thuNgan.put(`/api/doi-tac/${id}`, { loai: 'khach', ten: 'Đổi số', sdt });
+    const k = await khachMoi('Đổi số', true, '0912777001');
+    // Cùng một số, chỉ viết khác kiểu, thì không phải hỏi lại.
+    for (const sdt of ['0912 777 001', '+84912777001', '0912777001']) expect((await suaKhach(k, sdt)).hoi_lai_zalo).toBe(false);
+    expect((await thuNgan.get(`/api/zalo/khach/${k}`)).dong_y).toBe(true);
+    // Hóa đơn đang chờ nhắn lúc đổi số cũng không được gửi sang số mới.
+    const h = await ban(k);
+    await lui();
+    await chay(new Date('2026-12-22T16:00:00Z'));
+    expect((await tin(h.ma)).trang_thai).toBe('cho');
+    expect((await suaKhach(k, '0912777002')).hoi_lai_zalo).toBe(true);
+    expect(await thuNgan.get(`/api/zalo/khach/${k}`)).toMatchObject({ dong_y: null, dong_y_luc: null });
+    await ban(k);
+    await lui();
+    await chay();
+    expect((await tin(h.ma)).trang_thai).toBe('bo');
+    expect(z.tin).toHaveLength(0);
+    // Hỏi lại, khách đồng ý thì nhắn vào số mới.
+    await thuNgan.put(`/api/zalo/khach/${k}/dong-y`, { dong_y: true });
+    const h2 = await ban(k);
+    await lui();
+    await chay();
+    expect((await tin(h2.ma)).trang_thai).toBe('da_gui');
+    expect(new Set(z.tin.map((t) => t.phone))).toEqual(new Set(['84912777002']));
+    // Khách đã từ chối thì đổi số vẫn là từ chối.
+    await thuNgan.put(`/api/zalo/khach/${k}/dong-y`, { dong_y: false });
+    expect((await suaKhach(k, '0912777003')).hoi_lai_zalo).toBe(false);
+    expect((await thuNgan.get(`/api/zalo/khach/${k}`)).dong_y).toBe(false);
   });
   it('xóa dữ liệu cá nhân thì mất luôn đồng ý và đường dẫn xem điểm', async () => {
     const k = await khachMoi();
