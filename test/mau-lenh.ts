@@ -266,6 +266,13 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'PUT /api/vai-tro/:ma': async (b) => ({ url: `/api/vai-tro/${(await b.chu.post('/api/vai-tro', { ten: `Vai trò ${so()}` })).ma}`, body: { ten: `Vai trò ${so()}` } }), // biome-ignore format: gọn
   'DELETE /api/vai-tro/:ma': async (b) => ({ url: `/api/vai-tro/${(await b.chu.post('/api/vai-tro', { ten: `Vai trò ${so()}` })).ma}` }),
   'PUT /api/thue/hoa-don/:id': async (b) => ({ url: `/api/thue/hoa-don/${(await ban(b)).id}`, body: { ky_hieu: '1C26TAA', so: String(so()), ngay: homNay() } }), // biome-ignore format: gọn
+  'PUT /api/zalo/ket-noi': () => ({ url: '/api/zalo/ket-noi', body: noiZalo }),
+  'DELETE /api/zalo/ket-noi': async (b) => (await sanZalo(b), { url: '/api/zalo/ket-noi' }),
+  'PUT /api/zalo/mau-tin': async (b) => (await sanZalo(b), { url: '/api/zalo/mau-tin', body: { mau_tin: String(so()) } }),
+  'PUT /api/zalo/bat': async (b) => (await sanZalo(b), { url: '/api/zalo/bat', body: { bat: true, moi_ngay: 100 } }),
+  'POST /api/zalo/gui-thu': async (b) => (await sanZalo(b), { url: '/api/zalo/gui-thu', body: { sdt: '0900000001' } }),
+  'PUT /api/zalo/khach/:id/dong-y': (b) => ({ url: `/api/zalo/khach/${b.n.khach}/dong-y`, body: { dong_y: true } }),
+  'POST /api/zalo/khach/:id/duong-dan': (b) => ({ url: `/api/zalo/khach/${b.n.khach}/duong-dan`, body: { doi: true } }),
   'POST /api/an-ninh/da-xem': () => ({ url: '/api/an-ninh/da-xem', body: {} }),
   'POST /api/may/go': async (b) => {
     const { id } = await themNguoi(b);
@@ -295,6 +302,12 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/toi/phien/${p!.id}/dang-xuat`, body: {} };
   },
 };
+const noiZalo = { ma_ung_dung: '123456', khoa_ung_dung: 'khoa-zalo-gia', ma_lam_moi: 'lam-moi-dau' };
+/** Nối sẵn với Zalo giả và chọn sẵn mẫu tin, đang tắt gửi. */
+const sanZalo = async (b: Bo) => {
+  await b.chu.put('/api/zalo/ket-noi', noiZalo);
+  await b.chu.put('/api/zalo/mau-tin', { mau_tin: '1' });
+};
 const dongCa = (b: Bo) => b.m.db.q('delete from ca_lam');
 /** Mở ca sẵn cho mọi người dùng ở chi nhánh này. */
 const moCa = (b: Bo) => b.m.db.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) select $1, id, 100000 from nguoi_dung', [b.cn]);
@@ -306,7 +319,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
       '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
       '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
-      '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
+      '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn
   ),
   ...Object.fromEntries(
@@ -334,6 +347,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     const [l] = await b.m.db.q('select id from lo_hang where so_lo = $1', [so_lo]);
     return `/api/lo/${l!.id}/lich-su`;
   },
+  'GET /api/zalo/khach/:id': (b) => `/api/zalo/khach/${b.n.khach}`,
   'GET /api/voucher/tra': async (b) => {
     const ma = `TRA${so()}`;
     await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma });

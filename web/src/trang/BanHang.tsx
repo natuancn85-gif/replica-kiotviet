@@ -35,6 +35,7 @@ import { type DongGio, type DongKhach, type DonVi, type HoaDon, khoaMoi, moi, ty
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
+import { DongYZalo } from './Zalo.tsx';
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
@@ -826,6 +827,7 @@ export default function BanHang() {
               them={co('khach.sua') ? (q) => (datTenKhach(q), datHop('khach')) : undefined}
             />
           )}
+          {h.khach?.sdt && <DongYZalo key={h.khach.id} id={h.khach.id} gon />}
           <div className="luoi2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <O ten="Người bán">
               <select value={h.nguoiBan} onChange={(e) => doi((x) => ({ ...x, nguoiBan: e.target.value }))}>

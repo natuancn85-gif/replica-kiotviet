@@ -7,6 +7,7 @@ import type { CauHinh } from '../server/cau-hinh.ts';
 import { type Db, moDb } from '../server/db.ts';
 import { datNoiGhi } from '../server/ghi-may.ts';
 import { taoMatKhau } from '../server/mat-khau.ts';
+import type { GoiMang } from '../server/zalo-goi.ts';
 import { TEP_BI_MAT, TEP_NHAT_KY } from './toan-cuc.ts';
 
 export const MK = 'matkhau-thu-1';
@@ -54,7 +55,7 @@ export const CAU_HINH: CauHinh = {
 /** Giả địa chỉ mạng của máy gọi tới, để giới hạn tần suất theo địa chỉ không chặn nhầm bài thử. */
 export const tuMay = (ip: string) => ({ incoming: { socket: { remoteAddress: ip } } });
 let soMay = 0;
-export async function dung(ch: Partial<CauHinh> = {}) {
+export async function dung(ch: Partial<CauHinh> = {}, zalo?: GoiMang) {
   const { db, don } = await moCsdl();
   await khoiTao(db);
   const [a] = await db.q(`insert into chi_nhanh (ten) values ('Một') returning id`);
@@ -73,7 +74,7 @@ export async function dung(ch: Partial<CauHinh> = {}) {
     await db.q('insert into nhan_vien (id, ma, ten, nguoi_dung_id, chi_nhanh_id) values ($1,$2,$2,$1,$3)', [n!.id, ten, a!.id]);
     await db.q('insert into nhan_vien_chi_nhanh values ($1,$2)', [n!.id, a!.id]);
   }
-  const app = taoApp(db, { cauHinh: { ...CAU_HINH, ...ch } });
+  const app = taoApp(db, { cauHinh: { ...CAU_HINH, ...ch }, zalo });
   const goi = async (cookie: string, cn: string | undefined, method: string, url: string, body?: unknown) => {
     const r = await app.request(url, {
       method,

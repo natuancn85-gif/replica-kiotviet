@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 175 đường dẫn.
+Tổng cộng 185 đường dẫn.
 
 ## server/routes/bao-cao.ts
 
@@ -852,6 +852,55 @@ Tổng cộng 175 đường dẫn.
 
 - Ai dùng được: chu quan_ly thu_ngan
 
+## server/routes/zalo.ts
+
+### `GET /api/zalo`
+
+- Ai dùng được: chu
+
+### `GET /api/zalo/tin`
+
+- Ai dùng được: chu
+- Tham số trên địa chỉ: `co`, `trang`
+
+### `PUT /api/zalo/ket-noi`
+
+- Ai dùng được: chu
+- Thân: `z.object({ ma_ung_dung: z .string() .trim() .regex(/^\\d{5,30}$/, 'ID ứng dụng chỉ gồm số'), khoa_ung_dung: zMa('Khóa bí mật'), ma_lam_moi: zMa('Refresh Token')})`
+
+### `DELETE /api/zalo/ket-noi`
+
+- Ai dùng được: chu
+
+### `PUT /api/zalo/mau-tin`
+
+- Ai dùng được: chu
+- Thân: `z.object({ mau_tin: z .string() .trim() .regex(/^\\d{1,30}$/, 'Mã mẫu tin chỉ gồm số')})`
+
+### `PUT /api/zalo/bat`
+
+- Ai dùng được: chu
+- Thân: `z.object({ bat: z.boolean(), moi_ngay: z.number().int().min(1, 'Mỗi ngày ít nhất 1 tin').max(5000, 'Mỗi ngày nhiều nhất 5.000 tin') })`
+
+### `POST /api/zalo/gui-thu`
+
+- Ai dùng được: chu
+- Thân: `z.object({ sdt: z.string().trim().max(20) })`
+
+### `GET /api/zalo/khach/:id`
+
+- Ai dùng được: chu quan_ly thu_ngan
+
+### `PUT /api/zalo/khach/:id/dong-y`
+
+- Ai dùng được: chu quan_ly thu_ngan
+- Thân: `z.object({ dong_y: z.boolean() })`
+
+### `POST /api/zalo/khach/:id/duong-dan`
+
+- Ai dùng được: chu quan_ly thu_ngan
+- Thân: `z.object({ doi: z.boolean().default(false) })`
+
 ## server/app.ts
 
 ### `GET /api/song`
@@ -917,3 +966,4 @@ Tổng cộng 175 đường dẫn.
 | `zCn` | server/routes/thiet-lap.ts | `z.object({ ten: chu.min(1, 'Chưa nhập tên chi nhánh'), dia_chi: chu.default(''), sdt: chu.default(''), hoat_dong: z.boolean().default(true)})` |
 | `zMauIn` | server/routes/thiet-lap.ts | `z.object({ kho: z.enum(['K80', 'K58', 'A5', 'A4']), co_chu: z.number().int().min(9).max(18), tieu_de: z.string().trim().max(100), dau: z.string().trim().max(600), cuoi: z.string().trim().max(600), hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]]))})` |
 | `zThietLap` | server/routes/thiet-lap.ts | `z .object({ ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(), diem_muc: zTien, diem_gia: zTien, xac_nhan_ban: z.boolean(), han_tra_ngay: z.number().int().min(0).max(3650), nhac_han_ngay: z.number().int().min(0).max(3650), in_qr: z.boolean(), kenh_ban: z .array(z.string().trim().min(1, 'Tên kênh bán đang trống').max(40)) .min(1, 'Cần ít nhất một kênh bán') .max(30) .refine((x) => new Set(x.map((k) => k.toLowerCase())).size === x.length, 'Tên kênh bán bị trùng'), dung_dat_hang: z.boolean(), dung_giao_hang: z.boolean(), dung_khuyen_mai: z.boolean(), dung_lo: z.boolean(), dung_serial: z.boolean(), dung_san_xuat: z.boolean(), dung_bao_hanh: z.boolean(), dung_nhan_vien: z.boolean(), dung_thue: z.boolean(), muon_tu: z.number().int().min(0).max(240), som_tu: z.number().int().min(0).max(240), them_tu: z.number().int().min(0).max(240), gio_chuan: z.number().min(1).max(24), cong_chuan: z.number().min(0).max(31), ngay_le: z.array(z.object({ ngay: z.iso.date(), ten: chu.min(1, 'Chưa nhập tên ngày lễ'), he_so: z.number().min(1).max(5) })).max(100)}) .partial() .strict()` |
+| `zMa` | server/routes/zalo.ts | `(ten: string) => z .string() .trim() .min(1, 'Chưa nhập ${ten}') .max(3000) .regex(/^[\\w.~+/=-]+$/, '${ten} chỉ gồm chữ, số, không có khoảng trắng')` |

@@ -46,6 +46,17 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 
 **Lỡ tải lại trang:** đơn đang nhập dở vẫn còn.
 
+## Khách nhận tin Zalo và tự xem điểm
+
+Ô này chỉ hiện ở màn bán hàng khi chủ cửa hàng đã bật nhắn Zalo và khách có số điện thoại.
+
+1. Chọn khách ở màn bán hàng.
+2. Hỏi khách: "Cửa hàng nhắn Zalo cảm ơn và báo điểm cho anh chị được không?"
+3. Khách đồng ý thì tích ô **Khách đồng ý nhận tin Zalo**. Chỉ cần hỏi một lần, app nhớ cho các lần sau.
+4. Khách không muốn nhận nữa thì bỏ tích.
+
+Khách muốn xem điểm ngay: mở **Khách hàng**, bấm tên khách, chọn thẻ **Tích điểm**, bấm **Mã QR cho khách tự xem điểm**, bấm **Hiện mã QR** rồi đưa khách quét. Lỡ đưa nhầm mã cho người khác thì bấm **Đổi mã khác**, mã cũ hết dùng được.
+
 ## Đầu ca và cuối ca
 
 1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
@@ -125,5 +136,17 @@ Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
 | Sau khi chốt tháng | Khóa sổ | Thiết lập, Khóa sổ |
 | Cuối quý | Lấy bảng kê thuế | Báo cáo, Thuế bán ra |
 | Khách yêu cầu xóa thông tin | Bấm **Xóa dữ liệu cá nhân** | Khách hàng, bấm vào tên khách |
+
+### Bật nhắn Zalo cảm ơn khách
+
+Cần có trước: OA đã xác thực và đã mua gói có quyền gửi qua ứng dụng, một ứng dụng trên trang nhà phát triển của Zalo, tài khoản ZBS đã nạp tiền, một mẫu tin đã được Zalo duyệt. Zalo thu tiền từng tin, app không thu gì.
+
+1. Đăng nhập bằng tài khoản chủ, mở **Thiết lập, Nhắn Zalo cho khách**.
+2. **Bước 1:** dán ID ứng dụng, khóa bí mật, mã làm mới. Bấm **Nối với Zalo**. Hiện chữ **Đã nối** là được. Báo lỗi thì lấy mã làm mới khác, vì mỗi mã chỉ dùng được một lần.
+3. **Bước 2:** nhập mã mẫu tin, bấm **Kiểm tra và dùng mẫu này**. App báo nếu mẫu chưa duyệt hoặc dùng tên không đúng bảng.
+4. **Bước 3:** nhập số Zalo của mình, bấm **Gửi thử**, xem điện thoại.
+5. **Bước 4:** đặt mức tin mỗi ngày, bấm **Bật nhắn tin**.
+
+Bảng ở cuối mục cho biết từng hóa đơn đã nhắn chưa, chưa nhắn thì vì sao. Zalo hết tiền hoặc mất kết nối thì tin tự dừng, chủ thấy báo động ở **Thiết lập, An ninh**. Muốn dừng ngay thì bấm **Tắt nhắn tin**.
 
 Phần thuế trong app là bảng kê để kế toán dùng. App **chưa** tự phát hành hóa đơn điện tử.

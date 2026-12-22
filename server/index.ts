@@ -12,6 +12,8 @@ import { napDuLieuMau } from './du-lieu-mau.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 import { PHIEN_BAN } from './phien-ban.ts';
 import { tatEm } from './tat-em.ts';
+import { giuKetNoi, nhanKhach } from './zalo.ts';
+import { type GoiMang, zaloGia } from './zalo-goi.ts';
 
 let ch: CauHinh;
 try {
@@ -45,7 +47,9 @@ if (ch.gocZalo) datGocZalo(ch.gocZalo);
 
 let dangTat = false;
 const dem = new DoLuong();
-const app = taoApp(db, { dist: existsSync('dist') ? 'dist' : undefined, cauHinh: ch, dangTat: () => dangTat, do: dem });
+// Bản chạy thử không bao giờ nhắn cho khách thật.
+const zalo: GoiMang = ch.moiTruong === 'that' ? (url, o) => fetch(url, o) : zaloGia;
+const app = taoApp(db, { dist: existsSync('dist') ? 'dist' : undefined, cauHinh: ch, dangTat: () => dangTat, do: dem, zalo });
 const may = serve({ fetch: app.fetch, port: ch.cong, hostname: ch.nghe }, () => {
   ghiMay('tin', 'khoi_dong', { ban: PHIEN_BAN, moi_truong: ch.moiTruong, cong: ch.cong });
   console.log(`App đã chạy. Mở trình duyệt vào địa chỉ: http://localhost:${ch.cong}`);
@@ -57,9 +61,11 @@ const nen = (ten: string, viec: () => Promise<unknown>) => () =>
     (kq) => ghiMay('tin', ten, { kq }),
     (e: unknown) => ghiMay('loi', ten, chiTietLoi(e)),
   );
-const ngay = nen('viec_hang_ngay', async () => ({ don: await donDep(db), doi_soat: await doiSoatHangNgay(db) }));
+const ngay = nen('viec_hang_ngay', async () => ({ don: await donDep(db), doi_soat: await doiSoatHangNgay(db), zalo: await giuKetNoi(db, ch, zalo) }));
 let daBao = 0;
 const hen = [
+  // Chạy êm mỗi 20 giây, chỉ ghi nhật ký khi có tin gửi đi hoặc bị lỗi.
+  setInterval(() => void nhanKhach(db, ch, zalo).catch((e: unknown) => ghiMay('loi', 'nhan_zalo', chiTietLoi(e))), 20_000),
   setTimeout(ngay, 60_000),
   setInterval(ngay, 24 * 3600_000),
   setInterval(
