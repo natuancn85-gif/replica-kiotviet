@@ -1,3 +1,4 @@
+import type { Dong } from '../db.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
@@ -81,7 +82,7 @@ function loc(c: C, x: NguCanh) {
 }
 
 /** Giá trị phiếu kho tính theo giá vốn, chỉ người có quyền mới thấy. */
-const anVon = (x: NguCanh, r: Record<string, any>) => {
+const anVon = (x: NguCanh, r: Dong) => {
   if (co(x, 'gia_von.xem')) return r;
   const { gia_tri_von: _g, ...con } = r;
   return ['KK', 'CH', 'XH', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null } : con;

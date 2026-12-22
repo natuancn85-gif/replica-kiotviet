@@ -13,8 +13,8 @@ const NHO = new Set([
   '/api/khuyen-mai/dang-chay',
   '/api/mau-in',
 ]);
-const DM_HANG = '/api/hang-hoa/tim?co=5000';
-const DM_KHACH = '/api/doi-tac?loai=khach&co=3000';
+const DM_HANG = '/api/ban-luu/hang';
+const DM_KHACH = '/api/ban-luu/khach';
 const khoa = (cn: string, url: string) => `/nho/${url === '/api/toi' ? 'chung' : cn}/${encodeURIComponent(url)}`;
 const co = () => 'caches' in window;
 
@@ -35,7 +35,7 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   if (!co()) return undefined;
   const u = new URL(url, location.origin);
   const t = u.searchParams;
-  const dm = (bg: string | null) => doc<Dong[]>(cn, bg ? `${DM_HANG}&bang_gia=${bg}` : DM_HANG);
+  const dm = (bg: string | null) => doc<Dong[]>(cn, bg ? `${DM_HANG}?bang_gia=${bg}` : DM_HANG);
   if (method === 'GET' && NHO.has(url)) return doc(cn, url);
   if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {
     const q = (t.get('q') ?? '').trim();
@@ -57,7 +57,7 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   }
   return undefined;
 }
-export const danhMuc = (bangGia: string[]) => [DM_HANG, DM_KHACH, ...bangGia.map((b) => `${DM_HANG}&bang_gia=${b}`)];
+export const danhMuc = (bangGia: string[]) => [DM_HANG, DM_KHACH, ...bangGia.map((b) => `${DM_HANG}?bang_gia=${b}`)];
 
 // ---------------------------------------------------------------- hàng đợi
 export interface Cho {

@@ -1,3 +1,4 @@
+import type { Dong } from '../db.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { type Bien, can, cheSdt } from '../ngu-canh.ts';
@@ -111,7 +112,7 @@ export function routePhanTich(app: Hono<Bien>) {
     const hang = khach.map((k) => k.mua as number).sort((a, b) => b - a);
     const cao = hang[Math.floor(hang.length / 5)] ?? 0; // 20% khách mua nhiều nhất
     // Lần mua gần nhất, số lần mua, số tiền: năm nhóm, xét từ trên xuống.
-    const phan = (k: Record<string, any>) =>
+    const phan = (k: Dong) =>
       k.cach_ngay > 90
         ? 'sap_mat'
         : k.cach_ngay > 45 && k.lan > 1
@@ -139,7 +140,7 @@ export function routePhanTich(app: Hono<Bien>) {
       le: { so: le?.lan ?? 0, tien: le?.mua ?? 0 },
       quay_lai: khach.length ? Math.round((khach.filter((k) => k.lan > 1).length / khach.length) * 100) : 0,
       khach: khach
-        .map((k): Record<string, any> => ({ ...k, sdt: cheSdt(x, k.sdt), loai: phan(k) }))
+        .map((k): Dong => ({ ...k, sdt: cheSdt(x, k.sdt), loai: phan(k) }))
         .sort((a, b) => b.mua - a.mua)
         .slice(0, 1000),
       no: {

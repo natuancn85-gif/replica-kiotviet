@@ -37,7 +37,7 @@ export function BaoHanh() {
     <main className="trang">
       <div className="tua">
         <h1>Bảo hành, sửa chữa</h1>
-        <button className="nut chinh day" onClick={() => datNhan({})}>
+        <button type="button" className="nut chinh day" onClick={() => datNhan({})}>
           <Plus size={16} />
           Nhận máy, nhận hàng sửa
         </button>
@@ -111,7 +111,7 @@ function TraCuu({ nhan }: { nhan: (d: Dong) => void }) {
           {
             ten: 'Việc',
             ve: (r) => (
-              <button className="nut" onClick={() => nhan(r)}>
+              <button type="button" className="nut" onClick={() => nhan(r)}>
                 Nhận sửa
               </button>
             ),
@@ -206,7 +206,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
   };
   const inBn = () =>
     inPhieu(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngay(r.hen_tra)}</b></p>` : ''}<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g" style="margin-top:12px">Mang theo giấy này khi đến lấy</p></body></html>`,
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}.c{margin-top:12px}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngay(r.hen_tra)}</b></p>` : ''}<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g c">Mang theo giấy này khi đến lấy</p></body></html>`,
     );
   return (
     <>
@@ -228,26 +228,26 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
       </div>
       <div className="hang-nut" style={{ marginTop: 12 }}>
         {r.trang_thai === 'xong' && (
-          <button className="nut chinh" onClick={() => datHop('tra')}>
+          <button type="button" className="nut chinh" onClick={() => datHop('tra')}>
             Trả khách{r.phi > 0 && `, thu ${vnd(r.phi)} đ`}
           </button>
         )}
         {KE[r.trang_thai]!.map(([k, t]) => (
-          <button key={k} className="nut" disabled={l.dang} onClick={() => l.chay(() => doi(k))}>
+          <button type="button" key={k} className="nut" disabled={l.dang} onClick={() => l.chay(() => doi(k))}>
             {t}
           </button>
         ))}
         {!['da_tra', 'huy'].includes(r.trang_thai) && (
           <>
-            <button className="nut" onClick={() => datHop('sua')}>
+            <button type="button" className="nut" onClick={() => datHop('sua')}>
               Sửa phiếu
             </button>
-            <button className="nut nguy" onClick={() => datHop('huy')}>
+            <button type="button" className="nut nguy" onClick={() => datHop('huy')}>
               Hủy phiếu
             </button>
           </>
         )}
-        <button className="nut" onClick={() => void inBn()}>
+        <button type="button" className="nut" onClick={() => void inBn()}>
           <Printer size={16} />
           In biên nhận
         </button>
@@ -259,7 +259,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
           ten={`Trả hàng cho khách, ${r.ma}`}
           dong={() => datHop(null)}
           duoi={
-            <button className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => doi('da_tra'))}>
+            <button type="button" className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => doi('da_tra'))}>
               {r.phi ? `Thu ${vnd(r.phi)} đ và trả hàng` : 'Trả hàng'}
             </button>
           }
@@ -332,7 +332,7 @@ function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: (
       ten={cu ? `Sửa phiếu ${cu.ma}` : 'Nhận sửa chữa, bảo hành'}
       dong={dong}
       duoi={
-        <button className="nut chinh" disabled={l.dang || !b.ten_hang.trim() || !b.tinh_trang.trim()} onClick={luu}>
+        <button type="button" className="nut chinh" disabled={l.dang || !b.ten_hang.trim() || !b.tinh_trang.trim()} onClick={luu}>
           Lưu phiếu
         </button>
       }
@@ -342,7 +342,7 @@ function FormSua({ cu, dong_: g, dong, xong }: { cu?: Dong; dong_: Dong; dong: (
           <span>
             Khách: <b>{khach.ten}</b>
           </span>
-          <button className="nut" onClick={() => datKhach(null)}>
+          <button type="button" className="nut" onClick={() => datKhach(null)}>
             Đổi khách
           </button>
         </div>

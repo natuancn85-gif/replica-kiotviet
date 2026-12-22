@@ -1,4 +1,4 @@
-import { batIn, chonKhach, daIn, expect, test, them, vao } from './giup.ts';
+import { batIn, chonKhach, daIn, expect, test, them, vao, goi } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
   await vao(page);
@@ -111,7 +111,7 @@ test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await expect
     .poll(() =>
-      page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /tim|doi-tac/.test(decodeURIComponent(k.url))).length),
+      page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /ban-luu/.test(decodeURIComponent(k.url))).length),
     )
     .toBeGreaterThan(1);
   await expect.poll(() => page.evaluate(async () => !!(await caches.match('/')))).toBe(true);
@@ -132,6 +132,7 @@ test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có 
 
 test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm rồi đổi điểm', async ({ page }) => {
   await vao(page);
+  await goi(page, 'post', '/api/doi-tac', { loai: 'khach', ten: 'Khách tích điểm' });
   await page.goto('/thiet-lap/ban-hang');
   await page.getByLabel(/Mỗi bao nhiêu đồng được 1 điểm/).fill('10000');
   await page.getByRole('button', { name: 'Lưu thiết lập', exact: true }).click();
@@ -152,7 +153,7 @@ test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm r�
   await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tạo và tải danh sách mã' }).click()]);
   const ma = await page.locator('tbody tr td b').first().innerText();
   await page.goto('/ban-hang');
-  await chonKhach(page, 'a');
+  await chonKhach(page, 'tích điểm');
   await them(page, 'binh phun');
   await expect(page.locator('[data-tong]')).toHaveText('346.500');
   await page.getByRole('button', { name: 'Nhập mã' }).click();
@@ -179,13 +180,15 @@ test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm r�
 
 test('T043 chấm công, đặt mức lương, ứng tiền, chốt rồi trả lương vào sổ quỹ', async ({ page }) => {
   await vao(page);
+  const nguoi = 'Nhân viên chấm công';
+  const { chi_nhanh } = await goi(page, 'get', '/api/toi');
+  await goi(page, 'post', '/api/nhan-vien', { ten: nguoi, chi_nhanh_id: chi_nhanh[0].id });
   await page.goto('/nhan-vien/ho-so');
-  await page.locator('tbody tr').filter({ hasText: 'Thu ngân mẫu' }).getByRole('button', { name: 'Mức lương' }).click();
+  await page.locator('tbody tr').filter({ hasText: nguoi }).getByRole('button', { name: 'Mức lương' }).click();
   await page.getByLabel('Cách tính lương chính').selectOption('cong');
   await page.getByLabel('Tiền lương một công').fill('300000');
   await page.locator('dialog').getByRole('button', { name: 'Lưu mức lương' }).click();
   await expect(page.getByText('Đã lưu mức lương')).toBeVisible();
-  const nguoi = 'Thu ngân mẫu';
   await page.goto('/nhan-vien/cham-cong');
   const cong = page.locator('.cham tbody tr').filter({ hasText: nguoi });
   await cong.getByRole('button', { name: /ngày 1, nghỉ/ }).click();

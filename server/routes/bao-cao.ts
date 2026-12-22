@@ -1,3 +1,4 @@
+import type { Dong } from '../db.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { veDong } from '../../shared/tinh.ts';
@@ -11,7 +12,7 @@ const ky = (c: C) => ({ tu: ngay.parse(c.req.query('tu')), den: ngay.parse(c.req
 
 /** Người không có quyền báo cáo chỉ thấy phần của mình. */
 const cuaMinh = (l: Loc, x: NguCanh, cot = 'v.nguoi_ban_id') => (co(x, 'bao_cao.xem') ? l : l.them(`${cot} = ?`, x.nd.id));
-const boVon = (x: NguCanh, r: Record<string, any>) => {
+const boVon = (x: NguCanh, r: Dong) => {
   if (co(x, 'gia_von.xem')) return { ...r, loi_nhuan: r.doanh_thu - veDong(r.gia_von), gia_von: veDong(r.gia_von) };
   const { gia_von: _g, ...con } = r;
   return con;
@@ -165,7 +166,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       `${nen} select count(*)::int as tong_so, coalesce(sum(dau),0) as dau, coalesce(sum(gt_dau),0) as gt_dau, coalesce(sum(nhap),0) as nhap, coalesce(sum(gt_nhap),0) as gt_nhap, coalesce(sum(xuat),0) as xuat, coalesce(sum(gt_xuat),0) as gt_xuat, coalesce(sum(cuoi),0) as cuoi, coalesce(sum(gt_cuoi),0) as gt_cuoi from s`,
       ts,
     );
-    const an = (r: Record<string, any>) => (xem ? r : Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('gt_'))));
+    const an = (r: Dong) => (xem ? r : Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('gt_'))));
     const { tong_so, ...con } = tong!;
     return c.json({ dong: dong.map(an), tong_so, tong: an(con) });
   });

@@ -146,10 +146,12 @@ textarea {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.chon {
-  background: var(--accent-soft) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
+.chon,
+.nut.chon,
+button.chon.chon {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
   font-weight: 600;
 }
 .hang-nut {
@@ -257,8 +259,8 @@ textarea {
 .menu-ngang {
   display: flex;
 }
-.mo-menu {
-  display: none !important;
+.dau .mo-menu.mo-menu {
+  display: none;
 }
 
 .trang {
@@ -426,8 +428,9 @@ tbody tr.bam {
 tbody tr.bam:hover {
   background: var(--surface);
 }
-tr.mo-ra {
-  background: var(--accent-soft) !important;
+tbody tr.mo-ra.mo-ra,
+tbody tr.mo-ra.mo-ra:hover {
+  background: var(--accent-soft);
 }
 td.chi-tiet {
   background: var(--surface);
@@ -538,8 +541,6 @@ dialog .duoi {
 }
 .bao {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
   display: grid;
   gap: 8px;
   z-index: 100;
@@ -868,8 +869,8 @@ dialog .duoi {
 }
 
 @media (max-width: 1000px) {
-  .mo-menu {
-    display: inline-flex !important;
+  .dau .mo-menu.mo-menu {
+    display: inline-flex;
   }
   .menu-ngang {
     display: none;
@@ -1001,8 +1002,8 @@ dialog .duoi {
 }
 @media print {
   .dau,
-  .khong-in {
-    display: none !important;
+  .khong-in.khong-in.khong-in {
+    display: none;
   }
   body {
     background: #fff;
@@ -1072,9 +1073,9 @@ dialog .duoi {
 .o-nhom summary {
   cursor: pointer;
 }
-.cham td button.theo-ca {
+.cham td button.theo-ca.theo-ca.theo-ca {
   border: 2px solid var(--nav);
-  opacity: 1 !important;
+  opacity: 1;
 }
 .lich td {
   vertical-align: top;
@@ -1124,4 +1125,50 @@ dialog .duoi {
   color: var(--text-muted);
   min-height: 28px;
   align-items: center;
+}
+
+.dai-bao {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+.dai-bao a {
+  color: inherit;
+}
+.dai-bao.thu {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.ma-lon {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+  margin: 8px 0;
+}
+.ma-du-phong {
+  columns: 2;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qr-to {
+  width: 220px;
+  height: 220px;
+  justify-self: center;
+}
+.nut.to {
+  min-height: 46px;
+}
+.trang.hep {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.loc-ngang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
 }

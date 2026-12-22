@@ -155,5 +155,8 @@ export function docThapPhan(s: string | number, le: number): bigint {
 export function ghiThapPhan(n: bigint, le: number): string {
   const am = n < 0n;
   const s = (am ? -n : n).toString().padStart(le + 1, '0');
-  return (am ? '-' : '') + s.slice(0, -le) + '.' + s.slice(-le);
+  return `${(am ? '-' : '') + s.slice(0, -le)}.${s.slice(-le)}`;
 }
+
+/** Số nhỏ hơn trong hai số nguyên lớn. */
+export const beHon = (a: bigint, b: bigint) => (a < b ? a : b);

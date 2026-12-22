@@ -1,6 +1,7 @@
 import { test as goc, expect, type Page } from '@playwright/test';
 
 /** Bài nào cũng hỏng nếu trang báo lỗi trong console hoặc máy chủ trả lỗi 5xx. */
+// biome-ignore lint/suspicious/noConfusingVoidType: kiểu Playwright yêu cầu cho khung thử không trả giá trị
 export const test = goc.extend<{ sach: void }>({
   sach: [
     async ({ page }, dung) => {
@@ -23,6 +24,12 @@ export async function vao(page: Page, ten = 'chu') {
   await page.getByRole('button', { name: 'Vào quản lý' }).click();
   await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
 }
+/** Gọi thẳng máy chủ bằng phiên của trang, để dựng dữ liệu riêng cho từng bài thử, không dùng chung với bài khác. */
+export async function goi<T = any>(page: Page, cach: 'get' | 'post' | 'put', url: string, data?: unknown): Promise<T> {
+  const r = await page.request[cach](url, { headers: { 'x-ung-dung': '1' }, ...(data === undefined ? {} : { data }) });
+  if (!r.ok()) throw new Error(`${cach} ${url}: ${r.status()} ${await r.text()}`);
+  return r.json();
+}
 export async function them(page: Page, ten: string) {
   const o = page.getByRole('combobox', { name: /^Tìm hàng/ });
   await o.fill(ten);
@@ -32,6 +39,7 @@ export async function them(page: Page, ten: string) {
 export const batIn = (page: Page) =>
   page.addInitScript(() => {
     (window as any).daIn = [];
+    // biome-ignore lint/performance/useDomNodeTextContent: cần đúng chữ người dùng nhìn thấy trên giấy in
     if (window.top !== window) window.print = () => (window.parent as any).daIn.push(document.body.innerText);
   });
 export const chonKhach = async (page: Page, ten: string) => {

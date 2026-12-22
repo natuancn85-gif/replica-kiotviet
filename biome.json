@@ -1,6 +1,0 @@
-{
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["server/**", "shared/**", "web/**", "test/**", "e2e/**", "cong-cu/**", "*.ts"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 150 },
-  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } }
-}

@@ -18,6 +18,9 @@ export function NguoiDung() {
   const [xoa, datXoa] = useState<Dong | null>(null);
   const [q, datQ] = useState('');
   const [loc, datLoc] = useState('');
+  const [ma, datMa] = useState<Dong | null>(null);
+  const [bo2, datBo2] = useState<Dong | null>(null);
+  const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   const tenVt = (ma: string) => vt?.find((v) => v.ma === ma)?.ten;
   const ds = data?.filter(
@@ -43,6 +46,7 @@ export function NguoiDung() {
           <option value="khoa">Đã khóa</option>
         </select>
         <button
+          type="button"
           className="nut chinh day"
           onClick={() =>
             dat({ vai_tro: 'thu_ngan', chi_nhanh: cn?.[0] ? [{ id: cn[0].id, vai_tro: null }] : [], quyen_them: [], quyen_bot: [], hoat_dong: true })
@@ -98,19 +102,35 @@ export function NguoiDung() {
                 </td>
                 <td>
                   <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                    <button className="nut" onClick={() => dat(n)}>
+                    <button type="button" className="nut" onClick={() => dat(n)}>
                       <Pencil size={16} />
                       Sửa
                     </button>
                     <button
+                      type="button"
                       className="nut"
                       aria-label={`Sao chép ${n.ten}`}
                       onClick={() => dat({ ...n, id: undefined, ten: '', ten_dang_nhap: '', sdt: '', email: '', hoat_dong: true })}
                     >
                       <Copy size={16} />
                     </button>
+                    {n.id !== toi.id && n.hoat_dong && (
+                      <button
+                        type="button"
+                        className="nut"
+                        disabled={l.dang}
+                        onClick={() => l.chay(async () => datMa(await gui(`/api/nguoi-dung/${n.id}/ma-dat-lai`)))}
+                      >
+                        Đặt lại mật khẩu
+                      </button>
+                    )}
+                    {n.id !== toi.id && n.ma2_bat && (
+                      <button type="button" className="nut" onClick={() => datBo2(n)}>
+                        Tắt hai bước
+                      </button>
+                    )}
                     {n.id !== toi.id && (
-                      <button className="nut nguy" onClick={() => datXoa(n)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(n)}>
                         Xóa
                       </button>
                     )}
@@ -123,6 +143,23 @@ export function NguoiDung() {
         {ds?.length === 0 && <div className="trong-rong">Không có người dùng nào khớp</div>}
       </div>
       {sua1 && vt && cn && <FormNguoi cu={sua1} vt={vt} cn={cn.filter((c) => c.hoat_dong)} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
+      {ma && (
+        <Hop ten="Mã đặt lại mật khẩu" dong={() => datMa(null)}>
+          <p>
+            Đưa mã này cho người dùng tài khoản <b>{ma.ten_dang_nhap}</b>. Mã dùng một lần, trong {ma.phut} phút.
+          </p>
+          <p className="ma-lon">{ma.ma}</p>
+          <p className="mo">Ở trang đăng nhập, họ bấm Quên mật khẩu, bấm Tôi đã có mã, rồi gõ mã và mật khẩu mới.</p>
+        </Hop>
+      )}
+      {bo2 && (
+        <XacNhan
+          cau={`Tắt xác thực hai bước của ${bo2.ten}? Chỉ làm khi người này mất điện thoại và bạn chắc chắn đang nói chuyện với đúng người.`}
+          nut="Tắt hai bước"
+          dong={() => datBo2(null)}
+          lam={async () => (await gui(`/api/nguoi-dung/${bo2.id}/bo-ma2`), bao('Đã tắt xác thực hai bước'), lai())}
+        />
+      )}
       {xoa && (
         <XacNhan
           cau={`Xóa người dùng ${xoa.ten}? Người đã dùng phần mềm thì không xóa được, chỉ khóa đăng nhập được.`}
@@ -176,8 +213,9 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
-          disabled={l.dang || !b.ten.trim() || !b.ten_dang_nhap.trim() || (!cu.id && b.mat_khau.length < 8) || (!laChu && !b.chi_nhanh.length)}
+          disabled={l.dang || !b.ten.trim() || !b.ten_dang_nhap.trim() || (!cu.id && b.mat_khau.length < 10) || (!laChu && !b.chi_nhanh.length)}
           onClick={() =>
             l.chay(async () => {
               await goi(cu.id ? 'PUT' : 'POST', `/api/nguoi-dung${cu.id ? `/${cu.id}` : ''}`, { ...b, mat_khau: b.mat_khau || null });
@@ -194,7 +232,7 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[
       <div className="luoi2">
         {chu('ten', 'Tên người dùng', true)}
         {chu('ten_dang_nhap', 'Tên đăng nhập', true)}
-        <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 8 ký tự'} bat={!cu.id}>
+        <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 10 ký tự'} bat={!cu.id}>
           <input type="password" autoComplete="new-password" value={b.mat_khau} onChange={(e) => dat({ ...b, mat_khau: e.target.value })} />
         </O>
         <O ten="Vai trò chung">
@@ -351,7 +389,7 @@ export function VaiTro() {
   if (loi) return <p className="loi">{loi}</p>;
   const q = (v: Dong) => doi[v.ma] ?? v.quyen;
   const khoa = toi.vai_tro !== 'chu';
-  const san = ['chu', 'quan_ly', 'thu_ngan', 'kho'];
+  const san = ['chu', 'quan_ly', 'thu_ngan', 'kho', 'ke_toan'];
   return (
     <section className="khoi cot">
       <h2 style={{ margin: 0 }}>Vai trò và phân quyền</h2>
@@ -360,7 +398,7 @@ export function VaiTro() {
           {khoa ? 'Chỉ chủ cửa hàng sửa được phần này.' : 'Đánh dấu việc mỗi vai trò được làm, rồi bấm Lưu quyền.'}
         </p>
         {!khoa && (
-          <button className="nut chinh day" onClick={() => datHop({ ten: '', tu: 'thu_ngan' })}>
+          <button type="button" className="nut chinh day" onClick={() => datHop({ ten: '', tu: 'thu_ngan' })}>
             <Plus size={16} />
             Thêm vai trò
           </button>
@@ -385,16 +423,16 @@ export function VaiTro() {
                   <td className="so">{v.so_nguoi}</td>
                   <td>
                     <span className="hang-nut">
-                      <button className="nut" onClick={() => datHop({ ma: v.ma, ten: v.ten, tu: '' })}>
+                      <button type="button" className="nut" onClick={() => datHop({ ma: v.ma, ten: v.ten, tu: '' })}>
                         Đổi tên
                       </button>
                       {v.ma !== 'chu' && (
-                        <button className="nut" onClick={() => datHop({ ten: `${v.ten} (bản sao)`, tu: v.ma })}>
+                        <button type="button" className="nut" onClick={() => datHop({ ten: `${v.ten} (bản sao)`, tu: v.ma })}>
                           Sao chép
                         </button>
                       )}
                       {!san.includes(v.ma) && (
-                        <button className="nut nguy" onClick={() => datXoa(v)}>
+                        <button type="button" className="nut nguy" onClick={() => datXoa(v)}>
                           Xóa
                         </button>
                       )}
@@ -446,6 +484,7 @@ export function VaiTro() {
       {!khoa && (
         <div>
           <button
+            type="button"
             className="nut chinh"
             disabled={l.dang || !Object.keys(doi).length}
             onClick={() =>
@@ -467,6 +506,7 @@ export function VaiTro() {
           dong={() => datHop(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !hop.ten.trim()}
               onClick={() =>

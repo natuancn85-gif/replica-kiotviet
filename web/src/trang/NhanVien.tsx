@@ -1,20 +1,14 @@
-import { ChevronLeft, ChevronRight, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { bo, goi, ngayVN, gui, PHUONG_THUC, soLe, sua, useTai, vnd, type Dong } from '../api.ts';
+import { bo, goi, ngayVN, gui, soLe, sua, useTai, vnd, type Dong } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { an, inPhieu } from '../in.ts';
-import { bao, baoLoi, GoiY, Hop, MucCon, O, OSo, OTim, the, Tich, useCo, useLenh, useToi, XacNhan, type HangTim } from '../ui.tsx';
+import { HoaHong, LOAI_LUONG, Luong } from './Luong.tsx';
+import { bao, baoLoi, Hop, MucCon, O, OSo, OTim, the, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const cong = (d: string, n: number) => new Date(Date.parse(d) + n * 86400_000).toISOString().slice(0, 10);
 const vn = (d: string) => d.split('-').reverse().join('/');
-const LOAI_LUONG: Record<string, [string, string]> = {
-  cong: ['Theo ngày công', 'một công'],
-  gio: ['Theo giờ làm', 'một giờ'],
-  ca: ['Theo ca', 'một ca'],
-  thang: ['Cố định theo tháng', 'một tháng'],
-};
 
 export function NhanVien() {
   const tab = useParams().tab!;
@@ -131,6 +125,7 @@ function HoSo() {
         {suaDuoc && (
           <span className="hang-nut day">
             <button
+              type="button"
               className="nut"
               onClick={() =>
                 l.chay(() =>
@@ -152,10 +147,14 @@ function HoSo() {
                 accept=".xlsx"
                 aria-label="Nhập nhân viên từ Excel"
                 style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-                onChange={(e) => (doc(e.target.files?.[0]), (e.target.value = ''))}
+                onChange={(e) => {
+                  doc(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
             </label>
             <button
+              type="button"
               className="nut chinh"
               onClick={() =>
                 dat({
@@ -222,17 +221,17 @@ function HoSo() {
                 <td>
                   <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
                     {suaDuoc && (
-                      <button className="nut" onClick={() => dat(n)}>
+                      <button type="button" className="nut" onClick={() => dat(n)}>
                         Sửa
                       </button>
                     )}
                     {luong && (
-                      <button className="nut" onClick={() => datMuc(n)}>
+                      <button type="button" className="nut" onClick={() => datMuc(n)}>
                         Mức lương
                       </button>
                     )}
                     {suaDuoc && (
-                      <button className="nut nguy" onClick={() => datXoa(n)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(n)}>
                         Xóa
                       </button>
                     )}
@@ -275,6 +274,7 @@ function FormHoSo({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () => 
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !b.ten.trim()}
           onClick={() =>
@@ -390,13 +390,13 @@ function DsKhoan({ ten, ds, doi, kieu, mau }: { ten: string; ds: Khoan[]; doi: (
               ))}
             </select>
             <OSo style={{ flex: '1 1 100px', width: 'auto' }} aria-label={`Số tiền ${d.ten}`} gt={d.so} toiDa={1e10} doi={(so) => s(i, { so })} />
-            <button className="nut nguy" aria-label={`Bỏ khoản ${d.ten}`} onClick={() => doi(ds.filter((_, j) => j !== i))}>
+            <button type="button" className="nut nguy" aria-label={`Bỏ khoản ${d.ten}`} onClick={() => doi(ds.filter((_, j) => j !== i))}>
               <Trash2 size={16} />
             </button>
           </div>
         ))}
         <div>
-          <button className="nut" onClick={() => doi([...ds, { ten: '', kieu: kieu[0]![0], so: 0 }])}>
+          <button type="button" className="nut" onClick={() => doi([...ds, { ten: '', kieu: kieu[0]![0], so: 0 }])}>
             <Plus size={16} />
             Thêm khoản
           </button>
@@ -426,6 +426,7 @@ function FormMuc({ n, dong, xong }: { n: Dong; dong: () => void; xong: () => voi
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !du}
           onClick={() =>
@@ -505,6 +506,7 @@ function FormMuc({ n, dong, xong }: { n: Dong; dong: () => void; xong: () => voi
                 thưởng
                 <OSo style={{ width: 120 }} aria-label="Tiền thưởng" gt={t.thuong} toiDa={1e10} doi={(thuong) => s({ thuong })} />
                 <button
+                  type="button"
                   className="nut nguy"
                   aria-label="Bỏ mức thưởng"
                   onClick={() => dat({ ...b, thuong_muc: b.thuong_muc.filter((_, j) => j !== i) })}
@@ -515,7 +517,7 @@ function FormMuc({ n, dong, xong }: { n: Dong; dong: () => void; xong: () => voi
             );
           })}
           <div>
-            <button className="nut" onClick={() => dat({ ...b, thuong_muc: [...b.thuong_muc, { tu: 0, thuong: 0 }] })}>
+            <button type="button" className="nut" onClick={() => dat({ ...b, thuong_muc: [...b.thuong_muc, { tu: 0, thuong: 0 }] })}>
               <Plus size={16} />
               Thêm mức thưởng
             </button>
@@ -547,6 +549,7 @@ function Ca() {
         </p>
         {co && (
           <button
+            type="button"
             className="nut chinh day"
             onClick={() => dat({ ten: '', bat_dau: '07:00', ket_thuc: '17:00', cong: 1, moi_chi_nhanh: true, hoat_dong: true })}
           >
@@ -585,6 +588,7 @@ function Ca() {
                   <td>
                     <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
                       <button
+                        type="button"
                         className="nut"
                         onClick={() =>
                           dat({ ...c, bat_dau: g(c.bat_dau), ket_thuc: g(c.ket_thuc), cong: Number(c.cong), moi_chi_nhanh: !c.chi_nhanh_id })
@@ -592,7 +596,7 @@ function Ca() {
                       >
                         Sửa
                       </button>
-                      <button className="nut nguy" onClick={() => datXoa(c)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(c)}>
                         Xóa
                       </button>
                     </span>
@@ -610,6 +614,7 @@ function Ca() {
           dong={() => dat(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !b.ten.trim() || !b.cong}
               onClick={() =>
@@ -692,18 +697,19 @@ function Lich() {
   return (
     <section className="khoi cot">
       <div className="hang-nut">
-        <button className="nut" aria-label="Tuần trước" onClick={() => datDau(cong(dau, -7))}>
+        <button type="button" className="nut" aria-label="Tuần trước" onClick={() => datDau(cong(dau, -7))}>
           <ChevronLeft size={16} />
         </button>
         <b>
           {vn(dau)} đến {vn(cuoi)}
         </b>
-        <button className="nut" aria-label="Tuần sau" onClick={() => datDau(cong(dau, 7))}>
+        <button type="button" className="nut" aria-label="Tuần sau" onClick={() => datDau(cong(dau, 7))}>
           <ChevronRight size={16} />
         </button>
         {co && (
           <span className="hang-nut day">
             <button
+              type="button"
               className="nut"
               disabled={l.dang || dau > homNay}
               onClick={() =>
@@ -717,6 +723,7 @@ function Lich() {
               Chấm đủ công cả tuần
             </button>
             <button
+              type="button"
               className="nut chinh"
               disabled={!ca?.length}
               onClick={() => datXep({ nguoi: [], ngay: [homNay >= dau && homNay <= cuoi ? homNay : dau] })}
@@ -764,7 +771,13 @@ function Lich() {
                         const k = data.cham.find((x) => x.nhan_vien_id === n.id && x.ngay === d && x.ca_id === i);
                         const [chu, mau] = chuCham(k, d);
                         return (
-                          <button key={i ?? 'ngay'} className={`buoi ${mau}`} disabled={!co} onClick={() => datBuoi({ n, ngay: d, ca: c, cham: k })}>
+                          <button
+                            type="button"
+                            key={i ?? 'ngay'}
+                            className={`buoi ${mau}`}
+                            disabled={!co}
+                            onClick={() => datBuoi({ n, ngay: d, ca: c, cham: k })}
+                          >
                             <b>{c?.ten ?? (i ? 'Ca khác' : 'Cả ngày')}</b>
                             <span>{chu}</span>
                           </button>
@@ -772,6 +785,7 @@ function Lich() {
                       })}
                       {co && !!ca?.length && (
                         <button
+                          type="button"
                           className="buoi them"
                           aria-label={`Xếp ca cho ${n.ten} ngày ${vn(d)}`}
                           onClick={() => datXep({ nguoi: [n.id], ngay: [d] })}
@@ -829,6 +843,7 @@ function XepLich({
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !ng.length || !ngay.length || !caId}
           onClick={() =>
@@ -855,7 +870,7 @@ function XepLich({
       <fieldset className="o-nhom">
         <legend>Nhân viên</legend>
         <div className="hang-nut" style={{ marginBottom: 6 }}>
-          <button className="nut" onClick={() => datNg(ng.length === nguoi.length ? [] : nguoi.map((n) => n.id))}>
+          <button type="button" className="nut" onClick={() => datNg(ng.length === nguoi.length ? [] : nguoi.map((n) => n.id))}>
             {ng.length === nguoi.length ? 'Bỏ chọn hết' : 'Chọn hết'}
           </button>
         </div>
@@ -898,6 +913,7 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
       duoi={
         !tuongLai && (
           <button
+            type="button"
             className="nut chinh"
             disabled={l.dang}
             onClick={() =>
@@ -955,6 +971,7 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
       <div className="hang-nut">
         {b.cham && (
           <button
+            type="button"
             className="nut"
             disabled={l.dang}
             onClick={() => l.chay(async () => (await sua('/api/nhan-vien/cham-cong', { ...goc, xoa: true }), bao('Đã xóa chấm công'), xong()))}
@@ -964,10 +981,10 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
         )}
         {b.ca && !b.cham && (
           <>
-            <button className="nut" disabled={l.dang} onClick={() => boLich(false)}>
+            <button type="button" className="nut" disabled={l.dang} onClick={() => boLich(false)}>
               Bỏ buổi này
             </button>
-            <button className="nut" disabled={l.dang} onClick={() => boLich(true)}>
+            <button type="button" className="nut" disabled={l.dang} onClick={() => boLich(true)}>
               Bỏ buổi này và các tuần sau
             </button>
           </>
@@ -1002,6 +1019,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
       <div className="hang-nut">
         {oThang}
         <button
+          type="button"
           className="nut day"
           disabled={l.dang || !data?.nguoi.length}
           onClick={() =>
@@ -1062,6 +1080,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
                   return (
                     <td key={d}>
                       <button
+                        type="button"
                         className={`${c >= 1 ? 'du' : c ? 'nua' : ''} ${ca ? 'theo-ca' : ''}`}
                         disabled={!co || ca || d > ngayVN()}
                         aria-label={`${n.ten}, ngày ${Number(d.slice(8))}, ${goc.get(k)?.phep ? 'nghỉ có lương' : c ? `${soLe(c)} công` : 'nghỉ'}`}
@@ -1079,474 +1098,5 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
         {data?.nguoi.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
       </div>
     </section>
-  );
-}
-
-// ---------------------------------------------------------------- bảng hoa hồng
-type DongHH = { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number; ten: string };
-function HoaHong() {
-  const { data, loi, lai } = useTai<Dong[]>('/api/hoa-hong');
-  const [b, dat] = useState<Dong | null>(null);
-  const [xoa, datXoa] = useState<Dong | null>(null);
-  return (
-    <section className="khoi cot">
-      <div className="hang-nut">
-        <p className="mo" style={{ margin: 0, flex: '1 1 260px' }}>
-          Mức hoa hồng khác nhau theo nhóm hàng hoặc từng mặt hàng. Gắn bảng cho người bán ở nút Mức lương trong hồ sơ.
-        </p>
-        <button className="nut chinh day" onClick={() => dat({ ten: '', muc_chung: 0, dong: [] })}>
-          <Plus size={16} />
-          Thêm bảng hoa hồng
-        </button>
-      </div>
-      {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
-        <table>
-          <thead>
-            <tr>
-              <th>Tên bảng</th>
-              <th className="so">Mức chung</th>
-              <th className="so">Mức riêng</th>
-              <th className="so">Người áp dụng</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.map((h) => (
-              <tr key={h.id}>
-                <td>
-                  <b>{h.ten}</b>
-                </td>
-                <td className="so">{soLe(h.muc_chung)}%</td>
-                <td className="so">{h.dong.length}</td>
-                <td className="so">{h.so_nguoi}</td>
-                <td>
-                  <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                    <button className="nut" onClick={() => dat(h)}>
-                      Sửa
-                    </button>
-                    <button className="nut nguy" onClick={() => datXoa(h)}>
-                      Xóa
-                    </button>
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {data?.length === 0 && <div className="trong-rong">Chưa có bảng hoa hồng nào</div>}
-      </div>
-      {b && <FormHoaHong cu={b} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
-      {xoa && (
-        <XacNhan
-          cau={`Xóa bảng hoa hồng ${xoa.ten}?`}
-          nut="Xóa bảng"
-          dong={() => datXoa(null)}
-          lam={async () => (await bo(`/api/hoa-hong/${xoa.id}`), bao('Đã xóa bảng hoa hồng'), lai())}
-        />
-      )}
-    </section>
-  );
-}
-function FormHoaHong({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () => void }) {
-  const nhom = useTai<Dong[]>('/api/nhom-hang').data;
-  const [ten, datTen] = useState<string>(cu.ten);
-  const [chung, datChung] = useState(Number(cu.muc_chung));
-  const [ds, datDs] = useState<DongHH[]>(() => cu.dong.map((d: Dong) => ({ ...d, muc: Number(d.muc) }) as DongHH));
-  const l = useLenh();
-  const them = (d: DongHH) =>
-    ds.some((x) => (x.nhom_id ?? x.hang_hoa_id) === (d.nhom_id ?? d.hang_hoa_id)) ? bao(`${d.ten} đã có trong bảng`) : datDs([...ds, d]);
-  const s = (i: number, o: Partial<DongHH>) => datDs(ds.map((d, j) => (j === i ? { ...d, ...o } : d)));
-  return (
-    <Hop
-      rong
-      ten={cu.id ? `Sửa ${cu.ten}` : 'Thêm bảng hoa hồng'}
-      dong={dong}
-      duoi={
-        <button
-          className="nut chinh"
-          disabled={l.dang || !ten.trim()}
-          onClick={() =>
-            l.chay(
-              async () => (
-                await goi(cu.id ? 'PUT' : 'POST', `/api/hoa-hong${cu.id ? `/${cu.id}` : ''}`, {
-                  ten,
-                  muc_chung: chung,
-                  dong: ds.map(({ ten: _t, ...d }) => d),
-                }),
-                bao('Đã lưu bảng hoa hồng'),
-                xong()
-              ),
-            )
-          }
-        >
-          Lưu
-        </button>
-      }
-    >
-      <div className="luoi2">
-        <O ten="Tên bảng" bat>
-          <input value={ten} onChange={(e) => datTen(e.target.value)} />
-        </O>
-        <O ten="Mức chung cho hàng không có mức riêng (% doanh thu)">
-          <OSo gt={chung} le={2} toiDa={100} doi={datChung} />
-        </O>
-      </div>
-      <div className="luoi2" style={{ alignItems: 'end' }}>
-        <O ten="Thêm mức cho nhóm hàng">
-          <select
-            value=""
-            onChange={(e) => {
-              const n = nhom?.find((x) => x.id === e.target.value);
-              if (n) them({ nhom_id: n.id, hang_hoa_id: null, kieu: 'phan_tram', muc: chung, ten: n.ten });
-            }}
-          >
-            <option value="">Chọn nhóm</option>
-            {nhom?.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.ten}
-              </option>
-            ))}
-          </select>
-        </O>
-        <GoiY<HangTim>
-          goiY="Thêm mức cho một mặt hàng"
-          url={(q) => `/api/hang-hoa/tim?q=${encodeURIComponent(q)}`}
-          ve={(h) => `${h.ma} ${h.ten}`}
-          chon={(h) => them({ nhom_id: null, hang_hoa_id: h.hang_hoa_id, kieu: 'phan_tram', muc: chung, ten: h.ten })}
-        />
-      </div>
-      <div className="cuon">
-        <table>
-          <thead>
-            <tr>
-              <th>Áp dụng cho</th>
-              <th>Cách tính</th>
-              <th>Mức</th>
-              <th>Bỏ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ds.map((d, i) => (
-              <tr key={d.nhom_id ?? d.hang_hoa_id}>
-                <td>
-                  {d.nhom_id ? 'Nhóm ' : ''}
-                  <b>{d.ten}</b>
-                </td>
-                <td>
-                  <select
-                    aria-label={`Cách tính cho ${d.ten}`}
-                    value={d.kieu}
-                    onChange={(e) => s(i, { kieu: e.target.value as DongHH['kieu'], muc: 0 })}
-                  >
-                    <option value="phan_tram">% doanh thu</option>
-                    <option value="tien">Đồng mỗi đơn vị bán</option>
-                  </select>
-                </td>
-                <td>
-                  <OSo
-                    aria-label={`Mức cho ${d.ten}`}
-                    gt={d.muc}
-                    le={d.kieu === 'tien' ? 0 : 2}
-                    toiDa={d.kieu === 'tien' ? 1e9 : 100}
-                    doi={(muc) => s(i, { muc })}
-                    style={{ minWidth: 90 }}
-                  />
-                </td>
-                <td>
-                  <button className="nut nguy" aria-label={`Bỏ ${d.ten}`} onClick={() => datDs(ds.filter((_, j) => j !== i))}>
-                    <Trash2 size={16} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!ds.length && <div className="trong-rong">Chưa có mức riêng, mọi hàng tính theo mức chung</div>}
-      </div>
-      <p className="mo" style={{ margin: 0 }}>
-        Hàng có mức riêng thì tính theo mức riêng, không có thì theo nhóm, không có nữa thì theo mức chung.
-      </p>
-    </Hop>
-  );
-}
-
-// ---------------------------------------------------------------- bảng lương
-const TT: Record<string, [string, string]> = {
-  tam_tinh: ['Tạm tính', ''],
-  da_chot: ['Đã chốt, chưa trả', 'vang'],
-  tra_mot_phan: ['Đã trả một phần', 'vang'],
-  da_tra: ['Đã trả đủ', 'xanh'],
-};
-const COT: [string, string][] = [
-  ['cong', 'Công'],
-  ['luong_chinh', 'Lương chính'],
-  ['lam_them', 'Làm thêm'],
-  ['hoa_hong', 'Hoa hồng'],
-  ['phu_cap', 'Phụ cấp'],
-  ['thuong_tong', 'Thưởng'],
-  ['tru_tong', 'Giảm trừ, phạt'],
-  ['tam_ung', 'Đã ứng'],
-  ['thuc_nhan', 'Thực nhận'],
-  ['con_tra', 'Còn phải trả'],
-];
-type Viec = 'muc' | 'ung' | 'chot' | 'tra' | 'bo' | 'xem' | 'het';
-function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNode }) {
-  const { data, loi, lai } = useTai<Dong[]>(`/api/nhan-vien/luong?thang=${thang}`);
-  const [hop, datHop] = useState<{ viec: Viec; n: Dong } | null>(null);
-  const l = useLenh();
-  const xong = () => (datHop(null), lai());
-  const dong = () => datHop(null);
-  const ds = data?.map((n): Dong => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }));
-  const tong = (k: string) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
-  const nut = (viec: Viec, chu: string, n: Dong, lop = '') => (
-    <button className={`nut ${lop}`} onClick={() => datHop({ viec, n })}>
-      {chu}
-    </button>
-  );
-  return (
-    <section className="khoi cot">
-      <div className="hang-nut">
-        {oThang}
-        <span className="hang-nut day">
-          <button
-            className="nut"
-            disabled={l.dang || !ds?.length}
-            onClick={() =>
-              l.chay(() =>
-                taiExcel(
-                  `bang-luong-${thang}`,
-                  ['Mã', 'Nhân viên', ...COT.map(([, t]) => t), 'Tình trạng'],
-                  ds!.map((n) => [n.ma, n.ten, ...COT.map(([k]) => Number(n[k])), TT[n.trang_thai]![0]]),
-                ),
-              )
-            }
-          >
-            Xuất file
-          </button>
-          {ds?.some((n) => n.trang_thai === 'tam_tinh') && (
-            <button className="nut chinh" onClick={() => datHop({ viec: 'het', n: {} })}>
-              Chốt lương cả bảng
-            </button>
-          )}
-        </span>
-      </div>
-      <p className="mo" style={{ margin: 0 }}>
-        Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
-      </p>
-      {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
-        <table>
-          <thead>
-            <tr>
-              <th>Nhân viên</th>
-              {COT.map(([k, t]) => (
-                <th key={k} className="so">
-                  {t}
-                </th>
-              ))}
-              <th>Tình trạng</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!!ds?.length && (
-              <tr className="tong">
-                <td>Tổng</td>
-                {COT.map(([k]) => (
-                  <td key={k} className="so">
-                    {k === 'cong' ? soLe(tong(k)) : vnd(tong(k))}
-                  </td>
-                ))}
-                <td />
-                <td />
-              </tr>
-            )}
-            {ds?.map((n) => (
-              <tr key={n.id}>
-                <td>
-                  <b>{n.ten}</b>
-                  <div className="mo nho">{n.ma}</div>
-                </td>
-                {COT.map(([k]) => (
-                  <td key={k} className="so">
-                    {k === 'cong' ? soLe(n[k]) : k === 'thuc_nhan' ? <b className={n[k] < 0 ? 'am' : ''}>{vnd(n[k])}</b> : vnd(n[k])}
-                  </td>
-                ))}
-                <td>
-                  {the(TT[n.trang_thai]!)}
-                  {n.ma_phieu && <div className="mo nho">{n.ma_phieu}</div>}
-                </td>
-                <td>
-                  <span className="hang-nut" style={{ minWidth: 110 }}>
-                    {nut('xem', 'Phiếu lương', n)}
-                    {n.trang_thai === 'tam_tinh' ? (
-                      <>
-                        {thang === ngayVN().slice(0, 7) && nut('ung', 'Ứng tiền', n)}
-                        {nut('chot', 'Chốt', n)}
-                      </>
-                    ) : (
-                      <>
-                        {n.con_tra > 0 && nut('tra', 'Trả lương', n, 'chinh')}
-                        {!n.da_tra && nut('bo', 'Bỏ chốt', n)}
-                      </>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {ds?.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
-      </div>
-      {hop?.viec === 'bo' && (
-        <XacNhan
-          cau={`Bỏ chốt lương của ${hop.n.ten}? Bảng lương quay về tạm tính, thưởng và phạt phải nhập lại.`}
-          nut="Bỏ chốt"
-          dong={dong}
-          lam={async () => (await gui(`/api/nhan-vien/${hop.n.id}/bo-chot`, { thang }), xong())}
-        />
-      )}
-      {hop?.viec === 'het' && (
-        <XacNhan
-          cau={`Chốt lương tháng ${thang.slice(5)}/${thang.slice(0, 4)} cho mọi người còn tạm tính? Ai có thưởng, phạt riêng thì hãy chốt riêng trước.`}
-          nut="Chốt cả bảng"
-          dong={dong}
-          lam={async () => {
-            const r = await gui('/api/nhan-vien/chot-het', { thang });
-            bao(`Đã chốt lương ${r.chot} người`);
-            xong();
-          }}
-        />
-      )}
-      {hop?.viec === 'xem' && <PhieuLuong n={hop.n} thang={thang} dong={dong} />}
-      {hop && ['ung', 'chot', 'tra'].includes(hop.viec) && <HopLuong viec={hop.viec as 'ung'} n={hop.n} thang={thang} dong={dong} xong={xong} />}
-    </section>
-  );
-}
-
-const dongLuong = (n: Dong): [string, string][] => [
-  ['Số công', soLe(n.cong)],
-  ['Số giờ làm', soLe(n.gio)],
-  [`Lương chính (${vnd(n.muc_luong)} ${LOAI_LUONG[n.loai_luong]?.[1] ?? ''})`, vnd(n.luong_chinh)],
-  ...(n.lam_them ? [['Lương làm thêm', vnd(n.lam_them)] as [string, string]] : []),
-  ...(n.hoa_hong ? [[`Hoa hồng trên doanh thu ${vnd(n.doanh_thu)}`, vnd(n.hoa_hong)] as [string, string]] : []),
-  ...(n.chi_tiet as { ten: string; so: number }[]).map((c): [string, string] => [c.ten, vnd(c.so)]),
-  ...(n.thuong_muc ? [['Thưởng doanh thu', vnd(n.thuong_muc)] as [string, string]] : []),
-  ...(n.thuong ? [['Thưởng thêm', vnd(n.thuong)] as [string, string]] : []),
-  ...(n.phat ? [['Phạt', vnd(-n.phat)] as [string, string]] : []),
-  ...(n.tam_ung ? [['Trừ tiền đã ứng', vnd(-n.tam_ung)] as [string, string]] : []),
-];
-function PhieuLuong({ n, thang, dong }: { n: Dong; thang: string; dong: () => void }) {
-  const toi = useToi();
-  const d = dongLuong(n);
-  const ky = `${thang.slice(5)}/${thang.slice(0, 4)}`;
-  const in1 = () =>
-    void inPhieu(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu lương ${an(n.ten)}</title><style>@page{size:A5;margin:12mm}body{font:13px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:18px;text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ccc}td+td{text-align:right}.t td{font-weight:700;font-size:15px;border-top:2px solid #000}.k{display:flex;justify-content:space-around;margin-top:20px;text-align:center}</style></head><body><b>${an(toi.thiet_lap.ten_cua_hang)}</b><h1>PHIẾU LƯƠNG THÁNG ${ky}</h1><p>Nhân viên: <b>${an(n.ten)}</b> (${an(n.ma)})</p><table>${d.map(([t, v]) => `<tr><td>${an(t)}</td><td>${an(v)}</td></tr>`).join('')}<tr class="t"><td>Thực nhận</td><td>${vnd(n.thuc_nhan)} đ</td></tr></table>${n.trang_thai === 'tam_tinh' ? '<p>Số tạm tính, chưa chốt.</p>' : ''}<div class="k"><span>Người nhận</span><span>Người trả lương</span></div></body></html>`,
-    );
-  return (
-    <Hop
-      ten={`Phiếu lương ${n.ten}, tháng ${ky}`}
-      dong={dong}
-      duoi={
-        <button className="nut chinh" onClick={in1}>
-          <Printer size={16} />
-          In phiếu lương
-        </button>
-      }
-    >
-      <div className="cap">
-        {d.flatMap(([t, v], i) => [<span key={`t${i}`}>{t}</span>, <span key={`v${i}`}>{v}</span>])}
-        <b>Thực nhận</b>
-        <b>{vnd(n.thuc_nhan)} đ</b>
-        {n.da_tra > 0 && (
-          <>
-            <span>Đã trả</span>
-            <span>{vnd(n.da_tra)}</span>
-          </>
-        )}
-      </div>
-      {n.no_ung > n.tam_ung && n.trang_thai === 'tam_tinh' && <p className="mo">Tiền ứng còn {vnd(n.no_ung - n.tam_ung)} đ sẽ trừ vào tháng sau.</p>}
-      {n.trang_thai === 'tam_tinh' && <p className="mo">Số này còn thay đổi cho đến khi chốt lương.</p>}
-    </Hop>
-  );
-}
-
-function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'; n: Dong; thang: string; dong: () => void; xong: () => void }) {
-  const [a, datA] = useState(viec === 'tra' ? n.con_tra : 0);
-  const [b, datB] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
-  const [khoa] = useState(() => crypto.randomUUID());
-  const l = useLenh();
-  const goc = `/api/nhan-vien/${n.id}`;
-  const ten = { ung: 'Ứng tiền', chot: 'Chốt lương', tra: 'Trả lương' }[viec];
-  const lam = {
-    ung: () => gui(`${goc}/tam-ung`, { khoa_lap: khoa, so_tien: a, phuong_thuc: pt }),
-    chot: () => gui(`${goc}/chot-luong`, { thang, thuong: a, phat: b }),
-    tra: () => gui(`${goc}/tra-luong`, { khoa_lap: khoa, thang, so_tien: a, phuong_thuc: pt }),
-  }[viec];
-  const truoc = (n.gop ?? 0) + a - b;
-  const nhan = truoc - Math.min(n.no_ung ?? 0, Math.max(0, truoc));
-  return (
-    <Hop
-      ten={`${ten}: ${n.ten}`}
-      dong={dong}
-      duoi={
-        <button
-          className="nut chinh"
-          disabled={l.dang || (viec !== 'chot' && !a) || (viec === 'chot' && nhan < 0)}
-          onClick={() => l.chay(async () => (await lam(), bao(`${ten}: đã lưu`), xong()))}
-        >
-          {ten}
-        </button>
-      }
-    >
-      {viec === 'ung' && (
-        <O ten="Số tiền ứng" bat>
-          <OSo gt={a} toiDa={1e11} doi={datA} />
-        </O>
-      )}
-      {viec === 'chot' && (
-        <>
-          <div className="luoi2">
-            <O ten="Thưởng thêm">
-              <OSo gt={a} toiDa={1e11} doi={datA} />
-            </O>
-            <O ten="Phạt">
-              <OSo gt={b} toiDa={1e11} doi={datB} />
-            </O>
-          </div>
-          <div className="cap">
-            <span>Trừ tiền đã ứng</span>
-            <span>{vnd(truoc - nhan)}</span>
-            <b>Thực nhận</b>
-            <b className={nhan < 0 ? 'am' : ''}>{vnd(nhan)} đ</b>
-          </div>
-          {nhan < 0 && <p className="loi">Phạt và giảm trừ lớn hơn lương nên chưa chốt được.</p>}
-        </>
-      )}
-      {viec === 'tra' && (
-        <>
-          <p style={{ margin: 0 }}>
-            Còn phải trả {n.ten} <b>{vnd(n.con_tra)} đ</b>. Trả một phần cũng được. Sổ quỹ tự có phiếu chi.
-          </p>
-          <O ten="Trả lần này" bat>
-            <OSo gt={a} toiDa={n.con_tra} doi={datA} />
-          </O>
-        </>
-      )}
-      {viec !== 'chot' && (
-        <O ten="Trả bằng">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
-      )}
-    </Hop>
   );
 }

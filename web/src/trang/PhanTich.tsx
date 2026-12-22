@@ -119,6 +119,7 @@ const Bang = ({
     {!ds.length ? (
       <p className="mo">{rong}</p>
     ) : (
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: vùng cuộn phải nhận được con trỏ để cuộn bằng bàn phím (WCAG 2.1.1)
       <div className="cuon" style={{ maxHeight: 420, overflow: 'auto' }} tabIndex={0} role="region" aria-label={ten}>
         <table>
           <thead>
@@ -282,6 +283,7 @@ function HangHoa({ d }: { d: Dong }) {
         <div className="the-so">
           {Object.entries(LOAI_HANG).map(([k, [t, , v]]) => (
             <button
+              type="button"
               key={k}
               className={`nut ${loai === k ? 'chon' : ''}`}
               aria-pressed={loai === k}
@@ -345,6 +347,7 @@ function Khach({ d }: { d: Dong }) {
         <div className="the-so">
           {Object.entries(LOAI_KHACH).map(([k, [t, , v]]) => (
             <button
+              type="button"
               key={k}
               className={`nut ${loai === k ? 'chon' : ''}`}
               aria-pressed={loai === k}

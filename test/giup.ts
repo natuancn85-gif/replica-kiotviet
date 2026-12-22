@@ -16,7 +16,7 @@ async function moCsdl(): Promise<{ db: Db; don: () => Promise<void> }> {
     const db = await moDb();
     return { db, don: () => db.dong() };
   }
-  const ten = 'thu_' + randomUUID().replaceAll('-', '');
+  const ten = `thu_${randomUUID().replaceAll('-', '')}`;
   const q = async (sql: string) => {
     const k = new pg.Client({ connectionString: goc });
     await k.connect();
@@ -25,7 +25,7 @@ async function moCsdl(): Promise<{ db: Db; don: () => Promise<void> }> {
   };
   await q(`create database ${ten}`);
   const u = new URL(goc);
-  u.pathname = '/' + ten;
+  u.pathname = `/${ten}`;
   const db = await moDb({ url: u.href });
   return { db, don: async () => (await db.dong(), await q(`drop database ${ten}`)) };
 }

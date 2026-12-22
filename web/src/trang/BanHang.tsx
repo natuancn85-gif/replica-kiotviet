@@ -1,8 +1,6 @@
 import {
   ArrowLeftRight,
   Banknote,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   Keyboard,
   LayoutGrid,
@@ -22,166 +20,21 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
-import { phanTram, tienDong, tinhHoaDon, tinhThanhToan } from '../../../shared/tinh.ts';
-import { doiChiNhanh, gio, gui, lay, layChiNhanh, LoiApi, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
+import { phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
+import { doiChiNhanh, gio, gui, lay, layChiNhanh, type LoiApi, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
 import { bao, baoLoi, GoiY, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan, type HangTim } from '../ui.tsx';
 import { tkNhan } from '../qr.ts';
-import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, tinhDoi, TomGiao, type Doi, type Giao } from './BanThem.tsx';
+import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, tinhDoi, TomGiao } from './BanThem.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { guiChon, NutLo, tongLo, type LoDong } from './Lo.tsx';
+import { guiChon, NutLo, tongLo } from './Lo.tsx';
 import { HopCa } from './Ca.tsx';
+import { menhGia, moi, khoaMoi, tinh, tuKhach, type DonVi, type DongGio, type HoaDon, type Khach, type Tra } from './gio-hang.ts';
+import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 
-interface DongGio {
-  k: string;
-  hang: string;
-  dv: string;
-  ma: string;
-  ten: string;
-  donVi: string;
-  sl: number;
-  gia: number;
-  giam: number;
-  suaGia?: boolean;
-  giamTay?: boolean;
-  ghiChu: string;
-  theoDoi?: string;
-  quyDoi?: number;
-  lo?: LoDong[] | null;
-  dongDat?: { id: string; sl: number; giam: number };
-}
-interface Khach {
-  id: string;
-  ten: string;
-  sdt: string;
-  no: number;
-  diem?: number;
-  nhom?: string;
-  giamNhom?: number;
-  bangGia?: string | null;
-  noToiDa?: number;
-  diaChi?: string;
-}
-interface Phieu {
-  ma: string;
-  kieu: string;
-  giam: number;
-  giam_toi_da: number;
-  don_tu: number;
-}
-const tuKhach = (k: Dong): Khach => ({
-  id: k.id,
-  ten: k.ten,
-  sdt: k.sdt,
-  no: k.no,
-  diem: k.diem ?? 0,
-  nhom: k.nhom,
-  giamNhom: Number(k.nhom_giam ?? 0),
-  bangGia: k.nhom_bang_gia,
-  noToiDa: k.no_toi_da ?? 0,
-  diaChi: k.dia_chi,
-});
-interface Tra {
-  phuong_thuc: string;
-  tai_khoan_id: string | null;
-  so_tien: number;
-}
-interface HoaDon {
-  khoa: string;
-  so: number;
-  dong: DongGio[];
-  khach: Khach | null;
-  giam: number;
-  giamPt: number | null;
-  thuKhac: number;
-  tra: Tra[];
-  tuNhap: boolean;
-  ghiChu: string;
-  bangGia: string;
-  nguoiBan: string;
-  thayCho?: { id: string; ma: string };
-  don?: { id: string; ma: string; coc: number };
-  giamTay?: boolean;
-  voucher?: Phieu;
-  kenh?: string;
-  diem?: number;
-  giao?: Giao;
-  doi?: Doi;
-}
-type DonVi = { don_vi_id: string; hang_hoa_id: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; nhom_id: string | null };
-
-const moi = (so: number): HoaDon => ({
-  khoa: crypto.randomUUID(),
-  so,
-  dong: [],
-  khach: null,
-  giam: 0,
-  giamPt: null,
-  thuKhac: 0,
-  tra: [{ phuong_thuc: 'tien_mat', tai_khoan_id: null, so_tien: 0 }],
-  tuNhap: false,
-  ghiChu: '',
-  bangGia: '',
-  nguoiBan: '',
-});
-const khoaMoi = () => crypto.randomUUID().slice(0, 8);
-
-/** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
-function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number) {
-  const giamDat = (d: DongGio) => (d.dongDat ? Math.floor((d.dongDat.giam * d.sl) / d.dongDat.sl) : 0);
-  const km = giamTheoDong(
-    h.dong.map((d) => {
-      const u = donVi.find((x) => x.don_vi_id === d.dv);
-      return {
-        hang: d.hang,
-        nhom: u?.nhom_id,
-        soLuong: d.sl,
-        quyDoi: u?.quy_doi ?? 1,
-        donGia: d.gia,
-        giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0,
-      };
-    }),
-    kms,
-  );
-  const giamDong = h.dong.map((d, i) => d.giam || giamDat(d) || km[i]!.giam);
-  const dong = h.dong.map((d, i) => ({ soLuong: d.sl, donGia: d.gia, giamGia: giamDong[i]! }));
-  const chung = { giamDong, tenKm: km.map((k) => k.ten), kmHd: '', giamVoucher: 0, giamNhom: 0, diem: 0 };
-  try {
-    const hang = tinhHoaDon(dong).tienHang;
-    let giam = h.giamPt !== null ? phanTram(hang, h.giamPt) : h.giam;
-    if (!h.giamTay) {
-      const k = giamTheoHoaDon(hang, kms);
-      if (k.giam > giam) [giam, chung.kmHd] = [k.giam, k.ten];
-      if (h.khach?.giamNhom) chung.giamNhom = Math.min(phanTram(hang, h.khach.giamNhom), hang - giam);
-      giam += chung.giamNhom;
-    }
-    if (h.voucher && hang >= h.voucher.don_tu) chung.giamVoucher = Math.min(giamVoucher(h.voucher, hang), hang - giam);
-    giam += chung.giamVoucher;
-    // Điểm dùng không quá số khách có và không quá số tiền còn lại.
-    if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, Math.floor((hang - giam) / diemGia));
-    giam += chung.diem * diemGia;
-    return { ...tinhHoaDon(dong, giam, h.thuKhac), ...chung, giam, loi: '' };
-  } catch (e) {
-    const thanh = dong.map((d) => tienDong(d.soLuong, d.donGia) - d.giamGia);
-    return {
-      ...chung,
-      dong: thanh.map((thanhTien) => ({ thanhTien, giamPhanBo: 0 })),
-      tienHang: thanh.reduce((a, t) => a + Math.max(0, t), 0),
-      tong: 0,
-      giam: h.giam,
-      loi: (e as Error).message,
-    };
-  }
-}
-
-/** Các mệnh giá khách hay đưa: đúng số, rồi làm tròn lên từng nấc. */
-const menhGia = (tong: number) =>
-  [...new Set([tong, ...[1000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].map((m) => Math.ceil(tong / m) * m)])]
-    .filter((x) => x > 0)
-    .slice(0, 6);
-
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
   const toi = useToi();
   const co = useCo();
@@ -249,6 +102,7 @@ export default function BanHang() {
     const t = setInterval(() => void nap(), 10 * 60_000);
     return () => clearInterval(t);
   }, [dsBangGia]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đặt lại hẹn giờ khi mạng hoặc số hóa đơn chờ đổi; guiHet tạo mới mỗi lần vẽ
   useEffect(() => {
     if (cho.some((c) => !c.loi)) void guiHet();
     const t = setInterval(() => cho.some((c) => !c.loi) && void guiHet(), 20_000);
@@ -269,10 +123,12 @@ export default function BanHang() {
       baoLoi(e);
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tra lại giá khi giỏ, bảng giá hoặc hóa đơn đổi; napDonVi tạo mới mỗi lần vẽ
   useEffect(() => void napDonVi(), [hangTrongGio, h.bangGia, h.khoa]);
 
   // Mở hóa đơn cũ để sửa hoặc sao chép: /ban-hang?sua=id | ?chep=id
   const [ts, datTs] = useSearchParams();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ mở hóa đơn cũ khi địa chỉ đổi, chạy lại sẽ nạp đè lên hóa đơn đang sửa
   useEffect(() => {
     const id = ts.get('sua') ?? ts.get('chep') ?? ts.get('don') ?? ts.get('doi');
     if (!id) return;
@@ -281,6 +137,7 @@ export default function BanHang() {
     const laDoi = !!ts.get('doi');
     datTs({}, { replace: true });
     lay(`/api/chung-tu/${id}`)
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (c) => {
         // Khách lấy lại từ danh sách để có đủ điểm, nhóm, hạn mức nợ.
         const k = c.doi_tac_id
@@ -508,6 +365,7 @@ export default function BanHang() {
   });
 
   const thanhToan = (daHoi = false) =>
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
     lenh.chay(async () => {
       if (h.doi && !h.doi.dong.some((d) => d.sl)) throw new Error('Chưa gõ số lượng hàng khách trả lại');
       if (!h.dong.length) throw new Error('Chưa có hàng nào trong hóa đơn');
@@ -551,7 +409,10 @@ export default function BanHang() {
         })),
       };
       const luc = new Date().toISOString();
-      const r: { id?: string; ma: string; da_co?: boolean; choGui?: boolean } = await gui('/api/ban-hang', than).catch((e: LoiApi) => {
+      const r: { id?: string; ma: string; da_co?: boolean; choGui?: boolean } = await gui<{ id: string; ma: string; da_co?: boolean }>(
+        '/api/ban-hang',
+        than,
+      ).catch((e: LoiApi) => {
         if (e.ma !== 0) throw e;
         if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
           throw new Error(
@@ -672,21 +533,25 @@ export default function BanHang() {
         <div className="tab-hd" role="group" aria-label="Hóa đơn đang mở">
           {ds.map((x) => (
             <div key={x.khoa} className={x.khoa === h.khoa ? 'dang' : ''}>
-              <button aria-pressed={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>
+              <button type="button" aria-pressed={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>
                 {x.thayCho ? `Sửa ${x.thayCho.ma}` : x.don ? `Giao ${x.don.ma}` : x.doi ? `Đổi ${x.doi.ma}` : `Hóa đơn ${x.so}`}
               </button>
-              <button aria-label={`Đóng hóa đơn ${x.so}`} onClick={() => (x.dong.length ? datHop({ loai: 'dong', khoa: x.khoa }) : dongTab(x.khoa))}>
+              <button
+                type="button"
+                aria-label={`Đóng hóa đơn ${x.so}`}
+                onClick={() => (x.dong.length ? datHop({ loai: 'dong', khoa: x.khoa }) : dongTab(x.khoa))}
+              >
                 <X size={14} />
               </button>
             </div>
           ))}
-          <button onClick={themTab} aria-label="Hóa đơn mới (F1)" title="Hóa đơn mới (F1)">
+          <button type="button" onClick={themTab} aria-label="Hóa đơn mới (F1)" title="Hóa đơn mới (F1)">
             <Plus size={18} />
           </button>
         </div>
         <span className="day" />
         {(!mang || cho.length > 0) && (
-          <button className="nut" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }} onClick={() => datHop('cho')}>
+          <button type="button" className="nut" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }} onClick={() => datHop('cho')}>
             <WifiOff size={16} />
             {mang ? '' : 'Mất mạng. '}
             {cho.length > 0 && `${cho.length} chờ gửi`}
@@ -702,10 +567,12 @@ export default function BanHang() {
           </select>
         )}
         <div className="muc">
-          <button onClick={() => datMenu(!menu)} aria-expanded={menu} aria-label="Mở menu">
+          <button type="button" onClick={() => datMenu(!menu)} aria-expanded={menu} aria-label="Mở menu">
             <Menu size={20} />
           </button>
           {menu && (
+            // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
+            // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
             <div className="tha phai" onClick={() => datMenu(false)}>
               <Link to="/">
                 <Settings2 size={16} />
@@ -720,7 +587,7 @@ export default function BanHang() {
                 Đơn đặt hàng
               </Link>
               {co('tra_hang.tao') && (
-                <button onClick={() => datHop('doi')}>
+                <button type="button" onClick={() => datHop('doi')}>
                   <ArrowLeftRight size={16} />
                   Đổi hàng
                 </button>
@@ -729,15 +596,16 @@ export default function BanHang() {
                 <NotebookPen size={16} />
                 Trả hàng
               </Link>
-              <button onClick={() => datHop('ca')}>
+              <button type="button" onClick={() => datHop('ca')}>
                 <Wallet size={16} />
                 Ca làm việc
               </button>
-              <button onClick={() => datHop('phim')}>
+              <button type="button" onClick={() => datHop('phim')}>
                 <Keyboard size={16} />
                 Phím tắt
               </button>
               <button
+                type="button"
                 onClick={() =>
                   cho.length
                     ? baoLoi(new Error('Còn hóa đơn chưa gửi lên máy chủ. Hãy đợi có mạng rồi mới đăng xuất'))
@@ -778,7 +646,12 @@ export default function BanHang() {
                     <div className="mo nho">
                       {d.ma}
                       {con !== null && <span className={con < d.sl ? 'am' : ''}> · Tồn {soLe(con)}</span>}
-                      <button className="nut trong nho" style={{ minHeight: 24, padding: '0 6px' }} onClick={() => datHop({ loai: 'ghi', k: d.k })}>
+                      <button
+                        type="button"
+                        className="nut trong nho"
+                        style={{ minHeight: 24, padding: '0 6px' }}
+                        onClick={() => datHop({ loai: 'ghi', k: d.k })}
+                      >
                         {d.ghiChu || 'Ghi chú'}
                       </button>
                       {kq.tenKm[i] && <span className="the xanh">{kq.tenKm[i]}</span>}
@@ -816,7 +689,7 @@ export default function BanHang() {
                     )}
                   </select>
                   <div className="sl">
-                    <button aria-label={`Bớt ${d.ten}`} onClick={() => suaDong(d.k, { sl: Math.max(1, d.sl - 1) })}>
+                    <button type="button" aria-label={`Bớt ${d.ten}`} onClick={() => suaDong(d.k, { sl: Math.max(1, d.sl - 1) })}>
                       −
                     </button>
                     <OSo
@@ -831,11 +704,12 @@ export default function BanHang() {
                         if (e.key === 'ArrowDown') e.preventDefault(), e.currentTarget.blur(), suaDong(d.k, { sl: Math.max(1, d.sl - 1) });
                       }}
                     />
-                    <button aria-label={`Thêm ${d.ten}`} onClick={() => suaDong(d.k, { sl: d.sl + 1 })}>
+                    <button type="button" aria-label={`Thêm ${d.ten}`} onClick={() => suaDong(d.k, { sl: d.sl + 1 })}>
                       +
                     </button>
                   </div>
                   <button
+                    type="button"
                     className="nut trong gia"
                     disabled={!co('ban.giam_gia')}
                     onClick={() => datHop({ loai: 'gia', k: d.k })}
@@ -855,6 +729,7 @@ export default function BanHang() {
                   </button>
                   <b className="so tt">{vnd(kq.dong[i]?.thanhTien)}</b>
                   <button
+                    type="button"
                     className="nut trong xoa"
                     aria-label={`Xóa ${d.ten}`}
                     onClick={() => doi((x) => ({ ...x, dong: x.dong.filter((y) => y.k !== d.k) }))}
@@ -868,6 +743,7 @@ export default function BanHang() {
           {luoi && <Luoi key={napLuoi} bangGia={h.bangGia} chon={themHang} />}
           <div className="hang-nut">
             <button
+              type="button"
               className={`nut ${luoi ? 'chon' : ''}`}
               aria-pressed={luoi}
               onClick={() => (datLuoi(!luoi), localStorage.setItem('sq.luoi', luoi ? '0' : '1'))}
@@ -907,6 +783,7 @@ export default function BanHang() {
                 </div>
               </div>
               <button
+                type="button"
                 className="nut trong day"
                 aria-label="Bỏ chọn khách"
                 disabled={!!h.don || !!h.doi}
@@ -980,7 +857,13 @@ export default function BanHang() {
             </span>
             <b>{vnd(kq.tienHang)}</b>
             <span>Giảm giá</span>
-            <button className="nut" disabled={!co('ban.giam_gia')} onClick={() => datHop('giam')} style={{ width: 140, justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="nut"
+              disabled={!co('ban.giam_gia')}
+              onClick={() => datHop('giam')}
+              style={{ width: 140, justifyContent: 'flex-end' }}
+            >
               {h.giamPt !== null && <span className="mo">{soLe(h.giamPt)}%</span>}
               {vnd(kq.giam)}
             </button>
@@ -1005,12 +888,12 @@ export default function BanHang() {
                       {h.voucher.ma}
                       {kq.giamVoucher ? '' : `, cần hóa đơn từ ${vnd(h.voucher.don_tu)}`}
                     </span>
-                    <button className="nut trong" aria-label="Bỏ voucher" onClick={() => doi((x) => ({ ...x, voucher: undefined }))}>
+                    <button type="button" className="nut trong" aria-label="Bỏ voucher" onClick={() => doi((x) => ({ ...x, voucher: undefined }))}>
                       <X size={14} />
                     </button>
                   </span>
                 ) : (
-                  <button className="nut" style={{ width: 140 }} onClick={() => datHop('voucher')}>
+                  <button type="button" className="nut" style={{ width: 140 }} onClick={() => datHop('voucher')}>
                     <Ticket size={16} />
                     Nhập mã
                   </button>
@@ -1047,42 +930,40 @@ export default function BanHang() {
           ) : (
             tl.dung_giao_hang &&
             !h.doi && (
-              <button className="nut" style={{ justifySelf: 'start' }} onClick={() => datHop('giao')}>
+              <button type="button" className="nut" style={{ justifySelf: 'start' }} onClick={() => datHop('giao')}>
                 <Truck size={16} />
                 Giao hàng tận nơi
               </button>
             )
           )}
           {h.doi && tra0 && (
-            <>
-              <div className="cap" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-                <span>Tiền hàng khách trả lại</span>
-                <b>{vnd(tra0.tien)}</b>
-                <span>Phí trả hàng</span>
-                <OSo gt={h.doi.phi} toiDa={tra0.tien} aria-label="Phí trả hàng" doi={(phi) => doi((x) => ({ ...x, doi: { ...x.doi!, phi } }))} />
-                {tra0.truNo > 0 && (
-                  <>
-                    <span>Trừ vào nợ cũ</span>
-                    <b>{vnd(tra0.truNo)}</b>
-                  </>
-                )}
-                {h.khach && co('ban.no') && (
-                  <>
-                    <span>Ghi nợ phần còn thiếu</span>
-                    <OSo
-                      gt={h.doi.ghiNo}
-                      toiDa={kq.tong}
-                      aria-label="Ghi nợ phần còn thiếu"
-                      doi={(ghiNo) => doi((x) => ({ ...x, doi: { ...x.doi!, ghiNo } }))}
-                    />
-                  </>
-                )}
-                <b>{chenh >= 0 ? 'Khách trả thêm' : 'Trả lại khách'}</b>
-                <span className="tong-lon" data-chenh>
-                  {vnd(Math.abs(chenh))}
-                </span>
-              </div>
-            </>
+            <div className="cap" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+              <span>Tiền hàng khách trả lại</span>
+              <b>{vnd(tra0.tien)}</b>
+              <span>Phí trả hàng</span>
+              <OSo gt={h.doi.phi} toiDa={tra0.tien} aria-label="Phí trả hàng" doi={(phi) => doi((x) => ({ ...x, doi: { ...x.doi!, phi } }))} />
+              {tra0.truNo > 0 && (
+                <>
+                  <span>Trừ vào nợ cũ</span>
+                  <b>{vnd(tra0.truNo)}</b>
+                </>
+              )}
+              {h.khach && co('ban.no') && (
+                <>
+                  <span>Ghi nợ phần còn thiếu</span>
+                  <OSo
+                    gt={h.doi.ghiNo}
+                    toiDa={kq.tong}
+                    aria-label="Ghi nợ phần còn thiếu"
+                    doi={(ghiNo) => doi((x) => ({ ...x, doi: { ...x.doi!, ghiNo } }))}
+                  />
+                </>
+              )}
+              <b>{chenh >= 0 ? 'Khách trả thêm' : 'Trả lại khách'}</b>
+              <span className="tong-lon" data-chenh>
+                {vnd(Math.abs(chenh))}
+              </span>
+            </div>
           )}
           {h.tra.slice(0, h.doi ? 1 : undefined).map((t, i) => {
             const tk =
@@ -1094,6 +975,7 @@ export default function BanHang() {
                 <div className="pt" role="group" aria-label="Phương thức thanh toán">
                   {Object.entries(PHUONG_THUC).map(([k, ten]) => (
                     <button
+                      type="button"
                       key={k}
                       className={`nut ${t.phuong_thuc === k ? 'chon' : ''}`}
                       aria-pressed={t.phuong_thuc === k}
@@ -1130,6 +1012,7 @@ export default function BanHang() {
                       />
                       {i > 0 && (
                         <button
+                          type="button"
                           className="nut trong"
                           aria-label="Bỏ phương thức này"
                           onClick={() => doi((x) => ({ ...x, tra: x.tra.filter((_, j) => j !== i) }))}
@@ -1145,7 +1028,7 @@ export default function BanHang() {
           })}
           {ck &&
             (tkQr ? (
-              <button className="nut" onClick={() => datHop('qr')}>
+              <button type="button" className="nut" onClick={() => datHop('qr')}>
                 <QrCode size={16} />
                 Hiện mã QR {vnd(ck.tien)} đ
               </button>
@@ -1157,7 +1040,7 @@ export default function BanHang() {
           {!h.doi && mot && h.tra[0]!.phuong_thuc === 'tien_mat' && phaiThu > 0 && (
             <div className="menh">
               {menhGia(phaiThu).map((n) => (
-                <button key={n} className="nut" onClick={() => doiTra({ so_tien: n })}>
+                <button type="button" key={n} className="nut" onClick={() => doiTra({ so_tien: n })}>
                   {vnd(n)}
                 </button>
               ))}
@@ -1166,6 +1049,7 @@ export default function BanHang() {
           {!h.doi && (
             <>
               <button
+                type="button"
                 className="nut trong"
                 style={{ justifySelf: 'start' }}
                 disabled={h.tra.length >= 4}
@@ -1202,11 +1086,12 @@ export default function BanHang() {
               Đang sửa {h.thayCho.ma}. Khi thanh toán, hóa đơn cũ bị hủy và thay bằng hóa đơn này.
             </p>
           )}
-          <button className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={() => void thanhToan()}>
+          <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={() => void thanhToan()}>
             {lenh.dang ? 'Đang ghi hóa đơn' : h.doi ? 'Đổi hàng (F9)' : 'Thanh toán (F9)'}
           </button>
           {!h.thayCho && !h.don && !h.doi && tl.dung_dat_hang && (
             <button
+              type="button"
               className="nut"
               disabled={!h.dong.length}
               onClick={() => (h.khach ? datHop('dat') : baoLoi(new Error('Đặt hàng thì phải chọn khách trước')))}
@@ -1216,6 +1101,7 @@ export default function BanHang() {
             </button>
           )}
           <button
+            type="button"
             className="nut"
             disabled={!h.dong.length}
             onClick={() => void inPhieu(mauIn(phieuTam(), tl, { tamTinh: true, tk: tkNhan(taiKhoan) }))}
@@ -1325,7 +1211,7 @@ export default function BanHang() {
           ten="Hóa đơn chờ gửi"
           dong={() => datHop(null)}
           duoi={
-            <button className="nut chinh" disabled={!cho.length} onClick={() => lenh.chay(guiHet)}>
+            <button type="button" className="nut chinh" disabled={!cho.length} onClick={() => lenh.chay(guiHet)}>
               Gửi ngay
             </button>
           }
@@ -1345,6 +1231,7 @@ export default function BanHang() {
                 )}
               </div>
               <button
+                type="button"
                 className="nut day"
                 onClick={() => (
                   datDs((a) => [...a.filter((x) => x.dong.length || x.khach), c.hd as HoaDon]), datDang(c.khoa), boCho(khoCho, c.khoa), datHop(null)
@@ -1401,246 +1288,5 @@ export default function BanHang() {
         />
       )}
     </div>
-  );
-}
-
-function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
-  const [trang, datTrang] = useState(1);
-  const [nhom, datNhom] = useState('');
-  const { data: ds } = useTai<Dong[]>('/api/nhom-hang');
-  const { data, loi } = useTai<(HangTim & { tong_so: number })[]>(`/api/hang-hoa/tim?${thamSo({ co: 24, trang, nhom, bang_gia: bangGia })}`);
-  const cuoi = Math.max(1, Math.ceil((data?.[0]?.tong_so ?? 0) / 24));
-  return (
-    <section className="khoi luoi" aria-label="Lưới hàng">
-      <div className="hang-nut" style={{ marginBottom: 10 }}>
-        <select aria-label="Nhóm hàng" style={{ width: 200 }} value={nhom} onChange={(e) => (datNhom(e.target.value), datTrang(1))}>
-          <option value="">Mọi nhóm hàng</option>
-          {ds?.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.ten}
-            </option>
-          ))}
-        </select>
-        <span className="day hang-nut">
-          <button className="nut" aria-label="Trang trước" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
-            <ChevronLeft size={16} />
-          </button>
-          {trang}/{cuoi}
-          <button className="nut" aria-label="Trang sau" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
-            <ChevronRight size={16} />
-          </button>
-        </span>
-      </div>
-      {loi && <p className="loi">{loi}</p>}
-      <div className="o-hang">
-        {data?.map((r) => (
-          <button key={r.don_vi_id} onClick={() => chon(r)}>
-            {r.co_anh && (
-              <img src={`/api/hang-hoa/${r.hang_hoa_id}/anh`} alt="" loading="lazy" style={{ width: '100%', height: 84, objectFit: 'contain' }} />
-            )}
-            <b>{r.ten}</b>
-            <span>
-              {vnd(r.gia_ban)} / {r.don_vi}
-            </span>
-            {r.loai !== 'dich_vu' && <span className={`nho ${Number(r.ton) <= 0 ? 'am' : 'mo'}`}>Tồn {soLe(Number(r.ton) / Number(r.quy_doi))}</span>}
-          </button>
-        ))}
-      </div>
-      {data && !data.length && <div className="trong-rong">Nhóm này chưa có hàng</div>}
-    </section>
-  );
-}
-
-function HopGiam({
-  tien,
-  giam,
-  pt,
-  dong,
-  luu,
-}: {
-  tien: number;
-  giam: number;
-  pt: number | null;
-  dong: () => void;
-  luu: (g: number, pt: number | null) => void;
-}) {
-  const [laPt, datLaPt] = useState(pt !== null);
-  const [so, dat] = useState(pt ?? giam);
-  const thanh = laPt ? phanTram(tien, so) : so;
-  return (
-    <Hop
-      ten="Giảm giá hóa đơn"
-      dong={dong}
-      duoi={
-        <button className="nut chinh" onClick={() => luu(thanh, laPt ? so : null)}>
-          Áp dụng
-        </button>
-      }
-    >
-      <div className="hang-nut" role="group" aria-label="Kiểu giảm">
-        <button className={`nut ${laPt ? '' : 'chon'}`} aria-pressed={!laPt} onClick={() => (datLaPt(false), dat(0))}>
-          Số tiền
-        </button>
-        <button className={`nut ${laPt ? 'chon' : ''}`} aria-pressed={laPt} onClick={() => (datLaPt(true), dat(0))}>
-          Phần trăm
-        </button>
-      </div>
-      <O ten={laPt ? 'Giảm (%)' : 'Giảm (đồng)'}>
-        <OSo gt={so} le={laPt ? 2 : 0} toiDa={laPt ? 100 : tien} doi={dat} xong={() => luu(thanh, laPt ? so : null)} />
-      </O>
-      <div className="cap">
-        <span>Tiền hàng</span>
-        <b>{vnd(tien)}</b>
-        <span>Giảm</span>
-        <b>−{vnd(thanh)}</b>
-        <span>Còn lại</span>
-        <b>{vnd(tien - thanh)}</b>
-      </div>
-    </Hop>
-  );
-}
-
-function HopGia({ d, dong, luu }: { d: DongGio; dong: () => void; luu: (gia: number, giam: number) => void }) {
-  const [gia, datGia] = useState(d.gia);
-  const [giam, datGiam] = useState(d.giam);
-  const [pt, datPt] = useState(0);
-  const tong = tienDong(d.sl, gia);
-  const ban = d.sl ? Math.round((tong - giam) / d.sl) : gia;
-  const ok = giam <= tong;
-  return (
-    <Hop
-      ten={d.ten}
-      dong={dong}
-      duoi={
-        <button className="nut chinh" disabled={!ok} onClick={() => luu(gia, giam)}>
-          Áp dụng
-        </button>
-      }
-    >
-      <O ten="Đơn giá">
-        <OSo gt={gia} toiDa={1e10} doi={datGia} xong={() => ok && luu(gia, giam)} />
-      </O>
-      <div className="luoi2">
-        <O ten="Giảm cả dòng (đồng)">
-          <OSo gt={giam} toiDa={tong} doi={(n) => (datGiam(n), datPt(0))} xong={() => ok && luu(gia, giam)} />
-        </O>
-        <O ten="Hoặc giảm (%)">
-          <OSo gt={pt} le={2} toiDa={100} doi={(n) => (datPt(n), datGiam(phanTram(tong, n)))} xong={() => ok && luu(gia, giam)} />
-        </O>
-      </div>
-      <O ten="Hoặc gõ thẳng giá bán sau giảm">
-        <OSo gt={ban} toiDa={gia} doi={(n) => (datGiam(tong - tienDong(d.sl, n)), datPt(0))} xong={() => ok && luu(gia, giam)} />
-      </O>
-      <div className="cap">
-        <span>
-          {soLe(d.sl)} {d.donVi} × {vnd(gia)}
-        </span>
-        <b>{vnd(tong)}</b>
-        <span>Thành tiền</span>
-        <b>{vnd(tong - giam)}</b>
-      </div>
-      {!ok && <p className="loi">Giảm giá lớn hơn thành tiền</p>}
-    </Hop>
-  );
-}
-
-function HopGhi({ chu, dong, luu, themDong }: { chu: string; dong: () => void; luu: (s: string) => void; themDong: () => void }) {
-  const [s, dat] = useState(chu);
-  return (
-    <Hop
-      ten="Ghi chú dòng hàng"
-      dong={dong}
-      duoi={
-        <>
-          <button className="nut" onClick={themDong} style={{ marginRight: 'auto' }}>
-            Thêm dòng cùng hàng
-          </button>
-          <button className="nut chinh" onClick={() => luu(s.trim())}>
-            Lưu ghi chú
-          </button>
-        </>
-      }
-    >
-      <O ten="Ghi chú, in ra hóa đơn">
-        <input value={s} maxLength={500} onChange={(e) => dat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && luu(s.trim())} />
-      </O>
-    </Hop>
-  );
-}
-
-function HopVoucher({ dong, xong }: { dong: () => void; xong: (v: Phieu) => void }) {
-  const [ma, dat] = useState('');
-  const l = useLenh();
-  const tra = () => l.chay(async () => xong(await lay(`/api/voucher/tra?${thamSo({ ma })}`)));
-  return (
-    <Hop
-      ten="Dùng voucher"
-      dong={dong}
-      duoi={
-        <button className="nut chinh" disabled={l.dang || !ma.trim()} onClick={tra}>
-          Dùng mã này
-        </button>
-      }
-    >
-      <O ten="Mã voucher">
-        <input
-          value={ma}
-          autoCapitalize="characters"
-          onChange={(e) => dat(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && ma.trim() && void tra()}
-        />
-      </O>
-    </Hop>
-  );
-}
-
-function HopDat({
-  tong,
-  dong,
-  luu,
-}: {
-  tong: number;
-  dong: () => void;
-  luu: (o: { coc: number; phuong_thuc: string; hen_ngay: string | null }) => Promise<void>;
-}) {
-  const [coc, datCoc] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
-  const [hen, datHen] = useState('');
-  const l = useLenh();
-  return (
-    <Hop
-      ten="Lập đơn đặt hàng"
-      dong={dong}
-      duoi={
-        <button className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => luu({ coc, phuong_thuc: pt, hen_ngay: hen || null }))}>
-          Lập đơn đặt hàng
-        </button>
-      }
-    >
-      <p className="mo">Đơn đặt chưa trừ tồn kho. Khi giao, mở đơn ở mục Đặt hàng rồi bấm Giao hàng, tiền cọc tự trừ. Khuyến mại tính lúc giao.</p>
-      <div className="luoi2">
-        <O ten="Tiền cọc">
-          <OSo gt={coc} toiDa={tong} doi={datCoc} />
-        </O>
-        <O ten="Nhận cọc bằng">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
-        <O ten="Hẹn giao ngày">
-          <input type="date" value={hen} onChange={(e) => datHen(e.target.value)} />
-        </O>
-      </div>
-      <div className="cap">
-        <span>Giá trị đơn</span>
-        <b>{vnd(tong)}</b>
-        <span>Còn lại khi giao</span>
-        <b>{vnd(tong - coc)}</b>
-      </div>
-    </Hop>
   );
 }

@@ -1,8 +1,8 @@
 // Sổ lô và serial. Serial là một lô chỉ có một cái, nên dùng chung mọi hàm.
 // Gọi sau khi đã khóa và ghi tồn kho của hàng đó, nên hai máy không tranh nhau một lô.
 // Tổng các lô có thể nhỏ hơn tồn kho: phần chênh là hàng "chưa ghi lô" (bật theo dõi lô khi đã có tồn, hoặc bán lúc mất mạng).
-import { docThapPhan, ghiThapPhan } from '../shared/tinh.ts';
-import type { Tx } from './db.ts';
+import { beHon, docThapPhan, ghiThapPhan } from '../shared/tinh.ts';
+import type { Dong, Tx } from './db.ts';
 import { sai, vuong } from './loi.ts';
 
 export interface HangLo {
@@ -84,7 +84,7 @@ export async function xuatLo(t: Tx, o: Cho, h: HangLo, sl: bigint, chon: LoXuat[
   const lay = async (ds: typeof lo) => {
     for (const l of ds) {
       const x = docThapPhan(l.so_luong, 3);
-      const n = x < con ? x : con;
+      const n = beHon(x, con);
       if (n > 0n) await congLo(t, o, l.id, -n);
       con -= n;
     }
@@ -92,7 +92,7 @@ export async function xuatLo(t: Tx, o: Cho, h: HangLo, sl: bigint, chon: LoXuat[
   if (cach === 'xuat') return lay(lo);
   await lay(lo.filter((l) => !l.het_han));
   const chuaGhi = docThapPhan(k?.so_luong ?? '0', 3) + sl - lo.reduce((a, l) => a + docThapPhan(l.so_luong, 3), 0n);
-  if (chuaGhi > 0n) con -= chuaGhi < con ? chuaGhi : con;
+  if (chuaGhi > 0n) con -= beHon(chuaGhi, con);
   const het = lo.filter((l) => l.het_han);
   if (con > 0n && het.length) {
     if (cach === 'ban') throw vuong(`${h.ten_hang}: phần còn lại thuộc lô ${het[0]!.so_lo} đã hết hạn. Hãy chọn đúng lô nếu vẫn muốn bán`);
@@ -153,7 +153,7 @@ export async function traLo(t: Tx, o: Cho, h: HangLo, goc: string, sl: bigint, c
   if (h.theo_doi === 'serial' && lo.length && BigInt(lo.length) * 1000n !== sl) throw sai(`Hãy chọn serial trả lại của ${h.ten_hang}`);
   let can = sl;
   for (const [id, c] of con) {
-    let n = c < can ? c : can;
+    let n = beHon(c, can);
     if (dau === 1) {
       const [k] = await t.q('select so_luong from ton_lo where chi_nhanh_id = $1 and lo_id = $2', [o.cn, id]);
       const co = docThapPhan(k?.so_luong ?? '0', 3);
@@ -197,7 +197,7 @@ export async function demLo(t: Tx, o: Cho, h: HangLo, dem: bigint, lech: bigint,
 }
 
 /** Chi nhánh nhận hàng chuyển: vào đúng các lô đã gửi. */
-export async function nhanLo(t: Tx, ct: Record<string, any>, cn: string) {
+export async function nhanLo(t: Tx, ct: Dong, cn: string) {
   for (const l of await t.q(
     'select lo_id, dong_id, -sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by lo_id, dong_id having sum(so_luong) < 0',
     [ct.id],
@@ -207,7 +207,7 @@ export async function nhanLo(t: Tx, ct: Record<string, any>, cn: string) {
 }
 
 /** Hủy chứng từ: trả mọi lô về như trước. */
-export async function daoLo(t: Tx, ct: Record<string, any>) {
+export async function daoLo(t: Tx, ct: Dong) {
   for (const l of await t.q(
     'select chi_nhanh_id, lo_id, dong_id, sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by 1, 2, 3 having sum(so_luong) <> 0 order by 4 desc',
     [ct.id],

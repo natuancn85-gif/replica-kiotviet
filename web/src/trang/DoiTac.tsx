@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, ChonKy as Ky, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan, type Cot } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
@@ -54,7 +55,7 @@ export function FormDoiTac({
       ten={`${cu ? 'Sửa' : 'Thêm'} ${TEN[loai]}`}
       dong={dong}
       duoi={
-        <button className="nut chinh" disabled={l.dang || !b.ten.trim()} onClick={luu}>
+        <button type="button" className="nut chinh" disabled={l.dang || !b.ten.trim()} onClick={luu}>
           Lưu
         </button>
       }
@@ -78,7 +79,7 @@ export function FormDoiTac({
             <option key={n.id} value={n.ten} />
           ))}
         </datalist>
-        <button hidden />
+        <button type="button" hidden />
       </form>
       {cu && <Tich ten="Đang giao dịch" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
     </Hop>
@@ -91,7 +92,7 @@ function HopQuyetToan({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
   const [so, dat] = useState(Math.abs(d.no));
   const [pt, datPt] = useState('chuyen_khoan');
   const [ghi, datGhi] = useState('');
-  const [khoa] = useState(() => crypto.randomUUID());
+  const [khoa] = useState(() => khoaNgau());
   const l = useLenh();
   return (
     <Hop
@@ -99,6 +100,7 @@ function HopQuyetToan({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !so}
           onClick={() =>
@@ -153,7 +155,7 @@ function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void 
   const [ck, datCk] = useState(0);
   const [pt, datPt] = useState('tien_mat');
   const [ghi, datGhi] = useState('');
-  const [khoa] = useState(() => crypto.randomUUID());
+  const [khoa] = useState(() => khoaNgau());
   const con = d.no - so - ck;
   const [choDu, datChoDu] = useState(false);
   const l = useLenh();
@@ -163,6 +165,7 @@ function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void 
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || (!so && !ck) || (con < 0 && !choDu)}
           onClick={() =>
@@ -230,6 +233,7 @@ function HopDieuChinh({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !ghi.trim() || so === d.no}
           onClick={() =>
@@ -275,6 +279,7 @@ function HopDiem({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => voi
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !so || !ghi.trim()}
           onClick={() =>
@@ -321,6 +326,7 @@ const LOAI_NO: Record<string, string> = {
   huy: 'Hủy',
 };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
   const co = useCo();
   const khach = r.loai === 'khach';
@@ -406,7 +412,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
           <p>
             Đang có <b>{vnd(r.diem)}</b> điểm. {muc > 0 && `Mỗi ${vnd(muc)} đ mua hàng được 1 điểm.`}{' '}
             {duocNo && (
-              <button className="nut" onClick={() => datHop('diem')}>
+              <button type="button" className="nut" onClick={() => datHop('diem')}>
                 Đổi, cộng, trừ điểm
               </button>
             )}
@@ -438,22 +444,22 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
       )}
       <div className="hang-nut" style={{ marginTop: 12 }}>
         {duocNo && (!giao || r.no !== 0) && (
-          <button className="nut chinh" onClick={() => datHop('no')}>
+          <button type="button" className="nut chinh" onClick={() => datHop('no')}>
             {khach ? 'Thu nợ' : giao ? 'Quyết toán' : 'Trả nợ'}
           </button>
         )}
         {duocNo && (
-          <button className="nut" onClick={() => datHop('dc')}>
+          <button type="button" className="nut" onClick={() => datHop('dc')}>
             Điều chỉnh nợ
           </button>
         )}
         {duocSua && (
-          <button className="nut" onClick={() => datHop('sua')}>
+          <button type="button" className="nut" onClick={() => datHop('sua')}>
             Sửa
           </button>
         )}
         {duocSua && (
-          <button className="nut nguy" onClick={() => datHop('xoa')}>
+          <button type="button" className="nut nguy" onClick={() => datHop('xoa')}>
             Xóa
           </button>
         )}
@@ -522,7 +528,7 @@ function DanhSach({ loai }: { loai: Loai }) {
         <h1>{khach ? 'Khách hàng' : giao ? 'Bên giao hàng' : 'Nhà cung cấp'}</h1>
         <OTim gt={q} doi={datQ} goiY="Tìm theo tên, mã, số điện thoại" />
         {co(QUYEN_SUA[loai]) && (
-          <button className="nut chinh day" onClick={() => datThem(true)}>
+          <button type="button" className="nut chinh day" onClick={() => datThem(true)}>
             <Plus size={16} />
             Thêm {TEN[loai]}
           </button>
@@ -577,7 +583,7 @@ export function SoQuy() {
   const co = useCo();
   const [quy, datQuy] = useState('tien_mat');
   const [ky, datKy] = useState<[string, string]>(() => [
-    new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 8) + '01',
+    `${new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 8)}01`,
     new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10),
   ]);
   const [chieu, datChieu] = useState('');
@@ -595,11 +601,11 @@ export function SoQuy() {
         <OTim gt={q} doi={datQ} goiY="Tìm theo mã phiếu, người nộp nhận" />
         {co('quy.lap') && (
           <span className="day hang-nut">
-            <button className="nut" onClick={() => datHop('thu')}>
+            <button type="button" className="nut" onClick={() => datHop('thu')}>
               <Plus size={16} />
               Phiếu thu
             </button>
-            <button className="nut" onClick={() => datHop('chi')}>
+            <button type="button" className="nut" onClick={() => datHop('chi')}>
               <Plus size={16} />
               Phiếu chi
             </button>
@@ -690,7 +696,7 @@ export function SoQuy() {
                 ))}
               </div>
               {co('quy.lap') && !r.chung_tu_id && !r.da_huy && !r.dao_cua_id && (
-                <button className="nut nguy" style={{ marginTop: 12 }} onClick={() => datHuy(r)}>
+                <button type="button" className="nut nguy" style={{ marginTop: 12 }} onClick={() => datHuy(r)}>
                   Hủy phiếu
                 </button>
               )}
@@ -713,7 +719,7 @@ export function SoQuy() {
 
 function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void; xong: () => void }) {
   const [b, dat] = useState({
-    khoa_lap: crypto.randomUUID() as string,
+    khoa_lap: khoaNgau(),
     chieu,
     so_tien: 0,
     phuong_thuc: 'tien_mat',
@@ -728,6 +734,7 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !b.so_tien || !b.dien_giai.trim()}
           onClick={() => l.chay(async () => (bao(`Đã lập ${(await gui('/api/so-quy', b)).ma}`), xong()))}
@@ -788,7 +795,7 @@ export function NhomKhach() {
     <main className="trang">
       <div className="tua">
         <h1>Nhóm khách hàng</h1>
-        <button className="nut chinh day" onClick={() => dat({ ten: '', giam: 0, bang_gia_id: '', mua_tu: 0, ghi_chu: '' })}>
+        <button type="button" className="nut chinh day" onClick={() => dat({ ten: '', giam: 0, bang_gia_id: '', mua_tu: 0, ghi_chu: '' })}>
           <Plus size={16} />
           Thêm nhóm
         </button>
@@ -824,10 +831,10 @@ export function NhomKhach() {
                   <td>{n.ghi_chu}</td>
                   <td>
                     <span className="hang-nut">
-                      <button className="nut" onClick={() => dat({ ...n, giam: Number(n.giam) })}>
+                      <button type="button" className="nut" onClick={() => dat({ ...n, giam: Number(n.giam) })}>
                         Sửa
                       </button>
-                      <button className="nut nguy" onClick={() => datXoa(n)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(n)}>
                         Xóa
                       </button>
                     </span>
@@ -844,7 +851,7 @@ export function NhomKhach() {
           ten={b.id ? 'Sửa nhóm khách' : 'Thêm nhóm khách'}
           dong={() => dat(null)}
           duoi={
-            <button className="nut chinh" disabled={l.dang || !b.ten.trim()} onClick={luu}>
+            <button type="button" className="nut chinh" disabled={l.dang || !b.ten.trim()} onClick={luu}>
               Lưu
             </button>
           }

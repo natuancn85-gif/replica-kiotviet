@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 
+// biome-ignore lint/suspicious/noExplicitAny: cột của một dòng tùy câu SQL; nơi cần chắc kiểu thì khai kiểu ngay ở q<...>
 export type Dong = Record<string, any>;
 export interface Tx {
   q<T = Dong>(sql: string, thamSo?: unknown[]): Promise<T[]>;
@@ -54,8 +55,8 @@ function moMayChu(url: string): Db {
 async function moNhung(thuMuc?: string): Promise<Db> {
   const p = await PGlite.create(thuMuc, { parsers: { 20: soLon } });
   return {
-    q: async (sql, ts) => (await p.query(sql, ts as any[])).rows as any[],
-    tx: (viec) => p.transaction((t) => viec({ q: async (sql, ts) => (await t.query(sql, ts as any[])).rows as any[] })) as Promise<any>,
+    q: async (sql, ts) => (await p.query<Dong>(sql, ts)).rows as never[],
+    tx: (viec) => p.transaction((t) => viec({ q: async (sql, ts) => (await t.query<Dong>(sql, ts)).rows as never[] })),
     dong: () => p.close(),
   };
 }
@@ -64,8 +65,9 @@ async function moNhung(thuMuc?: string): Promise<Db> {
 async function thuLai<T>(viec: () => Promise<T>, lan = 5): Promise<T> {
   try {
     return await viec();
-  } catch (e: any) {
-    if (lan > 0 && (e?.code === '40P01' || e?.code === '40001')) {
+  } catch (e) {
+    const ma = (e as { code?: string } | null)?.code;
+    if (lan > 0 && (ma === '40P01' || ma === '40001')) {
       await new Promise((r) => setTimeout(r, Math.random() * 100));
       return thuLai(viec, lan - 1);
     }

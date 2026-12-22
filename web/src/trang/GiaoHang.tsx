@@ -129,6 +129,7 @@ function ChiTiet({ r, lai, ben }: { r: Dong; lai: () => void; ben: Dong[] }) {
       <div className="hang-nut" style={{ marginTop: 12 }}>
         {KE[r.trang_thai]!.filter(() => r.trang_thai !== 'da_giao' || co('chung_tu.huy')).map(([k, t], i) => (
           <button
+            type="button"
             key={k}
             className={`nut ${i ? '' : 'chinh'}`}
             disabled={l.dang}
@@ -138,7 +139,7 @@ function ChiTiet({ r, lai, ben }: { r: Dong; lai: () => void; ben: Dong[] }) {
           </button>
         ))}
         {['cho_giao', 'dang_giao'].includes(r.trang_thai) && (
-          <button className="nut" onClick={() => dat({ ...r, doi_tac_id: r.doi_tac_id ?? '', hen_giao: r.hen_giao ?? '' })}>
+          <button type="button" className="nut" onClick={() => dat({ ...r, doi_tac_id: r.doi_tac_id ?? '', hen_giao: r.hen_giao ?? '' })}>
             Sửa thông tin giao
           </button>
         )}
@@ -157,6 +158,7 @@ function ChiTiet({ r, lai, ben }: { r: Dong; lai: () => void; ben: Dong[] }) {
           dong={() => dat(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !b.nguoi_nhan.trim() || !b.dia_chi.trim()}
               onClick={() =>

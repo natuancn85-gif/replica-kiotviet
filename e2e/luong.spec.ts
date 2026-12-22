@@ -1,4 +1,4 @@
-import { batIn, expect, test, them, vao } from './giup.ts';
+import { batIn, expect, test, them, vao, goi } from './giup.ts';
 
 test('T002 T003 T007 T009 bán hàng, khách đưa dư, in hóa đơn, tồn kho giảm', async ({ page }) => {
   await batIn(page);
@@ -111,6 +111,7 @@ test('T011 sửa hóa đơn đã bán thay hóa đơn cũ, rồi hủy', async (
   await page.goto('/phieu/HD');
   await page.getByRole('searchbox', { name: /Tìm mã phiếu/ }).fill(`${ma}.01`);
   await page.getByRole('button', { name: 'Hủy phiếu' }).click();
+  await page.getByLabel('Lý do').fill('khách đổi ý');
   await page.getByRole('dialog').getByRole('button', { name: 'Hủy phiếu' }).click();
   await expect(page.getByText(`Đã hủy ${ma}.01`)).toBeVisible();
   await expect(page.locator('tr.bam').getByText('Đã hủy')).toBeVisible();
@@ -146,11 +147,12 @@ test('T012 T013 T014 thêm hàng có đơn vị quy đổi, bán theo bao, xem t
 
 test('T015 T022 nhập hàng: lưu tạm, mở lại, hoàn thành, nợ nhà cung cấp', async ({ page }) => {
   await vao(page);
+  await goi(page, 'post', '/api/doi-tac', { loai: 'ncc', ten: 'Kho vật tư e2e' });
   await page.goto('/phieu/PN/lap');
   await them(page, 'bình phun');
   await page.getByLabel('Số lượng Bình phun thuốc 16 lít').fill('4');
   await page.getByLabel('Giá nhập Bình phun thuốc 16 lít').fill('300000');
-  await page.getByRole('combobox', { name: 'Tìm nhà cung cấp' }).fill('hạt giống');
+  await page.getByRole('combobox', { name: 'Tìm nhà cung cấp' }).fill('vật tư e2e');
   await page.locator('.goi-y [role=option]').first().click();
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
   await expect(page.getByText(/Đã lưu tạm PN\d+/)).toBeVisible();
@@ -161,7 +163,7 @@ test('T015 T022 nhập hàng: lưu tạm, mở lại, hoàn thành, nợ nhà cu
   await page.getByRole('dialog').getByRole('button', { name: 'Nhập hàng' }).click();
   await expect(page.getByText(/Đã hoàn thành PN\d+/)).toBeVisible();
   await page.goto('/doi-tac/nha-cung-cap');
-  await expect(page.getByRole('row', { name: /Đại lý hạt giống mẫu/ })).toContainText('1.000.000');
+  await expect(page.getByRole('row', { name: /Kho vật tư e2e/ })).toContainText('1.000.000');
 });
 
 test('T017 T018 T029 kiểm kho và chuyển hàng giữa hai chi nhánh', async ({ page }) => {

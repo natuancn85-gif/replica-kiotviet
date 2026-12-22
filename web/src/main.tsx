@@ -8,13 +8,13 @@ import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import './app.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
-import { Component, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, lay, layChiNhanh, LoiApi, type Toi } from './api.ts';
 import { xoaNho } from './mat-mang.ts';
-import { baoLoi, KhungBao, O, Tich, ToiCtx, useCo, useToi } from './ui.tsx';
+import { baoLoi, KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
 import BanHang from './trang/BanHang.tsx';
 import BaoCao, { TongQuan } from './trang/BaoCao.tsx';
 import { BaoHanh } from './trang/BaoHanh.tsx';
@@ -27,10 +27,21 @@ import { TrangLo } from './trang/Lo.tsx';
 import { NhanVien } from './trang/NhanVien.tsx';
 import { PhanTich } from './trang/PhanTich.tsx';
 import DanhSachPhieu, { LapPhieu, LOAI } from './trang/Phieu.tsx';
-import ThietLap, { DoiMatKhau } from './trang/ThietLap.tsx';
+import { DangNhap } from './trang/DangNhap.tsx';
+import { BatBuocHaiBuoc, TaiKhoanCuaToi } from './trang/TaiKhoan.tsx';
+import ThietLap from './trang/ThietLap.tsx';
 
 const NV: Quyen[] = ['cham_cong.sua', 'luong.xem'];
-type Co = 'dung_dat_hang' | 'dung_giao_hang' | 'dung_khuyen_mai' | 'dung_lo' | 'dung_serial' | 'dung_san_xuat' | 'dung_bao_hanh' | 'dung_nhan_vien';
+type Co =
+  | 'dung_dat_hang'
+  | 'dung_giao_hang'
+  | 'dung_khuyen_mai'
+  | 'dung_lo'
+  | 'dung_serial'
+  | 'dung_san_xuat'
+  | 'dung_bao_hanh'
+  | 'dung_nhan_vien'
+  | 'dung_thue';
 /** Tên, đường dẫn, quyền (có một là được), tính năng phải bật trong Thiết lập. */
 type Muc = [string, string, Quyen[], ...Co[]];
 const phieu = (l: string, ...bat: Co[]): Muc => [LOAI[l]!.ten, `/phieu/${l}`, LOAI[l]!.quyen, ...bat];
@@ -89,6 +100,8 @@ const MENU: [string, Muc[]][] = [
       ['Xuất nhập tồn', '/bao-cao/kho', ['bao_cao.xem']],
       ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']],
       ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']],
+      ['Thuế bán ra', '/bao-cao/thue', ['bao_cao.xem'], 'dung_thue'],
+      ['Đối soát sổ sách', '/bao-cao/doi-soat', ['gia_von.xem']],
       ['Phân tích', '/phan-tich/kinh-doanh', ['gia_von.xem']],
     ],
   ],
@@ -102,6 +115,7 @@ function Khung() {
   const [mo, datMo] = useState<string | null>(null);
   const [ngang, datNgang] = useState(false);
   const [mk, datMk] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: đổi trang thì đóng menu, pathname là cớ chạy chứ không dùng bên trong
   useEffect(() => (datMo(null), datNgang(false)), [pathname]);
   useEffect(() => {
     const f = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest('.muc')) && datMo(null);
@@ -109,11 +123,11 @@ function Khung() {
     addEventListener('keydown', f);
     return () => (removeEventListener('pointerdown', f), removeEventListener('keydown', f));
   }, []);
-  const laDang = (d: string) => pathname === d || pathname.startsWith(d + '/');
+  const laDang = (d: string) => pathname === d || pathname.startsWith(`${d}/`);
   return (
     <>
       <header className="dau">
-        <button className="nut-dau mo-menu" aria-label="Mở menu" aria-expanded={ngang} onClick={() => datNgang(!ngang)}>
+        <button type="button" className="nut-dau mo-menu" aria-label="Mở menu" aria-expanded={ngang} onClick={() => datNgang(!ngang)}>
           <Menu size={20} />
         </button>
         <Link to="/" className="ten">
@@ -132,7 +146,7 @@ function Khung() {
               </div>
             ) : (
               <div className="muc" key={ten}>
-                <button className={dang ? 'dang' : ''} aria-expanded={mo === ten} onClick={() => datMo(mo === ten ? null : ten)}>
+                <button type="button" className={dang ? 'dang' : ''} aria-expanded={mo === ten} onClick={() => datMo(mo === ten ? null : ten)}>
                   {ten}
                   <ChevronDown size={14} />
                 </button>
@@ -160,7 +174,7 @@ function Khung() {
           </select>
         )}
         <div className="muc">
-          <button aria-label={`Tài khoản ${toi.ten}`} aria-expanded={mo === 'tk'} onClick={() => datMo(mo === 'tk' ? null : 'tk')}>
+          <button type="button" aria-label={`Tài khoản ${toi.ten}`} aria-expanded={mo === 'tk'} onClick={() => datMo(mo === 'tk' ? null : 'tk')}>
             <CircleUserRound size={20} />
           </button>
           {mo === 'tk' && (
@@ -168,8 +182,11 @@ function Khung() {
               <p style={{ padding: '6px 10px', margin: 0 }}>
                 <b>{toi.ten}</b>
               </p>
-              <button onClick={() => (datMo(null), datMk(true))}>Đổi mật khẩu</button>
+              <button type="button" onClick={() => (datMo(null), datMk(true))}>
+                Tài khoản của tôi
+              </button>
               <button
+                type="button"
                 onClick={() =>
                   void gui('/api/dang-xuat')
                     .then(xoaNho)
@@ -193,62 +210,15 @@ function Khung() {
           </Link>
         )}
       </header>
+      {toi.vai_tro === 'chu' && toi.bao_an_ninh > 0 && (
+        <p className="dai-bao" role="status">
+          Có {toi.bao_an_ninh} báo động an ninh chưa xem. <Link to="/thiet-lap/an-ninh">Xem ngay</Link>
+        </p>
+      )}
+      {toi.chay_thu && <p className="dai-bao thu">Bản chạy thử, dữ liệu mẫu. Đừng ghi sổ thật ở đây.</p>}
       <Outlet />
-      {mk && <DoiMatKhau dong={() => datMk(false)} />}
+      {mk && <TaiKhoanCuaToi dong={() => datMk(false)} />}
     </>
-  );
-}
-
-function DangNhap({ xong }: { xong: () => Promise<void> }) {
-  const di = useNavigate();
-  const [ten, datTen] = useState('');
-  const [mk, datMk] = useState('');
-  const [nho, datNho] = useState(false);
-  const [loi, datLoi] = useState('');
-  const [dang, datDang] = useState(false);
-  const gui1 = async (e: FormEvent, dich: string) => {
-    e.preventDefault();
-    datDang(true);
-    datLoi('');
-    try {
-      await gui('/api/dang-nhap', { ten_dang_nhap: ten, mat_khau: mk, duy_tri: nho });
-      await xong();
-      di(dich, { replace: true });
-    } catch (x) {
-      datLoi((x as Error).message);
-    } finally {
-      datDang(false);
-    }
-  };
-  return (
-    <div className="dn">
-      <div className="trai">
-        <span>Sổ Quầy</span>
-        <b>Bán nhanh, sổ sách khớp từng đồng.</b>
-        <p>Bán hàng, kho, công nợ và sổ quỹ của cửa hàng.</p>
-      </div>
-      <form onSubmit={(e) => void gui1(e, '/')}>
-        <h1>Đăng nhập</h1>
-        <O ten="Tên đăng nhập">
-          <input autoFocus autoComplete="username" autoCapitalize="none" value={ten} onChange={(e) => datTen(e.target.value)} required />
-        </O>
-        <O ten="Mật khẩu">
-          <input type="password" autoComplete="current-password" value={mk} onChange={(e) => datMk(e.target.value)} required />
-        </O>
-        <Tich ten="Giữ đăng nhập 30 ngày trên máy này" co={nho} doi={datNho} />
-        {loi && (
-          <p className="loi" role="alert">
-            {loi}
-          </p>
-        )}
-        <button className="nut chinh" style={{ minHeight: 46 }} disabled={dang}>
-          Vào quản lý
-        </button>
-        <button type="button" className="nut tra" disabled={dang || !ten || !mk} onClick={(e) => void gui1(e, '/ban-hang')}>
-          Vào bán hàng
-        </button>
-      </form>
-    </div>
   );
 }
 
@@ -294,7 +264,7 @@ function App() {
       <main className="trang">
         <p className="loi">{loi}</p>
         <div>
-          <button className="nut" onClick={() => void nap()}>
+          <button type="button" className="nut" onClick={() => void nap()}>
             Thử lại
           </button>
         </div>
@@ -302,6 +272,12 @@ function App() {
     );
   if (toi === undefined) return <p className="trong-rong">Đang mở</p>;
   if (toi === null) return <DangNhap xong={nap} />;
+  if (toi.can_ma2)
+    return (
+      <ToiCtx.Provider value={{ toi, lai: nap }}>
+        <BatBuocHaiBuoc />
+      </ToiCtx.Provider>
+    );
   return (
     <ToiCtx.Provider value={{ toi, lai: nap }}>
       <Routes>
@@ -451,7 +427,7 @@ class ChanLoi extends Component<{ children: ReactNode }, { loi: boolean }> {
         <h1>Trang này vừa gặp lỗi</h1>
         <p>Hóa đơn đã ghi và hàng đang bán dở vẫn được giữ. Bấm Tải lại để làm tiếp.</p>
         <div className="hang-nut">
-          <button className="nut chinh" onClick={() => location.reload()}>
+          <button type="button" className="nut chinh" onClick={() => location.reload()}>
             Tải lại
           </button>
           <a className="nut" href="/">

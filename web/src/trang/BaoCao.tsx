@@ -2,8 +2,9 @@ import { Download, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
-import { Bang, ChonKy, O, Tab, taiBang, baoLoi, useCo, type Cot } from '../ui.tsx';
+import { Bang, ChonKy, O, Tab, taiBang, baoLoi, useCo, useToi, type Cot } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
+import { BaoCaoThue, DoiSoat } from './Thue.tsx';
 
 const ngayNgan = (s: string) =>
   s
@@ -221,28 +222,39 @@ const TRANG: [string, string][] = [
   ['kho', 'Xuất nhập tồn'],
   ['cong-no', 'Công nợ'],
   ['tai-chinh', 'Kết quả kinh doanh'],
+  ['thue', 'Thuế bán ra'],
+  ['doi-soat', 'Đối soát sổ sách'],
 ];
+const TU_CHON_KY = ['thue', 'doi-soat'];
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BaoCao() {
   const ten = useParams().ten ?? 'cuoi-ngay';
   const co = useCo();
+  const toi = useToi();
   const di = useNavigate();
-  const ds = TRANG.filter(([k]) => k === 'cuoi-ngay' || (co('bao_cao.xem') && (k !== 'tai-chinh' || co('gia_von.xem'))));
+  const ds = TRANG.filter(
+    ([k]) =>
+      k === 'cuoi-ngay' ||
+      (co('bao_cao.xem') && (!['tai-chinh', 'doi-soat'].includes(k) || co('gia_von.xem')) && (k !== 'thue' || toi.thiet_lap.dung_thue)),
+  );
   const [ky, datKy] = useState<[string, string]>(() => (ten === 'cuoi-ngay' ? KY.hom_nay : KY.thang_nay)![1]());
   const du = !!(ky[0] && ky[1]);
   return (
     <main className="trang">
       <div className="tua">
         <h1>Báo cáo {TRANG.find(([k]) => k === ten)?.[1].toLowerCase()}</h1>
-        <button className="nut day khong-in" onClick={() => print()}>
+        <button type="button" className="nut day khong-in" onClick={() => print()}>
           <Printer size={16} />
           In báo cáo
         </button>
       </div>
       <div className="khong-in">
         <Tab ds={ds} dang={ten} doi={(k) => di(`/bao-cao/${k}`)} />
-        <div className="luoi2">
-          <ChonKy ky={ky} doi={datKy} macDinh={['hom_nay', 'hom_qua', 'bay_ngay', 'thang_nay', 'thang_truoc']} />
-        </div>
+        {!TU_CHON_KY.includes(ten) && (
+          <div className="luoi2">
+            <ChonKy ky={ky} doi={datKy} macDinh={['hom_nay', 'hom_qua', 'bay_ngay', 'thang_nay', 'thang_truoc']} />
+          </div>
+        )}
       </div>
       {!du ? (
         <p className="mo">Chọn đủ ngày bắt đầu và ngày kết thúc.</p>
@@ -256,6 +268,10 @@ export default function BaoCao() {
         <CongNo ky={ky} />
       ) : ten === 'tai-chinh' ? (
         <TaiChinh ky={ky} />
+      ) : ten === 'thue' ? (
+        <BaoCaoThue />
+      ) : ten === 'doi-soat' ? (
+        <DoiSoat />
       ) : (
         <p className="loi">Không có báo cáo này.</p>
       )}
@@ -315,7 +331,7 @@ function BangTinh({
       </div>
       <div className="phan-trang khong-in">
         <span className="mo">{d.dong.length} dòng</span>
-        <button className="nut day" onClick={() => void taiBang(file, cot, d.dong).catch(baoLoi)}>
+        <button type="button" className="nut day" onClick={() => void taiBang(file, cot, d.dong).catch(baoLoi)}>
           <Download size={16} />
           Xuất file
         </button>

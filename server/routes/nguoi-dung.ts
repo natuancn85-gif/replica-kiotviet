@@ -43,7 +43,7 @@ const zNd = z.object({
 /** Quyền thật của một người ở mọi chi nhánh, để không ai sửa được người có quyền cao hơn mình. */
 const quyenCua = async (t: Tx, id: string): Promise<{ vai_tro: string; quyen: string[]; chi_nhanh: string[] } | undefined> =>
   (
-    await t.q<any>(
+    await t.q<{ vai_tro: string; quyen: string[]; chi_nhanh: string[] }>(
       `select n.vai_tro, array(select distinct q from (select unnest(v.quyen) q union select unnest(n.quyen_them) union select unnest(r.quyen) from nguoi_dung_chi_nhanh k join vai_tro r on r.ma = k.vai_tro where k.nguoi_dung_id = n.id) s) as quyen,
       array(select k.chi_nhanh_id::text from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id) as chi_nhanh from nguoi_dung n join vai_tro v on v.ma = n.vai_tro where n.id = $1`,
       [id],
@@ -94,6 +94,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
       throw new Loi(400, 'Vai trò Chủ cửa hàng áp dụng cho mọi chi nhánh, hãy chọn ở ô Vai trò chung');
     if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap);
     const mk = b.mat_khau ? await taoMatKhau(b.mat_khau) : null;
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     return x.db.tx(async (t) => {
       const vt = new Map((await t.q('select * from vai_tro')).map((v) => [v.ma as string, v]));
       const dung = [b.vai_tro, ...b.chi_nhanh.map((k) => k.vai_tro).filter((v): v is string => !!v)];

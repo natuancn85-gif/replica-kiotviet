@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau, docThapPhan, THUE } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import type { Tx } from '../db.ts';
+import type { Dong, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -181,7 +181,7 @@ const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu,
   d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
-const anVon = (c: NguCanh, r: Record<string, any>) => {
+const anVon = (c: NguCanh, r: Dong) => {
   if (co(c, 'gia_von.xem')) return r;
   const { gia_von: _v, gia_tri: _t, ...con } = r;
   return con;
@@ -455,6 +455,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       vi_tri: 'Vị trí',
     };
     return c.json(
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
       await motLan(x, async (t) => {
         const daCo = new Map((await t.q('select h.id, lower(h.ma) as ma, h.loai from hang_hoa h')).map((h) => [h.ma as string, h]));
         const vach = new Map(
@@ -467,10 +468,12 @@ export function routeHangHoa(app: Hono<Bien>) {
         const trongFile = new Map<string, number>();
         const loi: { dong: number; loi: string }[] = [];
         const tot: (z.infer<typeof zO> & { cu?: string })[] = [];
-        b.dong.forEach((d, i) => {
+        for (const [i, d] of b.dong.entries()) {
           const r = zO.safeParse(d);
-          if (!r.success)
-            return void loi.push({ dong: i, loi: r.error.issues.map((e) => `Ô ${TEN[String(e.path[0])] ?? '?'} ${e.message}`).join('; ') });
+          if (!r.success) {
+            loi.push({ dong: i, loi: r.error.issues.map((e) => `Ô ${TEN[String(e.path[0])] ?? '?'} ${e.message}`).join('; ') });
+            continue;
+          }
           const h = r.data;
           const cu = h.ma ? daCo.get(h.ma.toLowerCase()) : undefined;
           for (const [k, ten] of [
@@ -484,14 +487,16 @@ export function routeHangHoa(app: Hono<Bien>) {
           const v = h.ma_vach ? vach.get(h.ma_vach.toLowerCase()) : undefined;
           if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${String(v.ma).toUpperCase()}` });
           tot.push({ ...h, cu: cu?.id });
-        });
+        }
         const kq = { loi, moi: tot.filter((h) => !h.cu).length, sua: tot.filter((h) => h.cu).length, da_ghi: false };
         if (loi.length || b.thu) return kq;
         const nhom = new Map((await t.q('select id, lower(ten) as ten from nhom_hang')).map((n) => [n.ten as string, n.id as string]));
         for (const h of tot) {
           let nid = nhom.get(h.nhom.toLowerCase());
-          if (h.nhom && !nid)
-            nhom.set(h.nhom.toLowerCase(), (nid = (await t.q('insert into nhom_hang (ten) values ($1) returning id', [h.nhom]))[0]!.id as string));
+          if (h.nhom && !nid) {
+            nid = (await t.q('insert into nhom_hang (ten) values ($1) returning id', [h.nhom]))[0]!.id as string;
+            nhom.set(h.nhom.toLowerCase(), nid);
+          }
           if (h.cu) {
             await t.q(
               `update hang_hoa set ten = $2, ten_tim = $3, nhom_id = coalesce($4, nhom_id), thuong_hieu = coalesce(nullif($5, ''), thuong_hieu), vi_tri = coalesce(nullif($6, ''), vi_tri), sua_luc = now() where id = $1`,

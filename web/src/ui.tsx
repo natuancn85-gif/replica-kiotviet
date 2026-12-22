@@ -89,30 +89,55 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
     </dialog>
   );
 }
-export function XacNhan({ cau, nut, dong, lam }: { cau: string; nut: string; dong: () => void; lam: () => Promise<unknown> }) {
+/** `canLyDo`: bắt ghi lý do, dùng cho việc hủy để sau này còn tra lại. */
+export function XacNhan({
+  cau,
+  nut,
+  dong,
+  lam,
+  canLyDo,
+}: {
+  cau: string;
+  nut: string;
+  dong: () => void;
+  lam: (lyDo: string) => Promise<unknown>;
+  canLyDo?: boolean;
+}) {
   const l = useLenh();
+  const [lyDo, datLyDo] = useState('');
   return (
     <Hop
       ten="Xác nhận"
       dong={dong}
       duoi={
         <>
-          <button className="nut" onClick={dong}>
+          <button type="button" className="nut" onClick={dong}>
             Quay lại
           </button>
-          <button className="nut nguy" disabled={l.dang} onClick={() => l.chay(async () => (await lam(), dong()))}>
+          <button
+            type="button"
+            className="nut nguy"
+            disabled={l.dang || (canLyDo && lyDo.trim().length < 3)}
+            onClick={() => l.chay(async () => (await lam(lyDo.trim()), dong()))}
+          >
             {nut}
           </button>
         </>
       }
     >
       <p>{cau}</p>
+      {canLyDo && (
+        <O ten="Lý do" bat>
+          <input value={lyDo} maxLength={200} placeholder="Ví dụ: khách đổi ý, nhập nhầm số lượng" onChange={(e) => datLyDo(e.target.value)} />
+        </O>
+      )}
     </Hop>
   );
 }
 
 // ---------------------------------------------------------------- ô nhập
 export const O = ({ ten, bat, children }: { ten: string; bat?: boolean; children: ReactNode }) => (
+  // biome-ignore lint/a11y/noLabelWithoutControl: ô nhập nằm trong children nên máy không thấy; axe kiểm trên trang thật
   <label className={`o ${bat ? 'bat' : ''}`}>
     <span>{ten}</span>
     {children}
@@ -157,7 +182,7 @@ export function OSo({
         const [nguyen = '', ...thap] = tho.split(',');
         let n = Number(`${nguyen || 0}.${thap.join('').slice(0, le) || 0}`);
         if (toiDa !== undefined && n > toiDa) n = toiDa;
-        const phan = thap.length ? ',' + thap.join('').slice(0, le) : '';
+        const phan = thap.length ? `,${thap.join('').slice(0, le)}` : '';
         dat(tho === '' ? '' : toiDa !== undefined && n === toiDa ? hien(n) : Number(nguyen || 0).toLocaleString('vi-VN') + phan);
         doi(n);
       }}
@@ -250,6 +275,7 @@ export function GoiY<T>({
     datI(0);
   };
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
     <div className="tim" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && datMo(false)}>
       <Search size={16} />
       <input
@@ -398,18 +424,22 @@ export function Bang({
   const [sap, datSap] = useState('');
   const [mo, datMo] = useState<string | null>(null);
   const l = thamSo(loc);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
   useEffect(() => (datTrang(1), datMo(null)), [l]);
   const { data, loi, dang, lai } = useTai<{ dong: Dong[]; tong_so: number; tong?: Dong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: khoa là hằng của từng bảng
   useEffect(() => {
     if (moSan && data?.dong.length === 1) datMo(data.dong[0]![khoa]);
   }, [data, moSan]);
   const l2 = useLenh();
+  const duocXuat = useCo();
   if (loi)
     return (
       <div className="khoi">
         <p className="loi">{loi}</p>
-        <button className="nut" onClick={lai}>
+        <button type="button" className="nut" onClick={lai}>
           Tải lại
         </button>
       </div>
@@ -426,10 +456,10 @@ export function Bang({
                 <th
                   key={c.ten}
                   className={c.so ? 'so' : ''}
-                  aria-sort={sap.startsWith(c.sap + ':') ? (sap.endsWith('desc') ? 'descending' : 'ascending') : undefined}
+                  aria-sort={sap.startsWith(`${c.sap}:`) ? (sap.endsWith('desc') ? 'descending' : 'ascending') : undefined}
                 >
                   {c.sap ? (
-                    <button onClick={() => datSap(sap === `${c.sap}:desc` ? `${c.sap}:asc` : `${c.sap}:desc`)}>
+                    <button type="button" onClick={() => datSap(sap === `${c.sap}:desc` ? `${c.sap}:asc` : `${c.sap}:desc`)}>
                       {c.ten}
                       {sap === `${c.sap}:desc` && <ChevronDown size={14} />}
                       {sap === `${c.sap}:asc` && <ChevronUp size={14} />}
@@ -483,7 +513,7 @@ export function Bang({
           {dang ? 'Đang tải' : rong}
           {!dang && toanThoiGian && loc.tu ? (
             <p style={{ marginTop: 12 }}>
-              <button className="nut" onClick={toanThoiGian}>
+              <button type="button" className="nut" onClick={toanThoiGian}>
                 Tìm toàn thời gian
               </button>
             </p>
@@ -503,17 +533,18 @@ export function Bang({
               </option>
             ))}
           </select>
-          <button className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
+          <button type="button" className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
             Trước
           </button>
-          <button className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
+          <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
             Sau
           </button>
           <span className="mo">
             {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
           </span>
-          {file && (
+          {file && duocXuat('du_lieu.xuat') && (
             <button
+              type="button"
               className="nut day"
               disabled={l2.dang}
               onClick={() => l2.chay(async () => taiBang(file, cot, (await lay(`${url}?${l}&co=5000&sap=${sap}`)).dong))}
@@ -532,7 +563,7 @@ export const the = ([chu, mau]: [string, string]) => <span className={`the ${mau
 export const Tab = ({ ds, dang, doi }: { ds: [string, string][]; dang: string; doi: (k: string) => void }) => (
   <div className="tab" role="tablist">
     {ds.map(([k, t]) => (
-      <button key={k} role="tab" aria-selected={k === dang} onClick={() => doi(k)}>
+      <button type="button" key={k} role="tab" aria-selected={k === dang} onClick={() => doi(k)}>
         {t}
       </button>
     ))}

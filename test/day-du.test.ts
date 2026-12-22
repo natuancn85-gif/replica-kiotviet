@@ -35,7 +35,9 @@ const tonLo = async (id: string) => Object.fromEntries((await mang(chu, `/api/ha
 const no = async (id: string) => (await chu.get(`/api/doi-tac/${id}/so-no`)).doi_tac.no;
 const khachMoi = async (ten: string, o: object = {}) => (await chu.post('/api/doi-tac', { loai: 'khach', ten, ...o })).id as string;
 let ncc = '';
-beforeAll(async () => void (ncc = (await chu.post('/api/doi-tac', { loai: 'ncc', ten: 'NCC đủ' })).id));
+beforeAll(async () => {
+  ncc = (await chu.post('/api/doi-tac', { loai: 'ncc', ten: 'NCC đủ' })).id;
+});
 
 describe('T051 T052 vai trò và người dùng', () => {
   it('tạo, sao chép, đổi tên, xóa vai trò; vai trò đang dùng thì không xóa', async () => {

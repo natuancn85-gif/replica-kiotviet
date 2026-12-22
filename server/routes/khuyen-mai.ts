@@ -99,7 +99,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
       `select v.ma, v.giam, v.kieu, v.giam_toi_da, v.so_lan, ${DA_DUNG} as da_dung, v.don_tu, v.chung_tu_id, v.hoat_dong, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher v where lower(v.ma) = lower($1)`,
       [(c.req.query('ma') ?? '').trim()],
     );
-    if (!v || !v.hoat_dong) throw new Loi(404, 'Không có voucher này');
+    if (!v?.hoat_dong) throw new Loi(404, 'Không có voucher này');
     if (v.chung_tu_id || (v.so_lan && v.da_dung >= v.so_lan)) throw vuong(v.so_lan === 1 ? 'Voucher này đã dùng rồi' : 'Mã này đã hết lượt dùng');
     if (v.het_han) throw vuong('Voucher này đã hết hạn');
     return c.json({ ma: v.ma, giam: v.giam, kieu: v.kieu, giam_toi_da: v.giam_toi_da, don_tu: v.don_tu });

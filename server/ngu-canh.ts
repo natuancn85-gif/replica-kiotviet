@@ -105,4 +105,4 @@ export const nhatKy = (t: Tx, c: { nd: { id: string }; cn?: string | null }, vie
     chungTu ?? null,
   ]);
 
-export const tien = (n: number) => n.toLocaleString('vi-VN') + ' đ';
+export const tien = (n: number) => `${n.toLocaleString('vi-VN')} đ`;

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { svgMaVach } from '../../../shared/ma-vach.ts';
 import { lay, thamSo, vnd } from '../api.ts';
+import { XemGiay } from '../anh-svg.tsx';
 import { an, inPhieu } from '../in.ts';
 import { baoLoi, GoiY, O, OSo, Tich, useToi, veHang, type HangTim } from '../ui.tsx';
 
@@ -93,7 +94,7 @@ export function InTem() {
                         />
                       </td>
                       <td>
-                        <button className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}>
+                        <button type="button" className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}>
                           <Trash2 size={16} />
                         </button>
                       </td>
@@ -121,15 +122,15 @@ export function InTem() {
           {ds[0] && (
             <div>
               <p className="mo">Tem mẫu, đúng tỉ lệ</p>
-              <iframe
+              <XemGiay
                 title="Xem trước tem"
-                sandbox=""
                 style={{ border: '1px solid var(--border)', width: `${g.rong}mm`, height: `${g.cao}mm`, background: '#fff', display: 'block' }}
-                srcDoc={trangTem([{ h: ds[0].h, so: 1 }], kho, hien, toi.thiet_lap.ten_cua_hang).replace(`padding: ${g.le}`, 'padding: 0')}
+                html={trangTem([{ h: ds[0].h, so: 1 }], kho, hien, toi.thiet_lap.ten_cua_hang).replace(`padding: ${g.le}`, 'padding: 0')}
               />
             </div>
           )}
           <button
+            type="button"
             className="nut chinh"
             disabled={!tong || tong > 5000}
             onClick={() => void inPhieu(trangTem(ds, kho, hien, toi.thiet_lap.ten_cua_hang)).catch(baoLoi)}

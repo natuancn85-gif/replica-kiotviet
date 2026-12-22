@@ -17,7 +17,7 @@ export class Loc {
     return this;
   }
   get sql() {
-    return this.dk.length ? 'where ' + this.dk.map((d) => `(${d})`).join(' and ') : '';
+    return this.dk.length ? `where ${this.dk.map((d) => `(${d})`).join(' and ')}` : '';
   }
 }
 
@@ -48,7 +48,7 @@ export const tuTim = (s: string) =>
   s
     .split(' ')
     .filter(Boolean)
-    .map((x) => '%' + x.replace(/[\\%_]/g, '\\$&') + '%');
+    .map((x) => `%${x.replace(/[\\%_]/g, '\\$&')}%`);
 
 /** Chặn và ghi nhật ký mọi lần lấy dữ liệu hàng loạt, ở mọi đường dẫn có phân trang. */
 export const ghiXuat: MiddlewareHandler<Bien> = async (c, next) => {

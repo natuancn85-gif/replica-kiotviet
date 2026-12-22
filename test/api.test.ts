@@ -210,9 +210,9 @@ describe('T010 T011 hủy, sửa, trả hàng', () => {
     const cu = await thuNgan.post('/api/ban-hang', b(10));
     expect((await thuNgan.thu('POST', '/api/ban-hang', b(8, { thay_cho_id: cu.id }))).status).toBe(403);
     const moi = await chu.post('/api/ban-hang', b(8, { thay_cho_id: cu.id }));
-    expect(moi.ma).toBe(cu.ma + '.01');
+    expect(moi.ma).toBe(`${cu.ma}.01`);
     const moi2 = await chu.post('/api/ban-hang', b(9, { thay_cho_id: moi.id }));
-    expect(moi2.ma).toBe(cu.ma + '.02');
+    expect(moi2.ma).toBe(`${cu.ma}.02`);
     expect((await ton(chu, h.id))[0]).toBe(1);
     expect((await chu.thu('POST', '/api/ban-hang', b(1, { thay_cho_id: cu.id }))).status).toBe(409);
   });

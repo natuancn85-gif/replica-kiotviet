@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Quyen } from '../../../shared/quyen.ts';
 import { tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
 import { gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, TRANG_THAI, TT_GIAO, useTai, vnd, type Dong } from '../api.ts';
+import { khoaNgau } from '../khoa.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import {
   Bang,
@@ -59,8 +60,10 @@ const ChonPT = ({ gt, doi }: { gt: string; doi: (s: string) => void }) => (
 export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   const [mo, dat] = useState(false);
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
+    // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
     <span onClick={(e) => e.stopPropagation()}>
-      <button className="nut trong" style={{ minHeight: 0, padding: 0, color: 'var(--accent)' }} onClick={() => dat(true)}>
+      <button type="button" className="nut trong" style={{ minHeight: 0, padding: 0, color: 'var(--accent)' }} onClick={() => dat(true)}>
         {ma}
       </button>
       {mo && (
@@ -72,6 +75,7 @@ export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   );
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const co = useCo();
   const toi = useToi();
@@ -259,6 +263,12 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             )}
             <span>Tổng cộng</span>
             <b style={{ fontSize: 18 }}>{vnd(p.tong)}</b>
+            {!!p.tien_thue && (
+              <>
+                <span>Trong đó thuế GTGT</span>
+                <b>{vnd(p.tien_thue)}</b>
+              </>
+            )}
             {p.loai !== 'DN' && (
               <>
                 <span>
@@ -310,7 +320,7 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
       </div>
       <div className="hang-nut" style={{ marginTop: 12 }}>
         {p.trang_thai === 'dang_chuyen' && p.chi_nhanh_den_id === layChiNhanh() && co('kho.chuyen') && (
-          <button className="nut chinh" onClick={() => datHop('nhan')}>
+          <button type="button" className="nut chinh" onClick={() => datHop('nhan')}>
             <PackageCheck size={16} />
             Nhận hàng
           </button>
@@ -322,7 +332,7 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           </Link>
         )}
         {xong_ && cuaDay && ((p.loai === 'HD' && co('tra_hang.tao')) || p.loai === 'PN') && (
-          <button className="nut chinh" onClick={() => datHop('tra')}>
+          <button type="button" className="nut chinh" onClick={() => datHop('tra')}>
             <Undo2 size={16} />
             {p.loai === 'HD' ? 'Trả hàng' : 'Trả hàng nhập'}
           </button>
@@ -339,14 +349,14 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <PackageCheck size={16} />
               {p.loai === 'DH' ? 'Giao hàng' : 'Nhập hàng về'}
             </Link>
-            <button className="nut" onClick={() => datHop('ket')}>
+            <button type="button" className="nut" onClick={() => datHop('ket')}>
               Kết thúc đơn
             </button>
           </>
         )}
         {p.trang_thai !== 'tam' && (
           <>
-            <button className="nut" onClick={() => void inChungTu(p, toi.thiet_lap, mau || undefined).catch(baoLoi)}>
+            <button type="button" className="nut" onClick={() => void inChungTu(p, toi.thiet_lap, mau || undefined).catch(baoLoi)}>
               <Printer size={16} />
               In
             </button>
@@ -368,7 +378,7 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           </>
         )}
         {p.loai === 'HD' && !p.goc_id && xong_ && cuaDay && co('ban.tao') && co('chung_tu.huy') && (
-          <button className="nut" onClick={() => datHop('sua')}>
+          <button type="button" className="nut" onClick={() => datHop('sua')}>
             <Pencil size={16} />
             Sửa
           </button>
@@ -386,7 +396,7 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           </Link>
         )}
         {huyDuoc && (
-          <button className="nut nguy" onClick={() => datHop('huy')}>
+          <button type="button" className="nut nguy" onClick={() => datHop('huy')}>
             Hủy phiếu
           </button>
         )}
@@ -395,8 +405,9 @@ function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
         <XacNhan
           cau={`Hủy ${p.ma}? ${p.trang_thai === 'tam' ? 'Phiếu tạm chưa ghi sổ nên kho và tiền không đổi.' : 'Kho, tiền và công nợ được ghi ngược lại. Phiếu vẫn còn trong danh sách với chữ Đã hủy.'}`}
           nut="Hủy phiếu"
+          canLyDo
           dong={() => datHop(null)}
-          lam={async () => (await gui(`/api/chung-tu/${p.id}/huy`), bao(`Đã hủy ${p.ma}`), xong())}
+          lam={async (ly_do) => (await gui(`/api/chung-tu/${p.id}/huy`, { ly_do }), bao(`Đã hủy ${p.ma}`), xong())}
         />
       )}
       {hop === 'ket' && (
@@ -437,7 +448,7 @@ const Lech = ({ n }: { n: number }) => (
 /** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
 function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void }) {
   const ban = p.loai === 'HD';
-  const [khoa] = useState(() => crypto.randomUUID());
+  const [khoa] = useState(() => khoaNgau());
   const [sl, datSl] = useState<Record<string, number>>({});
   const [lo, datLo] = useState<Record<string, LoDong[]>>({});
   const [phi, datPhi] = useState(0);
@@ -462,6 +473,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !chon.length || tong < 0}
           onClick={() =>
@@ -493,7 +505,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
             <p className="mo" style={{ margin: 0 }}>
               Gõ số lượng trả ở từng dòng.
             </p>
-            <button className="nut day" onClick={() => datSl(Object.fromEntries(hang.map((d: Dong) => [d.id, con(d)])))}>
+            <button type="button" className="nut day" onClick={() => datSl(Object.fromEntries(hang.map((d: Dong) => [d.id, con(d)])))}>
               Trả tất cả
             </button>
           </div>
@@ -591,6 +603,7 @@ export default function DanhSachPhieu() {
     </main>
   );
 }
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 function DanhSach({ loai }: { loai: string }) {
   const co = useCo();
   const c = LOAI[loai]!;
@@ -689,7 +702,7 @@ function DanhSach({ loai }: { loai: string }) {
           </Link>
         )}
         {loai === 'TH' && co('tra_hang.nhanh') && (
-          <button className="nut chinh day" onClick={() => datNhanh(true)}>
+          <button type="button" className="nut chinh day" onClick={() => datNhanh(true)}>
             <Plus size={16} />
             Trả hàng không cần hóa đơn
           </button>
@@ -773,7 +786,7 @@ const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
 });
 
 function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
-  const [khoa] = useState(() => crypto.randomUUID());
+  const [khoa] = useState(() => khoaNgau());
   const [ds, dat] = useState<DongPhieu[]>([]);
   const [khach, datKhach] = useState<Dong | null>(null);
   const [phi, datPhi] = useState(0);
@@ -789,6 +802,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !ds.length || ds.some((d) => !d.sl) || phi > tien}
           onClick={() =>
@@ -855,7 +869,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
                   </td>
                   <td className="so">{vnd(tienDong(d.sl ?? 0, d.gia))}</td>
                   <td>
-                    <button className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
+                    <button type="button" className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
                       <Trash2 size={16} />
                     </button>
                   </td>
@@ -870,7 +884,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
           <span>
             Khách: <b>{khach.ten}</b>
           </span>
-          <button className="nut" onClick={() => datKhach(null)}>
+          <button type="button" className="nut" onClick={() => datKhach(null)}>
             Đổi khách
           </button>
         </div>
@@ -938,6 +952,7 @@ export function LapPhieu() {
   const [ts] = useSearchParams();
   return <Lap key={loai + ts.toString()} loai={loai} mo={ts.get('id')} chep={ts.get('chep')} dat={ts.get('dat')} hang={ts.get('hang')} />;
 }
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 function Lap({
   loai,
   mo,
@@ -958,7 +973,7 @@ function Lap({
   const [don, datDon] = useState<{ id: string; ma: string } | null>(null);
   const kiem = loai === 'KK';
   const sx = loai === 'SX';
-  const [khoa, datKhoa] = useState<string>(() => crypto.randomUUID());
+  const [khoa, datKhoa] = useState<string>(() => khoaNgau());
   const [san, datSan] = useState(!mo && !chep && !tuDon);
   const [ds, dat] = useState<DongPhieu[]>([]);
   const [b, datB] = useState({
@@ -979,10 +994,12 @@ function Lap({
   const { data: cn } = useTai<Dong[]>(loai === 'CH' ? '/api/chi-nhanh' : null);
   const o = useRef<HTMLInputElement>(null);
   const l = useLenh();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp phiếu một lần lúc mở trang, chạy lại sẽ mất dòng đang sửa
   useEffect(() => {
     const id = mo ?? chep ?? tuDon;
     if (!id) return;
     lay(`/api/chung-tu/${id}`)
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (p) => {
         if (mo && p.trang_thai !== 'tam') throw new Error(`${p.ma} không còn là phiếu tạm nên không mở để sửa được`);
         const dv = await gui<Dong[]>('/api/hang-hoa/don-vi', { hang: [...new Set(p.dong.map((d: Dong) => d.hang_hoa_id))] });
@@ -1034,6 +1051,7 @@ function Lap({
       .catch((e) => (baoLoi(e), di(`/phieu/${loai}`)));
   }, []);
   // Mở từ trang hàng hóa: đưa sẵn hàng đó vào phiếu.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ thêm hàng một lần lúc mở trang, chạy lại sẽ thêm trùng
   useEffect(() => {
     if (hang)
       lay<Dong>(`/api/hang-hoa/${hang}`).then(
@@ -1043,6 +1061,7 @@ function Lap({
   }, []);
   const tp = useThanhPhan(sx ? ds.map((d) => d.hang) : []);
   const canTp = sx ? congTp(ds, tp) : [];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ quan tâm phiếu trống hay không, không cần gắn lại mỗi lần thêm dòng
   useEffect(() => {
     if (!ds.length) return;
     const f = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -1051,6 +1070,7 @@ function Lap({
   }, [ds.length > 0]);
 
   const them = (h: HangTim) => {
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
     dat((x) => {
       const i = x.findIndex((d) => (kiem ? d.hang === h.hang_hoa_id : d.dv === h.don_vi_id));
       // Quét đúng một lô, một serial đang có: ghi luôn lô đó vào dòng.
@@ -1085,6 +1105,7 @@ function Lap({
     }
   }
   const lech = ds.reduce((a, d) => a + Number(d.sl !== null && d.sl !== d.ton / d.quyDoi), 0);
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
   const luu = async (hoan_thanh: boolean) => {
     if (ds.some((d) => (kiem ? d.sl === null : !d.sl))) throw new Error(kiem ? 'Còn dòng chưa nhập số đếm được' : 'Có dòng số lượng bằng 0');
     const chung = { khoa_lap: khoa, id: mo, hoan_thanh, ghi_chu: b.ghi_chu };
@@ -1125,7 +1146,7 @@ function Lap({
               ? await gui('/api/xuat-huy', { ...chung, ly_do: b.ly_do, dong })
               : await gui('/api/chuyen-hang', { ...chung, chi_nhanh_den_id: b.chi_nhanh_den_id, dong });
     bao(hoan_thanh ? `Đã hoàn thành ${r.ma}` : `Đã lưu tạm ${r.ma}`);
-    datKhoa(crypto.randomUUID());
+    datKhoa(khoaNgau());
     di(`/phieu/${loai}`);
   };
   if (!LOAI[loai]?.lap || loai === 'TH')
@@ -1239,7 +1260,7 @@ function Lap({
                         </>
                       )}
                       <td>
-                        <button className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
+                        <button type="button" className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
                           <Trash2 size={16} />
                         </button>
                       </td>
@@ -1287,7 +1308,7 @@ function Lap({
                     </div>
                   </div>
                   {!don && (
-                    <button className="nut day" onClick={() => datNcc(null)}>
+                    <button type="button" className="nut day" onClick={() => datNcc(null)}>
                       Đổi
                     </button>
                   )}
@@ -1343,7 +1364,7 @@ function Lap({
                     <OSo gt={b.da_tra} toiDa={1e12} doi={(da_tra) => datB({ ...b, da_tra })} />
                   </O>
                   <div className="hang-nut">
-                    <button className="nut" onClick={() => datB({ ...b, da_tra: kq.tong })}>
+                    <button type="button" className="nut" onClick={() => datB({ ...b, da_tra: kq.tong })}>
                       Trả đủ
                     </button>
                     <ChonPT gt={b.phuong_thuc} doi={(phuong_thuc) => datB({ ...b, phuong_thuc })} />
@@ -1400,10 +1421,15 @@ function Lap({
             <textarea value={b.ghi_chu} onChange={(e) => datB({ ...b, ghi_chu: e.target.value })} />
           </O>
           {loi && ds.length > 0 && <p className="loi">{loi}</p>}
-          <button className="nut chinh" style={{ minHeight: 44 }} disabled={thieu || l.dang} onClick={() => datHoi(true)}>
+          <button type="button" className="nut chinh" style={{ minHeight: 44 }} disabled={thieu || l.dang} onClick={() => datHoi(true)}>
             {nutXong}
           </button>
-          <button className="nut" disabled={!ds.length || l.dang || !!loi || (thieu && !(datNhap && !ncc))} onClick={() => l.chay(() => luu(false))}>
+          <button
+            type="button"
+            className="nut"
+            disabled={!ds.length || l.dang || !!loi || (thieu && !(datNhap && !ncc))}
+            onClick={() => l.chay(() => luu(false))}
+          >
             Lưu tạm
           </button>
         </aside>

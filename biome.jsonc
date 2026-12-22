@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["server/**", "shared/**", "web/**", "test/**", "e2e/**", "cong-cu/**", "*.ts"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 150 },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } },
+  "linter": {
+    "domains": { "react": "recommended" },
+    "rules": {
+      "style": {
+        // Bật noUncheckedIndexedAccess nên TypeScript coi mọi ds[i] là có thể trống. Dấu ! chỉ dùng sau khi chỉ số đã được kiểm; tắt luật này vì TypeScript đã ép phải viết rõ từng chỗ.
+        "noNonNullAssertion": "off",
+        // Tệp CSS xếp theo màn hình, không xếp theo độ ưu tiên; luật này báo cả các khối không đụng nhau.
+        "noDescendingSpecificity": "off"
+      },
+      "complexity": {
+        // Kiểu viết chung của mã giao diện: một lần bấm nút gọi vài việc nối tiếp, onClick={() => (a(), b())}.
+        "noCommaOperator": "off",
+        // Hàm rối hơn mức này phải tách nhỏ. Ngoại lệ phải ghi lý do ngay tại hàm.
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 30 } },
+        "noImportantStyles": "error",
+        "useOptionalChain": "error"
+      },
+      "a11y": {
+        // Hộp thoại và trang đăng nhập phải để sẵn con trỏ ở ô đầu, người bán gõ ngay không cần chuột.
+        "noAutofocus": "off",
+        // role="group" và role="region" kèm tên đọc được, đúng chuẩn ARIA; thẻ fieldset, section kéo theo kiểu dáng riêng của trình duyệt.
+        "useSemanticElements": "off"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        // Các danh sách này không có mã riêng, ô nhập do React giữ giá trị nên khóa theo thứ tự không làm lẫn dữ liệu.
+        "noArrayIndexKey": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Bài thử đọc thẳng câu trả lời JSON của máy chủ, sai kiểu thì bài thử đỏ ngay.
+      "includes": ["test/**", "e2e/**"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    }
+  ]
+}

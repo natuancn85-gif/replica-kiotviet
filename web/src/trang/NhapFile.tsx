@@ -23,9 +23,16 @@ const gon = (s: unknown) =>
     .toLowerCase()
     .replace(/\s*\*$/, '');
 
+interface Kq {
+  loi: { dong: number; loi: string }[];
+  moi: number;
+  sua: number;
+  da_ghi: boolean;
+}
+
 export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void }) {
   const [ds, datDs] = useState<{ so: number; h: Dong }[]>([]);
-  const [kq, datKq] = useState<{ loi: { dong: number; loi: string }[]; moi: number; sua: number } | null>(null);
+  const [kq, datKq] = useState<Kq | null>(null);
   const [ten, datTen] = useState('');
   const l = useLenh();
   const doc = (f: File | undefined) =>
@@ -49,7 +56,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
       datKq(await gui('/api/hang-hoa/nhap-file', { thu: true, dong: r.map((d) => d.h) }));
     });
   const loiDong = new Map<number, string>();
-  kq?.loi.forEach((e) => loiDong.set(e.dong, [loiDong.get(e.dong), e.loi].filter(Boolean).join('; ')));
+  for (const e of kq?.loi ?? []) loiDong.set(e.dong, [loiDong.get(e.dong), e.loi].filter(Boolean).join('; '));
   const hien = [...ds.map((d, i) => ({ ...d, loi: loiDong.get(i) }))].sort((a, b) => Number(!!b.loi) - Number(!!a.loi)).slice(0, 100);
   return (
     <Hop
@@ -58,11 +65,12 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !kq || kq.loi.length > 0}
           onClick={() =>
             l.chay(async () => {
-              const r = await gui('/api/hang-hoa/nhap-file', { thu: false, dong: ds.map((d) => d.h) });
+              const r = await gui<Kq>('/api/hang-hoa/nhap-file', { thu: false, dong: ds.map((d) => d.h) });
               if (!r.da_ghi) return datKq(r);
               bao(`Đã nhập file: thêm ${r.moi} hàng, sửa ${r.sua} hàng`);
               xong();
@@ -75,6 +83,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
     >
       <div className="hang-nut">
         <button
+          type="button"
           className="nut"
           onClick={() =>
             l.chay(() =>
@@ -96,7 +105,10 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
             accept=".xlsx"
             aria-label="Chọn file Excel"
             style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-            onChange={(e) => (doc(e.target.files?.[0]), (e.target.value = ''))}
+            onChange={(e) => {
+              doc(e.target.files?.[0]);
+              e.target.value = '';
+            }}
           />
         </label>
         {ten && <span className="mo">{ten}</span>}

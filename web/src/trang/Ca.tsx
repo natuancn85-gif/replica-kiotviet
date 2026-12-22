@@ -19,6 +19,7 @@ export function HopCa({ dong }: { dong: () => void }) {
             <OSo gt={so} doi={dat} />
           </O>
           <button
+            type="button"
             className="nut chinh"
             disabled={l.dang}
             onClick={() => l.chay(async () => (await gui('/api/ca', { tien_dau_ca: so }), bao('Đã mở ca'), dat(0), lai()))}
@@ -50,6 +51,7 @@ export function HopCa({ dong }: { dong: () => void }) {
             </O>
           )}
           <button
+            type="button"
             className="nut chinh"
             disabled={l.dang || (lech !== 0 && !lyDo.trim())}
             onClick={() =>

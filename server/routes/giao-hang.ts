@@ -85,6 +85,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
     can(x, 'giao_hang.sua');
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, z.object({ trang_thai: zTt }));
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     await motLan(x, async (t) => {
       const [ct] = await t.q('select * from chung_tu where id = $1 for update', [id]);
       const [g] = await t.q('select * from giao_hang where chung_tu_id = $1 for update', [id]);

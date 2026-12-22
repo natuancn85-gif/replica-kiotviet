@@ -5,6 +5,7 @@ import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { bo, gio, goi, gui, KY, ngayVN, sua, useTai, type Dong } from '../api.ts';
 import { Bang, bao, ChonKy, Hop, MucCon, O, OSo, OTim, the, Tich, ToiCtx, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { AnNinh, MayChu } from './AnNinh.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
 import { NoiPhieu } from './Phieu.tsx';
@@ -25,6 +26,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
       ['nguoi-dung', 'Người dùng', NguoiDung],
       ['vai-tro', 'Phân quyền', VaiTro],
       ['nhat-ky', 'Lịch sử thao tác', NhatKy],
+      ['an-ninh', 'An ninh', AnNinh],
     ],
   ],
   [
@@ -44,6 +46,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
     ],
   ],
   ['Nhân viên', [['cham-cong', 'Chấm công, ngày lễ', ChamCong]]],
+  ['Máy chủ', [['may-chu', 'Phiên bản, tốc độ', MayChu]]],
 ];
 
 export default function ThietLap() {
@@ -67,6 +70,7 @@ function useThietLap<K extends keyof Tl>(...k: K[]) {
   const nut = (duoc = true) => (
     <div>
       <button
+        type="button"
         className="nut chinh"
         disabled={l.dang || !duoc}
         onClick={() => l.chay(async () => (await sua('/api/thiet-lap', b), await lai(), bao('Đã lưu thiết lập')))}
@@ -160,6 +164,7 @@ const TINH_NANG = [
   ['dung_san_xuat', 'Sản xuất', 'Ghép nguyên liệu thành hàng bán'],
   ['dung_bao_hanh', 'Bảo hành, sửa chữa', 'Tra hạn bảo hành, phiếu nhận sửa'],
   ['dung_nhan_vien', 'Nhân viên', 'Lịch làm, chấm công, hoa hồng, lương'],
+  ['dung_thue', 'Thuế GTGT', 'Ghi thuế suất từng mặt hàng, bảng kê bán ra. Giá bán được hiểu là đã gồm thuế'],
 ] as const;
 function TinhNang() {
   const { b, dat, nut } = useThietLap(...TINH_NANG.map(([k]) => k));
@@ -194,19 +199,25 @@ function KenhBan() {
       {ds.map((k, i) => (
         <div key={i} className="hang-nut" style={{ flexWrap: 'nowrap' }}>
           <input value={k} maxLength={40} aria-label={`Kênh bán ${i + 1}`} onChange={(e) => dat1(ds.map((x, j) => (j === i ? e.target.value : x)))} />
-          <button className="nut" aria-label={`Đưa ${k} lên`} disabled={!i} onClick={() => doiCho(i, i - 1)}>
+          <button type="button" className="nut" aria-label={`Đưa ${k} lên`} disabled={!i} onClick={() => doiCho(i, i - 1)}>
             <ArrowUp size={16} />
           </button>
-          <button className="nut" aria-label={`Đưa ${k} xuống`} disabled={i === ds.length - 1} onClick={() => doiCho(i, i + 1)}>
+          <button type="button" className="nut" aria-label={`Đưa ${k} xuống`} disabled={i === ds.length - 1} onClick={() => doiCho(i, i + 1)}>
             <ArrowDown size={16} />
           </button>
-          <button className="nut nguy" aria-label={`Bỏ ${k}`} disabled={ds.length < 2} onClick={() => dat1(ds.filter((_, j) => j !== i))}>
+          <button
+            type="button"
+            className="nut nguy"
+            aria-label={`Bỏ ${k}`}
+            disabled={ds.length < 2}
+            onClick={() => dat1(ds.filter((_, j) => j !== i))}
+          >
             <Trash2 size={16} />
           </button>
         </div>
       ))}
       <div>
-        <button className="nut" onClick={() => dat1([...ds, ''])}>
+        <button type="button" className="nut" onClick={() => dat1([...ds, ''])}>
           <Plus size={16} />
           Thêm kênh
         </button>
@@ -226,6 +237,7 @@ function TaiKhoan() {
     <Khoi ten="Tài khoản ngân hàng, ví" mo="Khai đúng ngân hàng và số tài khoản thì màn hình bán hiện mã QR có sẵn số tiền cho khách quét.">
       <div>
         <button
+          type="button"
           className="nut chinh"
           onClick={() => dat({ loai: 'ngan_hang', ten: '', so_tai_khoan: '', ngan_hang: '970436', chu_tai_khoan: '', hoat_dong: true })}
         >
@@ -260,10 +272,10 @@ function TaiKhoan() {
                   <td>{the(t.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã ngừng', 'do'])}</td>
                   <td>
                     <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                      <button className="nut" onClick={() => dat(t)}>
+                      <button type="button" className="nut" onClick={() => dat(t)}>
                         Sửa
                       </button>
-                      <button className="nut nguy" onClick={() => datXoa(t)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(t)}>
                         Xóa
                       </button>
                     </span>
@@ -280,6 +292,7 @@ function TaiKhoan() {
           dong={() => dat(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !b.ten.trim() || (nh && !b.so_tai_khoan)}
               onClick={() =>
@@ -360,7 +373,7 @@ function ChiNhanh() {
         <p className="mo" style={{ margin: 0 }}>
           Mỗi chi nhánh có kho, quỹ và công nợ riêng.
         </p>
-        <button className="nut chinh day" onClick={() => dat({ ten: '', dia_chi: '', sdt: '', hoat_dong: true })}>
+        <button type="button" className="nut chinh day" onClick={() => dat({ ten: '', dia_chi: '', sdt: '', hoat_dong: true })}>
           <Plus size={16} />
           Thêm chi nhánh
         </button>
@@ -387,12 +400,12 @@ function ChiNhanh() {
                 <td>{the(c.hoat_dong ? ['Đang hoạt động', 'xanh'] : ['Đã ngừng', 'do'])}</td>
                 <td>
                   <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                    <button className="nut" onClick={() => dat(c)}>
+                    <button type="button" className="nut" onClick={() => dat(c)}>
                       <Pencil size={16} />
                       Sửa
                     </button>
                     {toi.vai_tro === 'chu' && (
-                      <button className="nut nguy" onClick={() => datXoa(c)}>
+                      <button type="button" className="nut nguy" onClick={() => datXoa(c)}>
                         Xóa
                       </button>
                     )}
@@ -409,6 +422,7 @@ function ChiNhanh() {
           dong={() => dat(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !b.ten.trim()}
               onClick={() =>
@@ -504,11 +518,11 @@ function KhoaSo() {
                         value={ngay[c.id] ?? ''}
                         onChange={(e) => datNgay({ ...ngay, [c.id]: e.target.value })}
                       />
-                      <button className="nut chinh" disabled={l.dang || !ngay[c.id]} onClick={() => l.chay(() => luu(c, ngay[c.id]!))}>
+                      <button type="button" className="nut chinh" disabled={l.dang || !ngay[c.id]} onClick={() => l.chay(() => luu(c, ngay[c.id]!))}>
                         Khóa
                       </button>
                       {c.khoa_so && (
-                        <button className="nut" onClick={() => datMo(c)}>
+                        <button type="button" className="nut" onClick={() => datMo(c)}>
                           Mở sổ
                         </button>
                       )}
@@ -559,10 +573,11 @@ function NhomHang() {
               <td className="so">{n.so_hang}</td>
               <td>
                 <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                  <button className="nut" onClick={() => datHop({ loai, id: n.id, cu: n.ten, ten: n.ten })}>
+                  <button type="button" className="nut" onClick={() => datHop({ loai, id: n.id, cu: n.ten, ten: n.ten })}>
                     Đổi tên
                   </button>
                   <button
+                    type="button"
                     className="nut nguy"
                     onClick={() =>
                       datXoa(
@@ -590,7 +605,7 @@ function NhomHang() {
     <>
       <Khoi ten="Nhóm hàng">
         <div>
-          <button className="nut chinh" onClick={() => datHop({ loai: 'nhom', ten: '' })}>
+          <button type="button" className="nut chinh" onClick={() => datHop({ loai: 'nhom', ten: '' })}>
             <Plus size={16} />
             Thêm nhóm hàng
           </button>
@@ -607,6 +622,7 @@ function NhomHang() {
           dong={() => datHop(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !hop.ten.trim()}
               onClick={() =>
@@ -647,11 +663,11 @@ function BangGiaDs() {
   return (
     <Khoi ten="Bảng giá" mo="Mỗi bảng giá là một mức bán riêng, ví dụ giá sỉ. Gắn được vào nhóm khách để tự áp khi bán.">
       <div className="hang-nut">
-        <button className="nut chinh" onClick={() => datHop({ ten: '' })}>
+        <button type="button" className="nut chinh" onClick={() => datHop({ ten: '' })}>
           <Plus size={16} />
           Thêm bảng giá
         </button>
-        <button className="nut" onClick={() => di('/bang-gia')}>
+        <button type="button" className="nut" onClick={() => di('/bang-gia')}>
           Nhập giá từng hàng
         </button>
       </div>
@@ -671,10 +687,10 @@ function BangGiaDs() {
                 </td>
                 <td>
                   <span className="hang-nut">
-                    <button className="nut" onClick={() => datHop(b)}>
+                    <button type="button" className="nut" onClick={() => datHop(b)}>
                       Đổi tên
                     </button>
-                    <button className="nut nguy" onClick={() => datXoa(b)}>
+                    <button type="button" className="nut nguy" onClick={() => datXoa(b)}>
                       Ngừng dùng
                     </button>
                   </span>
@@ -691,6 +707,7 @@ function BangGiaDs() {
           dong={() => datHop(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !hop.ten.trim()}
               onClick={() =>
@@ -759,14 +776,19 @@ function ChamCong() {
           <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
             Hệ số
             <OSo gt={n.he_so} le={1} toiDa={5} aria-label="Hệ số lương" style={{ width: 70 }} doi={(h) => suaLe(i, { he_so: h })} />
-            <button className="nut nguy" aria-label={`Bỏ ${n.ten}`} onClick={() => dat({ ngay_le: b.ngay_le.filter((_, j) => j !== i) })}>
+            <button
+              type="button"
+              className="nut nguy"
+              aria-label={`Bỏ ${n.ten}`}
+              onClick={() => dat({ ngay_le: b.ngay_le.filter((_, j) => j !== i) })}
+            >
               <Trash2 size={16} />
             </button>
           </span>
         </div>
       ))}
       <div>
-        <button className="nut" onClick={() => dat({ ngay_le: [...b.ngay_le, { ngay: ngayVN(), ten: '', he_so: 3 }] })}>
+        <button type="button" className="nut" onClick={() => dat({ ngay_le: [...b.ngay_le, { ngay: ngayVN(), ten: '', he_so: 3 }] })}>
           <Plus size={16} />
           Thêm ngày lễ
         </button>
@@ -843,37 +865,5 @@ function NhatKy() {
         ]}
       />
     </>
-  );
-}
-
-export function DoiMatKhau({ dong }: { dong: () => void }) {
-  const [cu, datCu] = useState('');
-  const [moi, datMoi] = useState('');
-  const [lai, datLai] = useState('');
-  const l = useLenh();
-  const o = (ten: string, v: string, d: (s: string) => void, ac: string) => (
-    <O ten={ten}>
-      <input type="password" autoComplete={ac} value={v} onChange={(e) => d(e.target.value)} />
-    </O>
-  );
-  return (
-    <Hop
-      ten="Đổi mật khẩu"
-      dong={dong}
-      duoi={
-        <button
-          className="nut chinh"
-          disabled={l.dang || !cu || moi.length < 8 || moi !== lai}
-          onClick={() => l.chay(async () => (await gui('/api/doi-mat-khau', { cu, moi }), bao('Đã đổi mật khẩu'), dong()))}
-        >
-          Đổi mật khẩu
-        </button>
-      }
-    >
-      {o('Mật khẩu đang dùng', cu, datCu, 'current-password')}
-      {o('Mật khẩu mới, từ 8 ký tự', moi, datMoi, 'new-password')}
-      {o('Gõ lại mật khẩu mới', lai, datLai, 'new-password')}
-      {lai && moi !== lai && <p className="loi">Hai lần gõ chưa giống nhau</p>}
-    </Hop>
   );
 }

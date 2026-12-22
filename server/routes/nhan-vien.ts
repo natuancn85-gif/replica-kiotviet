@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { type BanCua, type BangHoaHong, type LanCham, type MucLuong, tinhCong, tinhHoaHong, tinhLuong } from '../../shared/cong.ts';
 import { zTien } from '../chung-tu.ts';
-import type { Tx } from '../db.ts';
+import type { Dong, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiQuy, layMa } from '../so-cai.ts';
@@ -84,7 +84,7 @@ async function tamTinh(t: Tx, x: NguCanh, thang: string, chi?: string) {
     [x.cn, thang],
   );
   const bang = await docBang(t);
-  const kq: Record<string, any>[] = [];
+  const kq: Dong[] = [];
   for (const n of nv) {
     const cua = ban.filter((b) => b.nguoi === n.nguoi_dung_id);
     const doanh_thu = cua.reduce((a, b) => a + b.doanh_thu, 0);
@@ -115,12 +115,9 @@ async function tamTinh(t: Tx, x: NguCanh, thang: string, chi?: string) {
 }
 const docBang = async (t: Tx) =>
   (await t.q(`select b.*, coalesce((select json_agg(json_build_object('nhom_id', d.nhom_id, 'hang_hoa_id', d.hang_hoa_id, 'kieu', d.kieu, 'muc', d.muc, 'ten', coalesce(n.ten, h.ten)) order by n.ten, h.ten) from bang_hoa_hong_dong d left join nhom_hang n on n.id = d.nhom_id left join hang_hoa h on h.id = d.hang_hoa_id where d.bang_id = b.id), '[]') as dong,
-    (select count(*)::int from nhan_vien v where v.bang_hoa_hong_id = b.id) as so_nguoi from bang_hoa_hong b order by b.ten`)) as (Record<
-    string,
-    any
-  > &
+    (select count(*)::int from nhan_vien v where v.bang_hoa_hong_id = b.id) as so_nguoi from bang_hoa_hong b order by b.ten`)) as (Dong &
     BangHoaHong)[];
-const chotSo = (n: Record<string, any>, thuong: number, phat: number) => {
+const chotSo = (n: Dong, thuong: number, phat: number) => {
   const truoc = n.gop + thuong - phat;
   const tam_ung = Math.min(n.no_ung, Math.max(0, truoc));
   return { thuong, phat, tam_ung, thuc_nhan: truoc - tam_ung };
@@ -596,7 +593,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     const tinh = await tamTinh(x.db, x, thang);
     const roi = [...chot.values()].filter((r) => !tinh.some((n) => n.id === r.nhan_vien_id)).map((r) => ({ id: r.nhan_vien_id, ten: r.ten }));
     return c.json(
-      [...tinh, ...roi].map((n: Record<string, any>) => {
+      [...tinh, ...roi].map((n: Dong) => {
         const k = chot.get(n.id);
         if (!k) return { ...n, ...chotSo(n, 0, 0), da_tra: 0, trang_thai: 'tam_tinh' };
         return { ...n, ...k, id: n.id, trang_thai: k.da_tra >= k.thuc_nhan && k.da_tra > 0 ? 'da_tra' : k.da_tra ? 'tra_mot_phan' : 'da_chot' };
@@ -666,7 +663,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     );
     if (!k) throw vuong('Lương tháng này chưa chốt');
     const [s] = await t.q(`select ${DA_TRA} as da_tra from bang_luong b where b.id = $1`, [k.id]);
-    return { ...k, da_tra: s!.da_tra as number } as Record<string, any>;
+    return { ...k, da_tra: s!.da_tra as number } as Dong;
   };
   app.post('/api/nhan-vien/:id/bo-chot', async (c) => {
     const x = c.get('ctx');

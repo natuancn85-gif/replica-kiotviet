@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { diemCua } from '../shared/khuyen-mai.ts';
 import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
-import type { Tx } from './db.ts';
+import type { Dong, Tx } from './db.ts';
 import { daoLo } from './lo.ts';
 import { vuong } from './loi.ts';
 
@@ -168,7 +168,7 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
 }
 
 /** Ghi phiếu ngược chiều tại thời điểm hủy; phiếu gốc giữ nguyên ngày và số tiền. */
-export async function daoQuy(t: Tx, p: Record<string, any>, nguoiTao: string) {
+export async function daoQuy(t: Tx, p: Dong, nguoiTao: string) {
   const [r] = await t.q('update phieu_quy set da_huy = true where id = $1 and not da_huy returning id', [p.id]);
   if (!r) throw vuong(`Phiếu ${p.ma} đã hủy rồi`);
   return ghiQuy(t, {
@@ -190,7 +190,7 @@ export async function daoQuy(t: Tx, p: Record<string, any>, nguoiTao: string) {
 }
 
 /** R08: ghi đảo mọi dòng kho, quỹ, nợ mà một chứng từ đã sinh ra. */
-export async function daoChungTu(t: Tx, ct: Record<string, any>, nguoiTao: string, choAm: boolean) {
+export async function daoChungTu(t: Tx, ct: Dong, nguoiTao: string, choAm: boolean) {
   const kho = await t.q(`select k.*, h.ten from the_kho k join hang_hoa h on h.id = k.hang_hoa_id where k.chung_tu_id = $1 order by k.stt`, [ct.id]);
   for (const cn of [...new Set(kho.map((k) => k.chi_nhanh_id as string))].sort()) {
     const cua = kho.filter((k) => k.chi_nhanh_id === cn);

@@ -1,7 +1,7 @@
 import { Copy, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { gio, goi, gui, lay, soLe, sua, useTai, vnd, type Dong } from '../api.ts';
+import { gio, goi, gui, lay, soLe, sua, useTai, vnd, type Dong, THUE_SUAT } from '../api.ts';
 import { Bang, bao, baoLoi, Hop, O, GoiY, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan, type Cot, type HangTim } from '../ui.tsx';
 import { DsLo } from './Lo.tsx';
 import { NhapFile } from './NhapFile.tsx';
@@ -40,6 +40,7 @@ const TRONG = {
   gia_von_dau: 0,
   theo_doi: 'khong',
   san_xuat: false,
+  thue: '',
   bao_hanh: 0,
   bao_tri: 0,
   anh: '',
@@ -63,6 +64,7 @@ async function thuNho(f: File): Promise<string> {
   return k.toDataURL('image/jpeg', 0.8);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export function FormHang({
   id,
   chep,
@@ -85,6 +87,7 @@ export function FormHang({
   const moi = !id || chep;
   const tl = useToi().thiet_lap;
   const combo = b.loai === 'combo';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp một lần cho mỗi mặt hàng, chạy lại sẽ mất chữ đang gõ
   useEffect(() => {
     if (!id) return;
     lay(`/api/hang-hoa/${id}`).then(
@@ -113,6 +116,7 @@ export function FormHang({
           gia_von_dau: 0,
           theo_doi: h.theo_doi,
           san_xuat: h.san_xuat,
+          thue: h.thue,
           bao_hanh: h.bao_hanh,
           bao_tri: h.bao_tri,
           anh: h.anh,
@@ -173,11 +177,11 @@ export function FormHang({
       duoi={
         <>
           {moi && (
-            <button className="nut" disabled={l.dang || !du} onClick={() => luu(true)}>
+            <button type="button" className="nut" disabled={l.dang || !du} onClick={() => luu(true)}>
               Lưu và thêm tiếp
             </button>
           )}
-          <button className="nut chinh" disabled={l.dang || !du || !san} onClick={() => luu(false)}>
+          <button type="button" className="nut chinh" disabled={l.dang || !du || !san} onClick={() => luu(false)}>
             Lưu
           </button>
         </>
@@ -249,6 +253,18 @@ export function FormHang({
             {so('ton_min', 'Báo khi tồn dưới', 3)}
             {so('ton_max', 'Báo khi tồn trên', 3)}
           </>
+        )}
+        {tl.dung_thue && (
+          <O ten="Thuế suất GTGT">
+            <select value={b.thue} onChange={(e) => dat({ ...b, thue: e.target.value })}>
+              <option value="">Chưa ghi</option>
+              {Object.entries(THUE_SUAT).map(([k, t]) => (
+                <option key={k} value={k}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </O>
         )}
         {chu('thuong_hieu', 'Thương hiệu')}
         {chu('vi_tri', 'Vị trí để hàng')}
@@ -502,6 +518,7 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
               ['Vị trí', h.vi_tri],
               ['Báo khi tồn dưới', soLe(h.ton_min)],
               ['Báo khi tồn trên', Number(h.ton_max) ? soLe(h.ton_max) : ''],
+              ...(h.thue ? [['Thuế suất', THUE_SUAT[h.thue]]] : []),
               ...(h.bao_hanh ? [['Bảo hành', `${h.bao_hanh} tháng`]] : []),
               ...(h.bao_tri ? [['Bảo trì', `Mỗi ${h.bao_tri} tháng`]] : []),
               ...(h.hang_cung_loai.length ? [['Cùng mẫu', h.hang_cung_loai.map((x: Dong) => x.ten).join(', ')]] : []),
@@ -624,10 +641,10 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
       )}
       {co('hang.sua') && (
         <div className="hang-nut" style={{ marginTop: 12 }}>
-          <button className="nut chinh" onClick={() => mo({ id: r.id })}>
+          <button type="button" className="nut chinh" onClick={() => mo({ id: r.id })}>
             Sửa
           </button>
-          <button className="nut" onClick={() => mo({ id: r.id, chep: true })}>
+          <button type="button" className="nut" onClick={() => mo({ id: r.id, chep: true })}>
             <Copy size={16} />
             Sao chép
           </button>
@@ -640,6 +657,7 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
             </Link>
           )}
           <button
+            type="button"
             className="nut"
             disabled={l.dang}
             onClick={() =>
@@ -652,7 +670,7 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
           >
             {r.hoat_dong ? 'Ngừng bán' : 'Bán lại'}
           </button>
-          <button className="nut nguy" onClick={() => datXoa(true)}>
+          <button type="button" className="nut nguy" onClick={() => datXoa(true)}>
             Xóa
           </button>
         </div>
@@ -742,11 +760,11 @@ export default function HangHoa() {
         <OTim gt={q} doi={datQ} goiY="Tìm theo tên, mã, mã vạch" />
         {co('hang.sua') && (
           <span className="day hang-nut">
-            <button className="nut" onClick={() => datFile(true)}>
+            <button type="button" className="nut" onClick={() => datFile(true)}>
               <FileUp size={16} />
               Nhập từ Excel
             </button>
-            <button className="nut chinh" onClick={() => datHop({})}>
+            <button type="button" className="nut chinh" onClick={() => datHop({})}>
               <Plus size={16} />
               Thêm hàng
             </button>
@@ -821,7 +839,7 @@ export function BangGia() {
           </select>
         )}
         <OTim gt={q} doi={datQ} goiY="Tìm hàng" />
-        <button className="nut chinh day" onClick={() => datTen('')}>
+        <button type="button" className="nut chinh day" onClick={() => datTen('')}>
           <Plus size={16} />
           Thêm bảng giá
         </button>
@@ -871,6 +889,7 @@ export function BangGia() {
           dong={() => datTen(null)}
           duoi={
             <button
+              type="button"
               className="nut chinh"
               disabled={l.dang || !ten.trim()}
               onClick={() =>

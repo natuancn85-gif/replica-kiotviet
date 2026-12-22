@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import type { Tx } from '../db.ts';
+import type { Dong, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
@@ -53,7 +53,7 @@ const themNhom = (t: Tx, b: { loai: string; nhom: string }) =>
   b.loai === 'khach' && b.nhom ? t.q('insert into nhom_khach (ten) values ($1) on conflict do nothing', [b.nhom]) : undefined;
 
 /** Hủy phiếu thì trả lại đúng số đã ghi vào sổ nợ (bên giao hàng có thể ghi ngược dấu). */
-const dauNo = async (t: Tx, p: Record<string, any>) =>
+const dauNo = async (t: Tx, p: Dong) =>
   -(await t.q<{ n: number }>(`select coalesce(sum(so_tien), 0)::bigint as n from so_no where phieu_id = $1`, [p.id]))[0]!.n;
 
 /** Bên giao hàng: số dương là mình trả phí, số âm là họ nộp tiền thu hộ. */
@@ -204,6 +204,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     if (loaiDt === 'giao_hang') return c.json(await quyetToanGiao(x, c.req.param('id'), b));
     if (!b.so_tien && !b.chiet_khau) throw new Loi(400, 'Chưa nhập số tiền');
     return c.json(
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
       await motLan(x, async (t) => {
         const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
         can(x, quyenNo(d.loai));

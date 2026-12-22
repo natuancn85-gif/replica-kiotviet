@@ -109,6 +109,7 @@ function HopNhap({
   const [ds, dat] = useState<LoDong[]>(cu?.length ? cu : sr ? [] : [{ so_lo: '', han_dung: '', so_luong: can }]);
   const [go, datGo] = useState('');
   const o = useRef<HTMLInputElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp sẵn một lần lúc mở hộp, chạy lại sẽ mất số đang gõ
   useEffect(() => {
     if (sanCo && !cu?.length)
       lay<Dong[]>(`/api/hang-hoa/${h.id}/lo`).then(
@@ -136,7 +137,12 @@ function HopNhap({
       ten={`${sr ? 'Serial' : 'Lô, hạn dùng'}: ${h.ten}`}
       dong={dong}
       duoi={
-        <button className="nut chinh" disabled={!du || (!ds.length && !sanCo)} onClick={() => luu(ds.map((d) => ({ ...d, so_lo: d.so_lo.trim() })))}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={!du || (!ds.length && !sanCo)}
+          onClick={() => luu(ds.map((d) => ({ ...d, so_lo: d.so_lo.trim() })))}
+        >
           Xong, tổng {soLe(tongLo(ds))} {donVi}
         </button>
       }
@@ -152,7 +158,7 @@ function HopNhap({
               onChange={(e) => datGo(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && go.trim() && (e.preventDefault(), them())}
             />
-            <button className="nut" disabled={!go.trim()} onClick={them}>
+            <button type="button" className="nut" disabled={!go.trim()} onClick={them}>
               <Plus size={16} />
               Thêm
             </button>
@@ -162,6 +168,7 @@ function HopNhap({
               <span key={d.so_lo} className="the">
                 {d.so_lo}{' '}
                 <button
+                  type="button"
                   className="nut trong"
                   style={{ minHeight: 20, padding: 0 }}
                   aria-label={`Bỏ ${d.so_lo}`}
@@ -216,7 +223,7 @@ function HopNhap({
                       />
                     </td>
                     <td>
-                      <button className="nut trong" aria-label={`Bỏ lô ${i + 1}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
+                      <button type="button" className="nut trong" aria-label={`Bỏ lô ${i + 1}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
                         <Trash2 size={16} />
                       </button>
                     </td>
@@ -226,7 +233,7 @@ function HopNhap({
             </table>
           </div>
           <div>
-            <button className="nut" onClick={() => dat([...ds, { so_lo: '', han_dung: '', so_luong: Math.max(0, can - tongLo(ds)) }])}>
+            <button type="button" className="nut" onClick={() => dat([...ds, { so_lo: '', han_dung: '', so_luong: Math.max(0, can - tongLo(ds)) }])}>
               <Plus size={16} />
               Thêm lô
             </button>
@@ -283,11 +290,11 @@ function HopChon({
       duoi={
         <>
           {tuyChon && !sr && (
-            <button className="nut" onClick={() => luu([])}>
+            <button type="button" className="nut" onClick={() => luu([])}>
               Tự lấy lô gần hết hạn
             </button>
           )}
-          <button className="nut chinh" disabled={!chon.length} onClick={() => luu(chon)}>
+          <button type="button" className="nut chinh" disabled={!chon.length} onClick={() => luu(chon)}>
             Xong, tổng {soLe(tongLo(chon))} {donVi}
           </button>
         </>
@@ -509,7 +516,7 @@ export const DsLo = ({ hang }: { hang: string }) => {
               </td>
               <td className="so">{soLe(l.ton)}</td>
               <td>
-                <button className="nut" onClick={() => datMo(l.id)}>
+                <button type="button" className="nut" onClick={() => datMo(l.id)}>
                   Xem
                 </button>
               </td>

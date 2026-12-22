@@ -1,5 +1,5 @@
 // Tính công và lương. Máy chủ dùng để ghi, màn hình dùng để hiện trước. Tiền làm tròn đến đồng ở từng khoản.
-import { chiaTron, nghin, phanTram } from './tinh.ts';
+import { beHon, chiaTron, nghin, phanTram } from './tinh.ts';
 
 export interface CaTruc {
   bat_dau: string;
@@ -136,7 +136,7 @@ export function tinhLuong(
   const chuanK = nghin(o.cong_chuan || 26);
   const thang = () => {
     // Lương tháng theo công chuẩn, cộng phần tăng thêm của ngày lễ. Mẫu số chung: 1.000.000 × công chuẩn.
-    const nen = !o.noi_tra ? 0n : o.cong_chuan ? (congK < chuanK ? congK : chuanK) : chuanK;
+    const nen = !o.noi_tra ? 0n : o.cong_chuan ? beHon(congK, chuanK) : chuanK;
     return chiaTron(muc * (nen * 1000n + tongK((c) => (hs(c) - 1000n) * nghin(c.cong))), 1000n * chuanK);
   };
   const chinh = {

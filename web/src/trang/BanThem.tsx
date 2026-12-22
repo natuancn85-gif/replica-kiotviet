@@ -2,6 +2,7 @@
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { gio, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { khoaNgau } from '../khoa.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { qrChuyen } from '../qr.ts';
 import { GoiY, Hop, O, OSo, Tich, useCo } from '../ui.tsx';
@@ -46,7 +47,7 @@ export interface Doi {
 export const moDoi = (p: Dong): Doi => ({
   id: p.id,
   ma: p.ma,
-  khoa: crypto.randomUUID(),
+  khoa: khoaNgau(),
   phi: 0,
   ghiNo: 0,
   dong: p.dong
@@ -106,7 +107,7 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
             )}
           </div>
           <OSo gt={x.sl} le={3} toiDa={x.con} aria-label={`Trả lại ${x.ten}`} style={{ width: 90 }} doi={(sl) => s(x.id, { sl })} />
-          <button className="nut" onClick={() => s(x.id, { sl: x.con })}>
+          <button type="button" className="nut" onClick={() => s(x.id, { sl: x.con })}>
             Tất cả
           </button>
           <b className="so" style={{ minWidth: 90 }}>
@@ -184,11 +185,12 @@ export function HopGiao({
       duoi={
         <>
           {cu && (
-            <button className="nut nguy" style={{ marginRight: 'auto' }} onClick={() => luu(undefined)}>
+            <button type="button" className="nut nguy" style={{ marginRight: 'auto' }} onClick={() => luu(undefined)}>
               Không giao nữa
             </button>
           )}
           <button
+            type="button"
             className="nut chinh"
             disabled={!b.nguoi_nhan.trim() || !b.dia_chi.trim()}
             onClick={() => luu({ ...b, ten: data?.dong.find((d) => d.id === b.doi_tac_id)?.ten ?? '' })}
@@ -249,7 +251,7 @@ export function HopQr({ tk, tien, noiDung, dong }: { tk: Dong; tien: number; noi
       ten="Khách quét mã để chuyển khoản"
       dong={dong}
       duoi={
-        <button className="nut chinh" onClick={dong}>
+        <button type="button" className="nut chinh" onClick={dong}>
           Đóng
         </button>
       }
@@ -287,10 +289,10 @@ export function TomGiao({ g, sua, bo }: { g: Giao; sua: () => void; bo: () => vo
           {g.thu_ho && ', có thu hộ'}
         </div>
       </div>
-      <button className="nut day" onClick={sua}>
+      <button type="button" className="nut day" onClick={sua}>
         Sửa
       </button>
-      <button className="nut trong" aria-label="Bỏ giao hàng" onClick={bo}>
+      <button type="button" className="nut trong" aria-label="Bỏ giao hàng" onClick={bo}>
         <X size={16} />
       </button>
     </div>

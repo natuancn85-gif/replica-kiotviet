@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { HIEN, LOAI_MAU, mauMacDinh, TEN_LOAI_MAU, type Hien, type MauIn } from '../../../shared/mau-in.ts';
 import { goi, gui, sua, useTai, type Dong } from '../api.ts';
+import { XemGiay } from '../anh-svg.tsx';
 import { inPhieu, mauIn, type MauCo } from '../in.ts';
 import { bao, Hop, O, the, Tich, useLenh, useToi, XacNhan } from '../ui.tsx';
 
@@ -67,7 +68,7 @@ export function MauInTrang() {
         <p className="mo" style={{ margin: 0, flex: '1 1 260px' }}>
           Chưa tạo mẫu nào thì app in bằng mẫu có sẵn. Mỗi loại phiếu có thể có nhiều mẫu, mẫu mặc định được dùng khi bấm In.
         </p>
-        <button className="nut chinh day" onClick={() => datMo({})}>
+        <button type="button" className="nut chinh day" onClick={() => datMo({})}>
           <Plus size={16} />
           Thêm mẫu in
         </button>
@@ -94,10 +95,10 @@ export function MauInTrang() {
                 <td>{CO[m.cau_hinh.kho]}</td>
                 <td>{m.mac_dinh && the(['Mặc định', 'xanh'])}</td>
                 <td className="so">
-                  <button className="nut" onClick={() => datMo(m)}>
+                  <button type="button" className="nut" onClick={() => datMo(m)}>
                     Sửa
                   </button>{' '}
-                  <button className="nut nguy" onClick={() => datXoa(m)}>
+                  <button type="button" className="nut nguy" onClick={() => datXoa(m)}>
                     Xóa
                   </button>
                 </td>
@@ -135,10 +136,11 @@ function FormMau({ m, dong, xong }: { m: Partial<MauCo>; dong: () => void; xong:
       dong={dong}
       duoi={
         <>
-          <button className="nut" onClick={() => void inPhieu(html)}>
+          <button type="button" className="nut" onClick={() => void inPhieu(html)}>
             In thử
           </button>
           <button
+            type="button"
             className="nut chinh"
             disabled={l.dang || !ten.trim()}
             onClick={() =>
@@ -215,10 +217,9 @@ function FormMau({ m, dong, xong }: { m: Partial<MauCo>; dong: () => void; xong:
         </div>
         <div>
           <p className="mo">Xem trước với số liệu ví dụ</p>
-          <iframe
+          <XemGiay
             title="Xem trước mẫu in"
-            sandbox=""
-            srcDoc={html}
+            html={html}
             style={{
               width: { K80: '80mm', K58: '58mm', A5: '100%', A4: '100%' }[b.kho],
               maxWidth: '100%',

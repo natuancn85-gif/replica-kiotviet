@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ThietLap } from '../../server/ngu-canh.ts';
 import type { Quyen } from '../../shared/quyen.ts';
+import { khoaNgau } from './khoa.ts';
 import { nho, traLoiKhiMatMang } from './mat-mang.ts';
 
+// biome-ignore lint/suspicious/noExplicitAny: hình dạng câu trả lời do máy chủ định và đã có bài thử riêng; nơi cần chắc kiểu thì khai kiểu ngay ở lay<...>
 export type Dong = Record<string, any>;
 export class LoiApi extends Error {
   constructor(
@@ -20,18 +22,47 @@ export function doiChiNhanh(id: string) {
   localStorage.setItem('sq.chi_nhanh', id);
 }
 
-export async function goi<T = any>(method: string, url: string, body?: unknown): Promise<T> {
-  let r: Response;
-  try {
-    r = await fetch(url, {
+const CONG_KHAI = new Set(['/api/dang-nhap', '/api/dang-nhap-pin', '/api/may-nay', '/api/quen-mat-khau', '/api/dat-lai-mat-khau', '/api/dang-xuat']);
+/** Lệnh đã gửi mà chưa biết kết quả: gửi lại đúng nội dung đó thì dùng lại khóa cũ, máy chủ sẽ không ghi hai lần. */
+const dangCho = new Map<string, string>();
+
+let dangLamMoi: Promise<boolean> | undefined;
+/** Đổi mã phiên hết hạn. Mỗi mã làm mới chỉ dùng một lần, nên các thẻ đang mở phải xếp hàng, không cùng gửi một mã. */
+function lamMoi(): Promise<boolean> {
+  const truoc = Number(localStorage.getItem('sq.lam_moi') ?? 0);
+  const doi = async () => {
+    // Thẻ khác vừa đổi xong trong lúc mình chờ: dùng luôn.
+    if (Number(localStorage.getItem('sq.lam_moi') ?? 0) > truoc) return true;
+    const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1' } });
+    if (r.ok) localStorage.setItem('sq.lam_moi', String(Date.now()));
+    return r.ok;
+  };
+  dangLamMoi ??= (async () => (navigator.locks ? await navigator.locks.request('sq.lam_moi', doi) : await doi()))().finally(() => {
+    dangLamMoi = undefined;
+  });
+  return dangLamMoi;
+}
+
+export async function goi<T = Dong>(method: string, url: string, body?: unknown): Promise<T> {
+  const chu = body === undefined ? undefined : JSON.stringify(body);
+  const lenh = method === 'GET' ? '' : `${chiNhanh} ${method} ${url} ${chu ?? ''}`;
+  const khoa = lenh && (dangCho.get(lenh) ?? khoaNgau());
+  if (khoa) dangCho.set(lenh, khoa);
+  const gui1 = () =>
+    fetch(url, {
       method,
       headers: {
         'x-ung-dung': '1',
+        ...(khoa ? { 'x-khoa-lap': khoa } : {}),
         ...(chiNhanh ? { 'x-chi-nhanh': chiNhanh } : {}),
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(chu === undefined ? {} : { 'content-type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: chu,
     });
+  let r: Response;
+  try {
+    r = await gui1();
+    if (r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi())) r = await gui1();
   } catch {
     window.dispatchEvent(new CustomEvent('mang', { detail: false }));
     const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);
@@ -40,18 +71,20 @@ export async function goi<T = any>(method: string, url: string, body?: unknown):
   }
   window.dispatchEvent(new CustomEvent('mang', { detail: true }));
   const kq = await r.json().catch(() => ({}));
-  if (r.status === 401 && url !== '/api/dang-nhap' && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
+  // Máy chủ đã trả lời dứt khoát thì bỏ khóa. Lỗi 5xx có thể là đã ghi rồi mới đứt, nên giữ khóa cho lần gửi lại.
+  if (r.status < 500) dangCho.delete(lenh);
+  if (r.status === 401 && !CONG_KHAI.has(url) && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
   if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại');
   if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
   return kq;
 }
-export const lay = <T = any>(url: string) => goi<T>('GET', url);
-export const gui = <T = any>(url: string, b: unknown = {}) => goi<T>('POST', url, b);
-export const bo = <T = any>(url: string) => goi<T>('DELETE', url);
-export const sua = <T = any>(url: string, b: unknown) => goi<T>('PUT', url, b);
+export const lay = <T = Dong>(url: string) => goi<T>('GET', url);
+export const gui = <T = Dong>(url: string, b: unknown = {}) => goi<T>('POST', url, b);
+export const bo = <T = Dong>(url: string) => goi<T>('DELETE', url);
+export const sua = <T = Dong>(url: string, b: unknown) => goi<T>('PUT', url, b);
 
 /** Tải dữ liệu theo địa chỉ; đổi địa chỉ thì bỏ kết quả cũ về muộn. */
-export function useTai<T = any>(url: string | null) {
+export function useTai<T = Dong>(url: string | null) {
   const [t, dat] = useState<{ url?: string | null; data?: T; loi?: string; dang: boolean }>({ dang: !!url });
   const lan = useRef(0);
   const lai = useCallback(() => {
@@ -84,6 +117,13 @@ export interface Toi {
   quyen: Quyen[];
   chi_nhanh: { id: string; ten: string }[];
   thiet_lap: ThietLap;
+  can_ma2: boolean;
+  ma2: boolean;
+  nen_ma2: boolean;
+  co_pin: boolean;
+  con_ma_du_phong: number;
+  bao_an_ninh: number;
+  chay_thu: boolean;
 }
 
 export const vnd = (n: number | string | null | undefined) =>
@@ -106,8 +146,8 @@ export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
   hom_qua: ['Hôm qua', () => [ngayVN(1), ngayVN(1)]],
   bay_ngay: ['7 ngày qua', () => [ngayVN(6), ngayVN()]],
-  thang_nay: ['Tháng này', () => [ngayVN().slice(0, 8) + '01', ngayVN()]],
-  nam_nay: ['Năm nay', () => [ngayVN().slice(0, 4) + '-01-01', ngayVN()]],
+  thang_nay: ['Tháng này', () => [`${ngayVN().slice(0, 8)}01`, ngayVN()]],
+  nam_nay: ['Năm nay', () => [`${ngayVN().slice(0, 4)}-01-01`, ngayVN()]],
   thang_truoc: [
     'Tháng trước',
     () => {
@@ -152,3 +192,4 @@ export const TT_GIAO: Record<string, [string, string]> = {
   da_hoan: ['Đã hoàn', 'do'],
   huy: ['Đã hủy', 'do'],
 };
+export const THUE_SUAT: Record<string, string> = { KCT: 'Không chịu thuế', '0': '0%', '5': '5%', '8': '8%', '10': '10%' };

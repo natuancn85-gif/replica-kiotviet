@@ -21,7 +21,7 @@ export function KhuyenMai() {
     <main className="trang">
       <div className="tua">
         <h1>Khuyến mại</h1>
-        <button className="nut chinh day" onClick={() => datMo({})}>
+        <button type="button" className="nut chinh day" onClick={() => datMo({})}>
           <Plus size={16} />
           Thêm chương trình
         </button>
@@ -47,7 +47,12 @@ export function KhuyenMai() {
             {data?.map((k) => (
               <tr key={k.id}>
                 <td>
-                  <button className="nut trong dam" style={{ padding: 0, minHeight: 24, color: 'var(--accent)' }} onClick={() => datMo(k)}>
+                  <button
+                    type="button"
+                    className="nut trong dam"
+                    style={{ padding: 0, minHeight: 24, color: 'var(--accent)' }}
+                    onClick={() => datMo(k)}
+                  >
                     {k.ten}
                   </button>
                 </td>
@@ -101,6 +106,7 @@ function FormKm({ k, dong, xong }: { k: Dong; dong: () => void; xong: () => void
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || !du}
           onClick={() =>
@@ -218,7 +224,7 @@ export function Voucher() {
           <option value="con">Còn dùng được</option>
           <option value="da_dung">Đã dùng</option>
         </select>
-        <button className="nut chinh day" onClick={() => datHop('tao')}>
+        <button type="button" className="nut chinh day" onClick={() => datHop('tao')}>
           <Plus size={16} />
           Tạo voucher
         </button>
@@ -248,7 +254,7 @@ export function Voucher() {
                 <NoiPhieu id={v.chung_tu_id} ma={v.ma_hoa_don} />
               ) : (
                 v.hoat_dong && (
-                  <button className="nut trong" onClick={() => datHop(v)}>
+                  <button type="button" className="nut trong" onClick={() => datHop(v)}>
                     Hủy mã
                   </button>
                 )
@@ -296,6 +302,7 @@ function TaoVoucher({ dong, xong }: { dong: () => void; xong: () => void }) {
       dong={dong}
       duoi={
         <button
+          type="button"
           className="nut chinh"
           disabled={l.dang || (b.nhieuLan ? !b.ma : !b.so_luong) || !b.giam || !b.den_ngay}
           onClick={() =>

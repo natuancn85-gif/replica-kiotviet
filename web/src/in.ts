@@ -21,6 +21,7 @@ const TEN: Record<string, string> = {
 const KHO = { K80: ['80mm auto', '3mm'], K58: ['58mm auto', '2mm'], A5: ['A5', '10mm'], A4: ['A4', '14mm'] } as const;
 
 /** In đúng số đã lưu, không tính lại. `tamTinh`: phiếu chưa thanh toán. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export function mauIn(
   p: Dong,
   tl: Toi['thiet_lap'],
@@ -36,14 +37,15 @@ export function mauIn(
     ? ''
     : `<table class="cong">
     ${hang('Tiền hàng', vnd(p.tien_hang))}
-    ${p.giam_gia ? hang('Giảm giá', '-' + vnd(p.giam_gia)) : ''}
+    ${p.giam_gia ? hang('Giảm giá', `-${vnd(p.giam_gia)}`) : ''}
     ${p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Chi phí nhập' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
     ${hang(p.loai === 'HD' ? 'Khách phải trả' : 'Tổng cộng', vnd(p.tong), true)}
     ${p.tru_coc ? hang('Đã trừ tiền cọc', vnd(p.tru_coc)) : ''}
     ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (p.khach_dua + (p.tru_coc ?? 0) > p.da_tra ? hang('Tiền thừa', vnd(p.khach_dua + (p.tru_coc ?? 0) - p.da_tra)) : '') + (p.tong > p.da_tra ? hang('Còn nợ', vnd(p.tong - p.da_tra)) : '') : ''}
     ${p.tru_no ? hang('Trừ vào nợ', vnd(p.tru_no)) : ''}
     ${p.loai === 'DH' ? hang('Đã đặt cọc', vnd(p.da_tra)) : p.loai !== 'HD' && p.loai !== 'DN' ? hang('Đã thanh toán', vnd(p.da_tra)) : ''}
-    ${co('no') && p.doi_tac_no ? hang('Tổng nợ hiện tại', vnd(p.doi_tac_no)) : ''}${co('diem') && p.doi_tac_diem ? hang('Điểm tích lũy', vnd(p.doi_tac_diem)) : ''}</table>
+    ${co('no') && p.doi_tac_no ? hang('Tổng nợ hiện tại', vnd(p.doi_tac_no)) : ''}${co('diem') && p.doi_tac_diem ? hang('Điểm tích lũy', vnd(p.doi_tac_diem)) : ''}
+    ${p.tien_thue ? hang('Trong đó thuế GTGT', vnd(p.tien_thue)) : ''}</table>
     ${co('bang_chu') ? `<p><i>Bằng chữ: ${bangChu(p.tong)}</i></p>` : ''}
     ${(p.quy ?? [])
       .filter((q: Dong) => !q.dao_cua_id)
@@ -66,7 +68,7 @@ export function mauIn(
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(p.ma)}</title><style>
     @page { size: ${KHO[m.kho][0]}; margin: ${KHO[m.kho][1]}; }
     body { font: ${m.co_chu}px/1.4 'Be Vietnam Pro', Arial, sans-serif; margin: 0; color: #000; } h1 { font-size: 1.25em; text-align: center; margin: 8px 0 2px; } p { margin: 2px 0; }
-    .g { text-align: center; } .nho { font-size: .92em; } table { width: 100%; border-collapse: collapse; } td, th { padding: 3px 0; vertical-align: top; text-align: left; } td.p, th.p { text-align: right; white-space: nowrap; padding-left: 8px; }
+    .g { text-align: center; } .cach { margin-top: 8px; } .nho { font-size: .92em; } table { width: 100%; border-collapse: collapse; } td, th { padding: 3px 0; vertical-align: top; text-align: left; } td.p, th.p { text-align: right; white-space: nowrap; padding-left: 8px; }
     .h { border-top: 1px solid #000; border-bottom: 1px solid #000; margin: 6px 0; } .h tr + tr td { border-top: 1px dotted #888; } .ke td, .ke th { border: 1px solid #000 !important; padding: 4px 6px; } .dam td { font-weight: 700; font-size: 1.15em; } .huy { border: 2px solid #000; text-align: center; font-weight: 700; padding: 4px; margin: 6px 0; }
     .cong { ${to ? 'width: 50%; margin-left: auto;' : ''} } .ky { display: flex; justify-content: space-around; text-align: center; margin: 14px 0 60px; } .qr svg { width: 36mm; height: 36mm; } .mv { height: 40px; width: 70%; margin: 8px auto 0; }
   </style></head><body>
@@ -74,14 +76,14 @@ export function mauIn(
     <h1>${o.tamTinh ? 'PHIẾU TẠM TÍNH' : an(m.tieu_de) || TEN[p.loai]}</h1>
     ${o.tamTinh ? '<p class="g">Chưa thanh toán</p>' : `<p class="g">${an(p.ma)}<br>${gio(p.thoi_gian)}</p>`}
     ${p.trang_thai === 'huy' ? '<div class="huy">ĐÃ HỦY</div>' : ''}
-    ${p.doi_tac || p.loai === 'HD' ? `<p>${ncc ? 'Nhà cung cấp' : 'Khách hàng'}: ${an(p.doi_tac ?? 'Khách lẻ')}${p.doi_tac_sdt ? ' · ' + an(p.doi_tac_sdt) : ''}${co('dia_chi_khach') && p.doi_tac_dia_chi ? `<br>Địa chỉ: ${an(p.doi_tac_dia_chi)}` : ''}</p>` : ''}
+    ${p.doi_tac || p.loai === 'HD' ? `<p>${ncc ? 'Nhà cung cấp' : 'Khách hàng'}: ${an(p.doi_tac ?? 'Khách lẻ')}${p.doi_tac_sdt ? ` · ${an(p.doi_tac_sdt)}` : ''}${co('dia_chi_khach') && p.doi_tac_dia_chi ? `<br>Địa chỉ: ${an(p.doi_tac_dia_chi)}` : ''}</p>` : ''}
     ${p.chi_nhanh_den ? `<p>Từ: ${an(p.chi_nhanh)}<br>Đến: ${an(p.chi_nhanh_den)}</p>` : ''}${p.ma_goc ? `<p>Theo phiếu: ${an(p.ma_goc)}</p>` : ''}${p.ly_do ? `<p>Lý do: ${an(p.ly_do)}</p>` : ''}${p.hen_ngay ? `<p>Hẹn giao: ${an(p.hen_ngay.split('-').reverse().join('/'))}</p>` : ''}
     <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
     ${p.giao ? `<p>Giao đến: ${an(p.giao.nguoi_nhan)} ${an(p.giao.sdt)}<br>${an(p.giao.dia_chi)}${p.giao.doi_tac ? `<br>Bên giao: ${an(p.giao.doi_tac)}` : ''}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}${p.giao.thu_ho ? `<br><b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>` : ''}
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}
     ${tl.in_qr && o.tk && thieu > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, thieu, o.tamTinh ? 'Thanh toan mua hang' : `Thanh toan ${p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(thieu)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
     ${co('chu_ky') ? `<div class="ky"><span>${ncc ? 'Người giao' : 'Khách hàng'}<br><i class="nho">Ký, ghi rõ họ tên</i></span><span>Người lập phiếu<br><i class="nho">Ký, ghi rõ họ tên</i></span></div>` : ''}
-    ${m.cuoi || p.loai === 'HD' ? `<p class="g" style="margin-top:8px">${nhieuDong(m.cuoi || tl.loi_cam_on)}</p>` : ''}${co('ma_vach') && !o.tamTinh && /^[\x21-\x7e]+$/.test(p.ma) ? `<div class="mv">${svgMaVach(p.ma)}</div>` : ''}
+    ${m.cuoi || p.loai === 'HD' ? `<p class="g cach">${nhieuDong(m.cuoi || tl.loi_cam_on)}</p>` : ''}${co('ma_vach') && !o.tamTinh && /^[\x21-\x7e]+$/.test(p.ma) ? `<div class="mv">${svgMaVach(p.ma)}</div>` : ''}
   </body></html>`;
 }
 
@@ -99,6 +101,18 @@ export async function inChungTu(p: Dong, tl: Toi['thiet_lap'], mauId?: string) {
   await inPhieu(mauIn(p, tl, { tk, mau: (ds.find((m) => m.id === mauId) ?? ds.find((m) => m.mac_dinh))?.cau_hinh }));
 }
 
+/** Chính sách an ninh của trang cấm thẻ style viết trong HTML, nên kiểu của tờ giấy được gắn bằng lệnh sau khi khung mở xong. */
+export function tachGiay(html: string) {
+  const css = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+  return { than: html.replace(/<style>[\s\S]*?<\/style>/, ''), css };
+}
+export function ganKieu(f: HTMLIFrameElement, css: string) {
+  const w = f.contentWindow as (Window & typeof globalThis) | null;
+  if (!w) return;
+  const k = new w.CSSStyleSheet();
+  k.replaceSync(css);
+  w.document.adoptedStyleSheets = [k];
+}
 /** Mở hộp in của trình duyệt mà không rời trang đang làm. */
 export function inPhieu(html: string): Promise<void> {
   return new Promise((xong) => {
@@ -106,11 +120,13 @@ export function inPhieu(html: string): Promise<void> {
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
     f.setAttribute('aria-hidden', 'true');
     f.tabIndex = -1;
+    const { than, css } = tachGiay(html);
     f.onload = () => {
+      ganKieu(f, css);
       f.contentWindow!.print();
       setTimeout(() => (f.remove(), xong()), 500);
     };
-    f.srcdoc = html;
+    f.srcdoc = than;
     document.body.append(f);
   });
 }

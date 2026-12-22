@@ -1,0 +1,155 @@
+// Hóa đơn đang bán trên màn hình: hình dạng dữ liệu và phép tính, không dính tới giao diện để thử riêng được.
+import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
+import { phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
+import type { Dong } from '../api.ts';
+import { khoaNgau } from '../khoa.ts';
+import type { Doi, Giao } from './BanThem.tsx';
+import type { LoDong } from './Lo.tsx';
+
+export interface DongGio {
+  k: string;
+  hang: string;
+  dv: string;
+  ma: string;
+  ten: string;
+  donVi: string;
+  sl: number;
+  gia: number;
+  giam: number;
+  suaGia?: boolean;
+  giamTay?: boolean;
+  ghiChu: string;
+  theoDoi?: string;
+  quyDoi?: number;
+  lo?: LoDong[] | null;
+  dongDat?: { id: string; sl: number; giam: number };
+}
+export interface Khach {
+  id: string;
+  ten: string;
+  sdt: string;
+  no: number;
+  diem?: number;
+  nhom?: string;
+  giamNhom?: number;
+  bangGia?: string | null;
+  noToiDa?: number;
+  diaChi?: string;
+}
+export interface Phieu {
+  ma: string;
+  kieu: string;
+  giam: number;
+  giam_toi_da: number;
+  don_tu: number;
+}
+export const tuKhach = (k: Dong): Khach => ({
+  id: k.id,
+  ten: k.ten,
+  sdt: k.sdt,
+  no: k.no,
+  diem: k.diem ?? 0,
+  nhom: k.nhom,
+  giamNhom: Number(k.nhom_giam ?? 0),
+  bangGia: k.nhom_bang_gia,
+  noToiDa: k.no_toi_da ?? 0,
+  diaChi: k.dia_chi,
+});
+export interface Tra {
+  phuong_thuc: string;
+  tai_khoan_id: string | null;
+  so_tien: number;
+}
+export interface HoaDon {
+  khoa: string;
+  so: number;
+  dong: DongGio[];
+  khach: Khach | null;
+  giam: number;
+  giamPt: number | null;
+  thuKhac: number;
+  tra: Tra[];
+  tuNhap: boolean;
+  ghiChu: string;
+  bangGia: string;
+  nguoiBan: string;
+  thayCho?: { id: string; ma: string };
+  don?: { id: string; ma: string; coc: number };
+  giamTay?: boolean;
+  voucher?: Phieu;
+  kenh?: string;
+  diem?: number;
+  giao?: Giao;
+  doi?: Doi;
+}
+export type DonVi = { don_vi_id: string; hang_hoa_id: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; nhom_id: string | null };
+
+export const moi = (so: number): HoaDon => ({
+  khoa: khoaNgau(),
+  so,
+  dong: [],
+  khach: null,
+  giam: 0,
+  giamPt: null,
+  thuKhac: 0,
+  tra: [{ phuong_thuc: 'tien_mat', tai_khoan_id: null, so_tien: 0 }],
+  tuNhap: false,
+  ghiChu: '',
+  bangGia: '',
+  nguoiBan: '',
+});
+export const khoaMoi = () => khoaNgau().slice(0, 8);
+
+/** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
+export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number) {
+  const giamDat = (d: DongGio) => (d.dongDat ? Math.floor((d.dongDat.giam * d.sl) / d.dongDat.sl) : 0);
+  const km = giamTheoDong(
+    h.dong.map((d) => {
+      const u = donVi.find((x) => x.don_vi_id === d.dv);
+      return {
+        hang: d.hang,
+        nhom: u?.nhom_id,
+        soLuong: d.sl,
+        quyDoi: u?.quy_doi ?? 1,
+        donGia: d.gia,
+        giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0,
+      };
+    }),
+    kms,
+  );
+  const giamDong = h.dong.map((d, i) => d.giam || giamDat(d) || km[i]!.giam);
+  const dong = h.dong.map((d, i) => ({ soLuong: d.sl, donGia: d.gia, giamGia: giamDong[i]! }));
+  const chung = { giamDong, tenKm: km.map((k) => k.ten), kmHd: '', giamVoucher: 0, giamNhom: 0, diem: 0 };
+  try {
+    const hang = tinhHoaDon(dong).tienHang;
+    let giam = h.giamPt !== null ? phanTram(hang, h.giamPt) : h.giam;
+    if (!h.giamTay) {
+      const k = giamTheoHoaDon(hang, kms);
+      if (k.giam > giam) [giam, chung.kmHd] = [k.giam, k.ten];
+      if (h.khach?.giamNhom) chung.giamNhom = Math.min(phanTram(hang, h.khach.giamNhom), hang - giam);
+      giam += chung.giamNhom;
+    }
+    if (h.voucher && hang >= h.voucher.don_tu) chung.giamVoucher = Math.min(giamVoucher(h.voucher, hang), hang - giam);
+    giam += chung.giamVoucher;
+    // Điểm dùng không quá số khách có và không quá số tiền còn lại.
+    if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, Math.floor((hang - giam) / diemGia));
+    giam += chung.diem * diemGia;
+    return { ...tinhHoaDon(dong, giam, h.thuKhac), ...chung, giam, loi: '' };
+  } catch (e) {
+    const thanh = dong.map((d) => tienDong(d.soLuong, d.donGia) - d.giamGia);
+    return {
+      ...chung,
+      dong: thanh.map((thanhTien) => ({ thanhTien, giamPhanBo: 0 })),
+      tienHang: thanh.reduce((a, t) => a + Math.max(0, t), 0),
+      tong: 0,
+      giam: h.giam,
+      loi: (e as Error).message,
+    };
+  }
+}
+
+/** Các mệnh giá khách hay đưa: đúng số, rồi làm tròn lên từng nấc. */
+export const menhGia = (tong: number) =>
+  [...new Set([tong, ...[1000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].map((m) => Math.ceil(tong / m) * m)])]
+    .filter((x) => x > 0)
+    .slice(0, 6);
