@@ -22,17 +22,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import { phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
-import { doiChiNhanh, gio, gui, lay, layChiNhanh, type LoiApi, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { type Dong, doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
-import { bao, baoLoi, GoiY, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan, type HangTim } from '../ui.tsx';
 import { tkNhan } from '../qr.ts';
-import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, tinhDoi, TomGiao } from './BanThem.tsx';
-import { FormDoiTac } from './DoiTac.tsx';
-import { guiChon, NutLo, tongLo } from './Lo.tsx';
+import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
+import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
-import { menhGia, moi, khoaMoi, tinh, tuKhach, type DonVi, type DongGio, type HoaDon, type Khach, type Tra } from './gio-hang.ts';
+import { FormDoiTac } from './DoiTac.tsx';
+import { type DongGio, type DonVi, type HoaDon, type Khach, khoaMoi, menhGia, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
+import { guiChon, NutLo, tongLo } from './Lo.tsx';
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {

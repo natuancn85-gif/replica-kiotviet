@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { bo, type Dong, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, bao, ChonKy as Ky, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan, type Cot } from '../ui.tsx';
+import { Bang, bao, type Cot, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
@@ -151,6 +151,7 @@ function HopQuyetToan({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
 
 function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
   const khach = d.loai === 'khach';
+  const duocGiam = useCo()('no.dieu_chinh');
   const [so, dat] = useState(Math.max(d.no, 0));
   const [ck, datCk] = useState(0);
   const [pt, datPt] = useState('tien_mat');
@@ -193,9 +194,11 @@ function HopNo({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void 
         <O ten={khach ? 'Số tiền thu' : 'Số tiền trả'}>
           <OSo gt={so} toiDa={1e12} doi={dat} />
         </O>
-        <O ten="Chiết khấu, giảm nợ không qua quỹ">
-          <OSo gt={ck} toiDa={Math.max(d.no, 0)} doi={datCk} />
-        </O>
+        {duocGiam && (
+          <O ten="Chiết khấu, giảm nợ không qua quỹ">
+            <OSo gt={ck} toiDa={Math.max(d.no, 0)} doi={datCk} />
+          </O>
+        )}
         <O ten="Phương thức">
           <select value={pt} onChange={(e) => datPt(e.target.value)}>
             {Object.entries(PHUONG_THUC).map(([k, t]) => (
@@ -269,6 +272,7 @@ function HopDieuChinh({ d, dong, xong }: { d: Dong; dong: () => void; xong: () =
 }
 
 function HopDiem({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => void }) {
+  const duocCong = useCo()('no.dieu_chinh');
   const [viec, datViec] = useState<'tru' | 'cong'>('tru');
   const [so, dat] = useState(0);
   const [ghi, datGhi] = useState('');
@@ -298,7 +302,7 @@ function HopDiem({ d, dong, xong }: { d: Dong; dong: () => void; xong: () => voi
         <O ten="Việc cần làm">
           <select value={viec} onChange={(e) => datViec(e.target.value as 'tru')}>
             <option value="tru">Trừ điểm, khách đổi quà</option>
-            <option value="cong">Cộng điểm</option>
+            {duocCong && <option value="cong">Cộng điểm</option>}
           </select>
         </O>
         <O ten="Số điểm">
@@ -448,7 +452,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
             {khach ? 'Thu nợ' : giao ? 'Quyết toán' : 'Trả nợ'}
           </button>
         )}
-        {duocNo && (
+        {co('no.dieu_chinh') && (
           <button type="button" className="nut" onClick={() => datHop('dc')}>
             Điều chỉnh nợ
           </button>

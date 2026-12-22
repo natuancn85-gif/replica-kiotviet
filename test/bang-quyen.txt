@@ -1,0 +1,157 @@
+DELETE /api/ca-truc/:id: chu quan_ly
+DELETE /api/chi-nhanh/:id: chu
+DELETE /api/doi-tac/:id: chu quan_ly thu_ngan
+DELETE /api/hang-hoa/:id: chu quan_ly
+DELETE /api/hoa-hong/:id: chu ke_toan
+DELETE /api/mau-in/:id: chu
+DELETE /api/nguoi-dung/:id: chu
+DELETE /api/nhan-vien/:id: chu quan_ly
+DELETE /api/nhom-hang/:id: chu quan_ly
+DELETE /api/nhom-khach/:id: chu quan_ly
+DELETE /api/tai-khoan-quy/:id: chu
+DELETE /api/vai-tro/:ma: chu
+GET /api/an-ninh: chu
+GET /api/ban-luu/hang: chu quan_ly thu_ngan
+GET /api/ban-luu/khach: chu quan_ly thu_ngan
+GET /api/bang-gia: chu quan_ly thu_ngan ke_toan kho
+GET /api/bang-gia/:id/gia: chu quan_ly
+GET /api/bao-cao/ban-hang: chu quan_ly ke_toan
+GET /api/bao-cao/cong-no: chu quan_ly ke_toan
+GET /api/bao-cao/cuoi-ngay: chu quan_ly thu_ngan ke_toan
+GET /api/bao-cao/kho: chu quan_ly ke_toan
+GET /api/bao-cao/tai-chinh: chu quan_ly ke_toan
+GET /api/bao-cao/tong-quan: chu quan_ly thu_ngan ke_toan kho
+GET /api/bao-hanh: chu quan_ly thu_ngan
+GET /api/ca: chu quan_ly thu_ngan
+GET /api/ca-truc: chu quan_ly ke_toan
+GET /api/chi-nhanh: chu quan_ly thu_ngan ke_toan kho
+GET /api/chung-tu: chu quan_ly thu_ngan ke_toan
+GET /api/chung-tu/:id: chu quan_ly ke_toan
+GET /api/do-luong: chu
+GET /api/doi-soat: chu quan_ly ke_toan
+GET /api/doi-tac: chu quan_ly thu_ngan ke_toan
+GET /api/doi-tac/:id/so-diem: chu quan_ly thu_ngan
+GET /api/doi-tac/:id/so-no: chu quan_ly thu_ngan ke_toan
+GET /api/giao-hang: chu quan_ly thu_ngan kho
+GET /api/hang-hoa: chu quan_ly thu_ngan ke_toan kho
+GET /api/hang-hoa/:id: chu quan_ly thu_ngan ke_toan kho
+GET /api/hang-hoa/:id/anh: chu quan_ly thu_ngan ke_toan kho
+GET /api/hang-hoa/:id/lo: chu quan_ly thu_ngan ke_toan kho
+GET /api/hang-hoa/:id/the-kho: chu quan_ly thu_ngan ke_toan kho
+GET /api/hang-hoa/tim: chu quan_ly thu_ngan ke_toan kho
+GET /api/hoa-hong: chu ke_toan
+GET /api/khuyen-mai: chu quan_ly
+GET /api/khuyen-mai/dang-chay: chu quan_ly thu_ngan ke_toan kho
+GET /api/lich-lam: chu quan_ly ke_toan
+GET /api/lo: chu quan_ly thu_ngan ke_toan kho
+GET /api/lo/:id/lich-su: chu quan_ly thu_ngan ke_toan kho
+GET /api/mau-in: chu quan_ly thu_ngan ke_toan kho
+GET /api/nguoi-dung: chu
+GET /api/nguoi-dung/ten: chu quan_ly thu_ngan ke_toan kho
+GET /api/nhan-hang: chu quan_ly thu_ngan ke_toan kho
+GET /api/nhan-vien: chu quan_ly ke_toan
+GET /api/nhan-vien/cham-cong: chu quan_ly ke_toan
+GET /api/nhan-vien/luong: chu ke_toan
+GET /api/nhat-ky: chu
+GET /api/nhat-ky/kiem: chu
+GET /api/nhom-hang: chu quan_ly thu_ngan ke_toan kho
+GET /api/nhom-khach: chu quan_ly thu_ngan ke_toan kho
+GET /api/phan-tich/hang-hoa: chu quan_ly ke_toan
+GET /api/phan-tich/khach-hang: chu quan_ly ke_toan
+GET /api/phan-tich/kinh-doanh: chu quan_ly ke_toan
+GET /api/phien-ban: chu quan_ly thu_ngan ke_toan kho
+GET /api/so-quy: chu quan_ly ke_toan
+GET /api/sua-chua: chu quan_ly thu_ngan
+GET /api/tai-khoan-quy: chu quan_ly thu_ngan ke_toan kho
+GET /api/thue/bang-ke: chu quan_ly ke_toan
+GET /api/thue/dieu-chinh: chu quan_ly ke_toan
+GET /api/toi: chu quan_ly thu_ngan ke_toan kho
+GET /api/toi/phien: chu quan_ly thu_ngan ke_toan kho
+GET /api/vai-tro: chu
+GET /api/voucher: chu quan_ly
+GET /api/voucher/tra: chu quan_ly thu_ngan
+POST /api/an-ninh/da-xem: chu
+POST /api/ban-hang: chu quan_ly thu_ngan
+POST /api/bang-gia: chu quan_ly
+POST /api/ca: chu quan_ly thu_ngan
+POST /api/ca-truc: chu quan_ly
+POST /api/ca/ket: chu quan_ly thu_ngan
+POST /api/chi-nhanh: chu
+POST /api/chung-tu/:id/huy: chu
+POST /api/chung-tu/:id/ket-thuc: chu quan_ly
+POST /api/chuyen-hang: chu quan_ly kho
+POST /api/chuyen-hang/:id/nhan: chu quan_ly kho
+POST /api/dat-hang: chu quan_ly thu_ngan
+POST /api/dat-nhap: chu quan_ly kho
+POST /api/doi-hang: chu quan_ly thu_ngan
+POST /api/doi-mat-khau: chu quan_ly thu_ngan ke_toan kho
+POST /api/doi-tac: chu quan_ly thu_ngan
+POST /api/doi-tac/:id/diem: chu quan_ly thu_ngan ke_toan
+POST /api/doi-tac/:id/dieu-chinh: chu quan_ly thu_ngan ke_toan
+POST /api/doi-tac/:id/thanh-toan: chu quan_ly thu_ngan ke_toan
+POST /api/doi-tac/:id/xoa-du-lieu: chu
+POST /api/giao-hang/:id/trang-thai: chu quan_ly thu_ngan kho
+POST /api/hang-hoa: chu quan_ly
+POST /api/hang-hoa/:id/trang-thai: chu quan_ly
+POST /api/hang-hoa/don-vi: chu quan_ly thu_ngan ke_toan kho
+POST /api/hang-hoa/nhap-file: chu quan_ly
+POST /api/hoa-hong: chu ke_toan
+POST /api/khuyen-mai: chu quan_ly
+POST /api/kiem-kho: chu quan_ly kho
+POST /api/lich-lam: chu quan_ly
+POST /api/lich-lam/xoa: chu quan_ly
+POST /api/mau-in: chu
+POST /api/nguoi-dung: chu
+POST /api/nguoi-dung/:id/bo-ma2: chu
+POST /api/nguoi-dung/:id/ma-dat-lai: chu
+POST /api/nhan-vien: chu quan_ly
+POST /api/nhan-vien/:id/bo-chot: chu ke_toan
+POST /api/nhan-vien/:id/chot-luong: chu ke_toan
+POST /api/nhan-vien/:id/tam-ung: chu ke_toan
+POST /api/nhan-vien/:id/tra-luong: chu ke_toan
+POST /api/nhan-vien/cham-hang-loat: chu quan_ly
+POST /api/nhan-vien/chot-het: chu ke_toan
+POST /api/nhan-vien/nhap-file: chu quan_ly
+POST /api/nhap-hang: chu quan_ly kho
+POST /api/nhom-hang: chu quan_ly
+POST /api/nhom-khach: chu quan_ly
+POST /api/san-xuat: chu quan_ly kho
+POST /api/so-quy: chu quan_ly ke_toan
+POST /api/so-quy/:id/huy: chu
+POST /api/sua-chua: chu quan_ly thu_ngan
+POST /api/sua-chua/:id/trang-thai: chu quan_ly thu_ngan
+POST /api/tai-khoan-quy: chu
+POST /api/toi/ma2/bat: chu quan_ly thu_ngan ke_toan kho
+POST /api/toi/ma2/bat-dau: chu quan_ly thu_ngan ke_toan kho
+POST /api/toi/ma2/tat: chu quan_ly thu_ngan ke_toan kho
+POST /api/toi/phien/:id/dang-xuat: chu quan_ly thu_ngan ke_toan kho
+POST /api/toi/pin: chu quan_ly thu_ngan ke_toan kho
+POST /api/tra-hang: chu quan_ly thu_ngan
+POST /api/tra-nhap: chu quan_ly kho
+POST /api/vai-tro: chu
+POST /api/voucher: chu quan_ly
+POST /api/voucher/:id/huy: chu quan_ly
+POST /api/xuat-huy: chu quan_ly kho
+PUT /api/bang-gia/:id: chu quan_ly
+PUT /api/bang-gia/:id/gia: chu quan_ly
+PUT /api/ca-truc/:id: chu quan_ly
+PUT /api/chi-nhanh/:id: chu
+PUT /api/chi-nhanh/:id/khoa-so: chu
+PUT /api/doi-tac/:id: chu quan_ly thu_ngan
+PUT /api/giao-hang/:id: chu quan_ly thu_ngan kho
+PUT /api/hang-hoa/:id: chu quan_ly
+PUT /api/hoa-hong/:id: chu ke_toan
+PUT /api/khuyen-mai/:id: chu quan_ly
+PUT /api/mau-in/:id: chu
+PUT /api/nguoi-dung/:id: chu
+PUT /api/nhan-hang: chu quan_ly
+PUT /api/nhan-vien/:id/muc: chu ke_toan
+PUT /api/nhan-vien/:id{[0-9a-f-]{36}}: chu quan_ly
+PUT /api/nhan-vien/cham-cong: chu quan_ly
+PUT /api/nhom-hang/:id: chu quan_ly
+PUT /api/nhom-khach/:id: chu quan_ly
+PUT /api/sua-chua/:id: chu quan_ly thu_ngan
+PUT /api/tai-khoan-quy/:id: chu
+PUT /api/thiet-lap: chu
+PUT /api/thue/hoa-don/:id: chu quan_ly ke_toan
+PUT /api/vai-tro/:ma: chu

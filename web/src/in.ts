@@ -1,8 +1,8 @@
-import { layTk, qrChuyen, tkNhan } from './qr.ts';
 import { bangChu } from '../../shared/bang-chu.ts';
 import { svgMaVach } from '../../shared/ma-vach.ts';
-import { mauMacDinh, type Hien, type MauIn } from '../../shared/mau-in.ts';
-import { gio, lay, PHUONG_THUC, soLe, vnd, type Dong, type Toi } from './api.ts';
+import { type Hien, type MauIn, mauMacDinh } from '../../shared/mau-in.ts';
+import { type Dong, gio, lay, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
+import { layTk, qrChuyen, tkNhan } from './qr.ts';
 
 export const an = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const nhieuDong = (s: string) => an(s).replaceAll('\n', '<br>');

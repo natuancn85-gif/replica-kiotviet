@@ -1,9 +1,9 @@
 // Tài khoản của tôi: mật khẩu, PIN vào nhanh, xác thực hai bước, các máy đang đăng nhập.
 import { useContext, useState } from 'react';
-import { type Dong, gio, gui, useTai } from '../api.ts';
 import { AnhSvg } from '../anh-svg.tsx';
+import { type Dong, gio, gui, useTai } from '../api.ts';
 import { svgQr } from '../qr.ts';
-import { bao, Hop, O, Tab, the, ToiCtx, useLenh, useToi } from '../ui.tsx';
+import { bao, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 
 const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string; doi: (s: string) => void; ac?: string }) => (
   <O ten={ten}>

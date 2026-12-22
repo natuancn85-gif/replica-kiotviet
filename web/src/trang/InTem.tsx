@@ -2,10 +2,10 @@ import { Printer, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { svgMaVach } from '../../../shared/ma-vach.ts';
-import { lay, thamSo, vnd } from '../api.ts';
 import { XemGiay } from '../anh-svg.tsx';
+import { lay, thamSo, vnd } from '../api.ts';
 import { an, inPhieu } from '../in.ts';
-import { baoLoi, GoiY, O, OSo, Tich, useToi, veHang, type HangTim } from '../ui.tsx';
+import { baoLoi, GoiY, type HangTim, O, OSo, Tich, useToi, veHang } from '../ui.tsx';
 
 /** Khổ giấy: rộng, cao trang; số tem một hàng; cỡ tem; lề. Đơn vị mm. */
 const KHO: Record<string, { ten: string; trang: string; cot: number; rong: number; cao: number; le: string; ho: number }> = {

@@ -165,6 +165,7 @@ const VAI_TRO: [string, string, Quyen[]][] = [
       'gia_von.xem',
       'ncc.sua',
       'khach.no',
+      'no.dieu_chinh',
       'quy.xem',
       'quy.lap',
       'bao_cao.xem',

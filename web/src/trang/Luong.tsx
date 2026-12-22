@@ -1,11 +1,11 @@
 // Bảng hoa hồng, bảng lương.
 import { Plus, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useTai, vnd, soLe, gui, bo, goi, PHUONG_THUC, ngayVN, type Dong } from '../api.ts';
-import { khoaNgau } from '../khoa.ts';
+import { bo, type Dong, goi, gui, ngayVN, PHUONG_THUC, soLe, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
-import { bao, GoiY, Hop, O, OSo, the, useLenh, useToi, XacNhan, type HangTim } from '../ui.tsx';
+import { khoaNgau } from '../khoa.ts';
+import { bao, GoiY, type HangTim, Hop, O, OSo, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
   cong: ['Theo ngày công', 'một công'],

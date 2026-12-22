@@ -42,6 +42,9 @@ function canXem(x: NguCanh, loai: string) {
   if (!du.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem danh sách này');
 }
 
+/** Hồ sơ gửi ra màn hình: che số điện thoại, và bỏ cột dùng để tìm vì trong đó có cả số điện thoại đầy đủ. */
+const hoSo = (x: NguCanh, { ten_tim: _tim, ...d }: Dong) => ({ ...d, sdt: cheSdt(x, d.sdt) });
+
 async function khoaDoiTac(t: Tx, x: NguCanh, id: string) {
   const [d] = await t.q('select * from doi_tac where id = $1 for update', [id]);
   if (!d || d.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
@@ -114,7 +117,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       `select count(*)::int as tong_so, coalesce(sum(d.no),0)::bigint as no, coalesce(sum(${mua}),0)::bigint as tong_mua from doi_tac d ${l.sql}`,
       l.ts,
     );
-    return c.json({ dong: dong.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) })), tong_so: s!.tong_so, tong: { no: s!.no, tong_mua: s!.tong_mua } });
+    return c.json({ dong: dong.map((d) => hoSo(x, d)), tong_so: s!.tong_so, tong: { no: s!.no, tong_mua: s!.tong_mua } });
   });
 
   app.post('/api/doi-tac', async (c) => {
@@ -182,7 +185,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       [id],
     );
     const [n] = await x.db.q('select count(*)::int as n from so_no where doi_tac_id = $1', [id]);
-    return c.json({ doi_tac: { ...d, sdt: cheSdt(x, d.sdt) }, dong, tong_so: n!.n });
+    return c.json({ doi_tac: hoSo(x, d), dong, tong_so: n!.n });
   });
 
   app.post('/api/doi-tac/:id/thanh-toan', async (c) => {
@@ -208,6 +211,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       await motLan(x, async (t) => {
         const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
         can(x, quyenNo(d.loai));
+        if (b.chiet_khau) can(x, 'no.dieu_chinh', 'Bạn không có quyền giảm nợ cho khách. Hãy nhờ người quản lý');
         // Khóa lập gắn với phiếu quỹ, hoặc với dòng chiết khấu khi không thu tiền.
         const [cu] = await t.q('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
         if (cu) return { ...cu, no: d.no };
@@ -257,7 +261,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     return c.json(
       await motLan(x, async (t) => {
         const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
-        can(x, quyenNo(d.loai));
+        can(x, 'no.dieu_chinh');
         if (d.no !== b.no_cu) throw vuong('Công nợ vừa thay đổi. Hãy mở lại rồi điều chỉnh');
         await ghiNo(t, { doiTac: d.id, loai: 'dieu_chinh', soTien: b.no_moi - d.no, ma: 'Điều chỉnh', ghiChu: b.ghi_chu });
         await nhatKy(t, x, 'cong_no', `Điều chỉnh nợ ${d.ma} từ ${tien(d.no)} thành ${tien(b.no_moi)}: ${b.ghi_chu}`);

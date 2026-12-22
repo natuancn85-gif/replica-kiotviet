@@ -1,12 +1,12 @@
 // Các hộp phụ của màn hình bán: giao hàng, mã QR, đổi hàng.
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
-import { gio, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
-import { khoaNgau } from '../khoa.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
+import { type Dong, gio, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { khoaNgau } from '../khoa.ts';
 import { qrChuyen } from '../qr.ts';
 import { GoiY, Hop, O, OSo, Tich, useCo } from '../ui.tsx';
-import { NutLo, type LoDong } from './Lo.tsx';
+import { type LoDong, NutLo } from './Lo.tsx';
 
 export interface Giao {
   doi_tac_id: string;

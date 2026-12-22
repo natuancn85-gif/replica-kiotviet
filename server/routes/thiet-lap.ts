@@ -106,7 +106,14 @@ export function routeThietLap(app: Hono<Bien>) {
     if (!b.hoat_dong && id === x.cn) throw vuong('Đang làm việc ở chi nhánh này nên không ngừng được');
     return c.json(
       await motLan(x, async (t) => {
-        await t.q('update chi_nhanh set ten=$2, dia_chi=$3, sdt=$4, hoat_dong=$5 where id=$1', [id, b.ten, b.dia_chi, b.sdt, b.hoat_dong]);
+        const [r] = await t.q('update chi_nhanh set ten=$2, dia_chi=$3, sdt=$4, hoat_dong=$5 where id=$1 returning id', [
+          id,
+          b.ten,
+          b.dia_chi,
+          b.sdt,
+          b.hoat_dong,
+        ]);
+        if (!r) throw new Loi(404, 'Không thấy chi nhánh');
         await nhatKy(t, x, 'thiet_lap', `Sửa chi nhánh ${b.ten}`);
         return { ok: true };
       }),

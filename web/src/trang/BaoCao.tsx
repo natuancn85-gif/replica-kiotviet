@@ -1,8 +1,8 @@
 import { Download, Printer } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
-import { Bang, ChonKy, O, Tab, taiBang, baoLoi, useCo, useToi, type Cot } from '../ui.tsx';
+import { type Dong, gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { Bang, baoLoi, ChonKy, type Cot, O, Tab, taiBang, useCo, useToi } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 import { BaoCaoThue, DoiSoat } from './Thue.tsx';
 

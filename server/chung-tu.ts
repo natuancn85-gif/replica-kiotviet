@@ -282,7 +282,7 @@ const chiHangKho = (dv: Iterable<Dv>, cau = 'Dịch vụ và combo không có t�
   if ([...dv].some((d) => d.loai !== 'hang')) throw sai(cau);
 };
 /** Dùng lại giao dịch đang mở khi một lệnh gồm nhiều chứng từ (đổi hàng). */
-const trong = <T>(c: NguCanh, t: Tx | undefined, viec: (t: Tx) => Promise<T>) => (t ? viec(t) : c.db.tx(viec));
+const trong = <T>(c: NguCanh, t: Tx | undefined, viec: (t: Tx) => Promise<T>) => (t ? viec(t) : motLan(c, viec));
 
 // ---------------------------------------------------------------- đơn đặt (DH đặt hàng của khách, DN đặt hàng nhà cung cấp)
 
@@ -340,7 +340,7 @@ async function giaoDon(t: Tx, don: Dong, dong: { dong_dat_id?: string | null; so
 export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>): Promise<KetQuaLap> {
   can(c, loai === 'DH' ? 'ban.tao' : 'nhap.tao');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     if (b.id) await khoaChungTu(t, c, b.id, loai);
@@ -916,12 +916,12 @@ const tinhBan: typeof tinhHoaDon = (...a) => {
 
 /** Đổi hàng một bước: phiếu trả và hóa đơn mới trong một giao dịch, hai phiếu quỹ cùng một phương thức nên quỹ chỉ đổi đúng phần chênh. */
 export function doiHang(c: NguCanh, b: z.infer<typeof zDoiHang>) {
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const tra = await traHang(c, { ...b.tra, phuong_thuc: b.phuong_thuc, tai_khoan_id: b.tai_khoan_id }, t);
     if (tra.da_co) {
       const [hd] = await t.q('select id, ma from chung_tu where khoa_lap = $1', [b.ban.khoa_lap]);
       if (!hd) throw vuong('Khóa lập phiếu đã được dùng');
-      return { tra, ban: hd, da_co: true };
+      return { tra, ban: hd, chenh: b.chenh, da_co: true };
     }
     const { tong } = tinhBan(
       b.ban.dong.map((d) => ({ soLuong: d.so_luong, donGia: d.don_gia, giamGia: d.giam_gia })),
@@ -967,7 +967,7 @@ async function moPhieu(t: Tx, c: NguCanh, loai: string, b: { id?: string | null 
 export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLap> {
   can(c, 'nhap.tao');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const don = b.don_dat_id ? await khoaDonDat(t, c, b.don_dat_id, 'DN') : null;
@@ -1086,7 +1086,7 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
 
 export function traNhap(c: NguCanh, b: z.infer<typeof zTraNhap>): Promise<KetQuaLap> {
   can(c, 'nhap.tao');
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const pn = await khoaChungTu(t, c, b.phieu_nhap_id, 'PN');
@@ -1188,7 +1188,7 @@ const TEN: Record<string, string> = { KK: 'Kiểm kho', XH: 'Xuất hủy', CH: 
 export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> {
   can(c, loai === 'KK' ? 'kho.kiem' : loai === 'XH' ? 'kho.xuat_huy' : 'kho.chuyen');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const { ma } = await moPhieu(t, c, loai, b);
@@ -1269,7 +1269,7 @@ export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> 
 export function sanXuat(c: NguCanh, b: z.infer<typeof zSanXuat>): Promise<KetQuaLap> {
   can(c, 'kho.san_xuat');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const { ma } = await moPhieu(t, c, 'SX', b);
@@ -1340,7 +1340,7 @@ export function sanXuat(c: NguCanh, b: z.infer<typeof zSanXuat>): Promise<KetQua
 /** R13: chi nhánh nhận xác nhận, nhận đúng số lượng và giá trị đã gửi. */
 export function nhanHang(c: NguCanh, id: string): Promise<KetQuaLap> {
   can(c, 'kho.chuyen');
-  return c.db.tx(async (t) => {
+  return motLan(c, async (t) => {
     const [ct] = await t.q('select * from chung_tu where id = $1 for update', [id]);
     if (ct?.loai !== 'CH' || ct.chi_nhanh_den_id !== c.cn) throw new Loi(404, 'Không thấy phiếu chuyển tới chi nhánh này');
     if (ct.trang_thai === 'da_nhan') return { id, ma: ct.ma, da_co: true as const };

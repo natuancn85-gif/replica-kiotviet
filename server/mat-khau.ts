@@ -13,6 +13,7 @@ export const taoMatKhau = (mk: string, muc = MUC_BAM) =>
 const scryptCu = promisify(scrypt) as (mk: string, muoi: string, dai: number) => Promise<Buffer>;
 /** Bản đầu của app băm bằng scrypt (muối:băm). Vẫn nhận để người dùng cũ vào được, rồi băm lại bằng argon2id. */
 export async function dungMatKhau(mk: string, luu: string): Promise<boolean> {
+  if (!mk) return false;
   if (luu.startsWith('$argon2id$')) return argon2Verify({ password: mk, hash: luu });
   const [muoi, h] = luu.split(':');
   if (!muoi || !h) return false;

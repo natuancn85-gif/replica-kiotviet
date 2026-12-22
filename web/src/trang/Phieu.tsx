@@ -3,15 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
-import { gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, TRANG_THAI, TT_GIAO, useTai, vnd, type Dong } from '../api.ts';
-import { khoaNgau } from '../khoa.ts';
+import { type Dong, gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, TT_GIAO, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, type MauCo } from '../in.ts';
+import { khoaNgau } from '../khoa.ts';
 import {
   Bang,
   bao,
   baoLoi,
   ChonKy,
+  type Cot,
   GoiY,
+  type HangTim,
   Hop,
   O,
   OSo,
@@ -23,11 +25,9 @@ import {
   useToi,
   veHang,
   XacNhan,
-  type Cot,
-  type HangTim,
 } from '../ui.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { guiChon, guiNhap, NutLo, ngayLo, type LoDong } from './Lo.tsx';
+import { guiChon, guiNhap, type LoDong, NutLo, ngayLo } from './Lo.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: { ten: 'Hóa đơn', quyen: ['ban.tao', 'bao_cao.xem'], rong: 'Không có hóa đơn nào khớp' },

@@ -191,6 +191,13 @@ const anVon = (c: NguCanh, r: Dong) => {
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const COLO = `(h.theo_doi <> 'khong' and d.la_goc and exists (select 1 from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = ? where o.hang_hoa_id = h.id and lower(o.so_lo) = lower(?)))`;
 
+/** Mã số lạ thì báo không thấy, không trả danh sách rỗng làm người xem tưởng hàng chưa có giao dịch. */
+const coHang = async (x: NguCanh, ma: string | undefined) => {
+  const id = zId.parse(ma);
+  if (!(await x.db.q('select 1 from hang_hoa where id = $1', [id])).length) throw new Loi(404, 'Không thấy hàng này');
+  return id;
+};
+
 export function routeHangHoa(app: Hono<Bien>) {
   // Tìm nhanh cho quầy và cho form lập phiếu: mỗi dòng là một đơn vị bán được.
   app.get('/api/hang-hoa/tim', async (c) => {
@@ -327,7 +334,7 @@ export function routeHangHoa(app: Hono<Bien>) {
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.xem');
-    const ts = [x.cn, zId.parse(c.req.param('id'))];
+    const ts = [x.cn, await coHang(x, c.req.param('id'))];
     const dong = await x.db.q(
       `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac
          from the_kho k left join chung_tu c on c.id = k.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id
@@ -350,20 +357,20 @@ export function routeHangHoa(app: Hono<Bien>) {
       await x.db.q(
         `select l.id, l.so_lo, l.han_dung::text, coalesce(k.so_luong, 0) as ton, l.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han
         from lo_hang l left join ton_lo k on k.lo_id = l.id and k.chi_nhanh_id = $1 where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by l.han_dung nulls last, l.tao_luc, l.id limit 2000`,
-        [x.cn, zId.parse(c.req.param('id')), !!c.req.query('tat_ca')],
+        [x.cn, await coHang(x, c.req.param('id')), !!c.req.query('tat_ca')],
       ),
     );
   });
   app.get('/api/lo/:id/lich-su', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.xem');
-    return c.json(
-      await x.db.q(
-        `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, u.ma, u.loai, d.ten as doi_tac from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
+    const dong = await x.db.q(
+      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, u.ma, u.loai, d.ten as doi_tac from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
         where k.lo_id = $1 and k.chi_nhanh_id = any($2::uuid[]) order by k.stt desc limit 500`,
-        [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id)],
-      ),
+      [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id)],
     );
+    if (!dong.length) throw new Loi(404, 'Không thấy lô này ở chi nhánh bạn làm việc');
+    return c.json(dong);
   });
   app.get('/api/lo', async (c) => {
     const x = c.get('ctx');
@@ -707,7 +714,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'gia.sua');
     const l = new Loc();
-    l.ts.push(x.cn, zId.parse(c.req.param('id')));
+    const bang = zId.parse(c.req.param('id'));
+    if (!(await x.db.q('select 1 from bang_gia where id = $1', [bang])).length) throw new Loi(404, 'Không thấy bảng giá này');
+    l.ts.push(x.cn, bang);
     l.them('h.hoat_dong and d.hoat_dong');
     const q = boDau(c.req.query('q') ?? '');
     if (q) l.them('h.ten_tim like all (?::text[])', tuTim(q));

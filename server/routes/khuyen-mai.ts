@@ -172,6 +172,8 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'ban.tao');
     const id = zId.parse(c.req.param('id'));
+    if (!(await x.db.q(`select 1 from doi_tac where id = $1 and chi_nhanh_id = $2 and loai = 'khach'`, [id, x.cn])).length)
+      throw new Loi(404, 'Không thấy khách ở chi nhánh này');
     const tu = `from so_diem s join doi_tac d on d.id = s.doi_tac_id and d.chi_nhanh_id = $2 left join chung_tu c on c.id = s.chung_tu_id where s.doi_tac_id = $1`;
     return c.json({
       dong: await x.db.q(`select s.*, c.ma ${tu} order by s.stt desc ${trang(c)}`, [id, x.cn]),
@@ -196,6 +198,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
           x.cn,
         ]);
         if (!d) throw new Loi(404, 'Không thấy khách ở chi nhánh này');
+        if (b.diem > 0) can(x, 'no.dieu_chinh', 'Bạn chỉ được trừ điểm khi khách đổi quà. Cộng điểm cần người quản lý');
         if (d.diem !== b.diem_cu) throw vuong('Điểm vừa thay đổi. Hãy mở lại rồi sửa');
         if (b.diem < 0 && d.diem + b.diem < 0) throw vuong(`Khách chỉ có ${d.diem} điểm`);
         await ghiDiem(t, { khach: d.id, diem: b.diem, ghiChu: b.ghi_chu });

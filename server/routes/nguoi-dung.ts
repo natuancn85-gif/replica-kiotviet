@@ -95,7 +95,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap);
     const mk = b.mat_khau ? await taoMatKhau(b.mat_khau) : null;
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
-    return x.db.tx(async (t) => {
+    return motLan(x, async (t) => {
       const vt = new Map((await t.q('select * from vai_tro')).map((v) => [v.ma as string, v]));
       const dung = [b.vai_tro, ...b.chi_nhanh.map((k) => k.vai_tro).filter((v): v is string => !!v)];
       if (dung.some((v) => !vt.has(v))) throw new Loi(400, 'Vai trò không hợp lệ');
@@ -207,7 +207,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     can(x, 'thiet_lap.sua');
     const id = zId.parse(c.req.param('id'));
     if (id === x.nd.id) throw vuong('Hãy tắt xác thực hai bước của mình trong mục Tài khoản của tôi');
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       await canSua(t, x, id);
       const [n] = await t.q(`update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_sai = 0, ma_du_phong = '{}' where id = $1 returning ten`, [
         id,
@@ -225,7 +225,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     can(x, 'thiet_lap.sua');
     const id = zId.parse(c.req.param('id'));
     if (id === x.nd.id) throw vuong('Không tự xóa tài khoản của chính mình');
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       await canSua(t, x, id);
       if ((await t.q('select 1 from nhat_ky where nguoi_dung_id = $1 limit 1', [id])).length)
         throw vuong('Người này đã dùng phần mềm nên phải giữ lại để tra lịch sử. Hãy bỏ dấu Được đăng nhập');
@@ -255,7 +255,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     canChu(x);
     const b = await body(c, z.object({ ten: zTen, tu: z.string().nullish() }));
     return c.json(
-      await x.db.tx(async (t) => {
+      await motLan(x, async (t) => {
         const quyen = b.tu ? (await t.q<{ quyen: Quyen[] }>('select quyen from vai_tro where ma = $1', [b.tu]))[0]?.quyen : [];
         if (!quyen) throw new Loi(404, 'Không thấy vai trò để sao chép');
         const goc =
@@ -294,7 +294,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     canChu(x);
     const ma = c.req.param('ma');
     if (['chu', 'quan_ly', 'ke_toan', 'thu_ngan', 'kho'].includes(ma)) throw vuong('Đây là vai trò có sẵn nên không xóa được');
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       if (
         (await t.q('select 1 from nguoi_dung where vai_tro = $1 union all select 1 from nguoi_dung_chi_nhanh where vai_tro = $1 limit 1', [ma]))
           .length

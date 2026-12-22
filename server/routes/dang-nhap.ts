@@ -130,7 +130,12 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
 
   /** Kiểm mã hai bước hoặc mã dự phòng. Mã đúng thì đánh dấu đã dùng ngay, nên không dùng lại được. */
   const kiemMa2 = async (n: Dong, ma: string, ip: string) => {
-    if (n.ma2_sai >= SAI_TOI_DA * 2) throw new Loi(403, 'Mã xác thực sai quá nhiều lần. Hãy dùng mã dự phòng hoặc nhờ chủ cửa hàng đặt lại');
+    // Đếm trước khi so mã: nhiều yêu cầu gửi cùng lúc cũng không thử được quá số lần cho phép.
+    const [s] = await db.q<{ ma2_sai: number }>('update nguoi_dung set ma2_sai = ma2_sai + 1 where id = $1 and ma2_sai < $2 returning ma2_sai', [
+      n.id,
+      SAI_TOI_DA * 2,
+    ]);
+    if (!s) throw new Loi(403, 'Mã xác thực sai quá nhiều lần. Hãy dùng mã dự phòng hoặc nhờ chủ cửa hàng đặt lại');
     const du = bamMa(ma.toUpperCase().replace(/[^A-Z0-9]/g, ''));
     const [phu] = await db.q(
       'update nguoi_dung set ma_du_phong = array_remove(ma_du_phong, $2), ma2_sai = 0 where id = $1 and $2 = any(ma_du_phong) returning id',
@@ -140,15 +145,14 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       await suKien(db, 'ma2', `${n.ten} đăng nhập bằng mã dự phòng`, { nguoi: n.id, ip, nang: true });
       return;
     }
-    const buoc = n.ma2_sai < SAI_TOI_DA && /^\d{6}$/.test(ma) ? khop2Buoc(giaiMa(n.ma2_khoa, ch.khoaMaHoa), ma, n.ma2_buoc) : null;
+    const buoc = s.ma2_sai <= SAI_TOI_DA && /^\d{6}$/.test(ma) ? khop2Buoc(giaiMa(n.ma2_khoa, ch.khoaMaHoa), ma, n.ma2_buoc) : null;
     // Điều kiện ma2_buoc < bước này chặn hai máy cùng dùng một mã một lúc.
     if (
       buoc !== null &&
       (await db.q('update nguoi_dung set ma2_buoc = $2, ma2_sai = 0 where id = $1 and ma2_buoc < $2 returning id', [n.id, buoc])).length
     )
       return;
-    const [s] = await db.q<{ ma2_sai: number }>('update nguoi_dung set ma2_sai = ma2_sai + 1 where id = $1 returning ma2_sai', [n.id]);
-    if (s?.ma2_sai === SAI_TOI_DA)
+    if (s.ma2_sai === SAI_TOI_DA)
       await suKien(db, 'khoa_tam', `Mã xác thực hai bước của ${n.ten} sai ${SAI_TOI_DA} lần. Chỉ còn nhận mã dự phòng`, {
         nguoi: n.id,
         ip,
@@ -156,7 +160,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       });
     throw new Loi(
       401,
-      (s?.ma2_sai ?? 0) >= SAI_TOI_DA
+      s.ma2_sai >= SAI_TOI_DA
         ? 'Mã xác thực sai nhiều lần. Hãy nhập một mã dự phòng'
         : 'Mã xác thực chưa đúng hoặc đã dùng rồi. Hãy đợi mã mới trong ứng dụng',
     );

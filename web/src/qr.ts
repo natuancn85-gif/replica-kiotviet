@@ -1,6 +1,6 @@
 import { encode } from 'uqr';
 import { vietQr } from '../../shared/viet-qr.ts';
-import { lay, type Dong } from './api.ts';
+import { type Dong, lay } from './api.ts';
 
 /** Vẽ mã QR thành SVG, dùng chung cho màn hình và bản in. */
 export function svgQr(chuoi: string): string {

@@ -1,9 +1,9 @@
 // Lưới hàng và các hộp nhỏ của màn hình bán hàng.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { useTai, vnd, soLe, lay, thamSo, PHUONG_THUC, type Dong } from '../api.ts';
-import { Hop, O, OSo, useLenh, type HangTim } from '../ui.tsx';
 import { phanTram, tienDong } from '../../../shared/tinh.ts';
+import { type Dong, lay, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
 import type { DongGio, Phieu } from './gio-hang.ts';
 
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {

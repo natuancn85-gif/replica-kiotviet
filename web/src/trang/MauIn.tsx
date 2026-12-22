@@ -1,10 +1,10 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { HIEN, LOAI_MAU, mauMacDinh, TEN_LOAI_MAU, type Hien, type MauIn } from '../../../shared/mau-in.ts';
-import { goi, gui, sua, useTai, type Dong } from '../api.ts';
+import { HIEN, type Hien, LOAI_MAU, type MauIn, mauMacDinh, TEN_LOAI_MAU } from '../../../shared/mau-in.ts';
 import { XemGiay } from '../anh-svg.tsx';
-import { inPhieu, mauIn, type MauCo } from '../in.ts';
-import { bao, Hop, O, the, Tich, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { type Dong, goi, gui, sua, useTai } from '../api.ts';
+import { inPhieu, type MauCo, mauIn } from '../in.ts';
+import { bao, Hop, O, Tich, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const CO: Record<string, string> = { K80: 'Giấy cuộn 80 mm', K58: 'Giấy cuộn 58 mm', A5: 'Giấy A5', A4: 'Giấy A4' };
 /** Phiếu ví dụ để xem trước, không lấy từ sổ thật. */

@@ -1,9 +1,9 @@
 import { Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { type Dong, gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { an, inPhieu } from '../in.ts';
-import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, the, Tich, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 const TT: Record<string, [string, string]> = {

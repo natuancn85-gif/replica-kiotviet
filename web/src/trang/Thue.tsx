@@ -1,7 +1,7 @@
 // Báo cáo thuế đầu ra và đối soát sổ sách.
 import { Download } from 'lucide-react';
 import { useState } from 'react';
-import { type Dong, gio, KY, ngayVN, soLe, sua, thamSo, THUE_SUAT, useTai, vnd } from '../api.ts';
+import { type Dong, gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { bao, ChonKy, type Cot, Hop, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 

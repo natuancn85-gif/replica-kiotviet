@@ -1,4 +1,4 @@
-import { batIn, expect, test, them, vao, goi } from './giup.ts';
+import { batIn, expect, goi, test, them, vao } from './giup.ts';
 
 test('T002 T003 T007 T009 bán hàng, khách đưa dư, in hóa đơn, tồn kho giảm', async ({ page }) => {
   await batIn(page);

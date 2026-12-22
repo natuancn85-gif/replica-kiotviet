@@ -1,13 +1,24 @@
 import { randomUUID } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import pg from 'pg';
 import { expect } from 'vitest';
 import { khoiTao, taoApp } from '../server/app.ts';
 import type { CauHinh } from '../server/cau-hinh.ts';
 import { type Db, moDb } from '../server/db.ts';
+import { datNoiGhi } from '../server/ghi-may.ts';
 import { taoMatKhau } from '../server/mat-khau.ts';
+import { TEP_BI_MAT, TEP_NHAT_KY } from './toan-cuc.ts';
 
 export const MK = 'matkhau-thu-1';
 export const khoa = () => randomUUID();
+
+// Mọi dòng nhật ký của cả bộ thử được gom lại; chạy xong thì toan-cuc.ts quét xem có lọt mật khẩu, mã phiên nào không (1.39).
+datNoiGhi((d, muc) => {
+  appendFileSync(TEP_NHAT_KY, `${d}\n`);
+  if (muc === 'loi' && !/"viec":"yeu_cau"|đứt giữa chừng/.test(d)) process.stderr.write(`${d.slice(0, 1500)}\n`);
+});
+/** Ghi lại một bí mật vừa sinh ra để cuối cùng đi tìm nó trong nhật ký. */
+export const biMat = (...s: string[]) => appendFileSync(TEP_BI_MAT, `${s.filter((x) => typeof x === 'string' && x).join('\n')}\n`);
 
 /** Có TEST_DATABASE_URL thì mỗi file test dùng một CSDL PostgreSQL riêng; không có thì dùng bản nhúng trong bộ nhớ. */
 async function moCsdl(): Promise<{ db: Db; don: () => Promise<void> }> {
@@ -38,6 +49,9 @@ export const CAU_HINH: CauHinh = {
   tinProxy: false,
   gioiHanPhut: 1_000_000,
 };
+/** Giả địa chỉ mạng của máy gọi tới, để giới hạn tần suất theo địa chỉ không chặn nhầm bài thử. */
+export const tuMay = (ip: string) => ({ incoming: { socket: { remoteAddress: ip } } });
+let soMay = 0;
 export async function dung(ch: Partial<CauHinh> = {}) {
   const { db, don } = await moCsdl();
   await khoiTao(db);
@@ -67,13 +81,18 @@ export async function dung(ch: Partial<CauHinh> = {}) {
     return { ma: r.status, ...((await r.json()) as any), r };
   };
   const vao = async (ten: string, cn = a!.id as string) => {
-    const r = await app.request('/api/dang-nhap', {
-      method: 'POST',
-      headers: { 'x-ung-dung': '1', 'content-type': 'application/json' },
-      body: JSON.stringify({ ten_dang_nhap: ten, mat_khau: MK }),
-    });
+    const r = await app.request(
+      '/api/dang-nhap',
+      {
+        method: 'POST',
+        headers: { 'x-ung-dung': '1', 'content-type': 'application/json' },
+        body: JSON.stringify({ ten_dang_nhap: ten, mat_khau: MK }),
+      },
+      tuMay(`10.0.0.${++soMay}`),
+    );
     expect(r.status).toBe(200);
     const ck = cookie(r);
+    biMat(MK, ...ck.split('; ').map((x) => x.split('=')[1] ?? ''));
     const thu = async (m: string, u: string, b?: unknown) => {
       const x = await app.request(u, {
         method: m,
