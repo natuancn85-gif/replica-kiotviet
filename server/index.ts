@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { datGuiCanhBao, suKien } from './an-ninh.ts';
 import { khoiTao, taoApp } from './app.ts';
+import { datGocZalo } from './bot-zalo.ts';
 import { type CauHinh, docCauHinh, LoiCauHinh } from './cau-hinh.ts';
 import { DoLuong } from './chan.ts';
 import { moDb } from './db.ts';
@@ -41,6 +42,8 @@ datGuiCanhBao(
         }).catch((e: unknown) => ghiMay('loi', 'gui_canh_bao', chiTietLoi(e)))
     : undefined,
 );
+
+if (ch.gocZalo) datGocZalo(ch.gocZalo);
 
 let dangTat = false;
 const dem = new DoLuong();

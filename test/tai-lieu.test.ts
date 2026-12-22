@@ -17,6 +17,8 @@ it('đường dẫn không cần đăng nhập đúng bằng danh sách đã duy
     'POST /api/dang-xuat',
     'POST /api/dat-lai-mat-khau',
     'POST /api/lam-moi',
+    'POST /api/may-moi/gui-lai',
+    'POST /api/may-moi/ma',
     'POST /api/quen-mat-khau',
   ]);
 });

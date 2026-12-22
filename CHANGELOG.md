@@ -9,6 +9,16 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Khách tự xem điểm bằng nút trong tin Zalo hoặc quét mã QR ở hồ sơ khách. Trang chỉ hiện tên viết tắt và điểm.
 - Zalo hỏng hay chậm không ảnh hưởng việc bán hàng. Có mức tin tối đa mỗi ngày để không vượt chi phí.
 
+## 1.1.0 (22/12/2026)
+
+- Mỗi tài khoản vào được trên tối đa 2 máy đã duyệt, thường là một máy ở công ty và một điện thoại. Máy đã duyệt thì vào như thường.
+- Đăng nhập ở máy mới: gõ đúng mật khẩu xong phải gõ thêm mã 6 số do chủ cửa hàng đọc cho. Mã dùng trong 15 phút.
+- Chủ cửa hàng nhận mã ở đầu mọi trang trong app, và qua Zalo nếu đã nối Zalo Bot.
+- **Thiết lập, An ninh** có thêm danh sách máy được dùng, nút **Gỡ máy**, nút **Từ chối** và phần nối Zalo.
+- Chủ mất cả hai máy: chạy `van-hanh/duyet-may.sh` ngay trên máy chủ để xem mã hoặc gỡ máy cũ.
+- Khi cập nhật, 2 máy dùng gần nhất của mỗi tài khoản được giữ lại, không phải xin mã.
+- Hóa đơn bán lúc mất mạng còn nằm trên máy vừa bị gỡ: quản lý đăng nhập trên máy đó, mở **Bán hàng** là gửi được.
+
 ## 1.0.2 (22/12/2026)
 
 - Hàng giao bị hoàn: bấm **Đã nhận lại hàng** thì app hỏi luôn. Hàng về đủ thì hủy hóa đơn, cộng lại kho và trừ nợ cho khách trong một lần bấm. Để xử lý sau thì Tổng quan nhắc cho tới khi làm xong.

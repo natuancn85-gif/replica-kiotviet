@@ -67,7 +67,7 @@ export function Zalo() {
     <>
       <Khoi
         ten="Nhắn Zalo cảm ơn khách"
-        mo="Bán xong 2 phút, app nhắn một tin Zalo cảm ơn kèm điểm tích lũy. Chỉ nhắn cho khách đã đồng ý, từ 7 giờ đến 21 giờ 30. Zalo có hỏng thì việc bán hàng vẫn chạy bình thường."
+        mo="Bán xong 2 phút, app nhắn một tin Zalo cảm ơn kèm điểm tích lũy. Chỉ nhắn cho khách đã đồng ý, từ 7 giờ đến 21 giờ 30. Zalo có hỏng thì việc bán hàng vẫn chạy bình thường. Phần này khác với Zalo ở mục An ninh, nơi chỉ gửi mã duyệt máy cho chủ."
       >
         <p style={{ margin: 0 }}>
           {the(z.bat ? ['Đang bật', 'xanh'] : ['Đang tắt', 'vang'])} Hôm nay {vnd(z.hom_nay)} tin, tháng này {vnd(z.thang_nay)} tin, khoảng{' '}

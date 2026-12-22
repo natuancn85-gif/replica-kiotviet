@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { MOI_QUYEN, type Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
-import { suKien } from '../an-ninh.ts';
+import { SAI_TOI_DA, suKien } from '../an-ninh.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { bamMa, kiemMatKhau, maNgan, taoMatKhau } from '../mat-khau.ts';
@@ -175,7 +175,9 @@ export function routeNguoiDung(app: Hono<Bien>) {
         // Đổi mật khẩu hoặc khóa tài khoản: mọi máy bị đăng xuất và PIN trên các máy đó hết dùng được.
         if (mk || !b.hoat_dong) {
           await t.q('delete from phien where nguoi_dung_id = $1', [id]);
-          await t.q('delete from thiet_bi_nguoi where nguoi_dung_id = $1', [id]);
+          // Đổi mật khẩu thì hai máy đã duyệt vẫn giữ chỗ. Khóa tài khoản thì trả chỗ, làm lại phải xin mã.
+          await t.q('delete from thiet_bi_nguoi where nguoi_dung_id = $1 and (o_may is null or not $2)', [id, b.hoat_dong]);
+          await t.q('update thiet_bi_nguoi set pin_sai = $2 where nguoi_dung_id = $1', [id, SAI_TOI_DA]);
         }
         if (cu.vai_tro !== b.vai_tro || nay !== truocDay)
           await suKien(t, 'doi_quyen', `${x.nd.ten} đổi quyền của ${b.ten}`, { nguoi: id, nang: true });

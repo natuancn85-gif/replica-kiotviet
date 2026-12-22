@@ -172,11 +172,12 @@ Chép tệp `khoa-phuc-hoi.txt` trong thư mục `so-quay` ra USB, cất nơi an
 
 Làm khi muốn vào app từ ngoài tiệm. Cần tên miền đang nằm trong tài khoản Cloudflare và máy này đã chạy sẵn Cloudflare Tunnel.
 
-1. Mở app ở máy này trước, đăng nhập `chu` và cài xong mã hai bước. Chưa xong thì đừng mở ra mạng.
-2. Nên làm trước khi mở: chỉ cho email được phép vào. Vào **https://dash.cloudflare.com**, mở **Zero Trust**, **Access controls**, **Applications**. Bấm **Create new application**, chọn **Self-hosted and private**, bấm **Add public hostname** rồi điền địa chỉ sẽ dùng. Ở **Access policies** tạo một luật **Allow**, chọn **Emails** và gõ email của bạn. Bấm **Create**.
+1. Mở app ở máy này trước, đăng nhập `chu` và cài xong mã hai bước. Chưa xong thì đừng mở ra mạng, vì máy đầu tiên của chủ được vào mà không cần mã duyệt. App tính mỗi địa chỉ trên một máy là một máy riêng: vào bằng `https://localhost` rồi vào bằng tên miền là đã dùng hết 2 máy.
+2. Không bắt buộc: chỉ cho email được phép vào. App đã tự giới hạn mỗi tài khoản 2 máy, máy lạ phải có mã của chủ cửa hàng, nên bước này chỉ để chặt hơn. Nhân viên sẽ phải lấy mã qua email mỗi khi hết hạn. Vào **https://dash.cloudflare.com**, mở **Zero Trust**, **Access controls**, **Applications**. Bấm **Create new application**, chọn **Self-hosted and private**, bấm **Add public hostname** rồi điền địa chỉ sẽ dùng. Ở **Access policies** tạo một luật **Allow**, chọn **Emails** và gõ email của bạn. Bấm **Create**.
 3. Cũng ở trang đó, mở **Networking**, **Tunnels**, bấm vào tên đường hầm của máy này. Ở thẻ **Routes** bấm **Add route**, chọn **Published application**.
 4. **Subdomain** gõ phần đầu của địa chỉ, **Domain** chọn tên miền, **Service URL** gõ `http://localhost:3300`. Bấm **Add route** hoặc **Save**.
 5. Dùng điện thoại tắt Wi-Fi, mở địa chỉ vừa tạo. Hiện màn đăng nhập là được.
+6. Đăng nhập trên điện thoại bằng `chu`. App đòi mã 6 số: mã đang hiện ở đầu trang app trên máy đã đăng nhập ở điểm 1. Gõ mã đó vào điện thoại.
 
 **Nếu dùng nhắn Zalo cho khách** mà đã làm bước 2 (chỉ email được phép mới vào được), phải mở riêng trang xem điểm, vì khách không có email trong danh sách:
 

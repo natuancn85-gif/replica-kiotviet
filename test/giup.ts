@@ -49,6 +49,8 @@ export const CAU_HINH: CauHinh = {
   khoaMaHoa: Buffer.alloc(32, 'khoa-thu-cua-bai-kiem'),
   tinProxy: false,
   gioiHanPhut: 1_000_000,
+  // Phần lớn bài thử đăng nhập từ nhiều máy khác nhau; luật hai máy có bài riêng ở test/hai-may.test.ts.
+  gioiHanMay: false,
 };
 /** Giả địa chỉ mạng của máy gọi tới, để giới hạn tần suất theo địa chỉ không chặn nhầm bài thử. */
 export const tuMay = (ip: string) => ({ incoming: { socket: { remoteAddress: ip } } });
