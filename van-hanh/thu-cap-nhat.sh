@@ -7,7 +7,7 @@ export TEN_BO="thu-cap-nhat" CONG_HTTP=18080 CONG_HTTPS=18443 CONG_DUONG_HAM=133
 git clone -q . "$LAM/ma"
 cd "$LAM/ma"
 git config user.email thu@example.com && git config user.name Thu
-trap 'docker compose logs --tail 40 >&2 || true; docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+trap 'docker compose logs --tail 40 >&2 || true; docker compose down -v --remove-orphans >/dev/null 2>&1 || true; cd / && rm -rf "$LAM" 2>/dev/null || true' EXIT
 buoc() { printf '\n== %s\n' "$*"; }
 sai() { echo "KHÔNG ĐẠT: $*"; exit 1; }
 goi() { curl -sk --max-time 20 "$@"; }
@@ -57,7 +57,7 @@ sua() { git checkout -q --detach && eval "$1" && git commit -qam "$2" && git rev
 GOC="$(git rev-parse HEAD)"
 
 buoc "6.12 Bản mới chạy lên là tắt: lệnh cập nhật tự quay về bản cũ"
-HONG="$(sua "sed -i '1i process.exit(7);' server/index.ts" 'ban hong')"
+HONG="$(sua "{ echo 'process.exit(7);'; cat server/index.ts; } >.tam && cat .tam >server/index.ts && rm .tam" 'ban hong')"
 git checkout -q --detach "$GOC"
 if van-hanh/cap-nhat.sh "$HONG"; then sai "bản hỏng mà lệnh báo thành công"; fi
 [[ "$(git rev-parse HEAD)" == "$GOC" ]] || sai "mã không quay về bản cũ"
@@ -70,7 +70,7 @@ if van-hanh/cap-nhat.sh "$HONG"; then sai "bản không dựng được mà báo
 [[ "$(vao)" == 200 && "$(ban)" == "$CU" ]] || sai "app bị ảnh hưởng"
 
 buoc "6.2 Bản tốt thì lên được, dữ liệu còn nguyên"
-TOT="$(sua "sed -i 's/\"version\": \"[^\"]*\"/\"version\": \"9.9.9\"/' package.json" 'ban tot')"
+TOT="$(sua "sed -i.bak 's/\"version\": \"[^\"]*\"/\"version\": \"9.9.9\"/' package.json && rm package.json.bak" 'ban tot')"
 git checkout -q --detach "$GOC"
 git branch -f ban-moi "$TOT" && git remote set-url origin "$PWD"
 echo '{ "total_count": 0, "workflow_runs": [] }' >/tmp/chua-xanh.json

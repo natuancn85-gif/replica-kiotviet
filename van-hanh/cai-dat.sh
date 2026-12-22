@@ -2,6 +2,8 @@
 # Cài máy chủ Sổ Quầy lần đầu bằng Docker. Chạy lại bao nhiêu lần cũng được: tệp .env và dữ liệu đã có thì giữ nguyên.
 # Cách dùng: van-hanh/cai-dat.sh        (đứng ở thư mục có tệp compose.yaml)
 set -euo pipefail
+# Docker Desktop trên Mac không phải lúc nào cũng có sẵn trong PATH (cửa sổ không mở từ Terminal, lịch tự chạy).
+command -v docker >/dev/null 2>&1 || export PATH="$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
 cd "$(dirname "$0")/.."
 noi() { printf '\n%s\n' "$*"; }
 hong() { printf '\nLỖI: %s\n' "$*" >&2; exit 1; }
@@ -57,6 +59,8 @@ else
   noi "Bước 4 trên 4. Đã có tài khoản, bỏ qua"
 fi
 MIEN="$(sed -n 's/^TEN_MIEN=//p' .env)"
+CONG="$(sed -n 's/^CONG_HTTPS=//p' .env)"
+[[ "${CONG:-443}" == 443 ]] || MIEN="$MIEN:$CONG"
 noi "XONG. Mở trình duyệt vào https://$MIEN"
 if [[ -f khoa-phuc-hoi.txt ]]; then
   noi "VIỆC PHẢI LÀM NGAY: chép tệp khoa-phuc-hoi.txt ra USB và cất nơi an toàn, rồi xóa tệp đó khỏi máy này. Mất tệp này thì không mở được bản sao lưu nào."

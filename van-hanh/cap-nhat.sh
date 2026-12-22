@@ -2,6 +2,8 @@
 # Cập nhật Sổ Quầy lên bản mới. Bản mới không chạy được thì tự quay về bản cũ, app vẫn bán hàng bình thường.
 # Cách dùng: van-hanh/cap-nhat.sh [bản muốn lên, bỏ trống là bản mới nhất trên GitHub]
 set -euo pipefail
+# Docker Desktop trên Mac không phải lúc nào cũng có sẵn trong PATH (cửa sổ không mở từ Terminal, lịch tự chạy).
+command -v docker >/dev/null 2>&1 || export PATH="$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
 
 noi() { printf '\n%s\n' "$*"; }
 ghi() { printf '%s | %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$*" >>nhat-ky-cap-nhat.txt; }
