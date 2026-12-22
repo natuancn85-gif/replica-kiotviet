@@ -80,7 +80,9 @@ describe('2.23 một hóa đơn, mọi nơi cùng một số', () => {
       const ds = Array.from({ length: 1 + r(6) }, () => hang[r(hang.length)]!);
       const dong = ds.map((h) => {
         const so_luong = [1, 2, 3, 0.5, 1.255, 0.333, 12][r(7)]!;
-        return { don_vi_id: h.dv, so_luong, don_gia: h.gia, giam_gia: r(3) ? 0 : r(500) };
+        // Món rẻ mua lẻ có thể chỉ vài trăm đồng; giảm quá số đó thì app từ chối, đúng luật.
+        const thanhTien = Math.round((Math.round(so_luong * 1000) * h.gia) / 1000);
+        return { don_vi_id: h.dv, so_luong, don_gia: h.gia, giam_gia: r(3) ? 0 : r(Math.min(500, thanhTien + 1)) };
       });
       const tienHang = dong.reduce((a, d) => a + Math.round((Math.round(d.so_luong * 1000) * d.don_gia) / 1000) - d.giam_gia, 0);
       const giam = r(2) ? r(Math.min(tienHang, 20_000)) : 0;
