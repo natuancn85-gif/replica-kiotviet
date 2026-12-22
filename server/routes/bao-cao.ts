@@ -108,7 +108,7 @@ export function routeBaoCao(app: Hono<Bien>) {
   const CHIEU: Record<string, { cot: string; tu: string; nhom: string; chiHang?: boolean }> = {
     ngay: { cot: `to_char(v.luc ${VN}, 'YYYY-MM-DD') as ten`, tu: '', nhom: '1' },
     thang: { cot: `to_char(v.luc ${VN}, 'YYYY-MM') as ten`, tu: '', nhom: '1' },
-    hang: { cot: 'h.ten, h.ma', tu: 'join hang_hoa h on h.id = v.hang_hoa_id', nhom: 'h.id', chiHang: true },
+    hang: { cot: 'h.id, h.ten, h.ma', tu: 'join hang_hoa h on h.id = v.hang_hoa_id', nhom: 'h.id', chiHang: true },
     nhom: {
       cot: `coalesce(n.ten, 'Chưa có nhóm') as ten`,
       tu: 'join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id',
@@ -116,10 +116,16 @@ export function routeBaoCao(app: Hono<Bien>) {
       chiHang: true,
     },
     nhan_vien: { cot: 'u.ten', tu: 'join nguoi_dung u on u.id = v.nguoi_ban_id', nhom: 'u.id' },
-    khach: { cot: `coalesce(d.ten, 'Khách lẻ') as ten`, tu: 'left join doi_tac d on d.id = v.doi_tac_id', nhom: 'd.id' },
+    khach: {
+      cot: `coalesce(d.id::text, 'le') as id, coalesce(d.ten, 'Khách lẻ') as ten`,
+      tu: 'left join doi_tac d on d.id = v.doi_tac_id',
+      nhom: 'd.id',
+    },
     kenh: { cot: `coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh') as ten`, tu: '', nhom: '1' },
     chi_nhanh: { cot: 'cn.ten', tu: 'join chi_nhanh cn on cn.id = v.chi_nhanh_id', nhom: 'cn.id' },
   };
+  // Hai cách xem này có thể ra hàng nghìn dòng nên chia trang; các cách khác nhiều nhất là số ngày trong kỳ.
+  const DAI = new Set(['hang', 'khach']);
   app.get('/api/bao-cao/ban-hang', async (c) => {
     const x = c.get('ctx');
     can(x, 'bao_cao.xem');
@@ -136,14 +142,17 @@ export function routeBaoCao(app: Hono<Bien>) {
     else l.them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
     const dong = await x.db.q(
-      `select ${k.cot}, sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom} order by ${k.nhom === '1' ? '1' : 'doanh_thu desc'} limit 2000`,
+      `select ${k.cot}, sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom} order by ${k.nhom === '1' ? '1' : `doanh_thu desc, ${k.nhom}`} ${DAI.has(theo) ? trang(c) : 'limit 2000'}`,
       l.ts,
     );
     const [tong] = await x.db.q(
       `select sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${l.sql}${k.chiHang ? ' and v.hang_hoa_id is not null' : ''}`,
       l.ts,
     );
-    return c.json({ dong: dong.map((r) => boVon(x, r)), tong: boVon(x, tong!) });
+    const [dem] = DAI.has(theo)
+      ? await x.db.q(`select count(*)::int as n from (select 1 from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom}) z`, l.ts)
+      : [{ n: dong.length }];
+    return c.json({ dong: dong.map((r) => boVon(x, r)), tong_so: dem!.n, tong: boVon(x, tong!) });
   });
 
   app.get('/api/bao-cao/kho', async (c) => {
@@ -176,15 +185,18 @@ export function routeBaoCao(app: Hono<Bien>) {
     can(x, 'bao_cao.xem');
     const { tu, den } = ky(c);
     const loai = z.enum(['khach', 'ncc', 'giao_hang']).parse(c.req.query('loai') ?? 'khach');
-    const dong = await x.db.q(
-      `select d.ma, d.ten, coalesce(sum(s.so_tien) filter (where s.thoi_gian < a.tu),0)::bigint as dau, coalesce(sum(s.so_tien) filter (where s.thoi_gian >= a.tu and s.so_tien > 0),0)::bigint as tang,
+    const nen = `select d.ma, d.ten, coalesce(sum(s.so_tien) filter (where s.thoi_gian < a.tu),0)::bigint as dau, coalesce(sum(s.so_tien) filter (where s.thoi_gian >= a.tu and s.so_tien > 0),0)::bigint as tang,
         coalesce(-sum(s.so_tien) filter (where s.thoi_gian >= a.tu and s.so_tien < 0),0)::bigint as giam, sum(s.so_tien)::bigint as cuoi
       from so_no s join doi_tac d on d.id = s.doi_tac_id, (select ($2::date)::timestamp ${VN} as tu, ($3::date + 1)::timestamp ${VN} as den) a
-      where d.chi_nhanh_id = $1 and d.loai = $4 and s.thoi_gian < a.den group by d.id order by cuoi desc, d.ten limit 5000`,
-      [x.cn, tu, den, loai],
+      where d.chi_nhanh_id = $1 and d.loai = $4 and s.thoi_gian < a.den group by d.id`;
+    const ts = [x.cn, tu, den, loai];
+    const dong = await x.db.q(`select n.* from (${nen}) n order by n.cuoi desc, n.ten, n.ma ${trang(c)}`, ts);
+    const [tong] = await x.db.q(
+      `select count(*)::int as tong_so, coalesce(sum(dau),0)::bigint as dau, coalesce(sum(tang),0)::bigint as tang, coalesce(sum(giam),0)::bigint as giam, coalesce(sum(cuoi),0)::bigint as cuoi from (${nen}) n`,
+      ts,
     );
-    const cong = (k: string) => dong.reduce((s, r) => s + r[k], 0);
-    return c.json({ dong, tong: { dau: cong('dau'), tang: cong('tang'), giam: cong('giam'), cuoi: cong('cuoi') } });
+    const { tong_so, ...con } = tong!;
+    return c.json({ dong, tong_so, tong: con });
   });
 
   app.get('/api/bao-cao/tai-chinh', async (c) => {

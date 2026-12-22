@@ -20,17 +20,25 @@ export function routePhanTich(app: Hono<Bien>) {
     const COT = `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(round(sum(v.gia_von)),0)::bigint as gia_von, coalesce(-sum(v.doanh_thu) filter (where v.loai = 'TH'),0)::bigint as tien_tra, count(distinct v.chung_tu_id) filter (where v.loai = 'HD')::int as so_hoa_don`;
     const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
-    const [nay] = await x.db.q(`select ${COT} from v_ban_hang v ${l.sql}`, l.ts);
-    const [truoc] = await x.db.q(
+    const truoc = x.db.q(
       `select ${COT} from v_ban_hang v where v.chi_nhanh_id = $1 and v.luc >= ($2::date - ($3::date - $2::date + 1))::timestamp ${VN} and v.luc < ($2::date)::timestamp ${VN}`,
       [x.cn, tu, den],
     );
-    const nhom = (cot: string, noi = '', theo = '1', gh = '') =>
-      x.db.q(
-        `select ${cot} as ten, ${COT} from v_ban_hang v ${noi} ${l.sql} group by ${theo} order by ${theo === '1' && !gh ? '1' : 'doanh_thu desc'} ${gh}`,
-        l.ts,
-      );
-    const NH = 'left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id';
+    // Gộp về từng hóa đơn một lần rồi mới chia theo ngày, thứ, giờ, kênh, người bán: sổ ba năm chỉ phải đọc một lượt.
+    const gop = x.db.q(
+      `with v as materialized (
+         select v.chung_tu_id, v.loai, v.nguoi_ban_id, coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh') as kenh, to_char(v.luc ${VN}, 'YYYY-MM-DD') as ngay, extract(dow from v.luc ${VN})::int as thu,
+                extract(hour from v.luc ${VN})::int as gio, sum(v.doanh_thu) as doanh_thu, sum(v.gia_von) as gia_von
+           from v_ban_hang v ${l.sql} group by 1, 2, 3, 4, 5, 6, 7)
+       select case grouping(v.ngay, v.thu, v.gio, v.kenh, v.nguoi_ban_id) when 31 then 'nay' when 15 then 'ngay' when 23 then 'thu' when 27 then 'gio' when 29 then 'kenh' else 'nguoi' end as chieu,
+              v.ngay, v.thu, v.gio, v.kenh, (select u.ten from nguoi_dung u where u.id = v.nguoi_ban_id) as nguoi, ${COT}
+         from v group by grouping sets ((), (v.ngay), (v.thu), (v.gio), (v.kenh), (v.nguoi_ban_id))`,
+      l.ts,
+    );
+    const nhomHang = x.db.q(
+      `select coalesce(n.ten, 'Chưa có nhóm') as ten, ${COT} from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id ${l.sql} group by 1 order by doanh_thu desc limit 10`,
+      l.ts,
+    );
     // Chi phí theo loại phiếu quỹ có hạch toán, phiếu hủy trừ lại.
     const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
     locNgay(p, c, 'p.thoi_gian');
@@ -38,15 +46,23 @@ export function routePhanTich(app: Hono<Bien>) {
       `select case p.loai when 'khac' then p.dien_giai else p.loai end as ten, sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end)::bigint as so_tien from phieu_quy p ${p.sql} and ((p.chieu = 'chi') = (p.dao_cua_id is null)) group by 1 having sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end) > 0 order by 2 desc limit 12`,
       p.ts,
     );
+    const g = await gop;
+    const lay = (chieu: string, gioiHan?: number) => {
+      const ds = g
+        .filter((r) => r.chieu === chieu && r[chieu] !== null)
+        .map((r) => ({ ten: r[chieu], doanh_thu: r.doanh_thu, gia_von: r.gia_von, tien_tra: r.tien_tra, so_hoa_don: r.so_hoa_don }));
+      return gioiHan ? ds.sort((p, q) => q.doanh_thu - p.doanh_thu).slice(0, gioiHan) : ds.sort((p, q) => (p.ten < q.ten ? -1 : 1));
+    };
+    const { doanh_thu, gia_von, tien_tra, so_hoa_don } = g.find((r) => r.chieu === 'nay')!;
     return c.json({
-      nay,
-      truoc,
-      theo_ngay: await nhom(`to_char(v.luc ${VN}, 'YYYY-MM-DD')`),
-      theo_thu: await nhom(`extract(dow from v.luc ${VN})::int`),
-      theo_gio: await nhom(`extract(hour from v.luc ${VN})::int`),
-      kenh: await nhom(`coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh')`, '', '1', 'limit 20'),
-      nhom: await nhom(`coalesce(n.ten, 'Chưa có nhóm')`, NH, '1', 'limit 10'),
-      nhan_vien: await nhom('u.ten', 'join nguoi_dung u on u.id = v.nguoi_ban_id', 'u.id', 'limit 10'),
+      nay: { doanh_thu, gia_von, tien_tra, so_hoa_don },
+      truoc: (await truoc)[0],
+      theo_ngay: lay('ngay'),
+      theo_thu: lay('thu'),
+      theo_gio: lay('gio'),
+      kenh: lay('kenh', 20),
+      nhom: await nhomHang,
+      nhan_vien: lay('nguoi', 10),
       chi_phi: chiPhi,
     });
   });

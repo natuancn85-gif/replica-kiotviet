@@ -22,3 +22,5 @@ Mỗi dòng một lần sửa, ghi ngay khi sửa. Cột cuối là bài thử g
 | 4.12 | Hai vòng nhập lẫn nhau (Phiếu với Đối tác, Phiếu với Lô); tệp đường dẫn đối tác gọi sang tệp nhân viên | tách `ChiTietPhieu.tsx`, `TrangLo.tsx`; `conUng` về `server/so-cai.ts` | `test/cau-truc.test.ts` 4.8, 4.12 |
 | 5.7 | Năm chỗ tự đổi số ra chữ thay vì dùng hàm chung | dùng `vnd`, `soLe` của `web/src/api.ts` | `test/cau-truc.test.ts` 5.7 |
 | 4.9 | Chưa có tài liệu đường dẫn máy chủ | `cong-cu/duong-dan.ts` sinh `docs/duong-dan.md` | `test/tai-lieu.test.ts` |
+| 7.5 | Với 12.000 mặt hàng: tìm ở trang Hàng hóa mất tới 0,78 giây; phân tích kinh doanh ba năm mất 3 giây | `server/routes/hang-hoa.ts` dùng tập con thay vì dò từng dòng (dưới 0,5 giây); `server/routes/phan-tich.ts` gộp 7 truy vấn thành một (0,6 giây) | `test/du-lieu-lon.test.ts` |
+| 4.3 | Báo cáo công nợ và bán hàng theo hàng, theo khách trả hết một lần, tối đa 5.000 và 2.000 dòng; dòng tổng công nợ cộng từ danh sách đã cắt nên sai khi có trên 5.000 khách | chia trang ở máy chủ, tổng do cơ sở dữ liệu cộng | `test/du-lieu-lon.test.ts` chia trang |

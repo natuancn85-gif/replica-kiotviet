@@ -537,7 +537,19 @@ function BanHang({ ky }: PKy) {
           />
         </section>
       )}
-      <BangTinh cot={cot} d={dung} loi={loi} file={`ban-hang-theo-${theo}`} />
+      {theo === 'hang' || theo === 'khach' ? (
+        // Có thể tới hàng nghìn dòng nên chia trang ở máy chủ.
+        <Bang
+          key={theo}
+          url="/api/bao-cao/ban-hang"
+          loc={{ tu: ky[0], den: ky[1], theo }}
+          rong="Không có số liệu trong kỳ"
+          file={`ban-hang-theo-${theo}`}
+          cot={cot.map((c) => (c.so ? { ...c, tong: c.ve } : c))}
+        />
+      ) : (
+        <BangTinh cot={cot} d={dung} loi={loi} file={`ban-hang-theo-${theo}`} />
+      )}
     </>
   );
 }
@@ -573,7 +585,7 @@ function Kho({ ky }: PKy) {
 }
 function CongNo({ ky }: PKy) {
   const [loai, dat] = useState('khach');
-  const { data, loi } = useTai<{ dong: Dong[]; tong: Dong }>(`/api/bao-cao/cong-no?${thamSo({ tu: ky[0], den: ky[1], loai })}`);
+  const c = (ten: string, k: string): Cot => ({ ...tien(ten, k), tong: (t) => vnd(t[k]), csv: (r) => Number(r[k]) });
   return (
     <>
       <div className="khong-in" style={{ maxWidth: 260 }}>
@@ -585,17 +597,20 @@ function CongNo({ ky }: PKy) {
           </select>
         </O>
       </div>
-      <BangTinh
-        d={data}
-        loi={loi}
+      <Bang
+        key={loai}
+        khoa="ma"
+        url="/api/bao-cao/cong-no"
+        loc={{ tu: ky[0], den: ky[1], loai }}
+        rong="Không có số liệu trong kỳ"
         file={`cong-no-${loai}`}
         cot={[
           { ten: 'Mã', ve: (r) => r.ma },
           { ten: 'Tên', ve: (r) => r.ten },
-          tien('Nợ đầu kỳ', 'dau'),
-          tien('Nợ tăng', 'tang'),
-          tien('Nợ giảm', 'giam'),
-          tien('Nợ cuối kỳ', 'cuoi'),
+          c('Nợ đầu kỳ', 'dau'),
+          c('Nợ tăng', 'tang'),
+          c('Nợ giảm', 'giam'),
+          c('Nợ cuối kỳ', 'cuoi'),
         ]}
       />
     </>

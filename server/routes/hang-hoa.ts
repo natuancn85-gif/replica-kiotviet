@@ -254,7 +254,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const q = boDau(c.req.query('q') ?? '');
     if (q)
       l.them(
-        'h.ten_tim like all (?::text[]) or exists (select 1 from don_vi_tinh v where v.hang_hoa_id = h.id and lower(v.ma_vach) = ?) or exists (select 1 from lo_hang o where o.hang_hoa_id = h.id and lower(o.so_lo) = ?)',
+        'h.ten_tim like all (?::text[]) or h.id in (select v.hang_hoa_id from don_vi_tinh v where lower(v.ma_vach) = ?) or h.id in (select o.hang_hoa_id from lo_hang o where lower(o.so_lo) = ?)',
         tuTim(q),
         q,
         q,

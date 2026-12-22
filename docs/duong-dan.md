@@ -24,7 +24,7 @@ Tổng cộng 166 đường dẫn.
 ### `GET /api/bao-cao/ban-hang`
 
 - Ai dùng được: chu quan_ly ke_toan
-- Tham số trên địa chỉ: `tu`, `den`, `theo`
+- Tham số trên địa chỉ: `tu`, `den`, `theo`, `co`, `trang`
 
 ### `GET /api/bao-cao/kho`
 
@@ -34,7 +34,7 @@ Tổng cộng 166 đường dẫn.
 ### `GET /api/bao-cao/cong-no`
 
 - Ai dùng được: chu quan_ly ke_toan
-- Tham số trên địa chỉ: `tu`, `den`, `loai`
+- Tham số trên địa chỉ: `tu`, `den`, `loai`, `co`, `trang`
 
 ### `GET /api/bao-cao/tai-chinh`
 
