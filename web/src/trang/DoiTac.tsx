@@ -94,9 +94,14 @@ export function FormDoiTac({
   );
   const luu = () =>
     l.chay(async () => {
-      const r = cu ? (await sua(`/api/doi-tac/${cu.id}`, b), { ...cu, ...b }) : await gui<HoSoDoiTac>('/api/doi-tac', b);
-      bao(cu ? 'Đã lưu' : `Đã thêm ${b.ten}`);
-      xong(r);
+      if (!cu) {
+        const r = await gui<HoSoDoiTac>('/api/doi-tac', b);
+        bao(`Đã thêm ${b.ten}`);
+        return xong(r);
+      }
+      const { hoi_lai_zalo } = await sua<{ hoi_lai_zalo: boolean }>(`/api/doi-tac/${cu.id}`, b);
+      bao(hoi_lai_zalo ? 'Đã lưu. Số điện thoại đã đổi, hãy hỏi lại khách có nhận tin Zalo không' : 'Đã lưu');
+      xong({ ...cu, ...b });
     });
   return (
     <Hop
@@ -439,7 +444,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
               {v || 'Chưa có'}
             </div>
           ))}
-          {khach && r.sdt && <DongYZalo id={r.id} />}
+          {khach && r.sdt && <DongYZalo key={r.sdt} id={r.id} />}
         </div>
       )}
       {['HD', 'TH', 'PN', 'TN'].includes(tab) && (

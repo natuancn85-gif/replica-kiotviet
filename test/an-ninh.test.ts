@@ -1,5 +1,8 @@
 // Phần 1: đăng nhập, phiên, mã hai bước, PIN, giới hạn tần suất, đầu mục bảo mật, dữ liệu cá nhân, nhật ký.
 import { readdirSync, readFileSync } from 'node:fs';
+import { request } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { serve } from '@hono/node-server';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { datGuiCanhBao } from '../server/an-ninh.ts';
 import { docCauHinh } from '../server/cau-hinh.ts';
@@ -521,4 +524,23 @@ it('1.11 không câu SQL nào ghép thẳng dữ liệu người gửi: mọi ch
     }
   }
   expect(la).toEqual([]);
+});
+
+it('1.12 địa chỉ đi lùi như /diem/../api bị từ chối, không lọt sang phần khác của app', async () => {
+  const may = serve({ fetch: m.app.fetch, port: 0, hostname: '127.0.0.1' });
+  await new Promise((xong) => may.once('listening', xong));
+  // http.request gửi nguyên địa chỉ, còn fetch thì tự rút gọn trước.
+  const goi = (path: string) =>
+    new Promise<number>((xong, hong) => {
+      request({ port: (may.address() as AddressInfo).port, path }, (r) => {
+        r.resume();
+        xong(r.statusCode!);
+      })
+        .on('error', hong)
+        .end();
+    });
+  for (const x of ['/diem/../api/song', '/diem/%2e%2e/api/song', '/diem/.%2E/api/song', '/diem/..\\api/song', '/diem/./../api/song', '/diem/..?a=1'])
+    expect(await goi(x), x).toBe(400);
+  for (const x of ['/api/song', '/api/song?a=../b', '/api/song?tu=2026..']) expect(await goi(x), x).toBe(200);
+  await new Promise((xong) => may.close(xong));
 });

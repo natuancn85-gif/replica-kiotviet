@@ -828,7 +828,7 @@ export default function BanHang() {
               them={co('khach.sua') ? (q) => (datTenKhach(q), datHop('khach')) : undefined}
             />
           )}
-          {h.khach?.sdt && <DongYZalo key={h.khach.id} id={h.khach.id} gon />}
+          {h.khach?.sdt && <DongYZalo key={`${h.khach.id} ${h.khach.sdt}`} id={h.khach.id} gon />}
           <div className="luoi2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <O ten="Người bán">
               <select value={h.nguoiBan} onChange={(e) => doi((x) => ({ ...x, nguoiBan: e.target.value }))}>

@@ -8,6 +8,7 @@ import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { conUng, daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
 import { xemKhach } from '../xem-khach.ts';
+import { doiSoKhach } from '../zalo.ts';
 import { body, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const zLoai = z.enum(['khach', 'ncc', 'giao_hang']);
@@ -164,7 +165,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     const x = c.get('ctx');
     const b = await body(c, zDt.extend({ hoat_dong: z.boolean().default(true) }));
     can(x, quyenSua(b.loai));
-    await motLan(x, async (t) => {
+    const hoiLai = await motLan(x, async (t) => {
       const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
       if (d.loai !== b.loai) throw new Loi(400, 'Sai loại đối tác');
       if (!b.hoat_dong && d.no !== 0) throw vuong('Còn công nợ nên chưa ngừng được');
@@ -177,9 +178,11 @@ export function routeDoiTac(app: Hono<Bien>) {
         [d.id, ma, b.ten, boDau(`${b.ten} ${ma} ${b.sdt}`), b.sdt, b.dia_chi, b.email, b.ma_so_thue, b.nhom, b.ghi_chu, b.hoat_dong, b.no_toi_da],
       );
       await themNhom(t, b);
-      await nhatKy(t, x, 'doi_tac', `Sửa ${TEN_LOAI[b.loai]} ${ma}`);
+      const hoi = await doiSoKhach(t, d.id, d.sdt, b.sdt);
+      await nhatKy(t, x, 'doi_tac', `Sửa ${TEN_LOAI[b.loai]} ${ma}${hoi ? '. Đổi số điện thoại nên phải hỏi lại khách có nhận tin Zalo không' : ''}`);
+      return hoi;
     });
-    return c.json({ ok: true });
+    return c.json({ ok: true, hoi_lai_zalo: hoiLai });
   });
 
   app.delete('/api/doi-tac/:id', async (c) => {

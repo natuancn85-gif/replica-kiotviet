@@ -2,11 +2,17 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.3.2 (22/12/2026)
+## 1.3.3 (22/12/2026)
 
 - Tiền chuyển khoản: đọc tin ngân hàng chặt hơn. App chỉ lấy số tiền ở phần ngân hàng viết, và bỏ qua tin không chắc chắn thay vì đoán.
 - Hai lần chuyển giống hệt nhau mà tin không ghi giờ nay được ghi đủ. Dán tay một tin app đã có thì app hỏi lại.
 - Khách yêu cầu xóa dữ liệu: nội dung chuyển khoản chưa khớp nhưng có mã hóa đơn hoặc số điện thoại của khách cũng được xóa. Chủ cửa hàng xóa được nội dung của từng khoản.
+
+## 1.3.2 (22/12/2026)
+
+- Đổi số điện thoại của khách thì app hỏi lại khách có nhận tin Zalo không, không tự nhắn vào số mới.
+- Chọn mẫu tin Zalo: mẫu chừa quá ít chỗ cho mã xem điểm thì app không nhận và nói rõ cách tạo lại, để khách không nhận đường dẫn hỏng.
+- App từ chối địa chỉ viết kiểu đi lùi, như `/diem/../api`, để phần mở riêng ra internet không bị lách.
 
 ## 1.3.1 (22/12/2026)
 
