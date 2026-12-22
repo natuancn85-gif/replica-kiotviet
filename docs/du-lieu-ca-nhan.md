@@ -1,0 +1,23 @@
+# Dữ liệu cá nhân trong Sổ Quầy
+
+Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ cửa hàng.
+
+| Của ai | Dữ liệu | Để làm gì | Ai xem được | Giữ bao lâu |
+|---|---|---|---|---|
+| Khách hàng | Tên, điện thoại, địa chỉ, email, mã số thuế | Ghi nợ, giao hàng, bảo hành, tích điểm, xuất hóa đơn | Người có quyền khách hàng; người bán chỉ thấy số điện thoại đã che bớt | Tới khi khách yêu cầu xóa |
+| Người nhận hàng | Tên, điện thoại, địa chỉ | Giao hàng | Người có quyền giao hàng | Như trên |
+| Nhà cung cấp, bên giao hàng | Tên, điện thoại, địa chỉ, mã số thuế | Mua hàng, công nợ | Người có quyền nhập hàng | Khi còn làm ăn, sau đó 10 năm theo chứng từ |
+| Nhân viên | Tên, điện thoại, email, ngày làm, lương | Chấm công, trả lương, phân quyền | Người có quyền chấm công, lương | 10 năm sau khi nghỉ, theo chứng từ lương |
+| Người dùng app | Tên đăng nhập, mật khẩu đã băm, địa chỉ mạng, tên máy | Đăng nhập, báo máy lạ | Chính họ và chủ cửa hàng | Phiên hết hạn bị dọn hằng ngày; nhật ký thao tác giữ từ 10 năm |
+
+**Không thu:** số căn cước, ngày sinh, ảnh khách, vị trí. Bài thử `test/an-ninh.test.ts` 1.25 báo đỏ nếu có ai thêm cột căn cước.
+
+## Khách yêu cầu xóa
+
+1. Chủ cửa hàng mở **Khách hàng**, bấm vào tên khách, thu hoặc điều chỉnh nợ về 0.
+2. Bấm **Xóa dữ liệu cá nhân**. Tên, điện thoại, địa chỉ bị xóa ở hồ sơ, phiếu giao hàng và sổ quỹ. Hóa đơn vẫn còn nhưng không còn tên.
+3. Bản sao lưu cũ vẫn chứa dữ liệu đó cho tới khi hết hạn giữ. Nói rõ điều này với khách.
+
+## Khi bị lộ dữ liệu
+
+Làm theo mục **Nghi bị lộ dữ liệu** trong `so-tay-su-co.md`. Nghị định yêu cầu báo cơ quan chức năng trong 72 giờ kể từ khi biết.

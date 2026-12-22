@@ -122,5 +122,5 @@ test('5.9 mã tải lần đầu không quá 300 KB đã nén, màn ít dùng t�
   await page.goto('/thiet-lap');
   await expect(page.getByLabel(/^Tên cửa hàng/)).toBeVisible();
   await expect.poll(() => Object.keys(ma).length).toBeGreaterThan(truoc);
-  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/<script>|<style>/);
+  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/<script>|<style>/i);
 });

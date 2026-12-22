@@ -1,6 +1,6 @@
 // Đọc và kiểm cấu hình một lần lúc khởi động. Cấu hình thiếu hoặc yếu thì máy chủ thật không chạy.
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface CauHinh {
@@ -75,9 +75,12 @@ export const docUrl = (env: Record<string, string | undefined> = process.env) =>
 /** Máy chạy thử tự sinh khóa và giữ cạnh dữ liệu, để người dùng không phải cấu hình gì. */
 function khoaMayThu(thuMuc: string) {
   const f = join(thuMuc, '..', '.khoa-chay-thu');
-  if (existsSync(f)) return Buffer.from(readFileSync(f, 'utf8').trim(), 'hex');
-  const k = randomBytes(32);
   mkdirSync(join(thuMuc, '..'), { recursive: true });
-  writeFileSync(f, k.toString('hex'), { mode: 0o600 });
-  return k;
+  try {
+    // wx: chỉ ghi khi chưa có tệp, nên hai lần chạy cùng lúc không đè khóa của nhau.
+    writeFileSync(f, randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+  }
+  return Buffer.from(readFileSync(f, 'utf8').trim(), 'hex');
 }

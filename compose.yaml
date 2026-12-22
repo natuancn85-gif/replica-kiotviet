@@ -30,6 +30,7 @@ services:
     <<: *chung
     image: so-quay-csdl:16
     build: van-hanh
+    cap_drop: [ALL]
     environment:
       POSTGRES_USER: so_quay
       POSTGRES_PASSWORD: ${MAT_KHAU_CSDL:?}
@@ -81,7 +82,9 @@ services:
 
   cong:
     <<: *chung
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     environment:
       TEN_MIEN: ${TEN_MIEN:-localhost}
       HTTPS_KIEU: ${HTTPS_KIEU:-internal}

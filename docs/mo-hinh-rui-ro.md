@@ -1,0 +1,28 @@
+# Mô hình rủi ro
+
+## Tài sản cần giữ
+
+1. Sổ tiền, sổ kho, sổ nợ: sai là mất tiền thật.
+2. Danh sách khách và giá vốn: lộ là mất khách, mất lợi thế.
+3. Khả năng bán hàng: app ngừng là quầy đứng.
+4. Khóa phục hồi, mật khẩu cơ sở dữ liệu, khóa mã hóa.
+
+## Ai có thể gây hại, bằng đường nào
+
+| Người | Đường tấn công | Biện pháp đang có | Rủi ro còn lại |
+|---|---|---|---|
+| Người ngoài internet | Dò mật khẩu | Khóa sau 5 lần sai, chặn địa chỉ mạng sau 20 lần, mã hai bước, báo chủ | Nhân viên đưa mật khẩu cho người khác |
+| Người ngoài internet | Chèn câu lệnh SQL, mã độc vào trang | Mọi truy vấn dùng tham số, CSP cấm mã chèn thẳng, bài thử quét mã, CodeQL | Lỗ hổng mới trong thư viện; Dependabot báo hằng tuần |
+| Người ngoài internet | Gọi dồn làm nghẽn | Giới hạn tần suất từng đường dẫn, giới hạn cỡ dữ liệu | Tấn công băng thông lớn, một máy chủ không chống được |
+| Thu ngân gian lận | Xóa, sửa hóa đơn để giữ tiền | Hủy cần quyền và lý do, sổ chỉ ghi thêm, nhật ký nối băm, đối soát két lúc kết ca | Bán không nhập vào app; phải kiểm kho mới thấy |
+| Thu ngân gian lận | Tự giảm nợ khách, tự cộng điểm | Quyền điều chỉnh nợ tách riêng cho quản lý và kế toán | Quản lý thông đồng |
+| Nhân viên chi nhánh khác | Đổi mã số để xem chi nhánh khác | Mọi đường dẫn kiểm chi nhánh ở máy chủ, bài thử quét đủ đường dẫn | Không thấy |
+| Nhân viên đã nghỉ | Dùng phiên cũ trên điện thoại | Tắt tài khoản là mọi máy bị đăng xuất | Chủ quên tắt tài khoản |
+| Kẻ trộm máy quầy | Mở app trên máy đã nhớ | Phải có PIN, sai 5 lần thì khóa; chủ đăng xuất được từ xa | Đơn chờ gửi lúc mất mạng nằm trên máy |
+| Người có quyền trên máy chủ | Sửa thẳng cơ sở dữ liệu | Trigger chặn, chuỗi băm phát hiện, đối soát hằng ngày | Người đó tính lại được cả chuỗi băm; đối chiếu với bản sao lưu ngoài máy |
+| Mã độc tống tiền, hỏng ổ cứng | Mất hết dữ liệu | Sao lưu mã hóa 5 lần một ngày ra ngoài máy, thử phục hồi | Nơi cất ngoài cũng bị mã độc nếu luôn cắm vào máy; nên có bản rút ra được |
+| Thư viện bị cài mã độc | Chạy mã lạ trong app | Khóa phiên bản, mã băm trong package-lock, app không chạy quyền cao nhất, cơ sở dữ liệu không ra internet | Bản độc mới chưa ai phát hiện |
+
+## Việc của chủ cửa hàng
+
+Phần mềm không tự làm được những việc này: mỗi người một tài khoản, tắt tài khoản khi nghỉ việc, cất khóa phục hồi ngoài máy chủ, xem mục An ninh mỗi tuần, khóa màn hình máy quầy.

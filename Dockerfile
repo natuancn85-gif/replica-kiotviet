@@ -1,12 +1,12 @@
 # Gói chạy máy chủ Sổ Quầy. Bản nền ghim bằng mã băm để lần dựng nào cũng giống nhau.
-FROM node:22-bookworm-slim AS dung
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS dung
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npx vite build && npm prune --omit=dev --no-audit --no-fund
 
-FROM node:22-bookworm-slim
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 ENV NODE_ENV=production MOI_TRUONG=that PORT=3000 HOME=/tmp
 WORKDIR /app
 # npm không cần lúc chạy; bỏ đi để ít thứ phải vá.

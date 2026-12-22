@@ -37,6 +37,16 @@ buoc "3.17 Sao lưu và thử phục hồi ngay trong máy chủ"
 docker compose exec -T saoluu /van-hanh/sao-luu.sh thu
 docker compose run --rm -T --user root -v "$PWD/khoa-phuc-hoi.txt:/khoa.txt:ro" -e KHOA_RIENG=/khoa.txt --entrypoint /van-hanh/thu-phuc-hoi.sh saoluu
 
+buoc "6.4 Làm theo đúng lệnh trong sổ tay sự cố: phục hồi thật, rồi diễn tập"
+BAN="$(basename "$(find sao-luu -maxdepth 1 -name 'so-quay-*.age' | sort | tail -1)")"
+sau() { docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c "$1" </dev/null; }
+sau "insert into chi_nhanh (ten) values ('Lập sau khi sao lưu')"
+docker compose stop app
+eval "$(grep -o 'docker compose run .*phuc-hoi.sh saoluu /sao-luu/TEN-TEP.age DONG-Y' docs/so-tay-su-co.md | sed "s/TEN-TEP.age/$BAN/;s/run --rm/run --rm -T/")"
+docker compose up -d --wait --wait-timeout 180 app
+[[ "$(sau "select count(*) from chi_nhanh where ten = 'Lập sau khi sao lưu'")" == 0 && "$(vao)" == 200 ]] || sai "phục hồi theo sổ tay không đúng"
+eval "$(grep -o 'docker compose run .*/thu-phuc-hoi.sh saoluu' docs/so-tay-su-co.md | sed 's/run --rm/run --rm -T/')"
+
 sua() { git checkout -q --detach && eval "$1" && git commit -qam "$2" && git rev-parse HEAD; }
 GOC="$(git rev-parse HEAD)"
 

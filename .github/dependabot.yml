@@ -10,6 +10,10 @@ updates:
     directory: /
     target-branch: viet-lai-tu-dau-opus56
     schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: viet-lai-tu-dau-opus56
+    schedule: { interval: weekly }
   - package-ecosystem: docker
     directories: [/, /van-hanh]
     target-branch: viet-lai-tu-dau-opus56

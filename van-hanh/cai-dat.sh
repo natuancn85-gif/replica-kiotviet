@@ -43,12 +43,12 @@ mkdir -p sao-luu
 NGOAI="$(sed -n 's/^THU_MUC_NGOAI=//p' .env)"
 mkdir -p "${NGOAI:-./sao-luu-ngoai}"
 # Hộp sao lưu chạy bằng người dùng thường nên cần được ghi vào hai thư mục này.
-docker compose run --rm --no-deps -T --user root --entrypoint chown saoluu postgres:postgres /sao-luu /ngoai >/dev/null
+docker compose run --rm --no-deps -T --user root --entrypoint chown saoluu postgres:postgres /sao-luu /ngoai >/dev/null </dev/null
 
 noi "Bước 3 trên 4. Bật máy chủ"
 docker compose up -d --wait --wait-timeout 240 csdl app
 docker compose up -d
-if [[ -z "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c 'select 1 from nguoi_dung limit 1')" ]]; then
+if [[ -z "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c 'select 1 from nguoi_dung limit 1' </dev/null)" ]]; then
   noi "Bước 4 trên 4. Đặt mật khẩu cho tài khoản chủ cửa hàng, tên đăng nhập là: chu"
   if [[ -t 0 ]]; then docker compose exec app node --import tsx server/tao-chu.ts chu "Chủ cửa hàng"
   else docker compose exec -T app node --import tsx server/tao-chu.ts chu "Chủ cửa hàng"; fi

@@ -1,0 +1,108 @@
+# Sổ tay sự cố
+
+In trang này ra, dán cạnh máy chủ. Điền tên và số điện thoại vào bảng dưới.
+
+## Ai gọi ai
+
+| Thứ tự | Người | Điện thoại | Khi nào |
+|---|---|---|---|
+| 1 | Quản lý ca đang làm | ............ | Ngay khi thấy lỗi |
+| 2 | Chủ cửa hàng | ............ | Quá 10 phút chưa xong, hoặc liên quan tiền, dữ liệu |
+| 3 | Người hỗ trợ kỹ thuật | ............ | Chủ cửa hàng gọi |
+
+**Trong lúc chờ, quầy vẫn bán được.** App tự giữ hóa đơn khi mất kết nối và tự gửi khi có lại. Nếu màn hình bán cũng không mở được thì ghi tay: giờ, hàng, số lượng, giá, khách trả bao nhiêu. Có app lại thì nhập vào.
+
+## Trước khi gõ lệnh nào
+
+Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command và phím cách, gõ `Terminal`, nhấn Enter). Gõ `cd`, một dấu cách, kéo thư mục Sổ Quầy thả vào, nhấn Enter. Mọi lệnh dưới đây gõ ở cửa sổ đó.
+
+## App không vào được
+
+1. Thử từ một máy khác. Chỉ một máy hỏng thì khởi động lại máy đó, kiểm tra Wi-Fi.
+2. Ở máy chủ, xem biểu tượng cá voi Docker có chạy không. Không thấy thì mở **Docker Desktop**, đợi 1 phút.
+3. Gõ:
+   ```
+   docker compose ps
+   ```
+   Dòng nào không có chữ `running` hoặc `healthy` là phần bị hỏng.
+4. Gõ:
+   ```
+   docker compose up -d
+   ```
+   Đợi 1 phút rồi thử vào app lại.
+5. Vẫn hỏng thì gõ lệnh sau, chụp màn hình gửi người hỗ trợ:
+   ```
+   docker compose logs --tail 50 app csdl
+   ```
+6. Vừa cập nhật xong thì hỏng: xem mục **Cập nhật hỏng**.
+
+**Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
+
+## Có lỗi kèm mã
+
+App hiện câu như "Có lỗi xảy ra. Mã tra cứu 46B7V5J8RX". Gõ lệnh sau, thay bằng mã của bạn, rồi gửi kết quả cho người hỗ trợ:
+```
+docker compose logs app | grep 46B7V5J8RX
+```
+
+## Cập nhật hỏng
+
+Lệnh cập nhật tự quay về bản cũ. Nếu nó báo "Bản cũ cũng không lên lại":
+```
+docker tag so-quay:cu so-quay:moi
+docker compose up -d --no-build app gac
+```
+
+## Sao lưu hỏng
+
+1. Xem 10 dòng cuối của nhật ký:
+   ```
+   tail -10 sao-luu/nhat-ky.txt
+   ```
+   Có chữ `HONG` là lần đó hỏng, `ngoai: KHONG` là chưa chép ra được nơi cất ngoài máy.
+2. Kiểm tra ổ cứng ngoài hoặc thư mục đồng bộ có đang cắm, đang chạy, còn chỗ trống không.
+3. Chạy lại bằng tay:
+   ```
+   docker compose exec saoluu /van-hanh/sao-luu.sh tay
+   ```
+   Kết quả đúng: dòng cuối nhật ký có `tot` và `ngoai: co`.
+
+## Phục hồi khi mất hoặc hỏng dữ liệu
+
+**Chỉ chủ cửa hàng quyết định.** Dữ liệu đang có không bị xóa mà được đổi tên giữ lại.
+
+1. Cắm USB có tệp `khoa-phuc-hoi.txt`, chép tệp đó vào thư mục Sổ Quầy.
+2. Chọn bản sao lưu: `ls sao-luu/` rồi chọn tệp có ngày giờ muốn quay về.
+3. Tắt app: `docker compose stop app`
+4. Chạy lệnh sau, thay tên tệp:
+   ```
+   docker compose run --rm --user root -v "$PWD/khoa-phuc-hoi.txt:/khoa.txt:ro" -e KHOA_RIENG=/khoa.txt --entrypoint /van-hanh/phuc-hoi.sh saoluu /sao-luu/TEN-TEP.age DONG-Y
+   ```
+5. Bật app: `docker compose up -d`
+6. Mở app, xem hóa đơn cuối cùng, tồn kho vài món, tiền trong sổ quỹ. Nhập lại các hóa đơn bán sau giờ sao lưu.
+7. Xóa tệp `khoa-phuc-hoi.txt` khỏi máy chủ.
+
+Muốn quay về đúng một phút nào đó, nhờ người hỗ trợ dùng `van-hanh/phuc-hoi-toi-luc.sh`.
+
+## Sổ lệch
+
+App tự đối soát mỗi ngày và báo ở **Thiết lập, An ninh**. Mở **Báo cáo, Đối soát sổ sách**, bấm vào mục lệch để xem chứng từ nào. Không tự sửa trong cơ sở dữ liệu. Chụp màn hình gửi người hỗ trợ.
+
+## Nghi bị lộ dữ liệu
+
+1. Chủ cửa hàng mở **Thiết lập, An ninh**, bấm **Đăng xuất** từng máy lạ.
+2. Đổi mật khẩu chủ. Tắt tài khoản nghi bị lộ ở **Thiết lập, Người dùng**.
+3. Xem **Lịch sử thao tác**, lọc việc xuất dữ liệu, ghi lại ai xuất, lúc nào.
+4. Trong 72 giờ báo Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao (Bộ Công an), theo Nghị định 13/2023.
+
+## Lịch diễn tập
+
+Mỗi quý một lần, vào ngày vắng khách. Lần này không đụng dữ liệu đang chạy:
+```
+docker compose run --rm --user root -v "$PWD/khoa-phuc-hoi.txt:/khoa.txt:ro" -e KHOA_RIENG=/khoa.txt --entrypoint /van-hanh/thu-phuc-hoi.sh saoluu
+```
+Kết quả đúng: có dòng `thu_phuc_hoi` và chữ `tot` trong `sao-luu/nhat-ky.txt`. Ghi vào bảng:
+
+| Ngày | Ai làm | Bản sao lưu dùng | Mất bao lâu | Kết quả | Điều rút ra |
+|---|---|---|---|---|---|
+| (chưa diễn tập lần nào trên máy chủ thật) | | | | | |

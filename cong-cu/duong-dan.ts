@@ -38,7 +38,7 @@ const gon = (s: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
     .replace(/,\s*([}\])])/g, '$1')
-    .replace(/\|/g, '\\|')
+    .replace(/[\\|]/g, '\\$&')
     .trim();
 
 const chuoi = (x: Nut) => (x?.type === 'Literal' ? String(x.value) : null);

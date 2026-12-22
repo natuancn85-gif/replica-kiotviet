@@ -12,7 +12,14 @@ if (!url || !tenDangNhap || !ten) {
   process.exit(1);
 }
 const hoi = createInterface({ input: process.stdin, output: process.stdout });
-const mk = await hoi.question('Mật khẩu (từ 10 ký tự): ');
+hoi.once('close', () => {
+  if (mk === undefined) {
+    console.error('Chưa nhận được mật khẩu');
+    process.exit(1);
+  }
+});
+let mk: string | undefined;
+mk = await hoi.question('Mật khẩu (từ 10 ký tự): ');
 hoi.close();
 try {
   kiemMatKhau(mk, tenDangNhap.toLowerCase());

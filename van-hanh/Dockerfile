@@ -1,5 +1,5 @@
 # Hộp cơ sở dữ liệu và hộp sao lưu dùng chung một gói: PostgreSQL 16 cộng công cụ mã hóa age.
-FROM node:22-bookworm-slim AS tai
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS tai
 ARG TARGETARCH
 # Tải bằng Node để khỏi cài thêm gì; so mã băm rồi mới dùng.
 RUN node -e ' \
@@ -13,7 +13,7 @@ RUN node -e ' \
   }).catch((e) => { console.error(e); process.exit(1); })' "$TARGETARCH" \
   && tar -xzf /tmp/age.tgz -C /tmp
 
-FROM postgres:16-bookworm
+FROM postgres:16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
 COPY --from=tai /tmp/age/age /tmp/age/age-keygen /usr/local/bin/
 COPY chung.sh sao-luu.sh sao-luu-nen.sh day-wal.sh lich.sh kiem-lich.sh thu-phuc-hoi.sh phuc-hoi.sh phuc-hoi-toi-luc.sh /van-hanh/
 COPY cho-sao-luu-nen.sh /docker-entrypoint-initdb.d/

@@ -337,9 +337,10 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
   const giao = r.loai === 'giao_hang';
   const duocNo = co(khach ? 'khach.no' : giao ? 'quy.lap' : 'ncc.sua');
   const duocSua = co(QUYEN_SUA[r.loai as Loai]);
-  const muc = useToi().thiet_lap.diem_muc;
+  const toi = useToi();
+  const muc = toi.thiet_lap.diem_muc;
   const [tab, datTab] = useState('tt');
-  const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem'>(null);
+  const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl'>(null);
   const [lan, datLan] = useState(0);
   const xong = () => (datHop(null), datLan((n) => n + 1), lai());
   const cotNo: Cot[] = [
@@ -467,7 +468,20 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
             Xóa
           </button>
         )}
+        {khach && toi.vai_tro === 'chu' && (
+          <button type="button" className="nut nguy" onClick={() => datHop('xoa-dl')}>
+            Xóa dữ liệu cá nhân
+          </button>
+        )}
       </div>
+      {hop === 'xoa-dl' && (
+        <XacNhan
+          cau={`Khách ${r.ten} yêu cầu xóa dữ liệu cá nhân? Tên, số điện thoại, địa chỉ mất hẳn và không lấy lại được. Hóa đơn cũ vẫn giữ nhưng không còn tên khách.`}
+          nut="Xóa dữ liệu cá nhân"
+          dong={() => datHop(null)}
+          lam={async () => (await gui(`/api/doi-tac/${r.id}/xoa-du-lieu`), bao('Đã xóa dữ liệu cá nhân'), lai())}
+        />
+      )}
       {hop === 'sua' && <FormDoiTac loai={r.loai} cu={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'no' && giao && <HopQuyetToan d={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'no' && !giao && <HopNo d={r} dong={() => datHop(null)} xong={xong} />}
