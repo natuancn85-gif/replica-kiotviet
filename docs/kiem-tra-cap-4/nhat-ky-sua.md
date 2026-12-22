@@ -46,3 +46,7 @@ Mỗi dòng một lần sửa, ghi ngay khi sửa. Cột cuối là bài thử g
 | 1.25 1.26 3.9 4.15 | Chưa có tài liệu dữ liệu cá nhân, mô hình rủi ro, mục tiêu phục hồi, năm quyết định thiết kế | `docs/` | `test/tai-lieu.test.ts` |
 | 7.7 | Lệnh cập nhật máy chủ lấy bản mới nhất kể cả khi bộ kiểm đang đỏ. Nay chỉ nhận bản đã xanh | `van-hanh/cap-nhat.sh` | `van-hanh/thu-cap-nhat.sh` 7.7 |
 | 4.6 | Dependabot chỉ chạy trên nhánh chính nên nhánh này không được nhắc cập nhật. Thêm bước báo đỏ khi thư viện để cũ quá 90 ngày | `cong-cu/thu-vien-cu.ts` | việc đầu tiên trong CI |
+| 1.33 | Trivy thấy lỗ hổng nặng đã có bản vá trong hai chương trình đi kèm hộp cơ sở dữ liệu (`gosu` và `age` dựng sẵn). Bỏ `gosu` vì không dùng, dựng `age` 1.4.0 bằng Go đã vá | `van-hanh/Dockerfile` | bước Trivy trong CI, đỏ ở lượt 51040461208 |
+| 4.3 | Phục hồi xong thì cơ sở dữ liệu chưa có số liệu thống kê, báo cáo chạy chậm trong những phút đầu | `van-hanh/phuc-hoi.sh` | `van-hanh/thu-van-hanh.sh` |
+| 7.13 | Chạy xáo thứ tự: bài dữ liệu xấu khóa tài khoản chủ làm bài sau không đăng nhập được | `test/quet-xau.test.ts` | CI chạy xáo thứ tự, đỏ ở lượt 51040461208 |
+| 5.6 | Bài thử khổ giấy dựng lại tờ in thiếu dòng khai báo đầu trang nên đo sai trên vài hóa đơn. Sửa bài thử; đo thật 24 hóa đơn trên hai khổ giấy cuộn, tờ nào cũng còn dư từ 4 mm | `e2e/quay.spec.ts` | `e2e/quay.spec.ts` 5.6 |

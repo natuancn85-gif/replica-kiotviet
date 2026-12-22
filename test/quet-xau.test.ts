@@ -1,6 +1,6 @@
 // 7.10 và chống chèn lệnh SQL: nhét dữ liệu xấu vào từng ô của mọi lệnh và mọi tham số xem. Không bao giờ được trả 500, và bảng dữ liệu phải còn nguyên.
 import { readdirSync, readFileSync } from 'node:fs';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { CONG_KHAI } from '../server/chan.ts';
 import { dung, kiemSo, type May, MK, type Nguoi, tuMay } from './giup.ts';
 import { type Bo, bo, chuanBi, moiDuong } from './mau-lenh.ts';
@@ -13,6 +13,8 @@ beforeAll(async () => {
   b = await bo(m);
   chu = b.chu;
 });
+// Bài trước có thể đã gõ sai mật khẩu nhiều lần làm tài khoản bị khóa: bài nào cũng bắt đầu từ tài khoản mở.
+beforeEach(() => m.db.q('update nguoi_dung set khoa_den = null, sai_lien_tiep = 0'));
 afterAll(async () => {
   await kiemSo(m.db);
   await m.don();

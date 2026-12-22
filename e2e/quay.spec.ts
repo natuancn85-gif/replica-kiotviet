@@ -67,7 +67,7 @@ for (const [kho, [rong, cao]] of Object.entries(GIAY))
       if (window.top === window) return;
       window.print = () =>
         (window.parent as any).giay.push({
-          html: document.documentElement.outerHTML,
+          html: '<!doctype html>' + document.documentElement.outerHTML,
           css: document.adoptedStyleSheets.flatMap((s) => [...s.cssRules].map((r) => r.cssText)).join('\n'),
         });
     });

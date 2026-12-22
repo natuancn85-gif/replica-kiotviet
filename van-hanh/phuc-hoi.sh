@@ -16,6 +16,8 @@ createdb "$MOI"
 pg_restore --no-owner --exit-on-error -d "$MOI" "$TAM/du-lieu.dump" || { dropdb "$MOI"; hong "Không nạp được, dữ liệu đang chạy vẫn nguyên"; }
 dem_dong "$MOI" >"$TAM/dem-lai.txt"
 diff "$TAM/dem.txt" "$TAM/dem-lai.txt" >&2 || { dropdb "$MOI"; hong "Bản phục hồi thiếu dòng, dữ liệu đang chạy vẫn nguyên"; }
+# Bản vừa nạp chưa có số liệu thống kê, để vậy thì báo cáo chạy rất chậm trong những phút đầu.
+psql -qX -d "$MOI" -c analyze
 CU="${CSDL}_truoc_$(date '+%Y%m%d_%H%M%S')"
 psql -qX -v ON_ERROR_STOP=1 -v csdl="$CSDL" -v cu="$CU" -v moi="$MOI" <<'SQL'
 select count(pg_terminate_backend(pid)) from pg_stat_activity where datname = :'csdl' \g /dev/null

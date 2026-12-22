@@ -74,10 +74,16 @@ for (let p = 0; p < PHAN; p++)
         const o = `${t} nút "${ten[k]}"`;
         try {
           await page.locator(CAN).nth(k).click({ timeout: 5000 });
-        } catch (e) {
-          // Nút vừa tự khóa, như nút Sau khi đã tới trang cuối, thì không tính là hỏng.
-          if ((await dsNut()).includes(ten[k]!)) hong.push(`${o}: không bấm được, ${(e as Error).message.split('\n')[0]}`);
-          continue;
+        } catch {
+          // Bảng vừa tải xong làm thứ tự nút đổi: tìm lại đúng tên rồi bấm lần nữa. Nút vừa tự khóa, như nút Sau khi đã tới trang cuối, thì không tính là hỏng.
+          const lai = (await dsNut()).indexOf(ten[k]!);
+          if (lai < 0) continue;
+          const loi = await page
+            .locator(CAN)
+            .nth(lai)
+            .click({ timeout: 5000 })
+            .then(() => '', String);
+          if (loi) hong.push(`${o}: bấm hai lần đều không được, ${loi.slice(0, 600)}`);
         }
         await yen(page);
         await song(page, o, hong);
