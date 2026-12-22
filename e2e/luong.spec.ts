@@ -213,7 +213,7 @@ test('T001 T031 thu ngân không thấy phần không được phép', async ({ 
   await expect(page.getByText('Bạn không có quyền xem trang này')).toBeVisible();
 });
 
-const TRANG = ['/', '/hang-hoa', '/bang-gia', '/phieu/HD', '/phieu/TH', '/phieu/PN', '/phieu/PN/lap', '/phieu/KK/lap', '/doi-tac/khach', '/doi-tac/nha-cung-cap', '/so-quy', '/bao-cao/cuoi-ngay', '/bao-cao/ban-hang', '/bao-cao/kho', '/bao-cao/cong-no', '/bao-cao/tai-chinh', '/thiet-lap', '/thiet-lap/nguoi-dung', '/thiet-lap/vai-tro', '/thiet-lap/chi-nhanh', '/thiet-lap/nhat-ky', '/ban-hang'];
+const TRANG = ['/in-tem', '/khuyen-mai', '/voucher', '/nhan-vien/cham-cong', '/nhan-vien/luong', '/phieu/DH', '/phieu/DN', '/phieu/DN/lap', '/', '/hang-hoa', '/bang-gia', '/phieu/HD', '/phieu/TH', '/phieu/PN', '/phieu/PN/lap', '/phieu/KK/lap', '/doi-tac/khach', '/doi-tac/nha-cung-cap', '/so-quy', '/bao-cao/cuoi-ngay', '/bao-cao/ban-hang', '/bao-cao/kho', '/bao-cao/cong-no', '/bao-cao/tai-chinh', '/thiet-lap', '/thiet-lap/nguoi-dung', '/thiet-lap/vai-tro', '/thiet-lap/chi-nhanh', '/thiet-lap/nhat-ky', '/ban-hang'];
 for (const rong of [1440, 390]) {
   test(`T025 T027 T028 T030 mọi trang mở được, không tràn ngang ở ${rong}px`, async ({ page }) => {
     test.setTimeout(90_000);

@@ -1,8 +1,9 @@
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Copy, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { gio, goi, gui, lay, soLe, sua, useTai, vnd, type Dong } from '../api.ts';
 import { Bang, bao, baoLoi, Hop, O, OSo, OTim, Tab, useCho, useCo, useLenh, XacNhan, type Cot } from '../ui.tsx';
+import { NhapFile } from './NhapFile.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 interface DvPhu { id?: string | null; ten: string; quy_doi: number; gia_ban: number; ma_vach: string }
@@ -84,7 +85,7 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
         { ten: 'Số lượng', so: true, ve: (d) => <b className={Number(d.so_luong) < 0 ? 'am' : 'duong'}>{Number(d.so_luong) > 0 && '+'}{soLe(d.so_luong)}</b>, csv: (d) => Number(d.so_luong) }, { ten: 'Tồn cuối', so: true, ve: (d) => soLe(d.ton_cuoi), csv: (d) => Number(d.ton_cuoi) }]} />}
       {tab === 'cn' && h && <table><thead><tr><th>Chi nhánh</th><th className="so">Tồn kho</th>{von && <th className="so">Giá vốn</th>}</tr></thead><tbody><tr className="tong"><td>Tổng</td><td className="so">{soLe(h.theo_chi_nhanh.reduce((a: number, c: Dong) => a + Number(c.ton), 0))}</td>{von && <td />}</tr>{h.theo_chi_nhanh.map((c: Dong) => <tr key={c.ten}><td>{c.ten}</td><td className="so">{soLe(c.ton)}</td>{von && <td className="so">{vnd(c.gia_von)}</td>}</tr>)}</tbody></table>}
       {co('hang.sua') && <div className="hang-nut" style={{ marginTop: 12 }}>
-        <button className="nut chinh" onClick={() => mo({ id: r.id })}>Sửa</button><button className="nut" onClick={() => mo({ id: r.id, chep: true })}><Copy size={16} />Sao chép</button>
+        <button className="nut chinh" onClick={() => mo({ id: r.id })}>Sửa</button><button className="nut" onClick={() => mo({ id: r.id, chep: true })}><Copy size={16} />Sao chép</button><Link className="nut" to={`/in-tem?hang=${encodeURIComponent(r.ma)}`}>In tem</Link>
         <button className="nut" disabled={l.dang} onClick={() => l.chay(async () => (await gui(`/api/hang-hoa/${r.id}/trang-thai`, { hoat_dong: !r.hoat_dong }), bao(r.hoat_dong ? 'Đã ngừng bán' : 'Đã bán lại'), lai()))}>{r.hoat_dong ? 'Ngừng bán' : 'Bán lại'}</button><button className="nut nguy" onClick={() => datXoa(true)}>Xóa</button></div>}
       {xoa && <XacNhan cau={`Xóa hàng ${r.ten}? Chỉ xóa được hàng chưa có giao dịch.`} nut="Xóa" dong={() => datXoa(false)} lam={async () => (await goi('DELETE', `/api/hang-hoa/${r.id}`), bao('Đã xóa'), lai())} />}
     </>
@@ -94,6 +95,7 @@ function ChiTiet({ r, lai, mo }: { r: Dong; lai: () => void; mo: (h: { id: strin
 export default function HangHoa() {
   const co = useCo();
   const [q, datQ] = useState('');
+  const [file, datFile] = useState(false);
   const [ts] = useSearchParams();
   const [loc, datLoc] = useState({ nhom: '', ton: ts.get('ton') ?? '', loai: '', trang_thai: 'dang_ban' });
   const [hop, datHop] = useState<null | { id?: string; chep?: boolean }>(null);
@@ -109,7 +111,7 @@ export default function HangHoa() {
   ];
   return (
     <main className="trang">
-      <div className="tua"><h1>Hàng hóa</h1><OTim gt={q} doi={datQ} goiY="Tìm theo tên, mã, mã vạch" />{co('hang.sua') && <button className="nut chinh day" onClick={() => datHop({})}><Plus size={16} />Thêm hàng</button>}</div>
+      <div className="tua"><h1>Hàng hóa</h1><OTim gt={q} doi={datQ} goiY="Tìm theo tên, mã, mã vạch" />{co('hang.sua') && <span className="day hang-nut"><button className="nut" onClick={() => datFile(true)}><FileUp size={16} />Nhập từ Excel</button><button className="nut chinh" onClick={() => datHop({})}><Plus size={16} />Thêm hàng</button></span>}</div>
       <div className="co-loc">
         <aside className="khoi loc">
           {chon('nhom', 'Nhóm hàng', [['', 'Tất cả'], ...(nhom ?? []).map((n) => [n.id, `${n.ten} (${n.so_hang})`] as [string, string])])}
@@ -118,6 +120,7 @@ export default function HangHoa() {
         </aside>
         <Bang url="/api/hang-hoa" loc={{ ...loc, q: useCho(q) }} cot={cot} lamMoi={lan} file="hang-hoa" rong="Không có hàng nào khớp" chiTiet={(r, lai) => <ChiTiet key={lan} r={r} lai={lai} mo={datHop} />} />
       </div>
+      {file && <NhapFile dong={() => datFile(false)} xong={() => (datFile(false), datLan((n) => n + 1))} />}
       {hop && <FormHang {...hop} dong={() => datHop(null)} xong={() => datLan((n) => n + 1)} />}
     </main>
   );

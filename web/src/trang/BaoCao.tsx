@@ -2,7 +2,7 @@ import { Download, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { gio, KY, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
-import { Bang, ChonKy, O, Tab, taiCsv, useCo, type Cot } from '../ui.tsx';
+import { Bang, ChonKy, O, Tab, taiBang, baoLoi, useCo, type Cot } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 const ngayNgan = (s: string) => s.split('-').reverse().slice(0, s.length > 7 ? 2 : 3).join('/');
@@ -94,7 +94,7 @@ function BangTinh({ cot, d, loi, file, khoa = (r) => r.ma ?? r.ten }: { cot: Cot
   if (loi) return <p className="loi">{loi}</p>;
   if (!d) return <p className="mo">Đang tải</p>;
   if (!d.dong.length) return <div className="khoi trong-rong">Không có số liệu trong kỳ</div>;
-  return <div className="khoi" style={{ padding: 0 }}><div className="cuon"><table><thead><tr>{cot.map((c) => <th key={c.ten} className={c.so ? 'so' : ''}>{c.ten}</th>)}</tr></thead><tbody><tr className="tong">{cot.map((c, i) => <td key={c.ten} className={c.so ? 'so' : ''}>{c.so ? c.ve(d.tong) : i ? '' : 'Tổng'}</td>)}</tr>{d.dong.map((r, i) => <tr key={khoa(r) + i}>{cot.map((c) => <td key={c.ten} className={c.so ? 'so' : ''}>{c.ve(r)}</td>)}</tr>)}</tbody></table></div><div className="phan-trang khong-in"><span className="mo">{d.dong.length} dòng</span><button className="nut day" onClick={() => taiCsv(file, cot, d.dong)}><Download size={16} />Xuất file</button></div></div>;
+  return <div className="khoi" style={{ padding: 0 }}><div className="cuon"><table><thead><tr>{cot.map((c) => <th key={c.ten} className={c.so ? 'so' : ''}>{c.ten}</th>)}</tr></thead><tbody><tr className="tong">{cot.map((c, i) => <td key={c.ten} className={c.so ? 'so' : ''}>{c.so ? c.ve(d.tong) : i ? '' : 'Tổng'}</td>)}</tr>{d.dong.map((r, i) => <tr key={khoa(r) + i}>{cot.map((c) => <td key={c.ten} className={c.so ? 'so' : ''}>{c.ve(r)}</td>)}</tr>)}</tbody></table></div><div className="phan-trang khong-in"><span className="mo">{d.dong.length} dòng</span><button className="nut day" onClick={() => void taiBang(file, cot, d.dong).catch(baoLoi)}><Download size={16} />Xuất file</button></div></div>;
 }
 const tien = (ten: string, k: string): Cot => ({ ten, so: true, ve: (r) => vnd(r[k]), csv: (r) => r[k] });
 const luong = (ten: string, k: string): Cot => ({ ten, so: true, ve: (r) => soLe(r[k]), csv: (r) => Number(r[k]) });
@@ -105,7 +105,7 @@ function CuoiNgay({ ky }: PKy) {
   if (!d) return <p className="mo">Đang tải</p>;
   const thu = d.quy.reduce((a: number, q: Dong) => a + q.thu, 0);
   const chi = d.quy.reduce((a: number, q: Dong) => a + q.chi, 0);
-  const VIEC: Record<string, string> = { ban_hang: 'Tiền bán hàng', tra_hang: 'Hoàn tiền trả hàng', nhap_hang: 'Trả tiền nhập hàng', tra_nhap: 'Nhà cung cấp hoàn tiền', thu_no: 'Thu nợ khách', tra_no: 'Trả nợ nhà cung cấp', dat_coc: 'Đặt cọc', khac: 'Thu chi khác' };
+  const VIEC: Record<string, string> = { ban_hang: 'Tiền bán hàng', tra_hang: 'Hoàn tiền trả hàng', nhap_hang: 'Trả tiền nhập hàng', tra_nhap: 'Nhà cung cấp hoàn tiền', thu_no: 'Thu nợ khách', tra_no: 'Trả nợ nhà cung cấp', dat_coc: 'Đặt cọc', tam_ung: 'Tạm ứng lương', luong: 'Trả lương', khac: 'Thu chi khác' };
   return (
     <>
       {d.chi_cua_minh && <p className="mo">Báo cáo này chỉ tính phần của riêng bạn.</p>}

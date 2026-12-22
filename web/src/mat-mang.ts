@@ -1,0 +1,105 @@
+// Bán khi mất mạng: giữ sẵn danh mục để tra, và hàng đợi các hóa đơn chưa gửi được.
+import { useEffect, useState } from 'react';
+import { boDau } from '../../shared/tinh.ts';
+import type { Dong } from './api.ts';
+
+const KHO = 'sq-du-lieu';
+const NHO = new Set(['/api/toi', '/api/bang-gia', '/api/nguoi-dung/ten', '/api/tai-khoan-quy', '/api/nhom-hang', '/api/khuyen-mai/dang-chay', '/api/mau-in']);
+const DM_HANG = '/api/hang-hoa/tim?co=5000';
+const DM_KHACH = '/api/doi-tac?loai=khach&co=3000';
+const khoa = (cn: string, url: string) => `/nho/${url === '/api/toi' ? 'chung' : cn}/${encodeURIComponent(url)}`;
+const co = () => 'caches' in window;
+
+export async function nho(cn: string, url: string, kq: unknown) {
+  if (co() && (NHO.has(url) || url.startsWith(DM_HANG) || url === DM_KHACH)) await (await caches.open(KHO)).put(khoa(cn, url), new Response(JSON.stringify(kq)));
+}
+const doc = async <T>(cn: string, url: string): Promise<T | undefined> => (await (await caches.open(KHO)).match(khoa(cn, url)))?.json();
+export const xoaNho = async () => void (co() && (await caches.delete(KHO)));
+
+const khop = (chu: string, q: string) => boDau(q).split(' ').filter(Boolean).every((t) => chu.includes(t));
+/** Trả lời thay máy chủ khi mất mạng. undefined: việc này phải có mạng. */
+export async function traLoiKhiMatMang(cn: string, method: string, url: string, body: unknown): Promise<unknown> {
+  if (!co()) return undefined;
+  const u = new URL(url, location.origin);
+  const t = u.searchParams;
+  const dm = (bg: string | null) => doc<Dong[]>(cn, bg ? `${DM_HANG}&bang_gia=${bg}` : DM_HANG);
+  if (method === 'GET' && NHO.has(url)) return doc(cn, url);
+  if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {
+    const q = (t.get('q') ?? '').trim();
+    const ds = (await dm(t.get('bang_gia')))?.map((h) => ({ ...h, trung_ma: !!q && [h.ma_vach, h.ma].some((m) => m?.toLowerCase() === q.toLowerCase()) }) as Dong)
+      .filter((h) => (!q || h.trung_ma || khop(boDau(`${h.ten} ${h.ma}`), q)) && (!t.get('nhom') || h.nhom_id === t.get('nhom'))).sort((a, b) => Number(b.trung_ma) - Number(a.trung_ma));
+    const n = Number(t.get('co') ?? 15);
+    const dau = (Number(t.get('trang') ?? 1) - 1) * n;
+    return ds?.slice(dau, dau + n).map((h) => ({ ...h, tong_so: ds.length }));
+  }
+  if (method === 'POST' && u.pathname === '/api/hang-hoa/don-vi') {
+    const b = body as { hang: string[]; bang_gia_id: string | null };
+    return (await dm(b.bang_gia_id))?.filter((h) => b.hang.includes(h.hang_hoa_id));
+  }
+  if (method === 'GET' && u.pathname === '/api/doi-tac' && t.get('loai') === 'khach' && t.get('co') === '10') {
+    const ds = await doc<{ dong: Dong[] }>(cn, DM_KHACH);
+    return ds && { dong: ds.dong.filter((k) => khop(boDau(`${k.ten} ${k.ma} ${k.sdt}`), t.get('q') ?? '')).slice(0, 10) };
+  }
+  return undefined;
+}
+export const danhMuc = (bangGia: string[]) => [DM_HANG, DM_KHACH, ...bangGia.map((b) => `${DM_HANG}&bang_gia=${b}`)];
+
+// ---------------------------------------------------------------- hàng đợi
+export interface Cho { khoa: string; body: Dong; hd: unknown; tong: number; luc: string; loi?: string }
+const doi = () => window.dispatchEvent(new Event('cho-gui'));
+export const docCho = (k: string): Cho[] => {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? '[]') as Cho[];
+  } catch {
+    return [];
+  }
+};
+const ghiCho = (k: string, ds: Cho[]) => (localStorage.setItem(k, JSON.stringify(ds)), doi());
+export const themCho = (k: string, c: Cho) => ghiCho(k, [...docCho(k).filter((x) => x.khoa !== c.khoa), c]);
+export const boCho = (k: string, khoa: string) => ghiCho(k, docCho(k).filter((x) => x.khoa !== khoa));
+
+let dangGui = false;
+/** Gửi lần lượt. Mất mạng tiếp thì dừng; máy chủ từ chối thì ghi lý do vào hóa đơn đó và gửi hóa đơn sau. */
+export async function guiCho(k: string, gui: (b: Dong) => Promise<{ ma: string }>): Promise<string[]> {
+  if (dangGui) return [];
+  dangGui = true;
+  const xong: string[] = [];
+  try {
+    for (const c of docCho(k)) {
+      try {
+        xong.push((await gui(c.body)).ma);
+        boCho(k, c.khoa);
+      } catch (e) {
+        const ma = (e as { ma?: number }).ma ?? 0;
+        if (!ma || ma === 401 || ma >= 500) break;
+        ghiCho(k, docCho(k).map((x) => (x.khoa === c.khoa ? { ...x, loi: (e as Error).message } : x)));
+      }
+    }
+  } finally {
+    dangGui = false;
+  }
+  return xong;
+}
+export function useCho1(k: string) {
+  const [ds, dat] = useState(() => docCho(k));
+  useEffect(() => {
+    const f = () => dat(docCho(k));
+    f();
+    addEventListener('cho-gui', f);
+    addEventListener('storage', f);
+    return () => (removeEventListener('cho-gui', f), removeEventListener('storage', f));
+  }, [k]);
+  return ds;
+}
+export function useMang() {
+  const [co_, dat] = useState(navigator.onLine);
+  useEffect(() => {
+    const f = () => dat(navigator.onLine);
+    const g = (e: Event) => dat((e as CustomEvent<boolean>).detail);
+    addEventListener('online', f);
+    addEventListener('offline', f);
+    addEventListener('mang', g);
+    return () => (removeEventListener('online', f), removeEventListener('offline', f), removeEventListener('mang', g));
+  }, []);
+  return co_;
+}

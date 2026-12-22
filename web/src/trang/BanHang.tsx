@@ -1,34 +1,50 @@
-import { Banknote, ChevronLeft, ChevronRight, Keyboard, LayoutGrid, LogOut, Menu, NotebookPen, Plus, Printer, Settings2, Trash2, Wallet, X } from 'lucide-react';
+import { Banknote, ChevronLeft, ChevronRight, ClipboardList, Keyboard, LayoutGrid, LogOut, Menu, NotebookPen, Plus, Printer, Settings2, Ticket, Trash2, Wallet, WifiOff, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { giamTheoDong, giamTheoHoaDon, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import { phanTram, tienDong, tinhHoaDon, tinhThanhToan } from '../../../shared/tinh.ts';
-import { doiChiNhanh, gui, lay, layChiNhanh, LoiApi, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
-import { inPhieu, mauIn } from '../in.ts';
+import { doiChiNhanh, gio, gui, lay, layChiNhanh, LoiApi, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { inChungTu, inPhieu, mauIn } from '../in.ts';
+import { boCho, danhMuc, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
 import { bao, baoLoi, GoiY, Hop, O, OSo, Tich, useCo, useLenh, useToi, veHang, XacNhan, type HangTim } from '../ui.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import { HopCa } from './Ca.tsx';
 
-interface DongGio { k: string; hang: string; dv: string; ma: string; ten: string; donVi: string; sl: number; gia: number; giam: number; suaGia?: boolean; ghiChu: string }
+interface DongGio { k: string; hang: string; dv: string; ma: string; ten: string; donVi: string; sl: number; gia: number; giam: number; suaGia?: boolean; giamTay?: boolean; ghiChu: string; dongDat?: { id: string; sl: number; giam: number } }
 interface Khach { id: string; ten: string; sdt: string; no: number }
 interface Tra { phuong_thuc: string; tai_khoan_id: string | null; so_tien: number }
 interface HoaDon {
   khoa: string; so: number; dong: DongGio[]; khach: Khach | null; giam: number; giamPt: number | null; thuKhac: number; tra: Tra[]; tuNhap: boolean; ghiChu: string; bangGia: string; nguoiBan: string;
-  thayCho?: { id: string; ma: string };
+  thayCho?: { id: string; ma: string }; don?: { id: string; ma: string; coc: number }; giamTay?: boolean; voucher?: { ma: string; giam: number; don_tu: number };
 }
-type DonVi = { don_vi_id: string; hang_hoa_id: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string };
+type DonVi = { don_vi_id: string; hang_hoa_id: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; nhom_id: string | null };
 
 const moi = (so: number): HoaDon => ({ khoa: crypto.randomUUID(), so, dong: [], khach: null, giam: 0, giamPt: null, thuKhac: 0, tra: [{ phuong_thuc: 'tien_mat', tai_khoan_id: null, so_tien: 0 }], tuNhap: false, ghiChu: '', bangGia: '', nguoiBan: '' });
 const khoaMoi = () => crypto.randomUUID().slice(0, 8);
 
-function tinh(h: HoaDon) {
+/** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
+function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[]) {
+  const giamDat = (d: DongGio) => (d.dongDat ? Math.floor((d.dongDat.giam * d.sl) / d.dongDat.sl) : 0);
+  const km = giamTheoDong(h.dong.map((d) => {
+    const u = donVi.find((x) => x.don_vi_id === d.dv);
+    return { hang: d.hang, nhom: u?.nhom_id, soLuong: d.sl, quyDoi: u?.quy_doi ?? 1, donGia: d.gia, giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0 };
+  }), kms);
+  const giamDong = h.dong.map((d, i) => d.giam || giamDat(d) || km[i]!.giam);
+  const dong = h.dong.map((d, i) => ({ soLuong: d.sl, donGia: d.gia, giamGia: giamDong[i]! }));
+  const chung = { giamDong, tenKm: km.map((k) => k.ten), kmHd: '', giamVoucher: 0 };
   try {
-    const dong = h.dong.map((d) => ({ soLuong: d.sl, donGia: d.gia, giamGia: d.giam }));
     const hang = tinhHoaDon(dong).tienHang;
-    const giam = h.giamPt !== null ? phanTram(hang, h.giamPt) : h.giam;
-    return { ...tinhHoaDon(dong, giam, h.thuKhac), giam, loi: '' };
+    let giam = h.giamPt !== null ? phanTram(hang, h.giamPt) : h.giam;
+    if (!h.giamTay) {
+      const k = giamTheoHoaDon(hang, kms);
+      if (k.giam > giam) [giam, chung.kmHd] = [k.giam, k.ten];
+    }
+    if (h.voucher && hang >= h.voucher.don_tu) chung.giamVoucher = Math.min(h.voucher.giam, hang - giam);
+    giam += chung.giamVoucher;
+    return { ...tinhHoaDon(dong, giam, h.thuKhac), ...chung, giam, loi: '' };
   } catch (e) {
-    const tienHang = h.dong.reduce((a, d) => a + Math.max(0, tienDong(d.sl, d.gia) - d.giam), 0);
-    return { dong: h.dong.map((d) => ({ thanhTien: tienDong(d.sl, d.gia) - d.giam, giamPhanBo: 0 })), tienHang, tong: 0, giam: h.giam, loi: (e as Error).message };
+    const thanh = dong.map((d) => tienDong(d.soLuong, d.donGia) - d.giamGia);
+    return { ...chung, dong: thanh.map((thanhTien) => ({ thanhTien, giamPhanBo: 0 })), tienHang: thanh.reduce((a, t) => a + Math.max(0, t), 0), tong: 0, giam: h.giam, loi: (e as Error).message };
   }
 }
 
@@ -38,7 +54,6 @@ const menhGia = (tong: number) => [...new Set([tong, ...[1000, 5000, 10000, 2000
 export default function BanHang() {
   const toi = useToi();
   const co = useCo();
-  const di = useNavigate();
   const kho = `sq.nhap.${toi.id}.${layChiNhanh()}`;
   const [ds, datDs] = useState<HoaDon[]>(() => {
     try {
@@ -57,12 +72,39 @@ export default function BanHang() {
   const [luoi, datLuoi] = useState(() => localStorage.getItem('sq.luoi') === '1');
   const [tuIn, datTuIn] = useState(() => (localStorage.getItem('sq.tu_in') ?? (toi.thiet_lap.in_tu_dong ? '1' : '0')) === '1');
   const [menu, datMenu] = useState(false);
-  const [hop, datHop] = useState<null | 'phim' | 'giam' | 'ca' | 'khach' | { loai: 'gia' | 'ghi'; k: string } | { loai: 'dong'; khoa: string }>(null);
+  const [hop, datHop] = useState<null | 'phim' | 'giam' | 'ca' | 'khach' | 'dat' | 'cho' | 'voucher' | { loai: 'gia' | 'ghi'; k: string } | { loai: 'dong'; khoa: string }>(null);
   const [tenKhach, datTenKhach] = useState('');
   const lenh = useLenh();
   const { data: bangGia } = useTai<{ id: string; ten: string }[]>('/api/bang-gia');
   const { data: nguoi } = useTai<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
   const { data: taiKhoan } = useTai<Dong[]>('/api/tai-khoan-quy');
+
+  const { data: kms } = useTai<KhuyenMai[]>('/api/khuyen-mai/dang-chay');
+
+  // Mất mạng: hóa đơn vào hàng đợi trên máy, có mạng thì tự gửi.
+  const khoCho = `sq.cho.${toi.id}.${layChiNhanh()}`;
+  const cho = useCho1(khoCho);
+  const mang = useMang();
+  const guiHet = async () => {
+    const ma = await guiCho(khoCho, (b) => gui('/api/ban-hang', b));
+    if (ma.length) bao(`Đã gửi ${ma.length} hóa đơn bán lúc mất mạng: ${ma.join(', ')}`);
+  };
+  const dsBangGia = bangGia?.map((b) => b.id).join();
+  useEffect(() => {
+    if (dsBangGia === undefined) return;
+    const nap = async () => {
+      if (!navigator.onLine) return;
+      for (const u of danhMuc(dsBangGia ? dsBangGia.split(',') : [])) await lay(u).catch(() => undefined);
+    };
+    void nap();
+    const t = setInterval(() => void nap(), 10 * 60_000);
+    return () => clearInterval(t);
+  }, [dsBangGia]);
+  useEffect(() => {
+    if (cho.some((c) => !c.loi)) void guiHet();
+    const t = setInterval(() => cho.some((c) => !c.loi) && void guiHet(), 20_000);
+    return () => clearInterval(t);
+  }, [mang, cho.length]);
 
   // Đơn vị, giá, tồn hiện hành của hàng trong giỏ.
   const [donVi, datDonVi] = useState<DonVi[]>([]);
@@ -82,41 +124,53 @@ export default function BanHang() {
   // Mở hóa đơn cũ để sửa hoặc sao chép: /ban-hang?sua=id | ?chep=id
   const [ts, datTs] = useSearchParams();
   useEffect(() => {
-    const id = ts.get('sua') ?? ts.get('chep');
+    const id = ts.get('sua') ?? ts.get('chep') ?? ts.get('don');
     if (!id) return;
     const laSua = !!ts.get('sua');
+    const laDon = !!ts.get('don');
     datTs({}, { replace: true });
     lay(`/api/chung-tu/${id}`).then((c) => {
       const x: HoaDon = {
-        ...moi(0), dong: c.dong.map((d: Dong) => ({ k: khoaMoi(), hang: d.hang_hoa_id, dv: d.don_vi_id, ma: d.ma, ten: d.ten, donVi: d.ten_don_vi, sl: Number(d.so_luong), gia: d.don_gia, giam: d.giam_gia, suaGia: true, ghiChu: d.ghi_chu })),
-        khach: c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac, sdt: c.doi_tac_sdt, no: c.doi_tac_no } : null, giam: c.giam_gia, thuKhac: c.phu_phi, ghiChu: c.ghi_chu, bangGia: c.bang_gia_id ?? '', nguoiBan: laSua ? c.nguoi_ban_id : '',
+        ...moi(0), dong: c.dong.map((d: Dong) => ({ k: khoaMoi(), hang: d.hang_hoa_id, dv: d.don_vi_id, ma: d.ma, ten: d.ten, donVi: d.ten_don_vi, sl: Number(d.so_luong), gia: d.don_gia, giam: d.giam_gia, suaGia: true, giamTay: laSua, ghiChu: d.ghi_chu })),
+        khach: c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac, sdt: c.doi_tac_sdt, no: c.doi_tac_no } : null, giam: c.giam_gia, giamTay: laSua || c.giam_gia > 0, thuKhac: c.phu_phi, ghiChu: c.ghi_chu, bangGia: c.bang_gia_id ?? '', nguoiBan: laSua ? c.nguoi_ban_id : '',
         ...(laSua ? { thayCho: { id: c.id, ma: c.ma }, tuNhap: true, tra: c.quy.filter((q: Dong) => q.chieu === 'thu').map((q: Dong) => ({ phuong_thuc: q.phuong_thuc, tai_khoan_id: q.tai_khoan_id, so_tien: q.so_tien })) } : {}),
       };
       if (!x.tra.length) x.tra = moi(0).tra;
+      if (laDon) {
+        x.don = { id: c.id, ma: c.ma, coc: c.coc_con };
+        x.dong = x.dong.map((d, i) => {
+          const g = c.dong[i];
+          return { ...d, giam: 0, sl: Number(g.so_luong) - Number(g.so_da_tra), dongDat: { id: g.id, sl: Number(g.so_luong), giam: g.giam_gia } };
+        }).filter((d) => d.sl > 0);
+        x.giam = Math.max(0, c.giam_gia - c.tra.filter((t: Dong) => t.trang_thai !== 'huy').reduce((a: number, t: Dong) => a + t.giam_gia, 0));
+        x.giamTay = x.giam > 0;
+      }
       datDs((a) => {
-        const con = a.filter((y) => y.dong.length || y.khach);
+        const con = a.filter((y) => (y.dong.length || y.khach) && !(x.don && y.don?.id === x.don.id));
         return [...con, { ...x, so: Math.max(0, ...con.map((y) => y.so)) + 1 }];
       });
       datDang(x.khoa);
     }).catch(baoLoi);
   }, [ts]);
 
-  const kq = useMemo(() => tinh(h), [h]);
+  const kq = useMemo(() => tinh(h, kms ?? [], donVi), [h, kms, donVi]);
+  const truCoc = Math.min(h.don?.coc ?? 0, kq.tong);
+  const phaiThu = kq.tong - truCoc;
   const mot = h.tra.length === 1;
   // Chưa gõ tay thì coi như khách trả đúng số.
-  const tra = h.tuNhap || !mot ? h.tra : [{ ...h.tra[0]!, so_tien: kq.tong }];
+  const tra = h.tuNhap || !mot ? h.tra : [{ ...h.tra[0]!, so_tien: phaiThu }];
   let tt = { khachDua: tra.reduce((a, t) => a + t.so_tien, 0), thua: 0, daTra: 0 };
   let loiTra = '';
   try {
-    tt = tinhThanhToan(kq.tong, tra.map((t) => ({ phuongThuc: t.phuong_thuc, soTien: t.so_tien })));
+    tt = tinhThanhToan(phaiThu, tra.map((t) => ({ phuongThuc: t.phuong_thuc, soTien: t.so_tien })));
   } catch (e) {
     loiTra = (e as Error).message;
   }
-  const no = kq.tong - tt.daTra;
+  const no = phaiThu - tt.daTra;
 
   const themHang = (r: HangTim) => {
     doi((x) => {
-      const cu = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.suaGia && !d.giam && !d.ghiChu);
+      const cu = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.suaGia && !d.giam && !d.ghiChu && !d.dongDat);
       if (cu >= 0) return { ...x, dong: x.dong.map((d, i) => (i === cu ? { ...d, sl: d.sl + 1 } : d)) };
       return { ...x, dong: [...x.dong, { k: khoaMoi(), hang: r.hang_hoa_id, dv: r.don_vi_id, ma: r.ma, ten: r.ten, donVi: r.don_vi, sl: 1, gia: r.gia_ban, giam: 0, ghiChu: '' }] };
     });
@@ -136,9 +190,12 @@ export default function BanHang() {
     if (khoa === h.khoa) datDang(sau[sau.length - 1]!.khoa);
   };
 
+  // Đơn đặt chỉ giữ phần giảm tay; khuyến mại tính lúc giao.
+  const datGoc = h.dong.reduce((a, d) => a + tienDong(d.sl, d.gia) - d.giam, 0);
+  const datGiam = h.giamPt !== null ? phanTram(datGoc, h.giamPt) : h.giam;
   const phieuTam = () => ({
-    loai: 'HD', ma: 'Tạm tính', doi_tac: h.khach?.ten, doi_tac_sdt: h.khach?.sdt, nguoi_tao: toi.ten, tien_hang: kq.tienHang, giam_gia: kq.giam, phu_phi: h.thuKhac, tong: kq.tong, ghi_chu: h.ghiChu,
-    dong: h.dong.map((d, i) => ({ ten: d.ten, ten_don_vi: d.donVi, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, thanh_tien: kq.dong[i]?.thanhTien, ghi_chu: d.ghiChu })),
+    loai: 'HD', ma: 'Tạm tính', tru_coc: truCoc, khuyen_mai: [...new Set([...kq.tenKm, kq.kmHd, kq.giamVoucher ? `Voucher ${h.voucher!.ma}` : ''])].filter(Boolean).join(', '), doi_tac: h.khach?.ten, doi_tac_sdt: h.khach?.sdt, nguoi_tao: toi.ten, tien_hang: kq.tienHang, giam_gia: kq.giam, phu_phi: h.thuKhac, tong: kq.tong, ghi_chu: h.ghiChu,
+    dong: h.dong.map((d, i) => ({ ten: d.ten, ten_don_vi: d.donVi, so_luong: d.sl, ma: d.ma, don_gia: d.gia, giam_gia: kq.giamDong[i], thanh_tien: kq.dong[i]?.thanhTien, ghi_chu: d.ghiChu })),
   });
 
   const thanhToan = () => lenh.chay(async () => {
@@ -146,14 +203,22 @@ export default function BanHang() {
     if (h.dong.some((d) => !d.sl)) throw new Error('Có dòng số lượng bằng 0');
     if (kq.loi || loiTra) throw new Error(kq.loi || loiTra);
     if (no > 0 && !h.khach) throw new Error('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
-    const r = await gui('/api/ban-hang', {
+    const than = {
       khoa_lap: h.khoa, khach_id: h.khach?.id ?? null, nguoi_ban_id: h.nguoiBan || null, bang_gia_id: h.bangGia || null, giam_gia: kq.giam, thu_khac: h.thuKhac, ghi_chu: h.ghiChu, thay_cho_id: h.thayCho?.id ?? null,
-      thanh_toan: tra.filter((t) => t.so_tien > 0), dong: h.dong.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, ghi_chu: d.ghiChu })),
-    }).catch((e: LoiApi) => {
-      if (e.ma === 0) throw new Error('Mất kết nối. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa, không bị ghi hai lần');
-      throw e;
+      don_dat_id: h.don?.id ?? null, voucher: kq.giamVoucher ? h.voucher!.ma : null,
+      thanh_toan: tra.filter((t) => t.so_tien > 0), dong: h.dong.map((d, i) => ({ don_vi_id: d.dv, dong_dat_id: d.dongDat?.id ?? null, so_luong: d.sl, don_gia: d.gia, giam_gia: kq.giamDong[i], ghi_chu: d.ghiChu })),
+    };
+    const luc = new Date().toISOString();
+    const r: { id?: string; ma: string; da_co?: boolean; choGui?: boolean } = await gui('/api/ban-hang', than).catch((e: LoiApi) => {
+      if (e.ma !== 0) throw e;
+      if (h.thayCho || h.don || than.voucher) throw new Error('Đang mất mạng. Sửa hóa đơn, giao đơn đặt và dùng voucher phải có mạng. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa');
+      // Cùng khóa lập nên dù lần gửi vừa rồi đã tới máy chủ thì cũng không ghi hai lần.
+      themCho(khoCho, { khoa: h.khoa, body: { ...than, mat_mang_luc: luc }, hd: h, tong: kq.tong, luc });
+      return { ma: 'chờ gửi', choGui: true };
     });
+    const ban = { ...phieuTam(), ma: 'Chờ gửi lên máy chủ', thoi_gian: luc, khach_dua: tt.khachDua, da_tra: tt.daTra, nguoi_ban: nguoi?.find((n) => n.id === h.nguoiBan)?.ten ?? toi.ten };
     if (r.da_co) baoLoi(new Error(`Hóa đơn này đã được ghi từ lần bấm trước, mã ${r.ma}. Nếu bạn vừa sửa giỏ hàng, hãy mở ${r.ma} để chỉnh lại`));
+    else if (r.choGui) bao(`Đang mất mạng. Đã giữ hóa đơn ${vnd(kq.tong)} đ trên máy, có mạng sẽ tự gửi${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}`);
     else bao(`Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${no ? `. Còn nợ ${vnd(no)} đ` : ''}`);
     if (ds.length === 1) {
       const x = moi(1);
@@ -161,7 +226,7 @@ export default function BanHang() {
       datDang(x.khoa);
     } else dongTab(h.khoa);
     datNapLuoi((n) => n + 1);
-    if (tuIn) await inPhieu(mauIn(await lay(`/api/chung-tu/${r.id}`), toi.thiet_lap)).catch(baoLoi);
+    if (tuIn) await (r.id ? lay(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, toi.thiet_lap)).catch(baoLoi);
     oTim.current?.focus();
   });
 
@@ -194,13 +259,14 @@ export default function BanHang() {
         <div className="tab-hd" role="tablist" aria-label="Hóa đơn đang mở">
           {ds.map((x) => (
             <div key={x.khoa} className={x.khoa === h.khoa ? 'dang' : ''}>
-              <button role="tab" aria-selected={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>{x.thayCho ? `Sửa ${x.thayCho.ma}` : `Hóa đơn ${x.so}`}</button>
+              <button role="tab" aria-selected={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>{x.thayCho ? `Sửa ${x.thayCho.ma}` : x.don ? `Giao ${x.don.ma}` : `Hóa đơn ${x.so}`}</button>
               <button aria-label={`Đóng hóa đơn ${x.so}`} onClick={() => (x.dong.length ? datHop({ loai: 'dong', khoa: x.khoa }) : dongTab(x.khoa))}><X size={14} /></button>
             </div>
           ))}
           <button onClick={themTab} aria-label="Hóa đơn mới (F1)" title="Hóa đơn mới (F1)"><Plus size={18} /></button>
         </div>
         <span className="day" />
+        {(!mang || cho.length > 0) && <button className="nut" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }} onClick={() => datHop('cho')}><WifiOff size={16} />{mang ? '' : 'Mất mạng. '}{cho.length > 0 && `${cho.length} chờ gửi`}</button>}
         {toi.chi_nhanh.length > 1 && <select aria-label="Chi nhánh" value={layChiNhanh()} onChange={(e) => (doiChiNhanh(e.target.value), location.reload())}>{toi.chi_nhanh.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select>}
         <div className="muc">
           <button onClick={() => datMenu(!menu)} aria-expanded={menu} aria-label="Mở menu"><Menu size={20} /></button>
@@ -208,10 +274,11 @@ export default function BanHang() {
             <div className="tha phai" onClick={() => datMenu(false)}>
               <Link to="/"><Settings2 size={16} />Trang quản lý</Link>
               <Link to="/bao-cao/cuoi-ngay"><Banknote size={16} />Báo cáo cuối ngày</Link>
+              <Link to="/phieu/DH"><ClipboardList size={16} />Đơn đặt hàng</Link>
               <Link to="/phieu/TH"><NotebookPen size={16} />Trả hàng</Link>
               <button onClick={() => datHop('ca')}><Wallet size={16} />Ca làm việc</button>
               <button onClick={() => datHop('phim')}><Keyboard size={16} />Phím tắt</button>
-              <button onClick={() => void gui('/api/dang-xuat').then(() => (di('/dang-nhap'), location.reload()), baoLoi)}><LogOut size={16} />Đăng xuất</button>
+              <button onClick={() => cho.length ? baoLoi(new Error('Còn hóa đơn chưa gửi lên máy chủ. Hãy đợi có mạng rồi mới đăng xuất')) : void gui('/api/dang-xuat').then(xoaNho).then(() => location.assign('/dang-nhap'), baoLoi)}><LogOut size={16} />Đăng xuất</button>
             </div>
           )}
         </div>
@@ -229,8 +296,8 @@ export default function BanHang() {
                 <div className="dong" key={d.k}>
                   <span className="stt mo">{i + 1}</span>
                   <div className="ten-h"><b>{d.ten}</b><div className="mo nho">{d.ma}{con !== null && <span className={con < d.sl ? 'am' : ''}> · Tồn {soLe(con)}</span>}
-                    <button className="nut trong nho" style={{ minHeight: 24, padding: '0 6px' }} onClick={() => datHop({ loai: 'ghi', k: d.k })}>{d.ghiChu || 'Ghi chú'}</button></div></div>
-                  <select className="dv" aria-label={`Đơn vị của ${d.ten}`} value={d.dv} onChange={(e) => {
+                    <button className="nut trong nho" style={{ minHeight: 24, padding: '0 6px' }} onClick={() => datHop({ loai: 'ghi', k: d.k })}>{d.ghiChu || 'Ghi chú'}</button>{kq.tenKm[i] && <span className="the xanh">{kq.tenKm[i]}</span>}</div></div>
+                  <select className="dv" aria-label={`Đơn vị của ${d.ten}`} disabled={!!d.dongDat} value={d.dv} onChange={(e) => {
                     const x = dv.find((y) => y.don_vi_id === e.target.value)!;
                     suaDong(d.k, { dv: x.don_vi_id, donVi: x.don_vi, gia: x.gia_ban, giam: 0, suaGia: false });
                   }}>{dv.length ? dv.map((x) => <option key={x.don_vi_id} value={x.don_vi_id}>{x.don_vi}</option>) : <option value={d.dv}>{d.donVi}</option>}</select>
@@ -244,7 +311,7 @@ export default function BanHang() {
                     <button aria-label={`Thêm ${d.ten}`} onClick={() => suaDong(d.k, { sl: d.sl + 1 })}>+</button>
                   </div>
                   <button className="nut trong gia" disabled={!co('ban.giam_gia')} onClick={() => datHop({ loai: 'gia', k: d.k })} aria-label={`Giá ${d.ten}: ${vnd(d.gia)}`}>
-                    <span className="so">{vnd(d.gia)}{d.giam > 0 && <><br /><span className="nho am">−{vnd(d.giam)}</span></>}</span></button>
+                    <span className="so">{vnd(d.gia)}{kq.giamDong[i]! > 0 && <><br /><span className="nho am" title={kq.tenKm[i] || undefined}>−{vnd(kq.giamDong[i])}</span></>}</span></button>
                   <b className="so tt">{vnd(kq.dong[i]?.thanhTien)}</b>
                   <button className="nut trong xoa" aria-label={`Xóa ${d.ten}`} onClick={() => doi((x) => ({ ...x, dong: x.dong.filter((y) => y.k !== d.k) }))}><Trash2 size={16} /></button>
                 </div>
@@ -262,7 +329,7 @@ export default function BanHang() {
         <aside className="khoi tra-tien" aria-label="Thanh toán">
           {h.khach ? (
             <div className="hang-nut" style={{ flexWrap: 'nowrap' }}><div><b>{h.khach.ten}</b><div className="mo nho">{h.khach.sdt}{h.khach.no !== 0 && <> · <span className={h.khach.no > 0 ? 'am' : ''}>{h.khach.no > 0 ? 'Đang nợ' : 'Trả trước'} {vnd(Math.abs(h.khach.no))}</span></>}</div></div>
-              <button className="nut trong day" aria-label="Bỏ chọn khách" onClick={() => doi((x) => ({ ...x, khach: null }))}><X size={16} /></button></div>
+              <button className="nut trong day" aria-label="Bỏ chọn khách" disabled={!!h.don} onClick={() => doi((x) => ({ ...x, khach: null }))}><X size={16} /></button></div>
           ) : (
             <GoiY<Khach> goiY="Khách lẻ. Tìm khách (F4)" o={oKhach} url={(q) => `/api/doi-tac?${thamSo({ loai: 'khach', q, co: 10 })}`} chon={(k) => (doi((x) => ({ ...x, khach: { id: k.id, ten: k.ten, sdt: k.sdt, no: k.no } })), oTim.current?.focus())}
               ve={(k) => <span><b>{k.ten}</b><br /><span className="mo nho">{k.sdt || 'Chưa có số điện thoại'}{k.no > 0 && ` · Nợ ${vnd(k.no)}`}</span></span>} them={co('khach.sua') ? (q) => (datTenKhach(q), datHop('khach')) : undefined} />
@@ -274,8 +341,11 @@ export default function BanHang() {
           <div className="cap">
             <span>Tiền hàng <span className="mo">({soLe(h.dong.reduce((a, d) => a + d.sl, 0))})</span></span><b>{vnd(kq.tienHang)}</b>
             <span>Giảm giá</span><button className="nut" disabled={!co('ban.giam_gia')} onClick={() => datHop('giam')} style={{ width: 140, justifyContent: 'flex-end' }}>{h.giamPt !== null && <span className="mo">{soLe(h.giamPt)}%</span>}{vnd(kq.giam)}</button>
+            {kq.kmHd && <><span className="mo">Khuyến mại</span><span className="the xanh">{kq.kmHd}</span></>}
+            <span>Voucher</span>{h.voucher ? <span className="hang-nut" style={{ justifyContent: 'flex-end' }}><span className={`the ${kq.giamVoucher ? 'xanh' : 'vang'}`}>{h.voucher.ma}{kq.giamVoucher ? '' : `, cần hóa đơn từ ${vnd(h.voucher.don_tu)}`}</span><button className="nut trong" aria-label="Bỏ voucher" onClick={() => doi((x) => ({ ...x, voucher: undefined }))}><X size={14} /></button></span> : <button className="nut" style={{ width: 140 }} onClick={() => datHop('voucher')}><Ticket size={16} />Nhập mã</button>}
             <span>Thu khác</span><OSo gt={h.thuKhac} toiDa={1e11} doi={(n) => doi((x) => ({ ...x, thuKhac: n }))} aria-label="Thu khác" />
             <b>Khách phải trả</b><span className="tong-lon" data-tong>{vnd(kq.tong)}</span>
+            {truCoc > 0 && <><span>Trừ tiền cọc</span><b>−{vnd(truCoc)}</b><b>Còn phải thu</b><b>{vnd(phaiThu)}</b></>}
           </div>
           {h.tra.map((t, i) => {
             const tk = taiKhoan?.filter((k) => k.loai === ({ tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' } as Dong)[t.phuong_thuc]) ?? [];
@@ -289,22 +359,36 @@ export default function BanHang() {
               </div>
             );
           })}
-          {mot && h.tra[0]!.phuong_thuc === 'tien_mat' && kq.tong > 0 && <div className="menh">{menhGia(kq.tong).map((n) => <button key={n} className="nut" onClick={() => doiTra({ so_tien: n })}>{vnd(n)}</button>)}</div>}
+          {mot && h.tra[0]!.phuong_thuc === 'tien_mat' && phaiThu > 0 && <div className="menh">{menhGia(phaiThu).map((n) => <button key={n} className="nut" onClick={() => doiTra({ so_tien: n })}>{vnd(n)}</button>)}</div>}
           <button className="nut trong" style={{ justifySelf: 'start' }} disabled={h.tra.length >= 4} onClick={() => doi((x) => ({ ...x, tuNhap: true, tra: [...tra, { phuong_thuc: x.tra.some((t) => t.phuong_thuc === 'chuyen_khoan') ? 'tien_mat' : 'chuyen_khoan', tai_khoan_id: null, so_tien: Math.max(0, no) }] }))}><Plus size={16} />Chia nhiều phương thức</button>
           <div className="cap"><b>{no > 0 ? 'Còn nợ' : 'Tiền thừa'}</b><b className={no > 0 ? 'am' : ''} data-thua>{vnd(no > 0 ? no : tt.thua)}</b></div>
           {(kq.loi || loiTra) && <p className="loi">{kq.loi || loiTra}</p>}
           {h.thayCho && <p className="the vang" style={{ whiteSpace: 'normal' }}>Đang sửa {h.thayCho.ma}. Khi thanh toán, hóa đơn cũ bị hủy và thay bằng hóa đơn này.</p>}
           <button className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={thanhToan}>{lenh.dang ? 'Đang ghi hóa đơn' : 'Thanh toán (F9)'}</button>
-          <button className="nut" disabled={!h.dong.length} onClick={() => void inPhieu(mauIn(phieuTam(), toi.thiet_lap, true))}><Printer size={16} />In tạm tính</button>
+          {!h.thayCho && !h.don && <button className="nut" disabled={!h.dong.length} onClick={() => (h.khach ? datHop('dat') : baoLoi(new Error('Đặt hàng thì phải chọn khách trước')))}><ClipboardList size={16} />Đặt hàng, nhận cọc</button>}
+          <button className="nut" disabled={!h.dong.length} onClick={() => void inPhieu(mauIn(phieuTam(), toi.thiet_lap, { tamTinh: true }))}><Printer size={16} />In tạm tính</button>
         </aside>
       </main>
 
       {hop === 'phim' && <Hop ten="Phím tắt" dong={() => datHop(null)}><table><tbody>{[['F1', 'Hóa đơn mới'], ['F2', 'Bật, tắt in sau khi bán'], ['F3', 'Tìm hàng'], ['F4', 'Tìm khách'], ['F6', 'Giảm giá hóa đơn'], ['F8', 'Nhập tiền khách đưa'], ['F9', 'Thanh toán'], ['F11', 'Toàn màn hình'], ['↑ ↓', 'Tăng, giảm số lượng ở ô số lượng'], ['Enter', 'Chọn hàng, hoặc quay về ô tìm hàng']].map(([p, v]) => <tr key={p}><td><b>{p}</b></td><td>{v}</td></tr>)}</tbody></table></Hop>}
-      {hop === 'giam' && <HopGiam tien={kq.tienHang} giam={kq.giam} pt={h.giamPt} dong={() => datHop(null)} luu={(giam, giamPt) => (doi((x) => ({ ...x, giam, giamPt })), datHop(null))} />}
+      {hop === 'giam' && <HopGiam tien={kq.tienHang} giam={h.giam} pt={h.giamPt} dong={() => datHop(null)} luu={(giam, giamPt) => (doi((x) => ({ ...x, giam, giamPt, giamTay: true })), datHop(null))} />}
+      {hop === 'voucher' && <HopVoucher dong={() => datHop(null)} xong={(voucher) => (doi((x) => ({ ...x, voucher })), datHop(null))} />}
+      {hop === 'dat' && <HopDat tong={Math.max(0, datGoc - datGiam)} dong={() => datHop(null)} luu={async (o) => {
+        const r = await gui('/api/dat-hang', { khoa_lap: h.khoa, doi_tac_id: h.khach!.id, nguoi_ban_id: h.nguoiBan || null, bang_gia_id: h.bangGia || null, giam_gia: datGiam, ghi_chu: h.ghiChu, ...o, dong: h.dong.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, ghi_chu: d.ghiChu })) });
+        bao(`Đã lập đơn đặt hàng ${r.ma}${o.coc ? `, nhận cọc ${vnd(o.coc)} đ` : ''}`);
+        datHop(null);
+        dongTab(h.khoa);
+        if (tuIn) await lay(`/api/chung-tu/${r.id}`).then((p) => inChungTu(p, toi.thiet_lap)).catch(baoLoi);
+      }} />}
+      {hop === 'cho' && <Hop ten="Hóa đơn chờ gửi" dong={() => datHop(null)} duoi={<button className="nut chinh" disabled={!cho.length} onClick={() => lenh.chay(guiHet)}>Gửi ngay</button>}>
+        <p className="mo">{mang ? 'Máy đang có mạng.' : 'Máy đang mất mạng. Bạn vẫn bán được, hóa đơn giữ trên máy này và tự gửi khi có mạng.'} Đừng xóa dữ liệu trình duyệt khi còn hóa đơn chờ gửi.</p>
+        {cho.map((c) => <div key={c.khoa} className="hang-nut" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}><div><b>{vnd(c.tong)} đ</b> <span className="mo">{gio(c.luc)}</span>{c.loi && <p className="loi" style={{ margin: 0 }}>{c.loi}</p>}</div>
+          <button className="nut day" onClick={() => (datDs((a) => [...a.filter((x) => x.dong.length || x.khach), c.hd as HoaDon]), datDang(c.khoa), boCho(khoCho, c.khoa), datHop(null))}>Mở lại để sửa</button></div>)}
+        {!cho.length && <p>Không có hóa đơn nào chờ gửi.</p>}</Hop>}
       {hop === 'ca' && <HopCa dong={() => datHop(null)} />}
       {hop === 'khach' && <FormDoiTac loai="khach" tenSan={tenKhach} dong={() => datHop(null)} xong={(k) => (doi((x) => ({ ...x, khach: { id: k.id, ten: k.ten, sdt: k.sdt, no: k.no } })), datHop(null))} />}
-      {dongDang && typeof hop === 'object' && hop!.loai === 'gia' && <HopGia d={dongDang} dong={() => datHop(null)} luu={(gia, giam) => (suaDong(dongDang.k, { gia, giam, suaGia: true }), datHop(null))} />}
-      {dongDang && typeof hop === 'object' && hop!.loai === 'ghi' && <HopGhi chu={dongDang.ghiChu} dong={() => datHop(null)} luu={(ghiChu) => (suaDong(dongDang.k, { ghiChu }), datHop(null))} themDong={() => (doi((x) => ({ ...x, dong: [...x.dong, { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: '' }] })), datHop(null))} />}
+      {dongDang && typeof hop === 'object' && hop!.loai === 'gia' && <HopGia d={dongDang} dong={() => datHop(null)} luu={(gia, giam) => (suaDong(dongDang.k, { gia, giam, suaGia: true, giamTay: true }), datHop(null))} />}
+      {dongDang && typeof hop === 'object' && hop!.loai === 'ghi' && <HopGhi chu={dongDang.ghiChu} dong={() => datHop(null)} luu={(ghiChu) => (suaDong(dongDang.k, { ghiChu }), datHop(null))} themDong={() => (doi((x) => ({ ...x, dong: [...x.dong, { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: '', dongDat: undefined }] })), datHop(null))} />}
       {typeof hop === 'object' && hop?.loai === 'dong' && <XacNhan cau="Hóa đơn này đang có hàng. Đóng lại thì mất phần đang nhập." nut="Đóng hóa đơn" dong={() => datHop(null)} lam={async () => dongTab((hop as { khoa: string }).khoa)} />}
     </div>
   );
@@ -365,6 +449,27 @@ function HopGhi({ chu, dong, luu, themDong }: { chu: string; dong: () => void; l
   return (
     <Hop ten="Ghi chú dòng hàng" dong={dong} duoi={<><button className="nut" onClick={themDong} style={{ marginRight: 'auto' }}>Thêm dòng cùng hàng</button><button className="nut chinh" onClick={() => luu(s.trim())}>Lưu ghi chú</button></>}>
       <O ten="Ghi chú, in ra hóa đơn"><input value={s} maxLength={500} onChange={(e) => dat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && luu(s.trim())} /></O>
+    </Hop>
+  );
+}
+
+function HopVoucher({ dong, xong }: { dong: () => void; xong: (v: { ma: string; giam: number; don_tu: number }) => void }) {
+  const [ma, dat] = useState('');
+  const l = useLenh();
+  const tra = () => l.chay(async () => xong(await lay(`/api/voucher/tra?${thamSo({ ma })}`)));
+  return <Hop ten="Dùng voucher" dong={dong} duoi={<button className="nut chinh" disabled={l.dang || !ma.trim()} onClick={tra}>Dùng mã này</button>}><O ten="Mã voucher"><input value={ma} autoCapitalize="characters" onChange={(e) => dat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ma.trim() && void tra()} /></O></Hop>;
+}
+
+function HopDat({ tong, dong, luu }: { tong: number; dong: () => void; luu: (o: { coc: number; phuong_thuc: string; hen_ngay: string | null }) => Promise<void> }) {
+  const [coc, datCoc] = useState(0);
+  const [pt, datPt] = useState('tien_mat');
+  const [hen, datHen] = useState('');
+  const l = useLenh();
+  return (
+    <Hop ten="Lập đơn đặt hàng" dong={dong} duoi={<button className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => luu({ coc, phuong_thuc: pt, hen_ngay: hen || null }))}>Lập đơn đặt hàng</button>}>
+      <p className="mo">Đơn đặt chưa trừ tồn kho. Khi giao, mở đơn ở mục Đặt hàng rồi bấm Giao hàng, tiền cọc tự trừ. Khuyến mại tính lúc giao.</p>
+      <div className="luoi2"><O ten="Tiền cọc"><OSo gt={coc} toiDa={tong} doi={datCoc} /></O><O ten="Nhận cọc bằng"><select value={pt} onChange={(e) => datPt(e.target.value)}>{Object.entries(PHUONG_THUC).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></O><O ten="Hẹn giao ngày"><input type="date" value={hen} onChange={(e) => datHen(e.target.value)} /></O></div>
+      <div className="cap"><span>Giá trị đơn</span><b>{vnd(tong)}</b><span>Còn lại khi giao</span><b>{vnd(tong - coc)}</b></div>
     </Hop>
   );
 }

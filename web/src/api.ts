@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Quyen } from '../../shared/quyen.ts';
+import { nho, traLoiKhiMatMang } from './mat-mang.ts';
 
 export type Dong = Record<string, any>;
 export class LoiApi extends Error {
@@ -24,11 +25,16 @@ export async function goi<T = any>(method: string, url: string, body?: unknown):
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    window.dispatchEvent(new CustomEvent('mang', { detail: false }));
+    const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);
+    if (thay !== undefined) return thay as T;
     throw new LoiApi(0, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại');
   }
+  window.dispatchEvent(new CustomEvent('mang', { detail: true }));
   const kq = await r.json().catch(() => ({}));
   if (r.status === 401 && url !== '/api/dang-nhap' && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
   if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại');
+  if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
   return kq;
 }
 export const lay = <T = any>(url: string) => goi<T>('GET', url);
@@ -65,7 +71,7 @@ export interface Toi {
   vai_tro: string;
   quyen: Quyen[];
   chi_nhanh: { id: string; ten: string }[];
-  thiet_lap: { ten_cua_hang: string; dia_chi: string; sdt: string; loi_cam_on: string; kho_in: 'K80' | 'A5'; in_tu_dong: boolean; cho_ban_am: boolean; bat_ca: boolean };
+  thiet_lap: { ten_cua_hang: string; dia_chi: string; sdt: string; loi_cam_on: string; kho_in: 'K80' | 'A5'; in_tu_dong: boolean; cho_ban_am: boolean; bat_ca: boolean; diem_muc: number };
 }
 
 export const vnd = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : Math.round(Number(n)).toLocaleString('vi-VN'));
@@ -85,5 +91,5 @@ export const KY: Record<string, [string, () => [string, string]]> = {
 };
 export const PHUONG_THUC: Record<string, string> = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', the: 'Thẻ', vi: 'Ví' };
 export const TRANG_THAI: Record<string, [string, string]> = {
-  tam: ['Phiếu tạm', 'vang'], hoan_thanh: ['Hoàn thành', 'xanh'], dang_chuyen: ['Đang chuyển', 'vang'], da_nhan: ['Đã nhận', 'xanh'], huy: ['Đã hủy', 'do'],
+  tam: ['Phiếu tạm', 'vang'], hoan_thanh: ['Hoàn thành', 'xanh'], dang_chuyen: ['Đang chuyển', 'vang'], da_nhan: ['Đã nhận', 'xanh'], huy: ['Đã hủy', 'do'], cho: ['Chờ giao', 'vang'], mot_phan: ['Giao một phần', 'vang'],
 };

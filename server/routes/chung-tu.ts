@@ -62,7 +62,7 @@ export function routeChungTu(app: Hono<Bien>) {
     const l = loc(c, x);
     const sx = sapXep(c, { ma: 'c.ma', thoi_gian: 'c.thoi_gian', tong: 'c.tong', da_tra: 'c.da_tra' }, 'c.thoi_gian desc, c.ma desc');
     const dong = await x.db.q(
-      `select c.*, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
+      `select c.*, c.hen_ngay::text, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
               (select string_agg(t.ma, ', ' order by t.ma) from chung_tu t where t.goc_id = c.id and t.trang_thai <> 'huy') as ma_tra,
               (select count(*)::int from chung_tu_dong y where y.chung_tu_id = c.id) as so_mat_hang ${TU} ${l.sql} ${sx} ${trang(c)}`, l.ts);
     // Dòng tổng bỏ qua phiếu tạm và phiếu đã hủy.
@@ -76,7 +76,7 @@ export function routeChungTu(app: Hono<Bien>) {
   app.get('/api/chung-tu/:id', async (c) => {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
-    const [ct] = await x.db.q(`select c.*, d.ten as doi_tac, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh,
+    const [ct] = await x.db.q(`select c.*, d.ten as doi_tac, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh,
         cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, den.ten as chi_nhanh_den, g.ma as ma_goc, h.ten as huy_boi, r.ten as nhan_boi
         ${TU} left join nguoi_dung h on h.id = c.huy_boi_id left join nguoi_dung r on r.id = c.nhan_boi_id where c.id = $1`, [id]);
     if (!ct || (ct.chi_nhanh_id !== x.cn && ct.chi_nhanh_den_id !== x.cn)) throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
@@ -84,7 +84,7 @@ export function routeChungTu(app: Hono<Bien>) {
     if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn) can(x, 'chung_tu.xem_het', 'Phiếu của người khác');
     const dong = await x.db.q(`select y.*, h.ma, h.ten, h.loai as loai_hang from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = $1 order by y.thu_tu`, [id]);
     const quy = await x.db.q(`select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, k.ten as tai_khoan from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`, [id]);
-    const tra = await x.db.q(`select id, loai, ma, tong, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);
+    const tra = await x.db.q(`select id, loai, ma, tong, giam_gia, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);
     return c.json({ ...anVon(x, ct), dong: dong.map((d) => (co(x, 'gia_von.xem') ? d : { ...d, gia_tri_von: undefined })), quy, tra });
   });
 }

@@ -5,7 +5,7 @@ export const test = goc.extend<{ sach: void }>({
   sach: [async ({ page }, dung) => {
     const loi: string[] = [];
     page.on('pageerror', (e) => loi.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !/status of 40[01349]/.test(m.text()) && loi.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !/status of 40[01349]|ERR_INTERNET_DISCONNECTED/.test(m.text()) && loi.push(m.text()));
     page.on('response', (r) => r.status() >= 500 && loi.push(`${r.status()} ${r.url()}`));
     await dung();
     expect(loi).toEqual([]);

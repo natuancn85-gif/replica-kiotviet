@@ -1,6 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { LOAI_MAU, zMauIn } from '../../shared/mau-in.ts';
+import { HIEN, LOAI_MAU, type Hien, type MauIn } from '../../shared/mau-in.ts';
 import { MOI_QUYEN } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
@@ -13,6 +13,9 @@ const chu = z.string().trim().max(300);
 const zThietLap = z.object({
   ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(), diem_muc: zTien,
 }).partial().strict();
+const zMauIn: z.ZodType<MauIn> = z.object({
+  kho: z.enum(['K80', 'K58', 'A5', 'A4']), co_chu: z.number().int().min(9).max(18), tieu_de: z.string().trim().max(100), dau: z.string().trim().max(600), cuoi: z.string().trim().max(600), hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]])),
+});
 const zNd = z.object({
   ten_dang_nhap: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/, 'Tên đăng nhập gồm 3 đến 40 chữ không dấu, số'), ten: chu.min(1, 'Chưa nhập tên'), vai_tro: z.string(),
   chi_nhanh: z.array(zId), hoat_dong: z.boolean().default(true), mat_khau: z.string().min(8, 'Mật khẩu phải từ 8 ký tự').max(200).nullish(),

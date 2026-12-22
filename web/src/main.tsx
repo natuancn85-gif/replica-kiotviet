@@ -13,22 +13,27 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, lay, layChiNhanh, LoiApi, type Toi } from './api.ts';
+import { xoaNho } from './mat-mang.ts';
 import { baoLoi, KhungBao, O, Tich, ToiCtx, useCo, useToi } from './ui.tsx';
 import BanHang from './trang/BanHang.tsx';
 import BaoCao, { TongQuan } from './trang/BaoCao.tsx';
 import DoiTac, { SoQuy } from './trang/DoiTac.tsx';
 import HangHoa, { BangGia } from './trang/HangHoa.tsx';
+import { InTem } from './trang/InTem.tsx';
+import { KhuyenMai, Voucher } from './trang/KhuyenMai.tsx';
+import { NhanVien } from './trang/NhanVien.tsx';
 import DanhSachPhieu, { LapPhieu, LOAI } from './trang/Phieu.tsx';
 import ThietLap, { DoiMatKhau } from './trang/ThietLap.tsx';
 
 type Muc = [string, string, Quyen[]];
 const phieu = (l: string): Muc => [LOAI[l]!.ten, `/phieu/${l}`, LOAI[l]!.quyen];
 const MENU: [string, Muc[]][] = [
-  ['Hàng hóa', [['Danh sách hàng', '/hang-hoa', ['hang.xem']], ['Bảng giá', '/bang-gia', ['gia.sua']], phieu('KK'), phieu('CH'), phieu('XH')]],
-  ['Đơn hàng', [phieu('HD'), phieu('TH')]],
-  ['Mua hàng', [phieu('PN'), phieu('TN'), ['Nhà cung cấp', '/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']]]],
-  ['Khách hàng', [['Khách hàng', '/doi-tac/khach', ['khach.sua', 'khach.no', 'ban.tao']]]],
+  ['Hàng hóa', [['Danh sách hàng', '/hang-hoa', ['hang.xem']], ['Bảng giá', '/bang-gia', ['gia.sua']], ['In tem mã vạch', '/in-tem', ['hang.xem']], phieu('KK'), phieu('CH'), phieu('XH')]],
+  ['Đơn hàng', [phieu('HD'), phieu('DH'), phieu('TH')]],
+  ['Mua hàng', [phieu('DN'), phieu('PN'), phieu('TN'), ['Nhà cung cấp', '/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']]]],
+  ['Khách hàng', [['Danh sách khách', '/doi-tac/khach', ['khach.sua', 'khach.no', 'ban.tao']], ['Khuyến mại', '/khuyen-mai', ['khuyen_mai.sua']], ['Voucher', '/voucher', ['khuyen_mai.sua']]]],
   ['Sổ quỹ', [['Sổ quỹ', '/so-quy', ['quy.xem']]]],
+  ['Nhân viên', [['Chấm công', '/nhan-vien/cham-cong', ['luong.xem']], ['Bảng lương', '/nhan-vien/luong', ['luong.xem']]]],
   ['Báo cáo', [['Cuối ngày', '/bao-cao/cuoi-ngay', ['bao_cao.xem', 'ban.tao']], ['Bán hàng', '/bao-cao/ban-hang', ['bao_cao.xem']], ['Xuất nhập tồn', '/bao-cao/kho', ['bao_cao.xem']], ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']], ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']]]],
   ['Thiết lập', [['Thiết lập', '/thiet-lap', ['thiet_lap.sua']]]],
 ];
@@ -69,7 +74,7 @@ function Khung() {
         <span className="day" />
         {toi.chi_nhanh.length > 1 && <select aria-label="Chi nhánh đang làm" value={layChiNhanh()} onChange={(e) => (doiChiNhanh(e.target.value), location.reload())}>{toi.chi_nhanh.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select>}
         <div className="muc"><button aria-label={`Tài khoản ${toi.ten}`} aria-expanded={mo === 'tk'} onClick={() => datMo(mo === 'tk' ? null : 'tk')}><CircleUserRound size={20} /></button>
-          {mo === 'tk' && <div className="tha phai"><p style={{ padding: '6px 10px', margin: 0 }}><b>{toi.ten}</b></p><button onClick={() => (datMo(null), datMk(true))}>Đổi mật khẩu</button><button onClick={() => void gui('/api/dang-xuat').then(() => location.assign('/dang-nhap'), baoLoi)}>Đăng xuất</button></div>}</div>
+          {mo === 'tk' && <div className="tha phai"><p style={{ padding: '6px 10px', margin: 0 }}><b>{toi.ten}</b></p><button onClick={() => (datMo(null), datMk(true))}>Đổi mật khẩu</button><button onClick={() => void gui('/api/dang-xuat').then(xoaNho).then(() => location.assign('/dang-nhap'), baoLoi)}>Đăng xuất</button></div>}</div>
         {co('ban.tao') && <Link to="/ban-hang" className="nut" aria-label="Bán hàng" style={{ background: 'var(--pay)', borderColor: 'var(--pay)', color: 'var(--on-pay)' }}><ShoppingCart size={16} /><span className="chu">Bán hàng</span></Link>}
       </header>
       <Outlet />
@@ -156,6 +161,10 @@ function App() {
           <Route index element={<TongQuan />} />
           <Route path="hang-hoa" element={<CanQuyen q={['hang.xem']}><HangHoa /></CanQuyen>} />
           <Route path="bang-gia" element={<CanQuyen q={['gia.sua']}><BangGia /></CanQuyen>} />
+          <Route path="in-tem" element={<CanQuyen q={['hang.xem']}><InTem /></CanQuyen>} />
+          <Route path="khuyen-mai" element={<CanQuyen q={['khuyen_mai.sua']}><KhuyenMai /></CanQuyen>} />
+          <Route path="voucher" element={<CanQuyen q={['khuyen_mai.sua']}><Voucher /></CanQuyen>} />
+          <Route path="nhan-vien/:tab" element={<CanQuyen q={['luong.xem']}><NhanVien /></CanQuyen>} />
           <Route path="phieu/:loai" element={<DanhSachPhieu />} />
           <Route path="phieu/:loai/lap" element={<LapPhieu />} />
           <Route path="doi-tac/:loai" element={<DoiTac />} />
@@ -171,3 +180,4 @@ function App() {
 }
 
 createRoot(document.getElementById('goc')!).render(<BrowserRouter><App /><KhungBao /></BrowserRouter>);
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js');

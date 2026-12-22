@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Download, Search, X } from 'lucide-react';
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { Quyen } from '../../shared/quyen.ts';
+import { taiExcel } from './excel.ts';
 import { KY, lay, soLe, thamSo, useTai, vnd, type Dong, type Toi } from './api.ts';
 
 export const ToiCtx = createContext<{ toi: Toi; lai: () => Promise<void> }>(null!);
@@ -197,20 +198,11 @@ export const veHang = (h: HangTim) => (
 // ---------------------------------------------------------------- bảng
 export interface Cot { ten: string; ve: (r: Dong) => ReactNode; so?: boolean; sap?: string; tong?: (t: Dong) => ReactNode; csv?: (r: Dong) => string | number | null }
 
-const chuCsv = (v: unknown) => {
-  let s = v === null || v === undefined || typeof v === 'object' ? '' : String(v);
-  // Chặn công thức khi mở bằng Excel.
-  if (typeof v === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s;
-  return `"${s.replaceAll('"', '""')}"`;
+const oFile = (c: Cot, r: Dong) => {
+  const v = c.csv ? c.csv(r) : c.ve(r);
+  return typeof v === 'number' || typeof v === 'string' ? v : null;
 };
-export function taiCsv(ten: string, cot: Cot[], dong: Dong[]) {
-  const noi = [cot.map((c) => chuCsv(c.ten)).join(','), ...dong.map((r) => cot.map((c) => chuCsv(c.csv ? c.csv(r) : c.ve(r))).join(','))].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + noi], { type: 'text/csv;charset=utf-8' }));
-  a.download = `${ten}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+export const taiBang = (ten: string, cot: Cot[], dong: Dong[]) => taiExcel(ten, cot.map((c) => c.ten), dong.map((r) => cot.map((c) => oFile(c, r))));
 
 export function Bang({ url, loc, cot, chiTiet, khoa = 'id', rong = 'Chưa có dữ liệu', file, moSan, lamMoi = 0, toanThoiGian }: {
   url: string; loc: Record<string, unknown>; cot: Cot[]; chiTiet?: (r: Dong, lai: () => void) => ReactNode; khoa?: string; rong?: string; file?: string; moSan?: string; lamMoi?: number; toanThoiGian?: () => void;
@@ -259,7 +251,7 @@ export function Bang({ url, loc, cot, chiTiet, khoa = 'id', rong = 'Chưa có d�
           <button className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>Trước</button>
           <button className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>Sau</button>
           <span className="mo">{(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}</span>
-          {file && <button className="nut day" disabled={l2.dang} onClick={() => l2.chay(async () => taiCsv(file, cot, (await lay(`${url}?${l}&co=5000&sap=${sap}`)).dong))}><Download size={16} />Xuất file</button>}
+          {file && <button className="nut day" disabled={l2.dang} onClick={() => l2.chay(async () => taiBang(file, cot, (await lay(`${url}?${l}&co=5000&sap=${sap}`)).dong))}><Download size={16} />Xuất file</button>}
         </div>
       )}
     </div>

@@ -3,7 +3,8 @@ import { useContext, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { QUYEN } from '../../../shared/quyen.ts';
 import { gio, goi, gui, KY, sua, useTai, type Dong, type Toi } from '../api.ts';
-import { Bang, bao, ChonKy, Hop, O, OTim, Tab, the, Tich, ToiCtx, useCho, useLenh } from '../ui.tsx';
+import { Bang, bao, ChonKy, Hop, O, OSo, OTim, Tab, the, Tich, ToiCtx, useCho, useLenh } from '../ui.tsx';
+import { MauInTrang } from './MauIn.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 export default function ThietLap() {
@@ -12,8 +13,8 @@ export default function ThietLap() {
   return (
     <main className="trang">
       <h1>Thiết lập</h1>
-      <Tab ds={[['cua-hang', 'Cửa hàng'], ['nguoi-dung', 'Người dùng'], ['vai-tro', 'Phân quyền'], ['chi-nhanh', 'Chi nhánh'], ['nhat-ky', 'Lịch sử thao tác']]} dang={tab} doi={(k) => di(`/thiet-lap/${k}`)} />
-      {tab === 'cua-hang' ? <CuaHang /> : tab === 'nguoi-dung' ? <NguoiDung /> : tab === 'vai-tro' ? <VaiTro /> : tab === 'chi-nhanh' ? <ChiNhanh /> : tab === 'nhat-ky' ? <NhatKy /> : <p className="loi">Không có trang này.</p>}
+      <Tab ds={[['cua-hang', 'Cửa hàng'], ['nguoi-dung', 'Người dùng'], ['vai-tro', 'Phân quyền'], ['chi-nhanh', 'Chi nhánh'], ['mau-in', 'Mẫu in'], ['nhat-ky', 'Lịch sử thao tác']]} dang={tab} doi={(k) => di(`/thiet-lap/${k}`)} />
+      {tab === 'cua-hang' ? <CuaHang /> : tab === 'nguoi-dung' ? <NguoiDung /> : tab === 'vai-tro' ? <VaiTro /> : tab === 'chi-nhanh' ? <ChiNhanh /> : tab === 'mau-in' ? <MauInTrang /> : tab === 'nhat-ky' ? <NhatKy /> : <p className="loi">Không có trang này.</p>}
     </main>
   );
 }
@@ -32,6 +33,8 @@ function CuaHang() {
       <Tich ten="Tự in hóa đơn sau khi bán" co={b.in_tu_dong} doi={(v) => dat({ ...b, in_tu_dong: v })} />
       <Tich ten="Cho bán khi hết hàng, tồn kho sẽ xuống dưới 0" co={b.cho_ban_am} doi={(v) => dat({ ...b, cho_ban_am: v })} />
       <Tich ten="Dùng ca làm việc, đếm tiền đầu ca và cuối ca" co={b.bat_ca} doi={(v) => dat({ ...b, bat_ca: v })} />
+      <h2>Tích điểm</h2>
+      <div style={{ maxWidth: 320 }}><O ten="Mỗi bao nhiêu đồng được 1 điểm, để 0 thì không tích"><OSo gt={b.diem_muc} toiDa={1e9} doi={(diem_muc) => dat({ ...b, diem_muc })} /></O></div>
       <div><button className="nut chinh" disabled={l.dang || !b.ten_cua_hang.trim()} onClick={() => l.chay(async () => (await sua('/api/thiet-lap', b), await lai(), bao('Đã lưu thiết lập')))}>Lưu thiết lập</button></div>
     </section>
   );
