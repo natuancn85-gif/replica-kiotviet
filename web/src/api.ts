@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ThietLap } from '../../server/ngu-canh.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { khoaNgau } from './khoa.ts';
-import { nho, traLoiKhiMatMang } from './mat-mang.ts';
+import { nguoiLuu, nho, traLoiKhiMatMang, xoaNho } from './mat-mang.ts';
 
 export type Dong = Record<string, unknown>;
 export class LoiApi extends Error {
@@ -43,8 +43,11 @@ function lamMoi(): Promise<boolean> {
   const doi = async () => {
     // Thẻ khác vừa đổi xong trong lúc mình chờ: dùng luôn.
     if (Number(localStorage.getItem('sq.lam_moi') ?? 0) > truoc) return true;
-    const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1' } });
-    await r.arrayBuffer(); // Đọc hết để trình duyệt trả lại đường truyền.
+    const nguoi = await nguoiLuu().catch(() => undefined);
+    const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1', ...(nguoi ? { 'x-nguoi': nguoi } : {}) } });
+    const kq = await r.json().catch(() => ({})); // Đọc hết để trình duyệt trả lại đường truyền.
+    // Máy bị gỡ, bị đăng xuất từ xa hay tài khoản bị khóa: không để lại danh sách khách, nợ, giá. Hóa đơn chưa gửi nằm ở chỗ khác, vẫn giữ.
+    if (r.status === 401 && kq.xoa_luu) await xoaNho();
     if (r.ok) localStorage.setItem('sq.lam_moi', String(Date.now()));
     return r.ok;
   };

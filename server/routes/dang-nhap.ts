@@ -24,7 +24,7 @@ import {
   maNgan,
   taoMatKhau,
 } from '../mat-khau.ts';
-import { canVuaXin, doiDau, duyetMay, guiMaChoChu, type KetQuaMay, khopMa, MAY_DA_DUYET, xinVao } from '../may.ts';
+import { canVuaXin, conDuocDung, DANG_XUAT_XA, doiDau, duyetMay, guiMaChoChu, type KetQuaMay, khopMa, MAY_DA_DUYET, xinVao } from '../may.ts';
 import { type Bien, docThietLap, type NguoiDung, nhatKy } from '../ngu-canh.ts';
 import { xepHang } from '../xep-hang.ts';
 import { body, type C, zId } from './chung.ts';
@@ -42,7 +42,7 @@ async function boPin(t: Tx, nguoi: string, mayDangDung: string | null) {
   await t.q('update nguoi_dung set pin = null where id = $1', [nguoi]);
   // Máy lạ đang chờ mã cũng phải gõ lại mật khẩu mới.
   await t.q(
-    'update thiet_bi_nguoi set pin_sai = $3, ma_xin = null, xin_luc = null where nguoi_dung_id = $1 and thiet_bi_id is distinct from $2::uuid',
+    'update thiet_bi_nguoi set pin_sai = greatest(pin_sai, $3::int), ma_xin = null, xin_luc = null where nguoi_dung_id = $1 and thiet_bi_id is distinct from $2::uuid',
     [nguoi, mayDangDung, SAI_TOI_DA],
   );
 }
@@ -165,9 +165,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
   const vaoMay = async (t: Tx, c: Context, nguoi: string, thietBi: string) => {
     const cu = ch.gioiHanMay ? getCookie(c, 'may') : undefined;
     if (!cu) return undefined;
-    const moi = maMoi();
-    await doiDau(t, { nguoi, thietBi, ip: ipCua(c) }, bamMa(cu), bamMa(moi));
-    return moi;
+    return doiDau(t, { nguoi, thietBi, ip: ipCua(c), may: tenMay(c.req.header('user-agent') ?? '') }, ch.khoaMaHoa, cu);
   };
 
   const giuMay = (c: Context, moi?: string) => {
@@ -276,13 +274,13 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
         'insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id) values ($1,$2) on conflict (thiet_bi_id, nguoi_dung_id) do update set pin_sai = 0, mk_sai = 0, mk_khoa_den = null',
         [may, n.id],
       );
-      await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
       if (ch.gioiHanMay) {
         const kq = await xinVao(t, ch.khoaMaHoa, { thietBi: may as string, nguoi: n.id, may: tenM, ip });
         if (!kq.duoc) return { kq };
       } else if (!quen && tung) await suKien(t, 'may_la', `${n.ten} đăng nhập lần đầu trên máy ${tenM}`, { nguoi: n.id, ip, nang: true });
       await nhatKy(t, { nd: { id: n.id } }, 'dang_nhap', `${n.ten} đăng nhập`);
       mayMoi ??= await vaoMay(t, c, n.id, may as string);
+      await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
       return { kq: { duoc: true }, xong: await capPhien(t, c, n.id, may as string, b.duy_tri) };
     });
     giuMay(c, mayMoi);
@@ -359,9 +357,10 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       await kiemMa2(n, b.ma2, ip);
     }
     const { dau, xong } = await db.tx(async (t) => {
-      await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
       await nhatKy(t, { nd: { id: n.id } }, 'dang_nhap', `${n.ten} vào nhanh bằng PIN`);
-      return { dau: await vaoMay(t, c, n.id, may as string), xong: await capPhien(t, c, n.id, may as string, false) };
+      const dau = await vaoMay(t, c, n.id, may as string);
+      await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
+      return { dau, xong: await capPhien(t, c, n.id, may as string, false) };
     });
     giuMay(c, dau);
     xong();
@@ -402,7 +401,10 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     });
     if (!kq) {
       boPhien(c);
-      return c.json({ loi: 'Phiên đã hết. Hãy đăng nhập lại' }, 401);
+      // Trình duyệt nói ai dùng máy này lần cuối. Người đó không còn được dùng máy thì bảo trình duyệt xóa dữ liệu đã lưu; phiên chỉ hết hạn thì giữ để còn bán lúc mất mạng.
+      const nguoi = zId.safeParse(c.req.header('x-nguoi'));
+      const xoa_luu = nguoi.success && !(await conDuocDung(db, await mayNay(db, c), nguoi.data, ch.gioiHanMay));
+      return c.json({ loi: 'Phiên đã hết. Hãy đăng nhập lại', xoa_luu }, 401);
     }
     datCookie(c, 'phien', vao, '/', kq.duy_tri ? kq.con : undefined);
     datCookie(c, 'lam_moi', moi, '/api/lam-moi', kq.duy_tri ? kq.con : undefined);
@@ -607,7 +609,11 @@ export function routeToi(app: Hono<Bien>, ch: CauHinh) {
     if (!p) throw new Loi(404, 'Không thấy máy này trong danh sách đang đăng nhập');
     // Máy bị đăng xuất từ xa thì cũng không vào lại bằng PIN được. Máy đã duyệt vẫn giữ chỗ, vào lại bằng mật khẩu.
     await db.q('delete from thiet_bi_nguoi where thiet_bi_id = $1 and nguoi_dung_id = $2 and o_may is null', [p.thiet_bi_id, p.nguoi_dung_id]);
-    await db.q('update thiet_bi_nguoi set pin_sai = $3 where thiet_bi_id = $1 and nguoi_dung_id = $2', [p.thiet_bi_id, p.nguoi_dung_id, SAI_TOI_DA]);
+    await db.q('update thiet_bi_nguoi set pin_sai = $3 where thiet_bi_id = $1 and nguoi_dung_id = $2', [
+      p.thiet_bi_id,
+      p.nguoi_dung_id,
+      DANG_XUAT_XA,
+    ]);
     await nhatKy(db, c.get('ctx'), 'nguoi_dung', 'Đăng xuất một máy từ xa');
     return c.json({ ok: true });
   });

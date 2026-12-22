@@ -1,18 +1,20 @@
 // Mỗi tài khoản chỉ vào được trên tối đa 2 máy đã duyệt. "Máy" là một trình duyệt trên một thiết bị, nhận ra bằng cookie `may`.
 // Máy lạ gõ đúng mật khẩu thì app sinh một mã 6 số cho CHỦ cửa hàng; chủ đọc mã cho nhân viên gõ vào, đó chính là duyệt.
-import { randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { SAI_TOI_DA, suKien } from './an-ninh.ts';
 import { daNoiZalo, nhanChu } from './bot-zalo.ts';
 import type { Db, Tx } from './db.ts';
 import { Loi, vuong } from './loi.ts';
-import { giaiMa, maHoa } from './mat-khau.ts';
+import { bamMa, giaiMa, maHoa, maMoi } from './mat-khau.ts';
 
 export const SO_MAY = 2;
 const MA_PHUT = 15;
 /** Số lần gõ sai mã máy của một tài khoản trong một giờ, cộng mọi máy lạ. */
 const MA_SAI_GIO = 15;
 const CHO_TOI_DA = 5;
-/** Số tin Zalo nhiều nhất cho một tài khoản trong một giờ. Quá mức thì mã chỉ hiện trong app, để chủ không bị dội tin. */
+/** Giá trị của `pin_sai` khi máy bị đăng xuất từ xa: PIN hết dùng, và máy phải xóa dữ liệu đã lưu. Vào lại bằng mật khẩu thì về 0. */
+export const DANG_XUAT_XA = 99;
+/** Số tin Zalo, và số dòng báo động "xin vào máy mới", nhiều nhất cho một tài khoản trong một giờ. Quá mức thì mã chỉ hiện trong app. */
 const TIN_GIO = 5;
 /** Mảnh câu SQL: phiên `p` đang ở máy đã duyệt. */
 export const MAY_DA_DUYET =
@@ -98,8 +100,15 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
         and thiet_bi_id not in (select thiet_bi_id from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is null and xin_luc is not null order by xin_luc desc limit $2)`,
     [m.nguoi, CHO_TOI_DA],
   );
-  if (!d.xin_luc) await suKien(t, 'may_la', `${n.ten} xin vào trên máy mới: ${m.may}`, { nguoi: m.nguoi, ip: m.ip, nang: true });
-  if (!gui || !(await daNoiZalo(t)) || !(await conTin(t, m.nguoi))) return { duoc: false };
+  if (!d.xin_luc) {
+    const lan = await demGio(t, `bao_ma_may|${m.nguoi}`);
+    const bao =
+      lan <= TIN_GIO
+        ? `${n.ten} xin vào trên máy mới: ${m.may}`
+        : `Tài khoản của ${n.ten} bị xin vào từ hơn ${TIN_GIO} máy trong một giờ. Nếu không phải ${n.ten}, hãy đổi mật khẩu của tài khoản này`;
+    if (lan <= TIN_GIO + 1) await suKien(t, 'may_la', bao, { nguoi: m.nguoi, ip: m.ip, nang: true });
+  }
+  if (!gui || !(await daNoiZalo(t)) || (await demGio(t, `tin_ma_may|${m.nguoi}`)) > TIN_GIO) return { duoc: false };
   const [{ dang }] = (await t.q<{ dang: number }>('select count(*)::int as dang from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is not null', [
     m.nguoi,
   ])) as [{ dang: number }];
@@ -116,33 +125,63 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
   };
 }
 
-async function conTin(t: Tx, nguoi: string) {
+/** Cộng một lần vào bộ đếm một giờ, trả về số lần tính cả lần này. */
+async function demGio(t: Tx, khoa: string) {
   const [s] = await t.q<{ so: number }>(
     `insert into chan_thu (khoa, so, den) values ($1, 1, now() + interval '1 hour')
      on conflict (khoa) do update set so = case when chan_thu.den < now() then 1 else chan_thu.so + 1 end, den = case when chan_thu.den < now() then excluded.den else chan_thu.den end returning so`,
-    [`tin_ma_may|${nguoi}`],
+    [khoa],
   );
-  return (s?.so ?? 0) <= TIN_GIO;
+  return s?.so ?? 0;
 }
+
+/** Dấu kế tiếp tính từ dấu đang có và khóa của máy chủ: hai lần vào liền nhau từ cùng một dấu nhận cùng một dấu mới, trả lời tới trước hay sau đều dùng được. */
+const dauSau = (khoa: Buffer, dau: string) => createHmac('sha256', khoa).update(`dau_may|${dau}`).digest('base64url');
 
 /**
  * Mỗi lần vào, máy nhận dấu mới và các phiên cũ của người đó trên máy này hết hiệu lực. Chép dấu sang máy khác thì chỉ một bên còn vào được,
- * bên kia đưa dấu cũ ra là chủ cửa hàng được báo.
+ * bên kia đưa dấu cũ ra là chủ cửa hàng được báo. Trả về dấu mới.
  */
-export async function doiDau(t: Tx, m: MayNguoi & { ip: string }, bamDangCo: string, bamMoi: string) {
-  const [d] = await t.q<{ bam: string; may: string; ten: string }>(
-    'select b.bam, b.ten as may, n.ten from thiet_bi b, nguoi_dung n where b.id = $1 and n.id = $2 for update of b',
+export async function doiDau(t: Tx, m: MayNguoi & { ip: string; may: string }, khoa: Buffer, dau: string) {
+  const bamDangCo = bamMa(dau);
+  let moi = dauSau(khoa, dau);
+  const [d] = await t.q<{ bam: string; may: string; ten: string; vua_vao: boolean }>(
+    `select b.bam, b.ten as may, n.ten, b.dung_luc > now() - interval '1 minute' as vua_vao from thiet_bi b, nguoi_dung n where b.id = $1 and n.id = $2 for update of b`,
     [m.thietBi, m.nguoi],
   );
-  if (d && d.bam !== bamDangCo)
-    await suKien(
-      t,
-      'may_la',
-      `${d.ten} vào bằng dấu nhận máy cũ của ${d.may}. Dấu này có thể đã bị chép sang máy khác. Hãy hỏi lại ${d.ten}, không đúng thì gỡ máy này`,
-      { nguoi: m.nguoi, ip: m.ip, nang: true },
-    );
-  await t.q('update thiet_bi set bam = $2, bam_cu = $3 where id = $1', [m.thietBi, bamMoi, bamDangCo]);
+  if (d) {
+    const dauCu = d.bam !== bamDangCo;
+    const khacLoai = d.may !== m.may;
+    const loaiDau = dauCu ? 'dấu nhận máy cũ' : 'dấu nhận máy';
+    const cau = `${d.ten} vào bằng ${loaiDau} của ${d.may}${khacLoai ? ` nhưng từ ${m.may}` : ''}`;
+    // Rớt mạng đúng lúc vào thì trình duyệt chưa kịp nhận dấu mới, đăng nhập lại ngay sẽ đưa dấu cũ ra: ghi lại, không báo động.
+    if (!khacLoai && dauCu && d.vua_vao) await suKien(t, 'may_la', `${cau}, ngay sau lần vào trước`, { nguoi: m.nguoi, ip: m.ip });
+    else if (khacLoai || dauCu) {
+      moi = maMoi(); // Hai bên không được cùng giữ một dấu.
+      await suKien(t, 'may_la', `${cau}. Dấu này có thể đã bị chép sang máy khác. Hãy hỏi lại ${d.ten}, không đúng thì gỡ máy này`, {
+        nguoi: m.nguoi,
+        ip: m.ip,
+        nang: true,
+      });
+    }
+  }
+  await t.q('update thiet_bi set bam = $2, bam_cu = $3, ten = $4, dung_luc = now() where id = $1', [m.thietBi, bamMa(moi), bamDangCo, m.may]);
   await t.q('delete from phien where thiet_bi_id = $1 and nguoi_dung_id = $2', [m.thietBi, m.nguoi]);
+  return moi;
+}
+
+/**
+ * Người này còn được dùng máy này không. Không thì trình duyệt phải xóa danh sách hàng, khách đã lưu để bán lúc mất mạng.
+ * Chỉ hỏi được bằng dấu của chính máy đó.
+ */
+export async function conDuocDung(t: Tx, thietBi: string | undefined, nguoi: string, gioiHan: boolean) {
+  if (!thietBi) return false;
+  const [d] = await t.q(
+    `select 1 from thiet_bi_nguoi k join nguoi_dung n on n.id = k.nguoi_dung_id
+      where k.thiet_bi_id = $1 and k.nguoi_dung_id = $2 and n.hoat_dong and k.pin_sai <> $4 and (not $3 or k.o_may is not null)`,
+    [thietBi, nguoi, gioiHan, DANG_XUAT_XA],
+  );
+  return !!d;
 }
 
 /** Xin mã mới khi mã cũ hết hạn. Chỉ máy vừa gõ đúng mật khẩu trong 30 phút qua mới xin được. */

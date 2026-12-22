@@ -84,6 +84,20 @@ van-hanh/phuc-hoi.sh "$TOI" DONG-Y
 [[ "$(sql "select count(*) from chung_tu")" == "$HD" ]] || sai "thiếu chứng từ"
 [[ "$(psql -qAtX -d postgres -c "select count(*) from pg_database where datname like 'so_quay_truoc_%'")" == 1 ]] || sai "dữ liệu trước đó không được giữ"
 
+buoc "Phục hồi thật: máy đã duyệt theo dữ liệu đang chạy, máy đã gỡ không sống lại; không giữ được thì báo cách làm"
+may() { sql "insert into thiet_bi (bam, ten) values ('$1', '$1'); insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may) select b.id, n.id, $3 from thiet_bi b, nguoi_dung n where b.bam = '$1' and n.ten_dang_nhap = '$2'"; }
+may cua-chu chu 1
+may da-go thungan 1
+BAN="$(van-hanh/sao-luu.sh may)"
+sql "update thiet_bi set bam = 'cua-chu-moi', bam_cu = 'cua-chu' where bam = 'cua-chu'; delete from thiet_bi where bam = 'da-go'"
+sleep 1
+grep -q 'được giữ nguyên' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không giữ được máy đã duyệt"
+[[ "$(sql "select string_agg(bam || o_may, ',') from thiet_bi b join thiet_bi_nguoi k on k.thiet_bi_id = b.id")" == 'cua-chu-moi1' ]] || sai "danh sách máy sau phục hồi không đúng"
+sql "delete from thiet_bi"
+sleep 1
+grep -q 'duyet-may.sh' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không nhắc cách làm khi máy lấy theo bản sao lưu"
+[[ "$(sql "select count(*) from thiet_bi_nguoi where o_may is not null")" == 2 ]] || sai "không giữ danh sách máy của bản sao lưu"
+
 buoc "3.9 Thời gian phục hồi và lượng dữ liệu mất tối đa"
 RTO=$((SECONDS - DAU))
 echo "Phục hồi xong trong $RTO giây (mục tiêu dưới 3.600). Nhật ký ghi đẩy ra chậm nhất 5 phút cộng 1 phút chép (mục tiêu dưới 15 phút)."

@@ -2,6 +2,13 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.1.1 (22/12/2026)
+
+- Máy bị gỡ, bị đăng xuất từ xa hoặc tài khoản bị khóa thì danh sách khách, nợ và giá lưu trên máy đó bị xóa ngay khi máy có mạng. Hóa đơn chưa gửi vẫn giữ.
+- Có người xin vào máy mới liên tục thì mục An ninh gộp lại, không bị ngập báo động.
+- Dấu nhận máy được dùng từ loại máy khác thì báo chủ ngay. Rớt mạng đúng lúc đăng nhập, hay bấm Đăng nhập hai lần liền, thì máy vẫn vào được và không báo nhầm nữa.
+- Phục hồi bản sao lưu thì máy đã duyệt được giữ nguyên, máy đã gỡ không sống lại. Sổ tay sự cố có thêm cách làm khi không giữ được.
+
 ## 1.1.0 (22/12/2026)
 
 - Mỗi tài khoản vào được trên tối đa 2 máy đã duyệt, thường là một máy ở công ty và một điện thoại. Máy đã duyệt thì vào như thường.

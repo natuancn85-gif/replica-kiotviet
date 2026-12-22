@@ -81,6 +81,8 @@ test('hai tài khoản ngân hàng: thu nợ vào đúng tài khoản đã chọ
   await goi(page, 'post', '/api/ban-hang', { khoa_lap: uuid(), khach_id: k.id, dong });
   await page.goto('/doi-tac/khach');
   await page.getByRole('searchbox').first().fill(ten);
+  // Đợi lọc xong: kết quả lọc về sau lúc bấm sẽ đóng phần chi tiết vừa mở.
+  await expect(page.getByText('1 – 1 trong 1', { exact: true })).toBeVisible();
   await page.locator('tr.bam', { hasText: ten }).click();
   await page.getByRole('button', { name: 'Thu nợ' }).click();
   const hop = page.getByRole('dialog');

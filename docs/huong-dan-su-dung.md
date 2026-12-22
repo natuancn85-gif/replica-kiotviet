@@ -94,7 +94,7 @@ Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn s�
 **Nhân viên đổi máy, mất điện thoại:**
 
 1. Mở **Thiết lập, An ninh**, tìm bảng **Máy được dùng**.
-2. Bấm **Gỡ máy** ở dòng máy cũ. Máy đó bị đăng xuất ngay.
+2. Bấm **Gỡ máy** ở dòng máy cũ. Máy đó bị đăng xuất ngay. Danh sách khách và hàng lưu trên máy đó tự xóa khi app ở máy đó mở ra lúc có mạng.
 3. Nhân viên đăng nhập trên máy mới, bạn đọc mã như trên.
 
 **Nhận mã qua Zalo (làm một lần):**

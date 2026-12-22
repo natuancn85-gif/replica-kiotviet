@@ -269,11 +269,80 @@ describe('hai máy', () => {
     expect(await goc.toi()).toBe(401);
     expect((await goc.goi('POST', '/api/lam-moi')).ma).toBe(401);
     const bao = async () => (await m.db.q(`select mo_ta from su_kien where nang and mo_ta like '%dấu nhận máy cũ%'`)).length;
-    expect(await bao()).toBe(0);
+    // Khác loại máy thì báo ngay, không đợi máy gốc vào lại.
+    const khac = await m.db.q(`select mo_ta from su_kien where nang and mo_ta like '%nhưng từ iPhone%'`);
+    expect(khac).toHaveLength(1);
     expect(await goc.vao('thungan')).toMatchObject({ ok: true });
     expect(await bao()).toBe(1);
     expect(await chep.toi()).toBe(401);
     expect(await chep.vao('thungan')).toMatchObject({ cho_ma_may: true });
+  });
+  it('dấu cũ từ máy cùng loại: trong một phút là rớt mạng, không báo động; muộn hơn thì báo chủ', async () => {
+    const chu = await chuVao();
+    const x = await them(chu, 'thungan');
+    const bao = async () =>
+      (await m.db.q<{ nang: boolean }>(`select nang from su_kien where mo_ta like '%dấu nhận máy cũ%' order by stt`)).map((r) => r.nang);
+    const truoc = await bao();
+    // Rớt mạng: máy chủ đã đổi dấu mà trình duyệt không nhận được.
+    for (const phut of [0, 2]) {
+      const cu = x.ck;
+      await x.vao('thungan');
+      x.ck = cu;
+      await m.db.q('update thiet_bi set dung_luc = dung_luc - make_interval(mins => $1)', [phut]);
+      expect(await x.vao('thungan')).toMatchObject({ ok: true });
+      expect(await x.toi()).toBe(200);
+    }
+    expect((await bao()).slice(truoc.length)).toEqual([false, true]);
+  });
+  it('bấm Đăng nhập hai lần liền: trả lời tới trước hay sau thì máy vẫn giữ được dấu, không báo động', async () => {
+    const chu = await chuVao();
+    const x = await them(chu, 'thungan');
+    const [dau] = await m.db.q('select max(stt) as s from su_kien');
+    for (let i = 0; i < 4; i++) {
+      const hai = [0, 1].map(() => Object.assign(new TrinhDuyet(), { ck: x.ck }));
+      for (const h of await Promise.all(hai.map(async (h) => ((await h.vao('thungan')).ok ? h : undefined)))) expect(h).toBeDefined();
+      x.ck = hai[i % 2]!.ck;
+      expect(await x.vao('thungan')).toMatchObject({ ok: true });
+    }
+    expect(await m.db.q('select mo_ta from su_kien where nang and stt > $1', [dau!.s])).toEqual([]);
+  });
+  it('máy chỉ phải xóa dữ liệu đã lưu khi bị gỡ, bị đăng xuất từ xa hay tài khoản bị khóa; phiên hết hạn thì không', async () => {
+    const chu = await chuVao();
+    const uid = await id('thungan');
+    const hoi = async (x: TrinhDuyet, nguoi = uid) => {
+      const r = await m.app.request(
+        '/api/lam-moi',
+        { method: 'POST', headers: { 'x-ung-dung': '1', 'x-nguoi': nguoi, cookie: x.ck } },
+        tuMay(x.mang),
+      );
+      return [r.status, ((await r.json()) as { xoa_luu?: boolean }).xoa_luu];
+    };
+    const x = await them(chu, 'thungan');
+    await m.db.q('delete from phien where nguoi_dung_id = $1', [uid]);
+    expect(await hoi(x)).toEqual([401, false]);
+    expect(await hoi(x, 'khong-phai-ma')).toEqual([401, false]);
+    // Đăng xuất từ xa, rồi chủ đặt lại mật khẩu: vẫn phải xóa. Vào lại được thì thôi.
+    await x.vao('thungan');
+    const [p] = await m.db.q('select id from phien where nguoi_dung_id = $1', [uid]);
+    expect((await chu.goi('POST', `/api/toi/phien/${p!.id}/dang-xuat`)).ma).toBe(200);
+    const tt = { ten_dang_nhap: 'thungan', ten: 'thungan', vai_tro: 'thu_ngan', chi_nhanh: [m.a] };
+    await chu.goi('PUT', `/api/nguoi-dung/${uid}`, { ...tt, mat_khau: MK });
+    expect(await hoi(x)).toEqual([401, true]);
+    expect(await x.vao('thungan')).toMatchObject({ ok: true });
+    await m.db.q('delete from phien where nguoi_dung_id = $1', [uid]);
+    expect(await hoi(x)).toEqual([401, false]);
+    await chu.goi('PUT', `/api/nguoi-dung/${uid}`, { ...tt, hoat_dong: false });
+    expect(await hoi(x)).toEqual([401, true]);
+    await chu.goi('PUT', `/api/nguoi-dung/${uid}`, { ...tt, hoat_dong: true });
+    // Máy dùng chung: gỡ một người thì chỉ dữ liệu người đó để lại mới phải xóa.
+    const y = await them(chu, 'thungan2');
+    await y.goi('POST', '/api/dang-xuat');
+    const u2 = await id('thungan2');
+    const [d] = await m.db.q('select thiet_bi_id as t from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is not null', [u2]);
+    await m.db.q('insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may) values ($1,$2,1)', [d!.t, uid]);
+    await chu.goi('POST', '/api/may/go', { nguoi: u2, thietBi: d!.t });
+    expect(await hoi(y, u2)).toEqual([401, true]);
+    expect(await hoi(y, uid)).toEqual([401, false]);
   });
   it('mỗi lần vào, máy được gia hạn dấu nhận ra máy thêm một năm', async () => {
     const chu = await chuVao();
@@ -371,8 +440,13 @@ describe('Zalo', () => {
     z.nhan(await noi(chu));
     await chu.goi('POST', '/api/toi/zalo/kiem');
     z.da.gui.length = 0;
+    const [dau] = await m.db.q('select coalesce(max(stt), 0) as s from su_kien');
     for (let i = 0; i < 12; i++) await new TrinhDuyet().vao('thungan');
     expect(z.da.gui).toHaveLength(5);
+    // Mục An ninh cũng không bị ngập: tối đa 5 dòng cho từng máy và 1 dòng gộp mỗi giờ (máy đầu ở trên đã dùng 1).
+    const bao = await m.db.q<{ mo_ta: string }>('select mo_ta from su_kien where nang and stt > $1 order by stt', [dau!.s]);
+    expect(bao).toHaveLength(5);
+    expect(bao.at(-1)!.mo_ta).toContain('từ hơn 5 máy trong một giờ');
     expect(await x.vao('thungan')).toMatchObject({ ok: true });
     const y = new TrinhDuyet();
     expect(await y.vao('thungan')).toMatchObject({ cho_ma_may: true, da_gui_zalo: false });
