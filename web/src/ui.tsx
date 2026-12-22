@@ -480,6 +480,7 @@ export function Bang<T = Dong>({
   const [sap, datSap] = useState('');
   const [mo, datMo] = useState<string | null>(null);
   const lucMo = useRef(0);
+  const qCu = useRef(loc.q);
   const batTat = (r: T) => {
     lucMo.current = Date.now();
     datMo(mo === maDong(r) ? null : maDong(r));
@@ -489,8 +490,10 @@ export function Bang<T = Dong>({
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
   useEffect(() => {
     datTrang(1);
-    // Vừa gõ tìm xong bấm luôn vào dòng: bộ lọc trễ một nhịp mới đổi, đừng đóng mất phiếu người dùng vừa mở.
-    if (Date.now() - lucMo.current > 1000) datMo(null);
+    // Ô tìm trễ một nhịp mới đổi bộ lọc: vừa gõ xong bấm luôn vào dòng thì đừng đóng mất phiếu người dùng vừa mở.
+    const doTim = qCu.current !== loc.q && Date.now() - lucMo.current < 350;
+    qCu.current = loc.q;
+    if (!doTim) datMo(null);
   }, [l]);
   const { data, loi, dang, cu, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải

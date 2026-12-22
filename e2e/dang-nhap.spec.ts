@@ -86,6 +86,7 @@ test('1.5 bật xác thực hai bước trên màn hình, đăng nhập lại ph
   const khoa = (await page.locator('dialog code').innerText()).replaceAll(' ', '');
   await page.getByLabel('Mã 6 số').fill(ma2Buoc(khoa));
   await page.getByRole('button', { name: 'Bật xác thực hai bước' }).click();
+  await expect(page.locator('.ma-du-phong li').first()).toBeVisible();
   const duPhong = await page.locator('.ma-du-phong li').allInnerTexts();
   expect(duPhong.length).toBeGreaterThan(4);
   await sach(page);

@@ -202,7 +202,12 @@ test('T023 T024 T026 T037 phiếu chi vào sổ quỹ và báo cáo cuối ngày
   await page.getByLabel('Số tiền').fill('123000');
   await page.getByRole('dialog').getByLabel('Nội dung').fill('Tiền điện e2e');
   await page.getByRole('button', { name: 'Lưu phiếu' }).click();
-  await expect(page.getByRole('row', { name: /Tiền điện e2e/ })).toContainText('123.000');
+  // Chạy riêng tệp này thì quỹ mẫu chưa đủ tiền, app hỏi lại trước khi chi.
+  const vanChi = page.getByRole('button', { name: 'Vẫn chi' });
+  const dong = page.getByRole('row', { name: /Tiền điện e2e/ });
+  await expect(vanChi.or(dong)).toBeVisible();
+  if (await vanChi.isVisible()) await vanChi.click();
+  await expect(dong).toContainText('123.000');
   await page.goto('/bao-cao/cuoi-ngay');
   await expect(page.getByText('Thu chi khác')).toBeVisible();
   await page.goto('/bao-cao/tai-chinh');
