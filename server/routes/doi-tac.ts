@@ -67,9 +67,20 @@ async function canXepNhom(t: Tx, x: NguCanh, b: { loai: string; nhom: string }) 
     throw new Loi(403, `Nhóm ${b.nhom} được giảm giá. Cần người có quyền giảm giá xếp khách vào nhóm này`);
 }
 
-/** Hủy phiếu thì trả lại đúng số đã ghi vào sổ nợ (bên giao hàng có thể ghi ngược dấu). */
-const dauNo = async (t: Tx, p: { id: string }) =>
-  -(await t.q<{ n: number }>(`select coalesce(sum(so_tien), 0)::bigint as n from so_no where phieu_id = $1`, [p.id]))[0]!.n;
+/**
+ * Hủy phiếu thì trả lại đúng số đã ghi vào sổ nợ (bên giao hàng có thể ghi ngược dấu), kể cả phần chiết khấu cho cùng lúc.
+ * Dòng chiết khấu nối với phiếu bằng mã phiếu; lúc trả lại vẫn ghi là chiết khấu để báo cáo kết quả kinh doanh trừ đúng dòng.
+ */
+async function traLaiNo(t: Tx, p: BangQuy, huy: { id: string; ma: string }) {
+  const [n] = await t.q<{ tien: number; chiet_khau: number }>(
+    `select coalesce(sum(so_tien) filter (where phieu_id = $1), 0)::bigint as tien, coalesce(sum(so_tien) filter (where loai = 'chiet_khau' and ma = $2), 0)::bigint as chiet_khau
+      from so_no where doi_tac_id = $3`,
+    [p.id, p.ma, p.doi_tac_id],
+  );
+  const chung = { doiTac: p.doi_tac_id!, ma: huy.ma, ghiChu: `Hủy ${p.ma}` };
+  await ghiNo(t, { ...chung, loai: 'huy', soTien: -n!.tien, phieu: huy.id });
+  await ghiNo(t, { ...chung, loai: 'chiet_khau', soTien: -n!.chiet_khau });
+}
 
 /** Bên giao hàng: số dương là mình trả phí, số âm là họ nộp tiền thu hộ. */
 const quyetToanGiao = (
@@ -194,7 +205,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         'select 1 from chung_tu where doi_tac_id = $1 union all select 1 from so_no where doi_tac_id = $1 union all select 1 from phieu_quy where doi_tac_id = $1 limit 1',
         [d.id],
       );
-      if (r) throw vuong('Đã có giao dịch nên không xóa được. Hãy chọn Ngừng theo dõi');
+      if (r) throw vuong('Đã có giao dịch nên không xóa được. Muốn ẩn đi thì bấm Sửa rồi bỏ chọn ô Đang giao dịch');
       await t.q('delete from doi_tac where id = $1', [d.id]);
       await nhatKy(t, x, 'doi_tac', `Xóa ${d.ma}`);
     });
@@ -469,18 +480,17 @@ export function routeDoiTac(app: Hono<Bien>) {
     }
     if (c.req.query('chieu')) l.them('p.chieu = ?', c.req.query('chieu'));
     const q = boDau(c.req.query('q') ?? '');
-    if (q)
-      l.them(
-        'lower(p.ma) like all (?::text[]) or lower(p.nguoi) like all (?::text[])',
-        tuTim(q),
-        tuTim((c.req.query('q') ?? '').toLowerCase().trim()),
-      );
-    const dong = await x.db.q(
+    if (q) l.them('p.tim like all (?::text[])', tuTim(q));
+    const dong = await x.db.q<{ tim: string }>(
       `select p.*, k.ten as tai_khoan, n.ten as nguoi_tao, c.ma as ma_chung_tu ${tu} join nguoi_dung n on n.id = p.nguoi_tao_id left join chung_tu c on c.id = p.chung_tu_id ${l.sql} order by p.thoi_gian desc, p.ma desc ${trang(c)}`,
       l.ts,
     );
     const [n] = await x.db.q<{ n: number }>(`select count(*)::int as n ${tu} ${l.sql}`, l.ts);
-    return c.json({ dong, tong_so: n!.n, tong: { dau_ky: dau, thu: s!.thu, chi: s!.chi, ton: dau + s!.thu - s!.chi } });
+    return c.json({
+      dong: dong.map(({ tim: _, ...d }) => d),
+      tong_so: n!.n,
+      tong: { dau_ky: dau, thu: s!.thu, chi: s!.chi, ton: dau + s!.thu - s!.chi },
+    });
   });
 
   app.post('/api/so-quy', async (c) => {
@@ -541,8 +551,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         if (p.loai === 'sua_chua') throw vuong('Phiếu này sinh ra từ phiếu sửa chữa. Hãy mở lại phiếu sửa chữa đó');
         if (p.doi_tac_id) await t.q('select 1 from doi_tac where id = $1 for update', [p.doi_tac_id]);
         const m = await daoQuy(t, p, x.nd.id);
-        if (p.loai === 'thu_no' || p.loai === 'tra_no')
-          await ghiNo(t, { doiTac: p.doi_tac_id!, loai: 'huy', soTien: await dauNo(t, p), phieu: m.id, ma: m.ma, ghiChu: `Hủy ${p.ma}` });
+        if (p.loai === 'thu_no' || p.loai === 'tra_no') await traLaiNo(t, p, m);
         await nhatKy(t, x, 'so_quy', `Hủy phiếu ${p.ma}, ${tien(p.so_tien)}`);
         return m;
       }),

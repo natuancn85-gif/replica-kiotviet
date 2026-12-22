@@ -15,6 +15,7 @@ import {
   demCanhBao,
   docCauHinhTienVe,
   goKhop,
+  ketQuaKhop,
   khopTay,
   kiemKhoa,
   layTien,
@@ -169,8 +170,9 @@ export function routeTienVe(app: Hono<Bien>, ch: CauHinh) {
       await motLan(x, async (t) => {
         if ((await docCauHinhTienVe(t)).kenh === 'tat') throw vuong('Chưa bật theo dõi tiền chuyển khoản. Vào mục Cài đặt để bật');
         const kq = await nhanTinNhan(t, b.tin, { nguon: 'tay', khoaMaHoa: ch.khoaMaHoa, nguoiTao: x.nd.id, vanGhi: b.van_ghi });
-        if (kq.ket_qua === 'da_ghi') await nhatKy(t, x, 'tien_ve', 'Dán tay một tin báo tiền về');
-        return kq;
+        if (kq.ket_qua !== 'da_ghi') return kq;
+        await nhatKy(t, x, 'tien_ve', 'Dán tay một tin báo tiền về');
+        return { ...kq, ...(await ketQuaKhop(t, kq.id!, x.cn)) };
       }),
     );
   });

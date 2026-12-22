@@ -39,6 +39,8 @@ interface HangTon {
 }
 type HangConBan = HangTon & { con_ngay: number };
 interface SoHangHoa {
+  /** Đếm đủ, vì các danh sách dưới đây có hạn. Theo tên danh sách và theo loại hàng. */
+  so: Record<string, number>;
   so_mat_hang: number;
   gia_tri: number;
   sap_het: HangConBan[];
@@ -48,6 +50,7 @@ interface SoHangHoa {
 }
 type SoTien = { so: number; tien: number };
 interface SoKhachHang {
+  so: Record<string, number>;
   moi: SoTien;
   cu: SoTien;
   le: SoTien;
@@ -158,15 +161,35 @@ function Thanh({ ten, ds }: { ten: string; ds: { ten: string; gt: number; phu?: 
   );
 }
 type CotBang<T> = [string, (r: T) => React.ReactNode, boolean?];
-const Bang = <T extends { id: string }>({ ten, mo, cot, ds, rong }: { ten: string; mo?: string; cot: CotBang<T>[]; ds: T[]; rong: string }) => (
+const Bang = <T extends { id: string }>({
+  ten,
+  mo,
+  cot,
+  ds,
+  tong = 0,
+  rong,
+}: {
+  ten: string;
+  mo?: string;
+  cot: CotBang<T>[];
+  ds: T[];
+  /** Số dòng thật, khi danh sách bị cắt bớt. */
+  tong?: number;
+  rong: string;
+}) => (
   <section className="khoi">
     <h2>{ten}</h2>
     {mo && <p className="mo">{mo}</p>}
+    {tong > ds.length && (
+      <p className="mo">
+        Đang hiện {vnd(ds.length)} trong {vnd(tong)}
+      </p>
+    )}
     {!ds.length ? (
       <p className="mo">{rong}</p>
     ) : (
       <Cuon style={{ maxHeight: 420, overflow: 'auto' }} ten={ten}>
-        <table>
+        <table className={cot.length > 3 ? 'the-dt du-ten' : ''}>
           <thead>
             <tr>
               {cot.map(([t, , s]) => (
@@ -179,8 +202,8 @@ const Bang = <T extends { id: string }>({ ten, mo, cot, ds, rong }: { ten: strin
           <tbody>
             {ds.map((r) => (
               <tr key={r.id}>
-                {cot.map(([t, ve, s]) => (
-                  <td key={t} className={s ? 'so' : ''}>
+                {cot.map(([t, ve, s], i) => (
+                  <td key={t} className={`${s ? 'so' : ''} ${i ? '' : 'ca-dong'}`} data-ten={t}>
                     {ve(r)}
                   </td>
                 ))}
@@ -296,8 +319,8 @@ function HangHoa({ d }: { d: SoHangHoa }) {
       <div className="the-so">
         <The ten="Mặt hàng còn tồn" so={d.so_mat_hang} dv="" />
         <The ten="Tiền nằm trong kho" so={d.gia_tri} />
-        <The ten="Sắp hết trong 30 ngày" so={d.sap_het.length} dv="mặt hàng" />
-        <The ten="Không bán được từ 30 ngày" so={d.nam_yen.length} dv="mặt hàng" />
+        <The ten="Sắp hết trong 30 ngày" so={d.so.sap_het!} dv="mặt hàng" />
+        <The ten="Không bán được từ 30 ngày" so={d.so.nam_yen!} dv="mặt hàng" />
       </div>
       <div className="luoi2">
         <Bang
@@ -305,6 +328,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
           mo="Tính theo tốc độ bán 30 ngày gần nhất."
           rong="Không có hàng nào sắp hết"
           ds={d.sap_het}
+          tong={d.so.sap_het}
           cot={[hang, ton, ['Còn bán được', (r) => <span className={r.con_ngay <= 7 ? 'am dam' : ''}>{r.con_ngay} ngày</span>, true]]}
         />
         <Bang
@@ -312,6 +336,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
           mo="Còn trong kho nhưng 30 ngày nay không bán được."
           rong="Không có hàng nằm yên"
           ds={d.nam_yen}
+          tong={d.so.nam_yen}
           cot={[hang, ton, ['Tiền đang nằm', (r) => vnd(r.gia_tri), true], ['Số ngày', (r) => r.nam_yen, true]]}
         />
         <Bang
@@ -319,6 +344,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
           mo="Đủ bán hơn 90 ngày."
           rong="Không có hàng tồn quá nhiều"
           ds={d.ton_nhieu}
+          tong={d.so.ton_nhieu}
           cot={[hang, ton, ['Đủ bán', (r) => `${vnd(r.con_ngay)} ngày`, true]]}
         />
       </div>
@@ -337,7 +363,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
             >
               <b>{t}</b>
               <br />
-              {dem(k).length} mặt hàng
+              {vnd(d.so[k] ?? 0)} mặt hàng
               <br />
               <span className="nho mo">{v}</span>
             </button>
@@ -348,6 +374,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
         ten={loai ? LOAI_HANG[loai]![0] : 'Tất cả hàng đã bán'}
         rong="Chưa bán hàng nào trong kỳ"
         ds={loai ? dem(loai) : d.phan_loai}
+        tong={d.so[loai || 'phan_loai']}
         cot={[
           hang,
           ['Loại', (r) => the([LOAI_HANG[r.loai]![0], LOAI_HANG[r.loai]![1]])],
@@ -403,7 +430,7 @@ function Khach({ d }: { d: SoKhachHang }) {
             >
               <b>{t}</b>
               <br />
-              {cua(k).length} khách
+              {vnd(d.so[k] ?? 0)} khách
               <br />
               <span className="nho mo">{v}</span>
             </button>
@@ -414,6 +441,7 @@ function Khach({ d }: { d: SoKhachHang }) {
         ten={loai ? LOAI_KHACH[loai]![0] : 'Tất cả khách đã mua'}
         rong="Chưa có khách nào"
         ds={loai ? cua(loai) : d.khach}
+        tong={d.so[loai || 'khach']}
         cot={[
           [
             'Khách',
@@ -439,6 +467,7 @@ function Khach({ d }: { d: SoKhachHang }) {
           ten="Khách nợ nhiều"
           rong="Không khách nào đang nợ"
           ds={d.no.khach}
+          tong={d.no.so}
           cot={[
             ['Khách', (r) => r.ten],
             ['Đang nợ', (r) => vnd(r.no), true],

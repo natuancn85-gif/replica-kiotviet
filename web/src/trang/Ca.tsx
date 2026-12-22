@@ -15,17 +15,62 @@ interface CaDaKet extends CaDang {
   nguoi: string;
 }
 
+interface SoCa {
+  dang: CaDang | null;
+  dong: CaDaKet[];
+}
+
+const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
+
 export function HopCa({ dong }: { dong: () => void }) {
-  const { data, loi, lai } = useTai<{ dang: CaDang | null; dong: CaDaKet[] }>('/api/ca');
+  const { data, loi, lai } = useTai<SoCa>('/api/ca');
   const [so, dat] = useState(0);
+  // Chưa đếm thì để trống, không coi là đếm được 0 đồng.
+  const [daDem, datDaDem] = useState(false);
   const [lyDo, datLyDo] = useState('');
+  const [vuaKet, datVuaKet] = useState('');
   const l = useLenh();
   const c = data?.dang;
-  const lech = c ? so - c.tien_phai_co : 0;
+  // Số lấy từ sổ ca của máy chủ: trong lúc đếm có thể vừa có thêm hóa đơn.
+  const xong = data?.dong.find((x) => x.id === vuaKet);
+  const lech = c && daDem ? so - c.tien_phai_co : 0;
+  const ket = async () => {
+    await gui('/api/ca/ket', { tien_dem: so, ly_do: lyDo });
+    bao('Đã kết ca');
+    datVuaKet(c!.id);
+    dat(0);
+    datDaDem(false);
+    datLyDo('');
+    lai();
+  };
   return (
-    <Hop ten="Ca làm việc" dong={dong}>
+    <Hop ten="Ca làm việc" dong={dong} rong={!!data?.dong.length}>
       {loi && <p className="loi">{loi}</p>}
-      {data && !c && (
+      {xong && (
+        <section className="khoi cot" aria-label="Ca vừa kết">
+          <h2>Ca vừa kết</h2>
+          <div className="cap">
+            <span>Tiền đầu ca</span>
+            <b>{vnd(xong.tien_dau_ca)}</b>
+            <span>Tiền mặt phải có</span>
+            <b>{vnd(xong.tien_phai_co)}</b>
+            <span>Tiền đếm được</span>
+            <b>{vnd(xong.tien_dem)}</b>
+            <span>Lệch</span>
+            <b className={xong.tien_dem === xong.tien_phai_co ? 'duong' : 'am'}>{chuLech(xong.tien_dem - xong.tien_phai_co)}</b>
+          </div>
+          {xong.ly_do && <p>Lý do: {xong.ly_do}</p>}
+          <div className="hang-nut">
+            <button type="button" className="nut chinh" onClick={dong}>
+              Xong
+            </button>
+            <button type="button" className="nut" onClick={() => datVuaKet('')}>
+              Mở ca mới
+            </button>
+          </div>
+        </section>
+      )}
+      {data && !c && !xong && (
         <>
           <p className="mo">Bạn chưa mở ca. Đếm tiền trong két rồi mở ca để cuối ca so được tiền.</p>
           <O ten="Tiền có sẵn trong két">
@@ -52,32 +97,27 @@ export function HopCa({ dong }: { dong: () => void }) {
             <b>{vnd(c.tien_phai_co)}</b>
           </div>
           <O ten="Tiền đếm được">
-            <OSo gt={so} doi={dat} />
+            <OSo gt={daDem ? so : null} doi={dat} onInput={(e) => datDaDem(/\d/.test(e.currentTarget.value))} />
           </O>
-          <div className="cap">
-            <span>Lệch</span>
-            <b className={lech ? 'am' : 'duong'}>{vnd(lech)}</b>
-          </div>
+          {daDem && (
+            <div className="cap">
+              <span>Lệch</span>
+              <b className={lech ? 'am' : 'duong'}>{chuLech(lech)}</b>
+            </div>
+          )}
           {lech !== 0 && (
             <O ten="Lý do lệch" bat>
               <input value={lyDo} onChange={(e) => datLyDo(e.target.value)} />
             </O>
           )}
-          <button
-            type="button"
-            className="nut chinh"
-            disabled={l.dang || (lech !== 0 && !lyDo.trim())}
-            onClick={() =>
-              l.chay(async () => (await gui('/api/ca/ket', { tien_dem: so, ly_do: lyDo }), bao('Đã kết ca'), dat(0), datLyDo(''), lai()))
-            }
-          >
+          <button type="button" className="nut chinh" disabled={l.dang || !daDem || (lech !== 0 && !lyDo.trim())} onClick={() => l.chay(ket)}>
             Kết ca
           </button>
         </>
       )}
       {!!data?.dong.length && (
         <Cuon>
-          <table>
+          <table className="the-dt du-ten">
             <thead>
               <tr>
                 <th>Người</th>
@@ -91,13 +131,20 @@ export function HopCa({ dong }: { dong: () => void }) {
             <tbody>
               {data.dong.slice(0, 20).map((r) => (
                 <tr key={r.id}>
-                  <td>{r.nguoi}</td>
-                  <td>{gio(r.mo_luc)}</td>
-                  <td>{gio(r.ket_luc)}</td>
-                  <td className="so">{vnd(r.tien_phai_co)}</td>
-                  <td className="so">{vnd(r.tien_dem)}</td>
-                  <td className={`so ${r.tien_dem !== r.tien_phai_co ? 'am' : ''}`} title={r.ly_do}>
-                    {vnd(r.tien_dem - r.tien_phai_co)}
+                  <td className="ca-dong" data-ten="Người">
+                    {r.nguoi}
+                  </td>
+                  <td data-ten="Mở ca">{gio(r.mo_luc)}</td>
+                  <td data-ten="Kết ca">{gio(r.ket_luc)}</td>
+                  <td className="so" data-ten="Phải có">
+                    {vnd(r.tien_phai_co)}
+                  </td>
+                  <td className="so" data-ten="Đếm">
+                    {vnd(r.tien_dem)}
+                  </td>
+                  <td className="ca-dong so" data-ten="Lệch">
+                    <span className={r.tien_dem !== r.tien_phai_co ? 'am' : ''}>{vnd(r.tien_dem - r.tien_phai_co)}</span>
+                    {r.ly_do && <div className="mo nho">{r.ly_do}</div>}
                   </td>
                 </tr>
               ))}

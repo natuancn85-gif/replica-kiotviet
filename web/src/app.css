@@ -1405,3 +1405,15 @@ dialog .duoi {
   gap: 12px;
   align-items: end;
 }
+/* Nhóm tiền: bảng mà cột thứ hai là số thì trên điện thoại vẫn phải ghi tên cột đó. */
+@media (max-width: 640px) {
+  .the-dt.du-ten > tbody > tr > td[data-ten]:nth-child(2) {
+    font-weight: 400;
+  }
+  .the-dt.du-ten > tbody > tr.tong > td[data-ten]:nth-child(2) {
+    font-weight: 700;
+  }
+  .the-dt.du-ten > tbody > tr > td[data-ten]:nth-child(2)::before {
+    display: block;
+  }
+}

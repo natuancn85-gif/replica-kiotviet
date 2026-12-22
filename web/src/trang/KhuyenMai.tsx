@@ -49,7 +49,7 @@ const tinhTrang = (k: ChuongTrinh): [string, string] =>
 const dieuKien = (k: ChuongTrinh) =>
   k.pham_vi === 'hoa_don'
     ? `Hóa đơn${k.tien_tu ? ` từ ${vnd(k.tien_tu)} đ` : ''}`
-    : `${k.pham_vi === 'nhom' ? `Nhóm ${k.nhom}` : k.hang}${Number(k.sl_tu) ? `, mua từ ${soLe(k.sl_tu)}` : ''}`;
+    : `${k.pham_vi === 'nhom' ? (/^nhóm\s/i.test(k.nhom ?? '') ? k.nhom : `Nhóm ${k.nhom}`) : k.hang}${Number(k.sl_tu) ? `, mua từ ${soLe(k.sl_tu)}` : ''}`;
 const mucGiam = (k: ChuongTrinh) =>
   k.kieu === 'phan_tram' ? `${soLe(k.muc)}%` : `${vnd(k.muc)} đ${k.pham_vi === 'hoa_don' ? '' : ' mỗi đơn vị cơ bản'}`;
 
@@ -71,7 +71,7 @@ export function KhuyenMai() {
       </p>
       {loi && <p className="loi">{loi}</p>}
       <Cuon className="khoi" style={{ padding: 0 }}>
-        <table>
+        <table className="the-dt">
           <thead>
             <tr>
               <th>Tên chương trình</th>
@@ -85,7 +85,7 @@ export function KhuyenMai() {
           <tbody>
             {data?.map((k) => (
               <tr key={k.id}>
-                <td>
+                <td className="ca-dong" data-ten="Tên chương trình">
                   <button
                     type="button"
                     className="nut trong dam"
@@ -95,13 +95,13 @@ export function KhuyenMai() {
                     {k.ten}
                   </button>
                 </td>
-                <td>{dieuKien(k)}</td>
-                <td>{mucGiam(k)}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  {ngay(k.tu_ngay)} – {ngay(k.den_ngay)}
+                <td data-ten="Áp dụng cho">{dieuKien(k)}</td>
+                <td data-ten="Mức giảm">{mucGiam(k)}</td>
+                <td data-ten="Thời gian">
+                  <span style={{ whiteSpace: 'nowrap' }}>{ngay(k.tu_ngay)} –</span> {ngay(k.den_ngay)}
                 </td>
-                <td>{k.chi_nhanh ?? 'Tất cả'}</td>
-                <td>{the(tinhTrang(k))}</td>
+                <td data-ten="Chi nhánh">{k.chi_nhanh ?? 'Tất cả'}</td>
+                <td data-ten="Tình trạng">{the(tinhTrang(k))}</td>
               </tr>
             ))}
           </tbody>
@@ -246,7 +246,15 @@ function FormKm({ k, dong, xong }: { k: ChuongTrinh | null; dong: () => void; xo
 }
 
 const TT_V = (v: DongVoucher): [string, string] =>
-  v.chung_tu_id ? ['Đã dùng', ''] : !v.hoat_dong ? ['Đã hủy', 'do'] : v.het_han ? ['Hết hạn', ''] : ['Còn dùng được', 'xanh'];
+  v.chung_tu_id
+    ? ['Đã dùng', '']
+    : !v.hoat_dong
+      ? ['Đã hủy', 'do']
+      : v.so_lan && v.da_dung >= v.so_lan
+        ? ['Hết lượt', '']
+        : v.het_han
+          ? ['Hết hạn', '']
+          : ['Còn dùng được', 'xanh'];
 export function Voucher() {
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('');
@@ -310,7 +318,7 @@ export function Voucher() {
             cau={`Hủy voucher ${hop.ma}? Khách cầm mã này sẽ không dùng được nữa.`}
             nut="Hủy mã"
             dong={() => datHop(null)}
-            lam={async () => (await gui(`/api/voucher/${hop.id}/huy`), datLan((n) => n + 1))}
+            lam={async () => (await gui(`/api/voucher/${hop.id}/huy`), bao(`Đã hủy mã ${hop.ma}`), datLan((n) => n + 1))}
           />
         )
       )}

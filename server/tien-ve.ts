@@ -224,6 +224,15 @@ async function tuKhop(t: Tx, id: string): Promise<boolean> {
   return !!khop;
 }
 
+/** Nói lại cho người vừa dán tin: khoản này đã khớp với phiếu nào, chưa khớp thì vì sao. */
+export async function ketQuaKhop(t: Tx, id: string, cn: string): Promise<{ khop?: string; chua_khop?: string }> {
+  const [k] = await t.q<{ ma: string }>(
+    'select coalesce(c.ma, q.ma) as ma from khop_tien k join phieu_quy q on q.id = k.phieu_id left join chung_tu c on c.id = q.chung_tu_id where k.tien_ve_id = $1 and k.go_luc is null',
+    [id],
+  );
+  return k ? { khop: k.ma } : { chua_khop: (await xetTien(t, (await docTien(t, id))!, cn)).ly_do };
+}
+
 /** Khách quét mã rồi chuyển trước khi người bán bấm Thanh toán: lúc tin tới chưa có hóa đơn, nên mỗi phút xem lại. */
 export async function khopLai(db: Db) {
   const cho = await db.q<{ id: string; noi_dung: string }>(

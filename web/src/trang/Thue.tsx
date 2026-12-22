@@ -46,7 +46,7 @@ function BangTinh<T extends { khoa: string }>({ cot, dong, rong }: { cot: Cot<T>
   if (!dong.length) return <div className="trong-rong">{rong}</div>;
   return (
     <Cuon>
-      <table>
+      <table className="the-dt du-ten">
         <thead>
           <tr>
             {cot.map((c) => (
@@ -59,8 +59,8 @@ function BangTinh<T extends { khoa: string }>({ cot, dong, rong }: { cot: Cot<T>
         <tbody>
           {dong.map((d) => (
             <tr key={d.khoa}>
-              {cot.map((c) => (
-                <td key={c.ten} className={c.so ? 'so' : ''}>
+              {cot.map((c, i) => (
+                <td key={c.ten} className={`${c.so ? 'so' : ''} ${i ? '' : 'ca-dong'}`} data-ten={c.ten}>
                   {c.ve(d)}
                 </td>
               ))}
@@ -106,12 +106,18 @@ function GhiSo({ d, dong, xong }: { d: PhieuGhiSo; dong: () => void; xong: () =>
 
 const tien = <K extends string>(ten: string, k: K): Cot<Record<K, number>> => ({ ten, so: true, ve: (r) => vnd(r[k]), csv: (r) => r[k] });
 
+const KY_THUE = ['hom_nay', 'hom_qua', 'bay_ngay', 'thang_nay', 'thang_truoc'];
 export function BaoCaoThue() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
-  const { data, loi, lai } = useTai<{ dong: DongKe[]; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
-    ky[0] ? `/api/thue/bang-ke?${thamSo({ tu: ky[0], den: ky[1] })}` : null,
+  const du = !!(ky[0] && ky[1]);
+  const t = useTai<{ dong: DongKe[]; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
+    du ? `/api/thue/bang-ke?${thamSo({ tu: ky[0], den: ky[1] })}` : null,
   );
+  const { loi, dang, cu, lai } = t;
+  const data = du ? t.data : undefined;
+  const lop = `khoi cot ${cu ? 'so-cu' : ''}`;
+  const rong = !du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Chưa có hóa đơn nào trong kỳ này' : 'Đang tải';
   const dc = useTai<DongDieuChinh[]>('/api/thue/dieu-chinh');
   const [ghi, datGhi] = useState<PhieuGhiSo | null>(null);
   const nut = (r: PhieuGhiSo & { la_huy?: boolean | null; trang_thai?: string }) =>
@@ -138,11 +144,11 @@ export function BaoCaoThue() {
   const dong = data?.dong.map((d) => ({ ...d, khoa: `${d.id}${d.luc}${d.thue_suat}` })) ?? [];
   return (
     <>
-      <section className="khoi cot">
+      <section className={lop} aria-busy={dang}>
         <div className="loc-ngang">
-          <ChonKy ky={ky} doi={datKy} />
+          <ChonKy ky={ky} doi={datKy} macDinh={KY_THUE} />
           {co('du_lieu.xuat') && dong.length > 0 && (
-            <button type="button" className="nut day" onClick={() => void taiBang('bang-ke-thue-ban-ra', cot, dong)}>
+            <button type="button" className="nut day" disabled={dang} onClick={() => void taiBang('bang-ke-thue-ban-ra', cot, dong)}>
               <Download size={16} />
               Xuất file
             </button>
@@ -150,7 +156,7 @@ export function BaoCaoThue() {
         </div>
         {loi && <p className="loi">{loi}</p>}
         <BangTinh
-          rong="Chưa có hóa đơn nào trong kỳ này"
+          rong={rong}
           dong={[
             ...(data?.theo_thue_suat.map((d) => ({ ...d, khoa: d.thue_suat, ten: tenThue(d.thue_suat) })) ?? []),
             ...(data?.dong.length ? [{ ...data.tong, khoa: 'tong', ten: 'Tổng, bằng doanh thu trong báo cáo bán hàng' }] : []),
@@ -163,15 +169,15 @@ export function BaoCaoThue() {
           ]}
         />
       </section>
-      <section className="khoi cot">
+      <section className={lop}>
         <h2>Từng hóa đơn</h2>
-        <BangTinh rong="Chưa có hóa đơn nào trong kỳ này" dong={dong} cot={cot} />
+        <BangTinh rong={rong} dong={dong} cot={cot} />
       </section>
       <section className="khoi cot">
         <h2>Phải lập hóa đơn điều chỉnh</h2>
         <p className="mo">Hóa đơn điện tử đã phát hành nhưng sau đó khách trả hàng hoặc hóa đơn bị hủy.</p>
         <BangTinh
-          rong="Không có hóa đơn nào phải điều chỉnh"
+          rong={dc.data ? 'Không có hóa đơn nào phải điều chỉnh' : 'Đang tải'}
           dong={dc.data?.map((d) => ({ ...d, khoa: d.id })) ?? []}
           cot={[
             { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} /> },
@@ -192,7 +198,8 @@ export function BaoCaoThue() {
 export function DoiSoat() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
-  const { data, loi } = useTai<SoDoiSoat>(ky[0] ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
+  const du = !!(ky[0] && ky[1]);
+  const { data, loi, dang, cu } = useTai<SoDoiSoat>(du ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
   const cot: Cot<SoDoiSoat['muc'][number]>[] = [
     { ten: 'Đối chiếu', ve: (r) => r.ten },
     { ten: 'Trên sổ', so: true, ve: (r) => soLe(r.so_sach), csv: (r) => r.so_sach },
@@ -207,7 +214,7 @@ export function DoiSoat() {
   return (
     <>
       {loi && <p className="loi">{loi}</p>}
-      <section className="khoi cot">
+      <section className="khoi cot" aria-busy={dang}>
         <div className="hang-nut">
           <h2>Sổ sách có khớp chứng từ không</h2>
           {co('du_lieu.xuat') && muc.length > 0 && (
@@ -240,19 +247,19 @@ export function DoiSoat() {
         <h2>Tiền phải có trong từng quỹ</h2>
         <p className="mo">Hãy so cột Còn lại với tiền thật trong két và số dư tài khoản ngân hàng.</p>
         <BangTinh
-          rong="Chưa có quỹ nào"
+          rong={data ? 'Chưa có quỹ nào' : 'Đang tính'}
           dong={data?.quy.map((q) => ({ ...q, khoa: q.ten })) ?? []}
           cot={[{ ten: 'Quỹ', ve: (r) => r.ten }, tien('Tổng thu', 'thu'), tien('Tổng chi', 'chi'), tien('Còn lại', 'ton')]}
         />
       </section>
-      <section className="khoi cot">
+      <section className={`khoi cot ${cu ? 'so-cu' : ''}`}>
         <div className="loc-ngang">
           <h2>Ca đếm tiền bị lệch</h2>
-          <ChonKy ky={ky} doi={datKy} />
+          <ChonKy ky={ky} doi={datKy} macDinh={KY_THUE} />
         </div>
         <BangTinh
-          rong="Không có ca nào lệch tiền"
-          dong={data?.ca.map((c) => ({ ...c, khoa: c.id })) ?? []}
+          rong={!du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Không có ca nào lệch tiền' : 'Đang tính'}
+          dong={(du && data?.ca.map((c) => ({ ...c, khoa: c.id }))) || []}
           cot={[
             { ten: 'Người giữ ca', ve: (r) => r.nguoi },
             { ten: 'Kết ca', ve: (r) => gio(r.ket_luc) },
