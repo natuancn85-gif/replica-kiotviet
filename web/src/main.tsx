@@ -12,7 +12,7 @@ import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallb
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
-import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi } from './api.ts';
+import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi, useTai } from './api.ts';
 import { xoaNho } from './mat-mang.ts';
 import BanHang from './trang/BanHang.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';
@@ -39,6 +39,7 @@ const PhanTich = tre(() => import('./trang/PhanTich.tsx'), 'PhanTich');
 const DanhSachPhieu = tre(() => import('./trang/Phieu.tsx'), 'default');
 const LapPhieu = tre(() => import('./trang/Phieu.tsx'), 'LapPhieu');
 const ThietLap = tre(() => import('./trang/ThietLap.tsx'), 'default');
+const TienChuyenKhoan = tre(() => import('./trang/TienChuyenKhoan.tsx'), 'TienChuyenKhoan');
 const TrangLo = tre(() => import('./trang/TrangLo.tsx'), 'TrangLo');
 // Máy chủ vừa lên bản mới mà trang đang mở là bản cũ: tải lại một lần để lấy mã mới.
 addEventListener('vite:preloadError', (e) => {
@@ -98,6 +99,7 @@ const MENU: [string, Muc[]][] = [
     ],
   ],
   ['Sổ quỹ', [['Sổ quỹ', '/so-quy', ['quy.xem']]]],
+  ['Chuyển khoản', [['Tiền chuyển khoản', '/tien-chuyen-khoan', ['quy.xem']]]],
   [
     'Nhân viên',
     [
@@ -124,6 +126,34 @@ const MENU: [string, Muc[]][] = [
   ],
   ['Thiết lập', [['Thiết lập', '/thiet-lap', ['thiet_lap.sua']]]],
 ];
+
+/** Dải báo hóa đơn chuyển khoản chưa thấy tiền. Tự xem lại mỗi hai phút khi trang đang mở trước mặt. */
+function BaoTienVe() {
+  const { pathname } = useLocation();
+  const { data, lai } = useTai<{ canh_bao: number; mat_tin: boolean }>('/api/tien-ve/dem');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: đổi trang thì xem lại, pathname là cớ chạy chứ không dùng bên trong
+  useEffect(() => {
+    lai();
+    const t = setInterval(() => document.visibilityState === 'visible' && lai(), 120_000);
+    addEventListener('tien-ve', lai);
+    return () => (clearInterval(t), removeEventListener('tien-ve', lai));
+  }, [pathname, lai]);
+  if (!data) return null;
+  return (
+    <>
+      {data.canh_bao > 0 && (
+        <p className="dai-bao" role="status">
+          Có {data.canh_bao} khoản chuyển khoản chưa thấy tiền về. <Link to="/tien-chuyen-khoan">Xem ngay</Link>
+        </p>
+      )}
+      {data.mat_tin && (
+        <p className="dai-bao" role="status">
+          App không nhận được tin ngân hàng từ máy chủ. <Link to="/tien-chuyen-khoan/tien-ve">Xem cách xử lý</Link>
+        </p>
+      )}
+    </>
+  );
+}
 
 function Khung() {
   const toi = useToi();
@@ -232,6 +262,7 @@ function Khung() {
           Có {toi.bao_an_ninh} báo động an ninh chưa xem. <Link to="/thiet-lap/an-ninh">Xem ngay</Link>
         </p>
       )}
+      {co('quy.xem') && <BaoTienVe />}
       {toi.chay_thu && <p className="dai-bao thu">Bản chạy thử, dữ liệu mẫu. Đừng ghi sổ thật ở đây.</p>}
       <Suspense fallback={<p className="trong-rong">Đang mở</p>}>
         <Outlet />
@@ -406,6 +437,14 @@ function App() {
             element={
               <CanQuyen q={['quy.xem']}>
                 <SoQuy />
+              </CanQuyen>
+            }
+          />
+          <Route
+            path="tien-chuyen-khoan/:tab?"
+            element={
+              <CanQuyen q={['quy.xem']}>
+                <TienChuyenKhoan />
               </CanQuyen>
             }
           />

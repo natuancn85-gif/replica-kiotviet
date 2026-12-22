@@ -11,6 +11,7 @@ import { napDuLieuMau } from './du-lieu-mau.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 import { PHIEN_BAN } from './phien-ban.ts';
 import { tatEm } from './tat-em.ts';
+import { khopLai } from './tien-ve.ts';
 
 let ch: CauHinh;
 try {
@@ -59,6 +60,7 @@ let daBao = 0;
 const hen = [
   setTimeout(ngay, 60_000),
   setInterval(ngay, 24 * 3600_000),
+  setInterval(() => void khopLai(db).catch((e: unknown) => ghiMay('loi', 'khop_lai', chiTietLoi(e))), 60_000),
   setInterval(
     nen('do_nguong', async () => {
       const bao = dem.canhBao();

@@ -71,6 +71,16 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 
 Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
 
+## Tiền chuyển khoản
+
+Dành cho chủ, quản lý, kế toán. Chủ cửa hàng phải bật trước, xem `docs/tien-chuyen-khoan.md`.
+
+1. Đầu trang có dải đỏ báo khoản chuyển khoản chưa thấy tiền về thì bấm **Xem ngay**.
+2. Mở app ngân hàng xem tiền về chưa. Về rồi thì bấm vào dòng đó, bấm **Đã xem, thôi cảnh báo**, ghi lý do. Chưa về thì gọi khách hoặc hỏi người lập hóa đơn.
+3. Mở **Chuyển khoản, Tiền về** để xem các khoản ngân hàng báo về. Khoản nào **Chưa khớp** thì bấm vào, bấm **Chọn hóa đơn để khớp**.
+
+Người bán ở quầy: khi khách quét mã QR, dặn khách giữ nguyên nội dung chuyển khoản. Vẫn phải xem điện thoại báo tiền về rồi mới giao hàng.
+
 ## Phiếu chi và số tiền trong quỹ
 
 Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn số đang có trong sổ, app hỏi lại. Hãy đếm tiền thật và xem có quên ghi khoản thu nào không. Tiền thật vẫn đủ thì bấm **Vẫn chi**. Quỹ nào đang âm sẽ hiện ở trang **Tổng quan**.

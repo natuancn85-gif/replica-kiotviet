@@ -69,5 +69,6 @@ T067,"Bảo hành, bảo trì, phiếu sửa chữa",bán hàng,should,yes,yes,R
 T068,"Nhóm khách: giảm giá, bảng giá, tự lên nhóm",đối tác,should,yes,yes,RT53 RL42,test/day-du.test.ts: nhóm khách giảm 5%; e2e/day-du.spec.ts: T068,server/routes/doi-tac.ts:207,
 T069,"Coupon dùng nhiều lần, giảm theo phần trăm",đối tác,could,yes,yes,AC81 RL43,test/day-du.test.ts: coupon 10% tối đa; e2e/day-du.spec.ts: T069,server/routes/khuyen-mai.ts:66,
 T070,Trả bằng điểm,bán hàng,should,yes,yes,AC82 RL44,test/day-du.test.ts: trả bằng điểm; e2e/day-du.spec.ts: T070,server/chung-tu.ts:297,
-T071,Mã QR chuyển khoản đúng số tiền,bán hàng,should,yes,yes,AC83 IO11,test/day-du.test.ts: mã QR chuyển khoản; e2e/day-du.spec.ts: T071,shared/viet-qr.ts:21,"không tự biết tiền đã về; đã giải mã lại ảnh QR bằng máy, chưa quét bằng app ngân hàng"
+T071,Mã QR chuyển khoản đúng số tiền,bán hàng,should,yes,yes,AC83 IO11,test/day-du.test.ts: mã QR chuyển khoản; e2e/day-du.spec.ts: T071,shared/viet-qr.ts:21,"mang mã đối chiếu cho T073; đã giải mã lại ảnh QR bằng máy, chưa quét bằng app ngân hàng"
 T072,Kênh bán và chi phí nhập trả bên khác,báo cáo,should,yes,yes,RT54 RL45,test/day-du.test.ts: kênh bán vào báo cáo,server/routes/bao-cao.ts:76,
+T073,"Tiền chuyển khoản: nhận tin ngân hàng, tự khớp hóa đơn, cảnh báo chưa thấy tiền",sổ quỹ,should,yes,yes,,test/tien-ve.test.ts; test/doc-tin-mac.test.ts; e2e/tien-chuyen-khoan.spec.ts,server/tien-ve.ts:1,"chủ dự án yêu cầu 22/12, không có ở app gốc; chưa chạy với tin nhắn ngân hàng thật"

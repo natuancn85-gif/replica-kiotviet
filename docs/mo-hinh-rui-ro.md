@@ -18,6 +18,9 @@
 | Người ngoài internet | Vào qua Cloudflare Tunnel, tự khai địa chỉ mạng giả để né chặn | Đường hầm chỉ nối vào app, không lộ cơ sở dữ liệu; app lấy địa chỉ do Cloudflare ghi sau cùng; nên bật thêm Cloudflare Access để chỉ email được phép mới thấy màn đăng nhập | Tài khoản Cloudflare bị chiếm thì đổi được đường đi |
 | Thu ngân gian lận | Xóa, sửa hóa đơn để giữ tiền | Hủy cần quyền và lý do, sổ chỉ ghi thêm, nhật ký nối băm, đối soát két lúc kết ca | Bán không nhập vào app; phải kiểm kho mới thấy |
 | Thu ngân gian lận | Tự giảm nợ khách, tự cộng điểm | Quyền điều chỉnh nợ tách riêng cho quản lý và kế toán | Quản lý thông đồng |
+| Người ngoài internet | Gửi tin báo tiền về giả để hóa đơn thành "đã thấy tiền" | Đường nhận tin chỉ nhận chương trình trên chính máy chủ, có khóa bí mật mã hóa trong cơ sở dữ liệu; gọi qua Cloudflare hoặc cổng HTTPS là bị từ chối; sai khóa thì báo chủ | SMS giả tên ngân hàng gửi thẳng vào điện thoại; khoản lớn phải xem app ngân hàng |
+| Thu ngân gian lận | Ghi hóa đơn tiền mặt thành chuyển khoản để giữ tiền | Hóa đơn chuyển khoản không thấy tiền về thì vào cảnh báo; thu ngân không gạt được cảnh báo | Người có quyền sổ quỹ dán tin giả; có ghi tên người dán |
+| Người có quyền trên máy chủ | Đọc tin nhắn của chủ trên máy Mac, kể cả OTP | Chương trình chỉ đọc tin của ngân hàng đã khai, bỏ tin OTP | Ai đăng nhập được máy Mac thì mở được Tin nhắn; phải giữ mật khẩu máy |
 | Nhân viên chi nhánh khác | Đổi mã số để xem chi nhánh khác | Mọi đường dẫn kiểm chi nhánh ở máy chủ, bài thử quét đủ đường dẫn | Không thấy |
 | Nhân viên đã nghỉ | Dùng phiên cũ trên điện thoại | Tắt tài khoản là mọi máy bị đăng xuất | Chủ quên tắt tài khoản |
 | Kẻ trộm máy quầy | Mở app trên máy đã nhớ | Phải có PIN, sai 5 lần thì khóa; chủ đăng xuất được từ xa | Đơn chờ gửi lúc mất mạng nằm trên máy |

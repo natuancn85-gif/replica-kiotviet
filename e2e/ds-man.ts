@@ -25,6 +25,7 @@ const THAM_SO: Record<string, () => string[]> = {
   'thiet-lap/:tab?': () => ['', ...tab('trang/ThietLap.tsx', "['cua-hang'", 'export default function ThietLap')],
   'nhan-vien/:tab': () => tab('trang/NhanVien.tsx', "['ho-so'", "tab === 'ho-so' ?"),
   'phan-tich/:ten': () => tab('trang/PhanTich.tsx', "['kinh-doanh'", '];'),
+  'tien-chuyen-khoan/:tab?': () => ['', ...tab('trang/TienChuyenKhoan.tsx', "['canh-bao'", 'const Trang')],
   'bao-cao/:ten': () => tab('trang/BaoCao.tsx', "['cuoi-ngay'", '];'),
 };
 

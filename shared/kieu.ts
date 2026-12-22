@@ -137,6 +137,58 @@ export interface TienCuaPhieu {
   tai_khoan: string;
   da_huy: boolean;
   dao_cua_id: string | null;
+  /** Tiền ngân hàng báo đã về cho phiếu này. Trống khi chưa bật theo dõi tiền chuyển khoản. */
+  da_ve: number | null;
+}
+/** Một khoản tiền ngân hàng báo về. */
+export interface DongTienVe {
+  id: string;
+  nguon: 'sms' | 'tay';
+  thoi_gian: string;
+  luc_ngan_hang: string | null;
+  so_tien: number;
+  /** Phần chưa khớp với phiếu thu nào. */
+  con: number;
+  noi_dung: string;
+  duoi_tai_khoan: string;
+  tai_khoan: string | null;
+  nguoi_tao: string | null;
+  bo_qua_ly_do: string;
+  bo_qua_boi: string | null;
+  ly_do: string;
+  khop: {
+    phieu_id: string;
+    ma: string;
+    chung_tu_id: string | null;
+    ma_chung_tu: string | null;
+    so_tien: number;
+    nguoi: string | null;
+    luc: string;
+  }[];
+}
+interface PhieuChoTien {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  so_tien: number;
+  da_ve: number;
+  tai_khoan: string;
+  chung_tu_id: string | null;
+  ma_chung_tu: string | null;
+  khach: string;
+}
+/** Phiếu thu chuyển khoản có thể là của khoản tiền đang xem. */
+export interface GoiYTien extends PhieuChoTien {
+  dung_ma: boolean;
+}
+/** Phiếu thu chuyển khoản chưa thấy đủ tiền. */
+export interface CanhBaoTien extends PhieuChoTien {
+  loai: string;
+  nguoi_tao: string | null;
+  trang_thai: 'cho' | 'chua_ve' | 'thieu';
+  xem_ly_do: string | null;
+  xem_boi: string | null;
+  xem_luc: string | null;
 }
 /** Một phiếu mở ra xem đủ. */
 export interface PhieuDayDu extends Phieu {

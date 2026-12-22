@@ -275,7 +275,8 @@ export function HopQr({ tk, tien, noiDung, dong }: { tk: TaiKhoanQuy; tien: numb
         </p>
       </div>
       <p className="loi" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', margin: 0 }}>
-        App không tự biết tiền đã về. Hãy xem thông báo của ngân hàng rồi mới bấm Thanh toán.
+        Hộp này không tự biết tiền đã về. Hãy xem thông báo của ngân hàng rồi mới bấm Thanh toán. Khách giữ nguyên nội dung chuyển khoản thì app tự
+        khớp được với hóa đơn.
       </p>
     </Hop>
   );

@@ -332,12 +332,14 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
     const h = await taoHang(chu, 'Nửa đêm', { gia_ban: 111_000, thue: '10' });
     const k = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Nửa đêm' })).id;
     await m.db.q(`update hang_hoa set tao_luc = '2026-01-01'`);
+    await m.db.q(`update cau_hinh_tien_ve set kenh = 'tay', bat_tu = '2026-01-01'`);
+    const tk = (await chu.post('/api/tai-khoan-quy', { loai: 'ngan_hang', ten: 'Nửa đêm' })).id;
     for (const [ngay, luc, sl] of [
       [CUOI, `${CUOI} 23:59:59.999+07`, 1],
       [DAU, `${DAU} 00:00:00+07`, 2],
     ] as const) {
       const p = await chu.post('/api/nhap-hang', nhapMau(b, { dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 50_000 }] }));
-      const x = await chu.post('/api/ban-hang', banMau(b, { khach_id: k, dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 111_000 }], thanh_toan: tm(sl * 11_000), giao: { doi_tac_id: b.n.giao, nguoi_nhan: 'A', dia_chi: 'B', phi: sl * 1000, thu_ho: false } })); // biome-ignore format: gọn
+      const x = await chu.post('/api/ban-hang', banMau(b, { khach_id: k, dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 111_000 }], thanh_toan: [{ phuong_thuc: 'chuyen_khoan', so_tien: sl * 11_000, tai_khoan_id: tk }], giao: { doi_tac_id: b.n.giao, nguoi_nhan: 'A', dia_chi: 'B', phi: sl * 1000, thu_ho: false } })); // biome-ignore format: gọn
       const s = await chu.post('/api/sua-chua', { doi_tac_id: k, ten_hang: 'Máy', tinh_trang: `lần ${sl}`, phi: 0 });
       id[ngay] = x.id;
       for (const c of [p.id, x.id]) {
@@ -347,6 +349,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
         await luiNgay(m.db, 'update phieu_quy set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
         await luiNgay(m.db, 'update nhat_ky set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
       }
+      await m.db.q(`insert into tien_ve (nguon, ma_ngoai, so_tien, luc_ngan_hang) values ('tay', $1, $2, $3)`, [luc, sl * 1000, luc]);
       await luiNgay(m.db, 'update sua_chua set tao_luc = $2 where id = $1', [s.id, luc]);
       await luiNgay(m.db, `insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca, mo_luc, ket_luc, tien_phai_co, tien_dem, ly_do) select $1, id, 0, $2::timestamptz - interval '1 hour', $2, 0, $3, 'Lệch' from nguoi_dung where ten_dang_nhap = 'chu'`, [b.cn, luc, sl]); // biome-ignore format: gọn
       await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: b.n.nv, ngay, loai: 'lam', cong: sl / 2 });
@@ -362,6 +365,8 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
     const doanhThu = (n: number) => n / 111_000;
     const dem1 = (ds: unknown[], n: number) => (ds.length === 1 ? n : Number.NaN);
     const DOC: Record<string, Doc> = {
+      'GET /api/tien-ve': (x) => dem1(x.dong, x.tong.so_tien / 1000),
+      'GET /api/tien-ve/canh-bao': (x) => dem1(x.dong, x.tong.so_tien / 11_000),
       'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
       'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
       'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),

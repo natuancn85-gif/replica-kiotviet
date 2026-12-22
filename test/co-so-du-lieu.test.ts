@@ -42,7 +42,7 @@ describe('lược đồ', () => {
     expect(r).toEqual([]);
     const tien = await m.db.q(
       `select table_name || '.' || column_name as cot, data_type from information_schema.columns c join information_schema.tables t using (table_schema, table_name) where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
-         and column_name ~ '^(tong|da_tra|so_tien|don_gia|gia_ban|gia|no|tien_.*|khach_dua|tru_no|tru_coc|coc_con|thanh_tien|phu_phi|phi|thu_ho|thuc_nhan|luong_chinh|du_cuoi|muc_luong)$' and data_type not in ('bigint', 'numeric')`,
+         and column_name ~ '^(tong|da_tra|so_tien|don_gia|gia_ban|gia|no|tien_.*|khach_dua|tru_no|tru_coc|coc_con|thanh_tien|phu_phi|phi|thu_ho|thuc_nhan|luong_chinh|du_cuoi|muc_luong)$' and column_name !~ '_id$' and data_type not in ('bigint', 'numeric')`,
     );
     expect(tien).toEqual([]);
   });
@@ -96,7 +96,7 @@ describe('lược đồ', () => {
     expect(r.map((x) => x.cot).filter((c) => !DUOC_AM[c])).toEqual([]);
   });
 
-  const SO = ['chung_tu', 'chung_tu_dong', 'the_kho', 'the_lo', 'so_no', 'so_diem', 'phieu_quy', 'nhat_ky'];
+  const SO = ['chung_tu', 'chung_tu_dong', 'the_kho', 'the_lo', 'so_no', 'so_diem', 'phieu_quy', 'nhat_ky', 'tien_ve', 'khop_tien'];
   /** Cột của chứng từ đã chốt được đổi sau đó, và vì sao. */
   const DOI_DUOC: Record<string, string> = {
     'chung_tu.trang_thai': 'hủy, nhận hàng, đơn đặt giao dần',
@@ -110,6 +110,11 @@ describe('lược đồ', () => {
     'chung_tu.bang_gia_id': 'bảng giá bị xóa',
     'chung_tu_dong.so_da_tra': 'số đã trả lại',
     'chung_tu_dong.tien_da_tra': 'tiền đã trả lại',
+    'tien_ve.tai_khoan_id': 'tài khoản khai sau khi tin tới',
+    'tien_ve.bo_qua_ly_do': 'lý do bỏ qua',
+    'tien_ve.bo_qua_boi_id': 'người bỏ qua',
+    'tien_ve.bo_qua_luc': 'lúc bỏ qua',
+    'khop_tien.go_luc': 'lúc gỡ khớp',
     'phieu_quy.da_huy': 'đánh dấu đã có phiếu đảo',
     'phieu_quy.bang_luong_id': 'gỡ khỏi bảng lương bỏ chốt',
     'phieu_quy.nguoi': 'chỉ đổi thành "Khách đã xóa" khi khách yêu cầu xóa dữ liệu',

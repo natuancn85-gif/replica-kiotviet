@@ -32,8 +32,8 @@ const khac = (a: Record<string, string>, c: Record<string, string>) => Object.ke
 const CHI_DOC = ['POST /api/hang-hoa/don-vi'];
 /** Lệnh về chính mật khẩu của mình: không đi qua khóa chống lặp vì phải kiểm lại mật khẩu mỗi lần; làm hai lần kết quả vẫn thế. */
 const TU_LAP = /^POST \/api\/(doi-mat-khau|toi\/)/;
-/** Mã đặt lại mật khẩu không được cất lại để trả lần hai. Gửi lại thì sinh mã mới và mã cũ hết hiệu lực. */
-const MA_MOT_LAN = ['POST /api/nguoi-dung/:id/ma-dat-lai'];
+/** Mã đặt lại mật khẩu, khóa kết nối không được cất lại để trả lần hai. Gửi lại thì sinh mã mới và mã cũ hết hiệu lực. */
+const MA_MOT_LAN = ['POST /api/nguoi-dung/:id/ma-dat-lai', 'POST /api/tien-ve/cau-hinh/khoa'];
 
 const vaoMay = async (app: May['app'], n: number) => {
   const r = await app.request('/api/dang-nhap', { method: 'POST', headers: { 'x-ung-dung': '1' }, body: JSON.stringify({ ten_dang_nhap: 'chu', mat_khau: MK }) }, tuMay(`10.9.${n >> 8}.${n & 255}`)); // biome-ignore format: gọn

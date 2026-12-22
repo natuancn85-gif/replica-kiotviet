@@ -18,11 +18,19 @@ it('đường dẫn không cần đăng nhập đúng bằng danh sách đã duy
     'POST /api/dat-lai-mat-khau',
     'POST /api/lam-moi',
     'POST /api/quen-mat-khau',
+    'POST /api/tien-ve/nhan',
   ]);
 });
 
 const doc = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const HUONG_DAN = ['README.md', 'docs/huong-dan-su-dung.md', 'docs/so-tay-su-co.md', 'docs/muc-tieu-phuc-hoi.md', 'docs/du-lieu-ca-nhan.md'];
+const HUONG_DAN = [
+  'README.md',
+  'docs/huong-dan-su-dung.md',
+  'docs/tien-chuyen-khoan.md',
+  'docs/so-tay-su-co.md',
+  'docs/muc-tieu-phuc-hoi.md',
+  'docs/du-lieu-ca-nhan.md',
+];
 it.each(HUONG_DAN)('6.4 %s: lệnh, tài liệu và tên mục nhắc tới đều có thật', (p) => {
   const s = doc(p);
   for (const [, f] of s.matchAll(/(?<![\w/.-])\/?(van-hanh\/[\w-]+\.sh)/g)) expect(existsSync(new URL(`../${f}`, import.meta.url)), f).toBe(true);

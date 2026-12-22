@@ -252,6 +252,28 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'DELETE /api/vai-tro/:ma': async (b) => ({ url: `/api/vai-tro/${(await b.chu.post('/api/vai-tro', { ten: `Vai trò ${so()}` })).ma}` }),
   'PUT /api/thue/hoa-don/:id': async (b) => ({ url: `/api/thue/hoa-don/${(await ban(b)).id}`, body: { ky_hieu: '1C26TAA', so: String(so()), ngay: homNay() } }), // biome-ignore format: gọn
   'POST /api/an-ninh/da-xem': () => ({ url: '/api/an-ninh/da-xem', body: {} }),
+  // Tiền chuyển khoản về ngân hàng. Khoản tiền mẫu luôn khớp dở với phiếu thu của chi nhánh này, nên chi nhánh kia không thấy.
+  'POST /api/tien-ve/dan': async (b) => (
+    await batTien(b), { url: '/api/tien-ve/dan', body: { tin: `TK 0123456789 GD: +2,000VND 10:20 22/12/2026 ND: tin mau ${so()}` } }
+  ),
+  'POST /api/tien-ve/:id/khop': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/khop`, body: { phieu: [(await phieuCk(b)).id] } }),
+  'POST /api/tien-ve/:id/go': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/go`, body: HUY }),
+  'POST /api/tien-ve/:id/bo-qua': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b)).id}/bo-qua`, body: HUY }),
+  'POST /api/tien-ve/:id/mo-lai': async (b) => ({ url: `/api/tien-ve/${(await tienDo(b, 'Đã xem')).id}/mo-lai`, body: {} }),
+  'POST /api/tien-ve/canh-bao/:id/da-xem': async (b) => ({ url: `/api/tien-ve/canh-bao/${(await phieuCk(b)).id}/da-xem`, body: HUY }),
+  'DELETE /api/tien-ve/canh-bao/:id/da-xem': async (b) => {
+    const { id } = await phieuCk(b);
+    await b.m.db.q(
+      `insert into canh_bao_da_xem (phieu_id, ly_do, nguoi_tao_id) select $1, 'Đã xem', id from nguoi_dung where ten_dang_nhap = 'chu'`,
+      [id],
+    );
+    return { url: `/api/tien-ve/canh-bao/${id}/da-xem` };
+  },
+  'PUT /api/tien-ve/cau-hinh': () => ({
+    url: '/api/tien-ve/cau-hinh',
+    body: { kenh: 'tay', nguoi_gui: ['Ngân hàng'], khong_theo_doi: [], cho_phut: 10 + (so() % 100) },
+  }),
+  'POST /api/tien-ve/cau-hinh/khoa': () => ({ url: '/api/tien-ve/cau-hinh/khoa', body: {} }),
   // Việc của chính người đang đăng nhập.
   'POST /api/doi-mat-khau': () => ({ url: '/api/doi-mat-khau', body: { cu: MK, moi: MK } }),
   'POST /api/toi/pin': () => ({ url: '/api/toi/pin', body: { mat_khau: MK, pin: '285913' } }),
@@ -270,6 +292,24 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/toi/phien/${p!.id}/dang-xuat`, body: {} };
   },
 };
+const batTien = (b: Bo) => b.m.db.q(`update cau_hinh_tien_ve set kenh = 'tay', bat_tu = coalesce(bat_tu, now())`);
+/** Phiếu thu chuyển khoản 1.000 đ chưa thấy tiền về. */
+async function phieuCk(b: Bo) {
+  await batTien(b);
+  const [k] = await b.m.db.q(`select id from tai_khoan_quy where loai = 'ngan_hang' order by ten limit 1`);
+  const h = await ban(b, { thanh_toan: [{ phuong_thuc: 'chuyen_khoan', so_tien: 1000, tai_khoan_id: k!.id }] });
+  return (await b.m.db.q<{ id: string }>('select id from phieu_quy where chung_tu_id = $1', [h.id]))[0]!;
+}
+/** Khoản tiền 5.000 đ mới khớp 1.000 đ. */
+async function tienDo(b: Bo, boQua = '') {
+  const p = await phieuCk(b);
+  const [v] = await b.m.db.q<{ id: string }>(
+    `insert into tien_ve (nguon, ma_ngoai, so_tien, noi_dung, bo_qua_ly_do, bo_qua_luc) values ('tay', $1, 5000, 'mau', $2, case when $2 = '' then null else now() end) returning id`,
+    [khoa(), boQua],
+  );
+  await b.m.db.q('insert into khop_tien (tien_ve_id, phieu_id, so_tien) values ($1,$2,1000)', [v!.id, p.id]);
+  return v!;
+}
 const dongCa = (b: Bo) => b.m.db.q('delete from ca_lam');
 /** Mở ca sẵn cho mọi người dùng ở chi nhánh này. */
 const moCa = (b: Bo) => b.m.db.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) select $1, id, 100000 from nguoi_dung', [b.cn]);
@@ -281,7 +321,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
       '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/nguoi-dung',
       '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
-      '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
+      '/api/tai-khoan-quy', '/api/tien-ve', '/api/tien-ve/canh-bao', '/api/tien-ve/cau-hinh', '/api/tien-ve/dem', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn
   ),
   ...Object.fromEntries(
@@ -309,6 +349,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     const [l] = await b.m.db.q('select id from lo_hang where so_lo = $1', [so_lo]);
     return `/api/lo/${l!.id}/lich-su`;
   },
+  'GET /api/tien-ve/:id/goi-y': async (b) => `/api/tien-ve/${(await tienDo(b)).id}/goi-y`,
   'GET /api/voucher/tra': async (b) => {
     const ma = `TRA${so()}`;
     await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma });
