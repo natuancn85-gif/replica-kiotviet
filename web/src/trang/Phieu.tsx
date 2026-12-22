@@ -20,7 +20,7 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
   XH: { ten: 'Xuất hủy', quyen: ['kho.xuat_huy'], lap: 'kho.xuat_huy', rong: 'Chưa có phiếu xuất hủy nào khớp' },
 };
 const LA_KHO = ['KK', 'CH', 'XH'];
-const ChonPT = ({ gt, doi }: { gt: string; doi: (s: string) => void }) => <select value={gt} onChange={(e) => doi(e.target.value)}>{Object.entries(PHUONG_THUC).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>;
+const ChonPT = ({ gt, doi }: { gt: string; doi: (s: string) => void }) => <select aria-label="Trả bằng" value={gt} onChange={(e) => doi(e.target.value)}>{Object.entries(PHUONG_THUC).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>;
 
 /** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
 export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
@@ -308,7 +308,7 @@ function Lap({ loai, mo, chep, dat: tuDon }: { loai: string; mo: string | null; 
             <div className="hang-nut"><button className="nut" onClick={() => datB({ ...b, da_tra: kq.tong })}>Trả đủ</button><ChonPT gt={b.phuong_thuc} doi={(phuong_thuc) => datB({ ...b, phuong_thuc })} /></div>
             {b.da_tra > kq.tong ? <p className="loi">Tiền trả lớn hơn số cần trả</p> : <div className="cap"><span>Còn nợ nhà cung cấp</span><b className={kq.tong > b.da_tra ? 'am' : ''}>{vnd(kq.tong - b.da_tra)}</b></div>}</>}
           </>}
-          {loai === 'CH' && <O ten="Chuyển đến chi nhánh" bat><select aria-label="Trả bằng" value={b.chi_nhanh_den_id} onChange={(e) => datB({ ...b, chi_nhanh_den_id: e.target.value })}><option value="">Chọn chi nhánh nhận</option>{cn?.filter((c) => c.hoat_dong && c.id !== layChiNhanh()).map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></O>}
+          {loai === 'CH' && <O ten="Chuyển đến chi nhánh" bat><select value={b.chi_nhanh_den_id} onChange={(e) => datB({ ...b, chi_nhanh_den_id: e.target.value })}><option value="">Chọn chi nhánh nhận</option>{cn?.filter((c) => c.hoat_dong && c.id !== layChiNhanh()).map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></O>}
           {loai === 'XH' && <O ten="Lý do xuất" bat><input value={b.ly_do} list="ly-do" onChange={(e) => datB({ ...b, ly_do: e.target.value })} /><datalist id="ly-do">{['Hàng hỏng', 'Hết hạn', 'Dùng nội bộ', 'Hàng mẫu, cho tặng'].map((x) => <option key={x} value={x} />)}</datalist></O>}
           {!nhap && <div className="cap"><span>Số mặt hàng</span><b>{ds.length}</b>{kiem && <><span>Số mặt hàng lệch</span><b className={lech ? 'am' : ''}>{lech}</b></>}</div>}
           <O ten="Ghi chú"><textarea value={b.ghi_chu} onChange={(e) => datB({ ...b, ghi_chu: e.target.value })} /></O>

@@ -25,3 +25,7 @@
 ### BUG-006: Năm loại lỗi cho người dùng trình đọc màn hình (nhãn ô chọn, danh sách gợi ý, dòng mở rộng)
 - Mức độ: S3
 - Trạng thái: đã sửa, quét lại 0 lỗi
+
+### BUG-007: Ô chọn chi nhánh nhận hàng bị gắn nhầm nhãn "Trả bằng" khi sửa BUG-006
+- Mức độ: S3
+- Trạng thái: đã sửa; bài e2e T018 bắt được trước khi giao
