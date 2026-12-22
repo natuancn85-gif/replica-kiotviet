@@ -341,9 +341,10 @@ describe('T021 T023 T024 công nợ và quỹ', () => {
     expect([await no(k.id), (await tonQuy()) - q0]).toEqual([290000, 200000]);
     expect((await chu.thu('POST', `/api/doi-tac/${k.id}/thanh-toan`, { khoa_lap: khoa(), so_tien: 300000 })).status).toBe(409);
     await chu.post(`/api/so-quy/${p.id}/huy`);
-    expect([await no(k.id), await tonQuy()]).toEqual([490000, q0]);
+    // Hủy phiếu là coi như lần thu chưa xảy ra: trả lại cả 200.000 tiền thu lẫn 10.000 chiết khấu.
+    expect([await no(k.id), await tonQuy()]).toEqual([500000, q0]);
     expect((await chu.thu('POST', `/api/so-quy/${p.id}/huy`)).status).toBe(409);
-    await chu.post(`/api/doi-tac/${k.id}/dieu-chinh`, { no_cu: 490000, no_moi: 0, ghi_chu: 'xóa nợ' });
+    await chu.post(`/api/doi-tac/${k.id}/dieu-chinh`, { no_cu: 500000, no_moi: 0, ghi_chu: 'xóa nợ' });
     expect(await no(k.id)).toBe(0);
     expect((await chu.thu('DELETE', `/api/doi-tac/${k.id}`)).status).toBe(409);
   });

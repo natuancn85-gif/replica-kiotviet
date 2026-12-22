@@ -61,7 +61,7 @@ Khách muốn xem điểm ngay: mở **Khách hàng**, bấm tên khách, chọn
 ## Đầu ca và cuối ca
 
 1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
-2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính lệch bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch.
+2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính thừa hay thiếu bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch, rồi ghi lý do. Kết xong app hiện tóm tắt ca vừa kết.
 
 Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Cách bán hàng** thì ai chưa mở ca sẽ không thanh toán được. Khi đó app tự hiện hộp **Ca làm việc**: gõ số tiền có trong két, bấm **Mở ca**, đóng hộp rồi thanh toán lại. Giỏ hàng vẫn còn nguyên.
 
@@ -89,7 +89,7 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 
 ## Thu nợ, trả nợ
 
-Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
+Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Giảm bớt nợ cho khách thì gõ vào ô **Chiết khấu**, số tiền thu tự trừ đi. Lỡ thu nhầm thì hủy phiếu ở **Sổ quỹ**: nợ trở lại như trước, kể cả phần chiết khấu. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
 
 ## Tiền chuyển khoản
 
@@ -97,7 +97,7 @@ Dành cho chủ, quản lý, kế toán. Chủ cửa hàng phải bật trước
 
 1. Đầu trang có dải đỏ báo khoản chuyển khoản chưa thấy tiền về thì bấm **Xem ngay**.
 2. Mở app ngân hàng xem tiền về chưa. Về rồi thì bấm vào dòng đó, bấm **Đã xem, thôi cảnh báo**, ghi lý do. Chưa về thì gọi khách hoặc hỏi người lập hóa đơn.
-3. Mở **Chuyển khoản, Tiền về** để xem các khoản ngân hàng báo về. Khoản nào **Chưa khớp** thì bấm vào, bấm **Chọn hóa đơn để khớp**.
+3. Mở **Chuyển khoản, Tiền về** để xem các khoản ngân hàng báo về. Dán tin bằng tay thì app báo ngay đã khớp hóa đơn nào, hoặc vì sao chưa khớp. Khoản nào **Chưa khớp** thì bấm vào, bấm **Chọn hóa đơn để khớp**.
 
 Người bán ở quầy: khi khách quét mã QR, dặn khách giữ nguyên nội dung chuyển khoản. Vẫn phải xem điện thoại báo tiền về rồi mới giao hàng.
 

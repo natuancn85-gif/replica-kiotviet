@@ -43,6 +43,13 @@ interface KhachLe extends MuaTrongKy {
   le: true;
 }
 
+/** Số dòng của từng loại. */
+const demLoai = (ds: { loai: string }[]) => {
+  const kq: Record<string, number> = {};
+  for (const { loai } of ds) kq[loai] = (kq[loai] ?? 0) + 1;
+  return kq;
+};
+
 export function routePhanTich(app: Hono<Bien>) {
   app.use('/api/phan-tich/*', async (c, next) => {
     can(c.get('ctx'), 'bao_cao.xem');
@@ -78,13 +85,16 @@ export function routePhanTich(app: Hono<Bien>) {
       `select coalesce(n.ten, 'Chưa có nhóm') as ten, ${COT} from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id ${l.sql} group by 1 order by doanh_thu desc limit 10`,
       l.ts,
     );
-    // Chi phí theo loại phiếu quỹ có hạch toán, phiếu hủy trừ lại.
+    // Chi phí theo loại phiếu quỹ có hạch toán. Phiếu hủy trừ vào đúng khoản của phiếu gốc, để tổng bằng dòng chi phí ở báo cáo Kết quả kinh doanh.
     const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
     locNgay(p, c, 'p.thoi_gian');
-    const chiPhi = await x.db.q(
-      `select case p.loai when 'khac' then p.dien_giai else p.loai end as ten, sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end)::bigint as so_tien from phieu_quy p ${p.sql} and ((p.chieu = 'chi') = (p.dao_cua_id is null)) group by 1 having sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end) > 0 order by 2 desc limit 12`,
+    const chiPhi = await x.db.q<{ ten: string; so_tien: number }>(
+      `select case p.loai when 'khac' then coalesce(g.dien_giai, p.dien_giai) else p.loai end as ten, sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end)::bigint as so_tien
+         from phieu_quy p left join phieu_quy g on g.id = p.dao_cua_id ${p.sql} and ((p.chieu = 'chi') = (p.dao_cua_id is null)) group by 1 having sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end) <> 0 order by 2 desc`,
       p.ts,
     );
+    // Mười hai khoản lớn nhất, còn lại gộp một dòng. Khoản âm là phiếu của kỳ trước bị hủy trong kỳ này.
+    const conLai = chiPhi.slice(12).reduce((a, k) => a + k.so_tien, 0);
     const g = await gop;
     const lay = (chieu: Chieu, gioiHan?: number) => {
       const ds = g.flatMap((r) => {
@@ -104,7 +114,7 @@ export function routePhanTich(app: Hono<Bien>) {
       kenh: lay('kenh', 20),
       nhom: await nhomHang,
       nhan_vien: lay('nguoi', 10),
-      chi_phi: chiPhi,
+      chi_phi: [...chiPhi.slice(0, 12), ...(conLai ? [{ ten: 'Các khoản nhỏ khác', so_tien: conLai }] : [])],
     });
   });
 
@@ -126,7 +136,7 @@ export function routePhanTich(app: Hono<Bien>) {
       `with b as (select k.hang_hoa_id, greatest(-sum(k.so_luong) filter (where k.thoi_gian >= now() - interval '30 days'), 0) as ban30, max(k.thoi_gian) filter (where k.loai = 'ban') as ban_cuoi
           from the_kho k left join chung_tu c on c.id = k.chung_tu_id where k.chi_nhanh_id = $1 and (k.loai in ('ban','tra_hang') or (k.loai = 'huy' and c.loai in ('HD','TH'))) group by 1)
       select h.id, h.ma, h.ten, d.ten as don_vi, k.so_luong as ton, round(k.gia_tri)::bigint as gia_tri, coalesce(b.ban30, 0) as ban30, b.ban_cuoi,
-          case when coalesce(b.ban30, 0) > 0 then floor(k.so_luong / (b.ban30 / 30))::int end as con_ngay, ${NAY} - (coalesce(b.ban_cuoi, h.tao_luc) ${VN})::date as nam_yen
+          case when coalesce(b.ban30, 0) > 0 then floor(k.so_luong * 30 / b.ban30)::int end as con_ngay, ${NAY} - (coalesce(b.ban_cuoi, h.tao_luc) ${VN})::date as nam_yen
         from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id and h.hoat_dong join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join b on b.hang_hoa_id = h.id where k.chi_nhanh_id = $1`,
       [x.cn],
     );
@@ -140,25 +150,23 @@ export function routePhanTich(app: Hono<Bien>) {
     const giua = (ds: number[]) => (ds.length ? ds.sort((a, b) => a - b)[Math.floor(ds.length / 2)]! : 0);
     const [sl, lai] = [giua(ban.map((b) => b.so_luong)), giua(ban.map((b) => b.lai))];
     const co = r.filter((h) => Number(h.ton) > 0);
+    const phanLoai = ban.map((b) => ({
+      ...b,
+      loai: b.so_luong >= sl ? (b.lai >= lai ? 'ngoi_sao' : 'ban_chay') : b.lai >= lai ? 'tiem_nang' : 'can_xem',
+    }));
+    const sapHet = r.filter((h) => h.con_ngay !== null && h.con_ngay <= 30).sort((a, b) => a.con_ngay! - b.con_ngay!);
+    const namYen = co.filter((h) => h.nam_yen >= 30).sort((a, b) => b.nam_yen - a.nam_yen || b.gia_tri - a.gia_tri);
+    const tonNhieu = co.filter((h) => h.con_ngay !== null && h.con_ngay > 90).sort((a, b) => b.con_ngay! - a.con_ngay!);
     return c.json({
       so_mat_hang: co.length,
       tong_ton: co.reduce((a, h) => a + Number(h.ton), 0),
       gia_tri: co.reduce((a, h) => a + h.gia_tri, 0),
-      sap_het: r
-        .filter((h) => h.con_ngay !== null && h.con_ngay <= 30)
-        .sort((a, b) => a.con_ngay! - b.con_ngay!)
-        .slice(0, 200),
-      nam_yen: co
-        .filter((h) => h.nam_yen >= 30)
-        .sort((a, b) => b.nam_yen - a.nam_yen || b.gia_tri - a.gia_tri)
-        .slice(0, 200),
-      ton_nhieu: co
-        .filter((h) => h.con_ngay !== null && h.con_ngay > 90)
-        .sort((a, b) => b.con_ngay! - a.con_ngay!)
-        .slice(0, 200),
-      phan_loai: ban
-        .map((b) => ({ ...b, loai: b.so_luong >= sl ? (b.lai >= lai ? 'ngoi_sao' : 'ban_chay') : b.lai >= lai ? 'tiem_nang' : 'can_xem' }))
-        .slice(0, 1000),
+      // Danh sách gửi đi có hạn, nên số đếm phải gửi riêng.
+      so: { sap_het: sapHet.length, nam_yen: namYen.length, ton_nhieu: tonNhieu.length, phan_loai: phanLoai.length, ...demLoai(phanLoai) },
+      sap_het: sapHet.slice(0, 200),
+      nam_yen: namYen.slice(0, 200),
+      ton_nhieu: tonNhieu.slice(0, 200),
+      phan_loai: phanLoai.slice(0, 1000),
     });
   });
 
@@ -202,19 +210,14 @@ export function routePhanTich(app: Hono<Bien>) {
       ['91 đến 120 ngày', 91, 120],
       ['Trên 120 ngày', 121, 1e9],
     ];
+    const phanLoai = khach.map((k) => ({ ...k, loai: phan(k) })).sort((a, b) => b.mua - a.mua);
     return c.json({
+      so: { khach: phanLoai.length, ...demLoai(phanLoai) },
       moi: { so: moi.length, tien: cong(moi) },
       cu: { so: khach.length - moi.length, tien: cong(khach) - cong(moi) },
       le: { so: le?.lan ?? 0, tien: le?.mua ?? 0 },
       quay_lai: khach.length ? Math.round((khach.filter((k) => k.lan > 1).length / khach.length) * 100) : 0,
-      khach: await xemKhach(
-        x,
-        khach
-          .map((k) => ({ ...k, loai: phan(k) }))
-          .sort((a, b) => b.mua - a.mua)
-          .slice(0, 1000),
-        (k) => k.id,
-      ),
+      khach: await xemKhach(x, phanLoai.slice(0, 1000), (k) => k.id),
       no: {
         tong: no.reduce((a, n) => a + n.no, 0),
         so: no.length,

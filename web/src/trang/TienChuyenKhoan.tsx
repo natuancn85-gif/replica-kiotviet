@@ -65,9 +65,11 @@ function CanhBao() {
         Các khoản đã ghi là khách chuyển khoản mà ngân hàng chưa báo tiền về. Hãy mở app ngân hàng xem lại. Nếu tiền không về, gọi hỏi khách hoặc
         người lập phiếu.
       </p>
+      <div className="tua">
+        <OTim gt={q} doi={datQ} goiY="Tìm mã hóa đơn, tên khách" />
+      </div>
       <div className="co-loc">
         <BoLoc>
-          <OTim gt={q} doi={datQ} goiY="Tìm mã hóa đơn, tên khách" />
           <O ten="Xem">
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
               <option value="">Cần xem</option>
@@ -178,15 +180,17 @@ function TienVe() {
           Trong lúc chờ, bấm Dán tin nhắn để nhập từng tin.
         </div>
       )}
+      <div className="tua">
+        <OTim gt={q} doi={datQ} goiY="Tìm số tiền, nội dung" />
+        {co('quy.lap') && (
+          <button type="button" className="nut chinh day" onClick={() => datDan(true)}>
+            <ClipboardPaste size={16} />
+            Dán tin nhắn
+          </button>
+        )}
+      </div>
       <div className="co-loc">
         <BoLoc>
-          {co('quy.lap') && (
-            <button type="button" className="nut chinh" onClick={() => datDan(true)}>
-              <ClipboardPaste size={16} />
-              Dán tin nhắn
-            </button>
-          )}
-          <OTim gt={q} doi={datQ} goiY="Tìm số tiền, nội dung" />
           <O ten="Xem">
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
               <option value="">Tất cả</option>
@@ -311,10 +315,19 @@ function HopDan({ dong, xong }: { dong: () => void; xong: () => void }) {
   const dat = (s: string) => (datTin(s), datTrung(false));
   const l = useLenh();
   const ghi = async () => {
-    const r = await gui<{ ket_qua: string; ly_do?: string }>('/api/tien-ve/dan', { tin, ...(trung && { van_ghi: true }) });
+    const r = await gui<{ ket_qua: string; ly_do?: string; khop?: string; chua_khop?: string }>('/api/tien-ve/dan', {
+      tin,
+      ...(trung && { van_ghi: true }),
+    });
     if (r.ket_qua === 'co_the_trung') return datTrung(true);
     if (r.ket_qua === 'bo_qua') throw new Error(VI_SAO[r.ly_do ?? ''] ?? 'App không nhận tin này');
-    bao(r.ket_qua === 'da_co' ? 'Tin này đã có rồi, app không ghi thêm' : 'Đã ghi tiền về');
+    bao(
+      r.ket_qua === 'da_co'
+        ? 'Tin này đã có rồi, app không ghi thêm'
+        : r.khop
+          ? `Đã ghi tiền về và khớp với ${r.khop}`
+          : `Đã ghi tiền về, chưa khớp hóa đơn nào. ${r.chua_khop}`,
+    );
     xong();
   };
   return (
@@ -375,7 +388,7 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
       <OTim gt={q} doi={datQ} goiY="Tìm mã hóa đơn, tên khách" />
       {loi && <p className="loi">{loi}</p>}
       <Cuon>
-        <table>
+        <table className="the-dt">
           <thead>
             <tr>
               <th>Chọn</th>
@@ -391,13 +404,13 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
               const con = p.so_tien - p.da_ve;
               return (
                 <tr key={p.id}>
-                  <td>
+                  <td data-ten="Chọn">
                     <Tich ten={p.ma_chung_tu ?? p.ma} co={co} doi={(c) => datChon(c ? [...chon, p] : chon.filter((x) => x.id !== p.id))} />
                   </td>
-                  <td>{gio(p.thoi_gian)}</td>
-                  <td>{p.khach || 'Khách lẻ'}</td>
-                  <td>{p.tai_khoan}</td>
-                  <td className="so">
+                  <td data-ten="Thời gian">{gio(p.thoi_gian)}</td>
+                  <td data-ten="Khách">{p.khach || 'Khách lẻ'}</td>
+                  <td data-ten="Tài khoản">{p.tai_khoan}</td>
+                  <td className="so" data-ten="Còn chờ">
                     {vnd(con)} {con === v.con && the(['Đúng số tiền', 'xanh'])}
                   </td>
                 </tr>

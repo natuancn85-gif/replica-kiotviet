@@ -139,7 +139,7 @@ describe('lược đồ', () => {
     await chan(`delete from ${bang} where ${khoa1} = $1`);
     await chan(`truncate ${bang} cascade`);
     const cot = await m.db.q<{ c: string; k: string }>(
-      `select column_name as c, data_type as k from information_schema.columns where table_schema = 'public' and table_name = $1`,
+      `select column_name as c, data_type as k from information_schema.columns where table_schema = 'public' and table_name = $1 and is_generated = 'NEVER'`, // cột tính sẵn thì không câu lệnh nào ghi vào được
       [bang],
     );
     let thu = 0;

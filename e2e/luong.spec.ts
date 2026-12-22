@@ -200,7 +200,7 @@ test('T023 T024 T026 T037 phiếu chi vào sổ quỹ và báo cáo cuối ngày
   await page.goto('/so-quy');
   await page.getByRole('button', { name: 'Phiếu chi' }).click();
   await page.getByLabel('Số tiền').fill('123000');
-  await page.getByLabel('Nội dung').fill('Tiền điện e2e');
+  await page.getByRole('dialog').getByLabel('Nội dung').fill('Tiền điện e2e');
   await page.getByRole('button', { name: 'Lưu phiếu' }).click();
   await expect(page.getByRole('row', { name: /Tiền điện e2e/ })).toContainText('123.000');
   await page.goto('/bao-cao/cuoi-ngay');
