@@ -254,9 +254,10 @@ describe('5.7 chữ trên màn hình', () => {
     expect(thay.length).toBeGreaterThan(800);
     const ANH = /\b(save|cancel|delete|loading|error|submit|search|close|open|edit|update|add|new|total|discount|customer|product|invoice|order|price|quantity|login|logout|username|setting|report|please|success|failed|warning|yes|no data|back|next|print|import|export|filter|sort|all|none|select|upload|download|staff|branch|stock|cash|change|payment|return|user|password|email|online|offline|reset|refresh|dashboard|item|list|name|date|time|amount|status|note)\b/i; // biome-ignore format: gọn
     const DUOC = /^(Email|email|Online)$/;
+    // "Refresh Token" là chữ in trên trang của Zalo, người nối phải thấy đúng chữ đó mới tìm ra ô cần chép.
     expect(
       thay
-        .filter((t) => ANH.test(t.chu.replace(/\b(email|voucher|coupon|combo|serial|website)\b/gi, '')) && !DUOC.test(t.chu))
+        .filter((t) => ANH.test(t.chu.replace(/\b(email|voucher|coupon|combo|serial|website|refresh token)\b/gi, '')) && !DUOC.test(t.chu))
         .map((t) => `${t.chu} (${t.cho})`),
     ).toEqual([]);
   });

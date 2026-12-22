@@ -12,6 +12,7 @@ import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
+import { Zalo } from './Zalo.tsx';
 
 /** Biểu mẫu thêm thì chưa có mã. */
 type Them<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -65,6 +66,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
       ['kenh-ban', 'Kênh bán', KenhBan],
       ['tai-khoan', 'Tài khoản ngân hàng', TaiKhoan],
       ['mau-in', 'Mẫu in', MauInTrang],
+      ['zalo', 'Nhắn Zalo cho khách', Zalo],
     ],
   ],
   [

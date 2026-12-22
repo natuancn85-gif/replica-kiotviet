@@ -25,6 +25,9 @@ import { routePhanTich } from './routes/phan-tich.ts';
 import { routeThietLap } from './routes/thiet-lap.ts';
 import { routeThue } from './routes/thue.ts';
 import { routeVanHanh } from './routes/van-hanh.ts';
+import { routeZalo } from './routes/zalo.ts';
+import { routeTrangDiem } from './trang-diem.ts';
+import { type GoiMang, zaloGia } from './zalo-goi.ts';
 
 const TRUNG: Record<string, string> = {
   hang_hoa_ma_key: 'Mã hàng đã có',
@@ -52,6 +55,8 @@ export interface TuyChon {
   /** Đang tắt máy chủ: báo chưa sẵn sàng để máy trung gian thôi gửi yêu cầu mới. */
   dangTat?: () => boolean;
   do?: DoLuong;
+  /** Đường gọi tới Zalo. Bỏ trống thì dùng Zalo giả, không có gì ra khỏi máy. */
+  zalo?: GoiMang;
 }
 
 /** Lỗi của PostgreSQL do dữ liệu gửi lên sai kiểu, quá dài, quá lớn hoặc sai ràng buộc: là lỗi của người gửi, không phải của máy chủ. */
@@ -98,7 +103,7 @@ export function taoApp(db: Db, o: TuyChon) {
       return c.json({ loi: 'Dữ liệu gửi lên không hợp lệ. Hãy xem lại các ô vừa nhập' }, 400);
     }
     const ma = c.get('maYeuCau');
-    ghiMay('loi', 'loi_la', { ma, duong: `${c.req.method} ${c.req.path}`, ...chiTietLoi(e) });
+    ghiMay('loi', 'loi_la', { ma, duong: `${c.req.method} ${c.req.path.replace(/^\/diem\/.*/, '/diem/:ma')}`, ...chiTietLoi(e) });
     return c.json({ loi: `Có lỗi ở máy chủ, thao tác chưa được ghi. Hãy thử lại. Nếu vẫn lỗi, gửi mã ${ma} cho người hỗ trợ`, ma }, 500);
   });
 
@@ -141,10 +146,12 @@ export function taoApp(db: Db, o: TuyChon) {
   routeThietLap(app);
   routeThue(app);
   routeVanHanh(app, dem);
+  routeZalo(app, o.cauHinh, o.zalo ?? zaloGia);
   app.all('/api/*', () => {
     throw new Loi(404, 'Không có chức năng này');
   });
 
+  routeTrangDiem(app, db, o.cauHinh.tinProxy);
   if (o.dist) {
     app.use(serveStatic({ root: o.dist }));
     app.get('*', serveStatic({ root: o.dist, path: 'index.html' }));

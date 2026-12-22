@@ -178,6 +178,13 @@ Làm khi muốn vào app từ ngoài tiệm. Cần tên miền đang nằm trong
 4. **Subdomain** gõ phần đầu của địa chỉ, **Domain** chọn tên miền, **Service URL** gõ `http://localhost:3300`. Bấm **Add route** hoặc **Save**.
 5. Dùng điện thoại tắt Wi-Fi, mở địa chỉ vừa tạo. Hiện màn đăng nhập là được.
 
+**Nếu dùng nhắn Zalo cho khách** mà đã làm bước 2 (chỉ email được phép mới vào được), phải mở riêng trang xem điểm, vì khách không có email trong danh sách:
+
+1. Vẫn ở **Zero Trust**, **Access controls**, **Applications**, mở menu ở dòng ứng dụng vừa tạo, chọn **Edit**.
+2. Ở phần **Destinations**, mục **Public path overrides**, bấm **Manage public paths**.
+3. Gõ `/diem/*`, bấm **Add path pattern**, bấm **Apply**, rồi bấm **Save**.
+4. Kiểm tra bằng cửa sổ ẩn danh: địa chỉ của app thêm `/diem/thu` phải hiện "Đường dẫn này không còn dùng được"; địa chỉ của app để trống phía sau vẫn phải hỏi email.
+
 Muốn tắt: xóa đúng dòng vừa thêm ở bước 4. App trong tiệm vẫn chạy.
 
 ### Cập nhật bản mới

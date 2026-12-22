@@ -35,6 +35,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D19 ASSUMED: khóa sổ chặn hủy và sửa chứng từ, phiếu quỹ, chấm công đến hết ngày khóa
 - D20 ASSUMED: nhân viên tách khỏi tài khoản; mỗi người một chi nhánh trả lương; ứng dư chuyển sang tháng sau
 - D21 ASSUMED: ảnh hàng thu nhỏ trên máy người dùng, lưu trong cơ sở dữ liệu, tải bằng địa chỉ riêng
+- D22 ASSUMED: nhắn Zalo cảm ơn chỉ gửi khách đã đồng ý, đợi 2 phút sau khi bán, 7:00 đến 21:30, mỗi lần mua một tin; không rõ đã tới chưa thì không gửi lại (T073)
 
 ## open
 
@@ -45,7 +46,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - Lần này chưa xem lại được tài khoản app gốc trên Chrome: đang ở màn hình đăng nhập; chủ dự án bảo làm phần đăng nhập sau (22/12). Vì vậy CHƯA so màn hình và CHƯA so số liệu với app gốc
 - Chưa in thử trên máy in hóa đơn, máy in tem thật
 - Mã QR chuyển khoản: máy giải mã lại đã khớp, chưa quét bằng app ngân hàng thật
-- Cần bên ngoài: hóa đơn điện tử, thuế (T047, cần hợp đồng và chữ ký số); hãng vận chuyển, xác nhận tiền về tự động, tin nhắn Zalo và SMS
+- Cần bên ngoài: hóa đơn điện tử, thuế (T047, cần hợp đồng và chữ ký số); hãng vận chuyển, xác nhận tiền về tự động, SMS
 - Trang hướng dẫn công khai về lô, hạn dùng và coupon bị lỗi máy chủ lúc xem, nên hai phần này suy ra (T062, T069)
 - Không làm: chấm công bằng vân tay hoặc Zalo, xác thực hai lớp, nhiều loại tiền, ghi phiếu lùi ngày, phân quyền theo nhóm hàng, thuế thu nhập và bảo hiểm trong lương
 

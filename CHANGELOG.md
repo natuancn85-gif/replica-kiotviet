@@ -2,6 +2,13 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.2.0 (22/12/2026)
+
+- Nhắn Zalo cảm ơn khách sau khi mua, kèm điểm được cộng và điểm đang có. Mặc định tắt. Chủ cửa hàng nối Zalo và bật ở Thiết lập, mục **Nhắn Zalo cho khách**.
+- Chỉ nhắn cho khách đã đồng ý. Người bán tích ô **Khách đồng ý nhận tin Zalo** ở màn bán hàng hoặc trong hồ sơ khách.
+- Khách tự xem điểm bằng nút trong tin Zalo hoặc quét mã QR ở hồ sơ khách. Trang chỉ hiện tên viết tắt và điểm.
+- Zalo hỏng hay chậm không ảnh hưởng việc bán hàng. Có mức tin tối đa mỗi ngày để không vượt chi phí.
+
 ## 1.0.2 (22/12/2026)
 
 - Hàng giao bị hoàn: bấm **Đã nhận lại hàng** thì app hỏi luôn. Hàng về đủ thì hủy hóa đơn, cộng lại kho và trừ nợ cho khách trong một lần bấm. Để xử lý sau thì Tổng quan nhắc cho tới khi làm xong.

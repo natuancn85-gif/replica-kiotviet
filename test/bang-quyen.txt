@@ -10,6 +10,7 @@ DELETE /api/nhom-hang/:id: chu quan_ly
 DELETE /api/nhom-khach/:id: chu quan_ly
 DELETE /api/tai-khoan-quy/:id: chu
 DELETE /api/vai-tro/:ma: chu
+DELETE /api/zalo/ket-noi: chu
 GET /api/an-ninh: chu
 GET /api/ban-luu/hang: chu quan_ly thu_ngan
 GET /api/ban-luu/khach: chu quan_ly thu_ngan
@@ -70,6 +71,9 @@ GET /api/toi/phien: chu quan_ly thu_ngan ke_toan kho
 GET /api/vai-tro: chu
 GET /api/voucher: chu quan_ly
 GET /api/voucher/tra: chu quan_ly thu_ngan
+GET /api/zalo: chu
+GET /api/zalo/khach/:id: chu quan_ly thu_ngan
+GET /api/zalo/tin: chu
 POST /api/an-ninh/da-xem: chu
 POST /api/ban-hang: chu quan_ly thu_ngan
 POST /api/bang-gia: chu quan_ly
@@ -132,6 +136,8 @@ POST /api/vai-tro: chu
 POST /api/voucher: chu quan_ly
 POST /api/voucher/:id/huy: chu quan_ly
 POST /api/xuat-huy: chu quan_ly kho
+POST /api/zalo/gui-thu: chu
+POST /api/zalo/khach/:id/duong-dan: chu quan_ly thu_ngan
 PUT /api/bang-gia/:id: chu quan_ly
 PUT /api/bang-gia/:id/gia: chu quan_ly
 PUT /api/ca-truc/:id: chu quan_ly
@@ -155,3 +161,7 @@ PUT /api/tai-khoan-quy/:id: chu
 PUT /api/thiet-lap: chu
 PUT /api/thue/hoa-don/:id: chu quan_ly ke_toan
 PUT /api/vai-tro/:ma: chu
+PUT /api/zalo/bat: chu
+PUT /api/zalo/ket-noi: chu
+PUT /api/zalo/khach/:id/dong-y: chu quan_ly thu_ngan
+PUT /api/zalo/mau-tin: chu

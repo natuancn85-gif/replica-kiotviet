@@ -25,6 +25,8 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  // Trang xem điểm của khách không phải vỏ của app: giữ nhầm nó thì lúc mất mạng quầy không bán được.
+  if (u.pathname.startsWith('/diem/')) return;
   if (e.request.mode === 'navigate') {
     e.respondWith(
       fetch(e.request)

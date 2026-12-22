@@ -74,6 +74,8 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
         [id],
       );
       await t.q(`update phieu_quy set nguoi = 'Khách đã xóa' where doi_tac_id = $1 and nguoi <> 'Khách đã xóa'`, [id]);
+      // Đường dẫn xem điểm hết mở được, và không còn được nhắn tin.
+      await t.q('delete from zalo_khach where doi_tac_id = $1', [id]);
       await nhatKy(t, x, 'doi_tac', `Xóa dữ liệu cá nhân của ${d.ma} theo yêu cầu của khách`);
     });
     return c.json({ ok: true });

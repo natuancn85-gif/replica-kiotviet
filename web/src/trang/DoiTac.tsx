@@ -7,6 +7,7 @@ import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
+import { DongYZalo, HopXemDiem } from './Zalo.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
 const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };
@@ -381,7 +382,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const toi = useToi();
   const muc = toi.thiet_lap.diem_muc;
   const [tab, datTab] = useState('tt');
-  const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl'>(null);
+  const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl' | 'xem-diem'>(null);
   const [lan, datLan] = useState(0);
   const xong = () => (datHop(null), datLan((n) => n + 1), lai());
   const cotNo: Cot<DongNo>[] = [
@@ -438,6 +439,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
               {v || 'Chưa có'}
             </div>
           ))}
+          {khach && r.sdt && <DongYZalo id={r.id} />}
         </div>
       )}
       {['HD', 'TH', 'PN', 'TN'].includes(tab) && (
@@ -460,6 +462,11 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
             {duocNo && (
               <button type="button" className="nut" onClick={() => datHop('diem')}>
                 Đổi, cộng, trừ điểm
+              </button>
+            )}{' '}
+            {duocSua && (
+              <button type="button" className="nut" onClick={() => datHop('xem-diem')}>
+                Mã QR cho khách tự xem điểm
               </button>
             )}
           </p>
@@ -527,6 +534,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
       {hop === 'no' && giao && <HopQuyetToan d={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'no' && !giao && <HopNo d={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'diem' && <HopDiem d={r} dong={() => datHop(null)} xong={xong} />}
+      {hop === 'xem-diem' && <HopXemDiem id={r.id} ten={r.ten} dong={() => datHop(null)} />}
       {hop === 'dc' && <HopDieuChinh d={r} dong={() => datHop(null)} xong={xong} />}
       {hop === 'xoa' && (
         <XacNhan

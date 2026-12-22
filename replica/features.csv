@@ -71,3 +71,4 @@ T069,"Coupon dùng nhiều lần, giảm theo phần trăm",đối tác,could,ye
 T070,Trả bằng điểm,bán hàng,should,yes,yes,AC82 RL44,test/day-du.test.ts: trả bằng điểm; e2e/day-du.spec.ts: T070,server/chung-tu.ts:297,
 T071,Mã QR chuyển khoản đúng số tiền,bán hàng,should,yes,yes,AC83 IO11,test/day-du.test.ts: mã QR chuyển khoản; e2e/day-du.spec.ts: T071,shared/viet-qr.ts:21,"không tự biết tiền đã về; đã giải mã lại ảnh QR bằng máy, chưa quét bằng app ngân hàng"
 T072,Kênh bán và chi phí nhập trả bên khác,báo cáo,should,yes,yes,RT54 RL45,test/day-du.test.ts: kênh bán vào báo cáo,server/routes/bao-cao.ts:76,
+T073,"Nhắn Zalo cảm ơn khách kèm điểm, khách tự xem điểm",đối tác,should,no,yes,,test/zalo.test.ts: Z1 đến Z7; e2e/zalo.spec.ts: T073,server/zalo.ts:1,"yêu cầu thêm của chủ; đã thử với Zalo giả, chưa gửi qua Zalo thật"

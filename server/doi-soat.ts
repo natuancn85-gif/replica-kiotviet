@@ -148,6 +148,7 @@ export async function donDep(db: Db) {
     may: await xoa(
       `delete from thiet_bi m where dung_luc < now() - interval '180 days' and not exists (select 1 from phien p where p.thiet_bi_id = m.id)`,
     ),
+    tin_zalo: await xoa(`delete from tin_zalo where luc < now() - interval '1 year'`),
     su_kien: await xoa(`delete from su_kien where thoi_gian < now() - interval '2 years'`),
   };
 }
