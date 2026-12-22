@@ -13,9 +13,11 @@
 |---|---|---|---|
 | Người ngoài internet | Dò mật khẩu | Khóa sau 5 lần sai, chặn địa chỉ mạng sau 20 lần, mã hai bước, báo chủ | Nhân viên đưa mật khẩu cho người khác |
 | Người ngoài internet | Nhập sai mật khẩu nhiều lần | Máy quen và máy lạ có số đếm lần sai riêng | Chủ chưa có máy quen nào thì phải đợi 5 phút |
+| Người có mật khẩu của nhân viên | Đăng nhập từ máy lạ | Mỗi tài khoản 2 máy đã duyệt; máy lạ phải có mã 6 số mà chỉ chủ cửa hàng nhận; sai 5 lần thì hỏng mã, sai 15 lần một giờ thì tạm dừng | Chủ đọc mã cho người gọi điện giả làm nhân viên |
+| Nhân viên | Chép dấu nhận máy sang máy thứ ba | Dấu đổi mới mỗi lần vào, hai bên không cùng dùng được, dấu cũ bị đưa ra thì chủ được báo | Trước lần vào kế tiếp của máy gốc thì chưa có báo |
 | Người ngoài internet | Chèn câu lệnh SQL, mã độc vào trang | Mọi truy vấn dùng tham số, CSP cấm mã chèn thẳng, bài thử quét mã, CodeQL | Lỗ hổng mới trong thư viện; Dependabot báo hằng tuần |
 | Người ngoài internet | Gọi dồn làm nghẽn | Giới hạn tần suất từng đường dẫn, giới hạn cỡ dữ liệu | Tấn công băng thông lớn, một máy chủ không chống được |
-| Người ngoài internet | Vào qua Cloudflare Tunnel, tự khai địa chỉ mạng giả để né chặn | Đường hầm chỉ nối vào app, không lộ cơ sở dữ liệu; app lấy địa chỉ do Cloudflare ghi sau cùng; nên bật thêm Cloudflare Access để chỉ email được phép mới thấy màn đăng nhập | Tài khoản Cloudflare bị chiếm thì đổi được đường đi |
+| Người ngoài internet | Vào qua Cloudflare Tunnel, tự khai địa chỉ mạng giả để né chặn | Đường hầm chỉ nối vào app, không lộ cơ sở dữ liệu; app lấy địa chỉ do Cloudflare ghi sau cùng; máy lạ có đúng mật khẩu vẫn phải có mã của chủ; muốn chặt hơn thì bật thêm Cloudflare Access | Tài khoản Cloudflare bị chiếm thì đổi được đường đi |
 | Thu ngân gian lận | Xóa, sửa hóa đơn để giữ tiền | Hủy cần quyền và lý do, sổ chỉ ghi thêm, nhật ký nối băm, đối soát két lúc kết ca | Bán không nhập vào app; phải kiểm kho mới thấy |
 | Thu ngân gian lận | Tự giảm nợ khách, tự cộng điểm | Quyền điều chỉnh nợ tách riêng cho quản lý và kế toán | Quản lý thông đồng |
 | Nhân viên chi nhánh khác | Đổi mã số để xem chi nhánh khác | Mọi đường dẫn kiểm chi nhánh ở máy chủ, bài thử quét đủ đường dẫn | Không thấy |

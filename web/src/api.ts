@@ -23,7 +23,16 @@ export function doiChiNhanh(id: string) {
   localStorage.setItem('sq.chi_nhanh', id);
 }
 
-const CONG_KHAI = new Set(['/api/dang-nhap', '/api/dang-nhap-pin', '/api/may-nay', '/api/quen-mat-khau', '/api/dat-lai-mat-khau', '/api/dang-xuat']);
+const CONG_KHAI = new Set([
+  '/api/dang-nhap',
+  '/api/dang-nhap-pin',
+  '/api/may-moi/ma',
+  '/api/may-moi/gui-lai',
+  '/api/may-nay',
+  '/api/quen-mat-khau',
+  '/api/dat-lai-mat-khau',
+  '/api/dang-xuat',
+]);
 /** Lệnh đã gửi mà chưa biết kết quả: gửi lại đúng nội dung đó thì dùng lại khóa cũ, máy chủ sẽ không ghi hai lần. */
 const dangCho = new Map<string, string>();
 

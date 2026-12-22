@@ -1,8 +1,10 @@
 // Một lệnh mẫu hợp lệ cho MỌI đường dẫn của máy chủ. Các bài quét (vai trò, đổi chi nhánh, gửi hai lần, đứt giữa chừng, dữ liệu xấu)
 // đều đọc bảng này. Thêm đường dẫn mới mà quên thêm mẫu thì moiDuong() báo thiếu và bài thử đỏ.
 import type { Hono } from 'hono';
+import { datGocZalo } from '../server/bot-zalo.ts';
 import { ma2Buoc } from '../server/mat-khau.ts';
 import { HUY, homNay, khoa, type May, MK, type Nguoi, taoHang, tm } from './giup.ts';
+import { KHOA_BOT, moZaloGia } from './zalo-gia.ts';
 
 let dem = 0;
 const so = () => ++dem;
@@ -73,6 +75,19 @@ const ma2 = async (b: Bo, bat: boolean) => {
   await b.m.db.q(`update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_sai = 0`);
   if (!bat) return '';
   return (await b.chu.post('/api/toi/ma2/bat-dau', { mat_khau: MK })).khoa as string;
+};
+
+let zalo: Awaited<ReturnType<typeof moZaloGia>> | undefined;
+/** Bot Zalo giả ở đúng bước cần thử: chưa có, đã dán mã, hay đã nối xong. */
+const botZalo = async (b: Bo, buoc: 'chua' | 'dan' | 'noi') => {
+  zalo ??= await moZaloGia();
+  datGocZalo(zalo.goc);
+  await b.m.db.q('delete from zalo_bot');
+  if (buoc === 'chua') return;
+  const { ma_noi } = await b.chu.post('/api/toi/zalo', { mat_khau: MK, khoa_bot: KHOA_BOT });
+  zalo.da.den.length = 0;
+  for (let i = 0; i < 3; i++) zalo.nhan(ma_noi);
+  if (buoc === 'noi') await b.chu.post('/api/toi/zalo/kiem', {});
 };
 
 /** Lệnh ghi. Mỗi hàm tự tạo chứng từ tiền đề mới rồi trả về lệnh cần thử. */
@@ -252,7 +267,17 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'DELETE /api/vai-tro/:ma': async (b) => ({ url: `/api/vai-tro/${(await b.chu.post('/api/vai-tro', { ten: `Vai trò ${so()}` })).ma}` }),
   'PUT /api/thue/hoa-don/:id': async (b) => ({ url: `/api/thue/hoa-don/${(await ban(b)).id}`, body: { ky_hieu: '1C26TAA', so: String(so()), ngay: homNay() } }), // biome-ignore format: gọn
   'POST /api/an-ninh/da-xem': () => ({ url: '/api/an-ninh/da-xem', body: {} }),
+  'POST /api/may/go': async (b) => {
+    const { id } = await themNguoi(b);
+    const [t] = await b.m.db.q(`insert into thiet_bi (bam, ten) values (gen_random_uuid()::text, 'Máy thử') returning id`);
+    await b.m.db.q('insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may) values ($1,$2,1)', [t!.id, id]);
+    return { url: '/api/may/go', body: { nguoi: id, thietBi: t!.id } };
+  },
   // Việc của chính người đang đăng nhập.
+  'POST /api/toi/zalo': async (b) => (await botZalo(b, 'chua'), { url: '/api/toi/zalo', body: { mat_khau: MK, khoa_bot: KHOA_BOT } }),
+  'POST /api/toi/zalo/kiem': async (b) => (await botZalo(b, 'dan'), { url: '/api/toi/zalo/kiem', body: {} }),
+  'POST /api/toi/zalo/thu': async (b) => (await botZalo(b, 'noi'), { url: '/api/toi/zalo/thu', body: {} }),
+  'POST /api/toi/zalo/bo': async (b) => (await botZalo(b, 'noi'), { url: '/api/toi/zalo/bo', body: { mat_khau: MK } }),
   'POST /api/doi-mat-khau': () => ({ url: '/api/doi-mat-khau', body: { cu: MK, moi: MK } }),
   'POST /api/toi/pin': () => ({ url: '/api/toi/pin', body: { mat_khau: MK, pin: '285913' } }),
   'POST /api/toi/ma2/bat-dau': async (b) => (await ma2(b, false), { url: '/api/toi/ma2/bat-dau', body: { mat_khau: MK } }),
@@ -279,7 +304,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
-      '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/nguoi-dung',
+      '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
       '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
       '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn

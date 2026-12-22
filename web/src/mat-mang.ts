@@ -89,7 +89,7 @@ export const boCho = (k: string, khoa: string) =>
     docCho(k).filter((x) => x.khoa !== khoa),
   );
 
-/** Hóa đơn của người bán khác trên cùng máy, cùng chi nhánh, mà máy chủ đòi người có quyền duyệt. */
+/** Hóa đơn còn nằm lại của người bán khác trên cùng máy, cùng chi nhánh: máy chủ đòi người có quyền duyệt, hoặc người bán không còn vào được máy này. */
 export interface ChoDuyet extends Cho {
   kho: string;
   nguoi: string;
@@ -99,9 +99,7 @@ export const docChoDuyet = (toi: string, cn: string): ChoDuyet[] =>
     .map((kho) => ({ kho, m: /^sq\.cho\.([^.]+)\.(.+)$/.exec(kho) }))
     .filter(({ m }) => m && m[1] !== toi && m[2] === cn)
     .flatMap(({ kho, m }) =>
-      docCho(kho)
-        .filter((c) => c.loi)
-        .map((c) => ({ ...c, kho, nguoi: m![1]! })),
+      docCho(kho).map((c) => ({ ...c, loi: c.loi ?? 'Người bán đăng xuất hoặc bị gỡ khỏi máy này trước khi hóa đơn gửi xong', kho, nguoi: m![1]! })),
     );
 
 let dangGui = false;
