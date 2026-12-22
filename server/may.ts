@@ -16,6 +16,8 @@ const CHO_TOI_DA = 5;
 export const DANG_XUAT_XA = 99;
 /** Số tin Zalo, và số dòng báo động "xin vào máy mới", nhiều nhất cho một tài khoản trong một giờ. Quá mức thì mã chỉ hiện trong app. */
 const TIN_GIO = 5;
+/** Một máy đưa dấu cũ ra ngay sau lần vào trước tới lần thứ mấy trong một giờ thì báo động. */
+const VAO_LAI_GIO = 3;
 /** Mảnh câu SQL: phiên `p` đang ở máy đã duyệt. */
 export const MAY_DA_DUYET =
   'exists (select 1 from thiet_bi_nguoi d where d.thiet_bi_id = p.thiet_bi_id and d.nguoi_dung_id = p.nguoi_dung_id and d.o_may is not null)';
@@ -154,10 +156,12 @@ export async function doiDau(t: Tx, m: MayNguoi & { ip: string; may: string }, k
     const khacLoai = d.may !== m.may;
     const loaiDau = dauCu ? 'dấu nhận máy cũ' : 'dấu nhận máy';
     const cau = `${d.ten} vào bằng ${loaiDau} của ${d.may}${khacLoai ? ` nhưng từ ${m.may}` : ''}`;
-    // Rớt mạng đúng lúc vào thì trình duyệt chưa kịp nhận dấu mới, đăng nhập lại ngay sẽ đưa dấu cũ ra: ghi lại, không báo động.
-    if (!khacLoai && dauCu && d.vua_vao) await suKien(t, 'may_la', `${cau}, ngay sau lần vào trước`, { nguoi: m.nguoi, ip: m.ip });
+    // Rớt mạng đúng lúc vào thì trình duyệt chưa kịp nhận dấu mới, đăng nhập lại ngay sẽ đưa dấu cũ ra: ghi lại, không báo động. Lặp lại nhiều lần thì vẫn báo.
+    const vaoLai = !khacLoai && dauCu && d.vua_vao;
+    if (vaoLai && (await demGio(t, `vao_lai|${m.thietBi}`)) < VAO_LAI_GIO)
+      await suKien(t, 'may_la', `${cau}, ngay sau lần vào trước`, { nguoi: m.nguoi, ip: m.ip });
     else if (khacLoai || dauCu) {
-      moi = maMoi(); // Hai bên không được cùng giữ một dấu.
+      if (!vaoLai) moi = maMoi(); // Hai bên không được cùng giữ một dấu.
       await suKien(t, 'may_la', `${cau}. Dấu này có thể đã bị chép sang máy khác. Hãy hỏi lại ${d.ten}, không đúng thì gỡ máy này`, {
         nguoi: m.nguoi,
         ip: m.ip,
