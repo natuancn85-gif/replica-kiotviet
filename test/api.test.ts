@@ -344,6 +344,8 @@ describe('T021 T023 T024 công nợ và quỹ', () => {
     await chu.post(`/api/so-quy/${p.id}/huy`);
     expect([await tonQuy(), (await tc()) - c0]).toEqual([q0, -350000]);
     expect((await chu.thu('POST', '/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 0, dien_giai: 'x' })).status).toBe(400);
+    const h = await taoHang(chu, 'Bán để có phiếu thu', { ton_dau: 1 });
+    await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000 }], thanh_toan: tm(1000) });
     const ban = (await chu.get(`/api/so-quy?${nay()}&co=100`)).dong.find((d: any) => d.loai === 'ban_hang' && !d.da_huy && !d.dao_cua_id);
     expect((await chu.thu('POST', `/api/so-quy/${ban.id}/huy`)).status).toBe(409);
   });
@@ -398,6 +400,13 @@ describe('T036 T038 T042 ca, thiết lập, lịch sử', () => {
     expect((await n.post('/api/ca/ket', { tien_dem: 540000, ly_do: 'Thối nhầm' })).lech).toBe(-2560);
   });
   it('lịch sử ghi lại việc hủy và đổi thiết lập', async () => {
+    const h = await taoHang(chu, 'Bán rồi hủy để xem lịch sử', { ton_dau: 1 });
+    const { id } = await chu.post('/api/ban-hang', {
+      khoa_lap: khoa(),
+      dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000 }],
+      thanh_toan: tm(1000),
+    });
+    await chu.post(`/api/chung-tu/${id}/huy`, { ly_do: 'Bấm nhầm' });
     const r = await chu.get('/api/nhat-ky?q=hủy hd&co=5');
     expect(r.dong[0].mo_ta).toMatch(/^Hủy HD/);
     expect((await thuNgan.thu('GET', '/api/nhat-ky')).status).toBe(403);
@@ -410,7 +419,7 @@ describe('T027 T028 T037 báo cáo khớp sổ', () => {
     const truoc = await thuNgan.get(`/api/bao-cao/cuoi-ngay?${nay()}`);
     const h = await taoHang(chu, 'Chủ bán', { ton_dau: 5 });
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 7000 }], thanh_toan: tm(7000) });
-    const lay = async (theo: string) => await chu.get(`/api/bao-cao/ban-hang?theo=${theo}&${nay()}`);
+    const lay = async (theo: string) => await chu.get(`/api/bao-cao/ban-hang?theo=${theo}&${nay()}&co=200`);
     const ngay = await lay('ngay');
     for (const t of ['ngay', 'thang', 'nhan_vien', 'khach']) {
       const r = await lay(t);

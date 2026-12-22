@@ -492,6 +492,7 @@ describe('dữ liệu cá nhân và nhật ký', () => {
           'select (select count(*) from nhat_ky)::int as nk, (select count(*) from chung_tu)::int as ct, (select count(*) from the_kho)::int as tk',
         )
       )[0];
+    await (await m.vao('chu')).post('/api/doi-tac', { loai: 'khach', ten: 'Để có phiên và lệnh đã ghi' });
     const truoc = await dem();
     await m.db.q(`update phien set het_han = now() - interval '1 day'`);
     await m.db.q(`update lenh_da_ghi set luc = now() - interval '8 days'`);
