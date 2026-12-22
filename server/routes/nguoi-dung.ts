@@ -1,6 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { MOI_QUYEN, type Quyen } from '../../shared/quyen.ts';
+import { MOI_QUYEN, QUYEN, type Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { SAI_TOI_DA, suKien } from '../an-ninh.ts';
 import type { Tx } from '../db.ts';
@@ -289,6 +289,13 @@ export function routeNguoiDung(app: Hono<Bien>) {
         ),
     );
   });
+  /** Hai vai trò trùng tên thì lúc gán cho người dùng không biết chọn cái nào. */
+  const canTenMoi = async (t: Tx, ten: string, tru: string | null) => {
+    await t.q('lock table vai_tro in share row exclusive mode');
+    const gon = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+    if ((await t.q<{ ma: string; ten: string }>('select ma, ten from vai_tro')).some((v) => v.ma !== tru && gon(v.ten) === gon(ten)))
+      throw vuong('Tên vai trò đã có');
+  };
   const zTen = z.string().trim().min(1, 'Chưa nhập tên vai trò').max(60);
   app.post('/api/vai-tro', async (c) => {
     const x = c.get('ctx');
@@ -296,6 +303,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const b = await body(c, z.object({ ten: zTen, tu: z.string().nullish() }));
     return c.json(
       await motLan(x, async (t) => {
+        await canTenMoi(t, b.ten, null);
         const quyen = b.tu ? (await t.q<{ quyen: Quyen[] }>('select quyen from vai_tro where ma = $1', [b.tu]))[0]?.quyen : [];
         if (!quyen) throw new Loi(404, 'Không thấy vai trò để sao chép');
         const goc =
@@ -317,14 +325,19 @@ export function routeNguoiDung(app: Hono<Bien>) {
     if (ma === 'chu' && b.quyen) throw vuong('Vai trò Chủ cửa hàng luôn có đủ quyền');
     return c.json(
       await motLan(x, async (t) => {
+        if (b.ten) await canTenMoi(t, b.ten, ma);
+        const [cu] = await t.q<{ quyen: Quyen[] }>('select quyen from vai_tro where ma = $1 for update', [ma]);
         const [r] = await t.q('update vai_tro set quyen = coalesce($2, quyen), ten = coalesce($3, ten) where ma = $1 returning ten', [
           ma,
           b.quyen ?? null,
           b.ten ?? null,
         ]);
-        if (!r) throw new Loi(404, 'Không thấy vai trò');
-        if (b.quyen) await suKien(t, 'doi_quyen', `${x.nd.ten} đổi quyền của vai trò ${r.ten}`, { nguoi: x.nd.id, nang: true });
-        await nhatKy(t, x, 'nguoi_dung', b.quyen ? `Đổi quyền vai trò ${r.ten}` : `Đổi tên vai trò thành ${r.ten}`);
+        if (!cu || !r) throw new Loi(404, 'Không thấy vai trò');
+        const ke = (chu: string, ds: Quyen[]) => (ds.length ? [`${chu} ${ds.map((q) => QUYEN[q]?.[1] ?? q).join('; ')}`] : []);
+        const doi = b.quyen && [...ke('thêm', b.quyen.filter((q) => !cu.quyen.includes(q))), ...ke('bớt', cu.quyen.filter((q) => !b.quyen!.includes(q)))].join('; '); // biome-ignore format: gọn
+        if (doi) await suKien(t, 'doi_quyen', `${x.nd.ten} đổi quyền của vai trò ${r.ten}: ${doi}`, { nguoi: x.nd.id, nang: true });
+        if (doi) await nhatKy(t, x, 'nguoi_dung', `Đổi quyền vai trò ${r.ten}: ${doi}`);
+        if (b.ten) await nhatKy(t, x, 'nguoi_dung', `Đổi tên vai trò thành ${r.ten}`);
         return { ok: true };
       }),
     );

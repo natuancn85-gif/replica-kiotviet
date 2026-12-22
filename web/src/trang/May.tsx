@@ -176,7 +176,7 @@ export function MayDuocDung() {
         )}
         {data.xin.length > 0 && (
           <Cuon>
-            <table>
+            <table className="the-dt nhan-2">
               <thead>
                 <tr>
                   <th>Đang xin vào</th>
@@ -189,14 +189,16 @@ export function MayDuocDung() {
               <tbody>
                 {data.xin.map((m) => (
                   <tr key={m.nguoi + m.thietBi}>
-                    <td>{m.ten}</td>
-                    <td>{m.may}</td>
-                    <td>{gio(m.xin_luc)}</td>
-                    <td>
+                    <td className="ca-dong">
+                      <b>{m.ten}</b>
+                    </td>
+                    <td data-ten="Máy">{m.may}</td>
+                    <td data-ten="Lúc">{gio(m.xin_luc)}</td>
+                    <td className="ca-dong" data-ten="Mã đọc cho nhân viên">
                       <b className="ma-to">{m.ma}</b>
                       {m.du_may && <div className="loi">Đã đủ 2 máy, gỡ một máy trước</div>}
                     </td>
-                    <td>{nut(m, 'Từ chối', true)}</td>
+                    <td className="ca-dong">{nut(m, 'Từ chối', true)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -204,7 +206,7 @@ export function MayDuocDung() {
           </Cuon>
         )}
         <Cuon>
-          <table>
+          <table className="the-dt nhan-2">
             <thead>
               <tr>
                 <th>Người dùng</th>
@@ -216,15 +218,17 @@ export function MayDuocDung() {
             <tbody>
               {data.dung.map((m) => (
                 <tr key={m.nguoi + m.thietBi}>
-                  <td>{m.ten}</td>
-                  <td>{m.may}</td>
-                  <td>{gio(m.dung_luc)}</td>
-                  <td>{m.la_may_nay ? the(['Máy này', 'xanh']) : nut(m, 'Gỡ máy')}</td>
+                  <td data-ten="Người dùng">{m.ten}</td>
+                  <td data-ten="Máy">{m.may}</td>
+                  <td data-ten="Vào gần nhất">{gio(m.dung_luc)}</td>
+                  <td className="canh-phai">{m.la_may_nay ? the(['Máy này', 'xanh']) : nut(m, 'Gỡ máy')}</td>
                 </tr>
               ))}
               {!data.dung.length && (
                 <tr>
-                  <td colSpan={4}>Chưa có máy nào</td>
+                  <td className="ca-dong" colSpan={4}>
+                    Chưa có máy nào
+                  </td>
                 </tr>
               )}
             </tbody>

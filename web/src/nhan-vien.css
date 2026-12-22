@@ -1,0 +1,122 @@
+/* Nhóm nv: bảng nhân viên, lương, người dùng, thiết lập trên điện thoại; thanh Lưu phân quyền. */
+.mot-hang {
+  flex-wrap: nowrap;
+}
+.nhac {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.thanh-luu {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 -14px -14px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+}
+.thanh-luu > span {
+  flex: 1 1 200px;
+}
+.cai-zalo > section {
+  margin-bottom: 12px;
+}
+.cai-zalo > summary {
+  max-width: 860px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cai-zalo > summary.an {
+  display: none;
+}
+.cham .hom-nay {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+/* Bảng lương rộng hơn màn: tên người và cột nút đứng yên hai bên, phần số trượt ở giữa. */
+@media (min-width: 641px) {
+  .luong th:first-child,
+  .luong td:first-child,
+  .luong th:last-child,
+  .luong td:last-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+  .luong th:last-child,
+  .luong td:last-child {
+    left: auto;
+    right: 0;
+    box-shadow: inset 1px 0 var(--border);
+  }
+  .luong td:first-child {
+    min-width: 140px;
+    max-width: 190px;
+    overflow-wrap: anywhere;
+    box-shadow: inset -1px 0 var(--border);
+  }
+  .luong td.viec > .hang-nut {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .luong td.viec .nut {
+    min-height: 32px;
+    height: 32px;
+    padding-block: 0;
+  }
+  .luong th:not(:first-child),
+  .luong td:not(:first-child) {
+    padding-inline: 6px;
+  }
+  .luong th:first-child,
+  .luong th:last-child {
+    background: var(--surface-2);
+  }
+  .luong tr.tong td {
+    background: var(--surface);
+  }
+}
+@media (max-width: 640px) {
+  .nut.dai {
+    white-space: normal;
+  }
+  .mot-hang {
+    flex-wrap: wrap;
+  }
+  .the-dt.nhan-2 > tbody > tr > td[data-ten]:nth-child(2) {
+    font-weight: 400;
+  }
+  .the-dt.nhan-2 > tbody > tr > td[data-ten]:nth-child(2)::before {
+    display: block;
+  }
+  /* Nút đứng ngay dưới tên, không phải kéo qua mười ô số mới tới. */
+  .luong > tbody > tr > td.viec {
+    order: -1;
+  }
+  .luong > tbody > tr > td:first-child {
+    order: -2;
+  }
+  .lich > tbody > tr > td {
+    min-width: 0;
+  }
+  .cham th:first-child,
+  .cham td:first-child {
+    min-width: 110px;
+    max-width: 110px;
+    padding: 4px 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

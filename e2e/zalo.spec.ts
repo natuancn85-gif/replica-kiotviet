@@ -20,8 +20,13 @@ test('T073 nối Zalo, chọn mẫu, gửi thử, bật; khách đồng ý ở q
   await expect(page.getByText('Đang bật', { exact: true })).toBeVisible();
   expect(await soiMan(page)).toEqual([]);
   // Tải lại trang: khóa đã lưu không hiện lại ở đâu.
+  // Đang bật thì các bước cài gập lại, danh sách tin nằm trên.
   await page.reload();
-  await expect(page.getByText('Đã nối, ứng dụng số 123456')).toBeVisible();
+  const noi = page.getByText('Đã nối, ứng dụng số 123456');
+  await expect(page.getByText('Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin')).toBeVisible();
+  await expect(noi).toBeHidden();
+  await page.getByText('Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin').click();
+  await expect(noi).toBeVisible();
   expect(await page.content()).not.toMatch(/khoa-thu|ma-thu|lam-moi-gia/);
 
   const khach = { ten: 'Khách thử tin nhắn', sdt: '0987000111' };

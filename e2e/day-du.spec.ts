@@ -255,6 +255,11 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
     .click();
   await expect(page.locator('tbody b', { hasText: 'Phụ kho' })).toBeVisible();
   await page.getByLabel('Phụ kho: Xem danh sách hàng').check();
+  // Chưa lưu mà bấm sang mục khác thì hỏi, quay lại thì dấu vừa đánh còn nguyên.
+  await page.getByRole('link', { name: 'Chi nhánh', exact: true }).click();
+  await expect(hop(page).getByText(/chưa được lưu/)).toBeVisible();
+  await hop(page).getByRole('button', { name: 'Quay lại' }).click();
+  await expect(page.getByLabel('Phụ kho: Xem danh sách hàng')).toBeChecked();
   await page.getByRole('button', { name: 'Lưu quyền' }).click();
   await expect(page.getByText(/Đã lưu quyền/)).toBeVisible();
   await page.goto('/thiet-lap/nguoi-dung');
@@ -266,6 +271,15 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
   await page.getByLabel(/^Tên đăng nhập/).fill('phukho');
   await page.getByLabel(/^Mật khẩu/).fill('chaythu123');
   await page.getByLabel('Vai trò chung').selectOption({ label: 'Phụ kho' });
+  const gio = page.getByLabel('Chỉ cho vào phần mềm trong khung giờ đặt trước');
+  await gio.check();
+  await page.getByLabel('Thứ hai từ').fill('05:30');
+  await page.getByLabel('Thứ hai đến').fill('23:00');
+  await page.getByRole('button', { name: 'Áp dụng giờ này cho mọi ngày có đánh dấu' }).click();
+  await expect(page.getByLabel('Thứ bảy từ')).toHaveValue('05:30');
+  await expect(page.getByLabel('Thứ bảy đến')).toHaveValue('23:00');
+  await expect(page.getByLabel('Chủ nhật từ')).toHaveCount(0);
+  await gio.uncheck();
   await hop(page).getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByRole('cell', { name: 'phukho', exact: true })).toBeVisible();
   const p2 = await (await browser.newContext({ baseURL })).newPage();

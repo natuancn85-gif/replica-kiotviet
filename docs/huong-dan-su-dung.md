@@ -158,6 +158,6 @@ Cần có trước: OA đã xác thực và đã mua gói có quyền gửi qua 
 4. **Bước 3:** nhập số Zalo của mình, bấm **Gửi thử**, xem điện thoại.
 5. **Bước 4:** đặt mức tin mỗi ngày, bấm **Bật nhắn tin**.
 
-Bảng ở cuối mục cho biết từng hóa đơn đã nhắn chưa, chưa nhắn thì vì sao. Zalo hết tiền hoặc mất kết nối thì tin tự dừng, chủ thấy báo động ở **Thiết lập, An ninh**. Muốn dừng ngay thì bấm **Tắt nhắn tin**.
+Nối xong, bảng ở đầu mục cho biết từng hóa đơn đã nhắn chưa, chưa nhắn thì vì sao. Zalo hết tiền hoặc mất kết nối thì tin tự dừng, chủ thấy báo động ở **Thiết lập, An ninh**. Muốn dừng ngay thì mở phần **Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin** rồi bấm **Tắt nhắn tin**.
 
 Phần thuế trong app là bảng kê để kế toán dùng. App **chưa** tự phát hành hóa đơn điện tử.

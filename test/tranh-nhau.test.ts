@@ -137,7 +137,7 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
   'POST /api/nhan-vien/:id/tra-luong': {
     'cùng trả hết lương một người': async (b) => {
       const { url, body } = await chuanBi(b, 'POST /api/nhan-vien/:id/tra-luong');
-      return { lenh: () => ({ url, body: { thang: (body as { thang: string }).thang, khoa_lap: khoa() } }) };
+      return { lenh: () => ({ url, body: { thang: (body as { thang: string }).thang, khoa_lap: khoa(), cho_quy_am: true } }) };
     },
   },
   'POST /api/giao-hang/:id/trang-thai': { 'cùng báo đã giao': async (b) => ({ ...(await nhuNhau(b, 'POST /api/giao-hang/:id/trang-thai')), ghiMotLan: 'so_no' }) }, // biome-ignore format: gọn

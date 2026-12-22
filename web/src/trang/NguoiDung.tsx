@@ -1,10 +1,14 @@
 import { Copy, Pencil, Plus } from 'lucide-react';
-import { useContext, useState } from 'react';
-import { QUYEN, type Quyen } from '../../../shared/quyen.ts';
+import { useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
+import { boDau } from '../../../shared/tinh.ts';
 import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+/** Thứ hai đứng đầu, như lịch ở nhà. */
+const TUAN = [1, 2, 3, 4, 5, 6, 0];
 const NHOM_QUYEN = [...new Set(Object.values(QUYEN).map(([n]) => n))];
 const cua = (n: string) => (Object.entries(QUYEN) as [Quyen, readonly [string, string]][]).filter(([, [g]]) => g === n);
 type Cn = { id: string; vai_tro: string | null };
@@ -63,7 +67,7 @@ export function NguoiDung() {
   const tenVt = (ma: string) => vt?.find((v) => v.ma === ma)?.ten;
   const ds = data?.filter(
     (n) =>
-      (!q || `${n.ten} ${n.ten_dang_nhap} ${n.sdt}`.toLowerCase().includes(q.toLowerCase())) &&
+      boDau(`${n.ten} ${n.ten_dang_nhap} ${n.sdt}`).includes(boDau(q)) &&
       (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k) => k.vai_tro === loc))),
   );
   return (
@@ -106,7 +110,7 @@ export function NguoiDung() {
         </button>
       </div>
       <Cuon>
-        <table>
+        <table className="the-dt nhan-2">
           <thead>
             <tr>
               <th>Tên</th>
@@ -121,12 +125,12 @@ export function NguoiDung() {
           <tbody>
             {ds?.map((n) => (
               <tr key={n.id}>
-                <td>
+                <td data-ten="Tên">
                   <b>{n.ten}</b>
                   {n.sdt && <div className="mo nho">{n.sdt}</div>}
                 </td>
-                <td>{n.ten_dang_nhap}</td>
-                <td>
+                <td data-ten="Tên đăng nhập">{n.ten_dang_nhap}</td>
+                <td data-ten="Vai trò chung">
                   {n.ten_vai_tro}
                   {(n.quyen_them.length > 0 || n.quyen_bot.length > 0) && (
                     <div className="mo nho">
@@ -134,7 +138,7 @@ export function NguoiDung() {
                     </div>
                   )}
                 </td>
-                <td>
+                <td data-ten="Chi nhánh">
                   {n.vai_tro === 'chu'
                     ? 'Tất cả'
                     : n.chi_nhanh.map((k) => (
@@ -144,13 +148,13 @@ export function NguoiDung() {
                         </div>
                       ))}
                 </td>
-                <td>{gio(n.lan_cuoi) || <span className="mo">Chưa dùng</span>}</td>
-                <td>
+                <td data-ten="Dùng gần nhất">{gio(n.lan_cuoi) || <span className="mo">Chưa dùng</span>}</td>
+                <td data-ten="Trạng thái">
                   {the(n.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã khóa', 'do'])}
                   {n.gio_vao && <div className="mo nho">Giới hạn giờ vào</div>}
                 </td>
-                <td>
-                  <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
+                <td className="ca-dong">
+                  <span className="hang-nut mot-hang">
                     <button type="button" className="nut" onClick={() => dat(n)}>
                       <Pencil size={16} />
                       Sửa
@@ -254,6 +258,8 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
       <input value={b[k]} autoComplete="off" onChange={(e) => dat({ ...b, [k]: e.target.value })} />
     </O>
   );
+  const ngayMo = TUAN.filter((t) => b.gio_vao?.[t]);
+  const ngayDau = ngayMo[0];
   const suaCn = (id: string, o: Partial<Cn>) => dat({ ...b, chi_nhanh: b.chi_nhanh.map((k) => (k.id === id ? { ...k, ...o } : k)) });
   return (
     <Hop
@@ -386,7 +392,7 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
             />
             {b.gio_vao && (
               <div className="cot" style={{ gap: 8, marginTop: 8 }}>
-                {[1, 2, 3, 4, 5, 6, 0].map((t) => {
+                {TUAN.map((t) => {
                   const g = b.gio_vao![t];
                   const dat1 = (v: [string, string] | undefined) =>
                     dat({
@@ -415,6 +421,16 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
                             value={g[1]}
                             onChange={(e) => dat1([g[0], e.target.value])}
                           />
+                          {t === ngayDau && ngayMo.length > 1 && (
+                            <button
+                              type="button"
+                              className="nut dai"
+                              disabled={!g[0] || !g[1]}
+                              onClick={() => dat({ ...b, gio_vao: Object.fromEntries(ngayMo.map((n) => [n, [...g]])) as GioVao })}
+                            >
+                              Áp dụng giờ này cho mọi ngày có đánh dấu
+                            </button>
+                          )}
                         </>
                       ) : (
                         <span className="mo">Không cho vào</span>
@@ -436,6 +452,45 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
   );
 }
 
+/** Còn thay đổi chưa lưu mà bấm sang trang khác, đóng thẻ thì hỏi trước. Trả về hộp hỏi. */
+function useGiuTrang(ban: boolean) {
+  const di = useNavigate();
+  const [den, datDen] = useState('');
+  useEffect(() => {
+    if (!ban) return;
+    const dong = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Bắt ở document trước khi React Router đổi trang. Màn hẹp thì sang mục khác bằng ô chọn mục.
+    const bam = (e: Event) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+      const o = e.type === 'change' ? (e.target as Element).closest<HTMLSelectElement>('.muc-chon select') : null;
+      const sang = o ? `/thiet-lap/${o.value}` : e.type === 'click' && a && !a.target ? a.pathname + a.search : '';
+      if (!sang || sang === location.pathname) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (o) o.value = location.pathname.split('/').at(-1)!;
+      datDen(sang);
+    };
+    window.addEventListener('beforeunload', dong);
+    document.addEventListener('click', bam, true);
+    document.addEventListener('change', bam, true);
+    return () => {
+      window.removeEventListener('beforeunload', dong);
+      document.removeEventListener('click', bam, true);
+      document.removeEventListener('change', bam, true);
+    };
+  }, [ban]);
+  return (
+    den && (
+      <XacNhan
+        cau="Quyền vừa đánh dấu chưa được lưu. Rời trang này thì các thay đổi đó mất."
+        nut="Rời trang, không lưu"
+        dong={() => datDen('')}
+        lam={async () => void di(den)}
+      />
+    )
+  );
+}
+
 export function VaiTro() {
   const toi = useToi();
   const { data, loi, lai } = useTai<VaiTroDong[]>('/api/vai-tro');
@@ -443,8 +498,11 @@ export function VaiTro() {
   const [hop, datHop] = useState<{ ma?: string; ten: string; tu: string } | null>(null);
   const [xoa, datXoa] = useState<VaiTroDong | null>(null);
   const l = useLenh();
-  if (loi) return <p className="loi">{loi}</p>;
   const q = (v: VaiTroDong) => doi[v.ma] ?? v.quyen;
+  const lech = (v: VaiTroDong) => MOI_QUYEN.filter((k) => q(v).includes(k) !== v.quyen.includes(k)).length;
+  const sua2 = data?.filter((v) => lech(v)) ?? [];
+  const giu = useGiuTrang(sua2.length > 0);
+  if (loi) return <p className="loi">{loi}</p>;
   const khoa = toi.vai_tro !== 'chu';
   const san = ['chu', 'quan_ly', 'thu_ngan', 'kho', 'ke_toan'];
   return (
@@ -539,14 +597,24 @@ export function VaiTro() {
         </table>
       </Cuon>
       {!khoa && (
-        <div>
+        <div className="thanh-luu">
+          {sua2.length > 0 && (
+            <>
+              <span role="status">
+                {sua2.reduce((a, v) => a + lech(v), 0)} thay đổi chưa lưu ở vai trò {sua2.map((v) => v.ten).join(', ')}
+              </span>
+              <button type="button" className="nut" disabled={l.dang} onClick={() => datDoi({})}>
+                Bỏ thay đổi
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="nut chinh"
-            disabled={l.dang || !Object.keys(doi).length}
+            disabled={l.dang || !sua2.length}
             onClick={() =>
               l.chay(async () => {
-                for (const [ma, quyen] of Object.entries(doi)) await sua(`/api/vai-tro/${ma}`, { quyen });
+                for (const v of sua2) await sua(`/api/vai-tro/${v.ma}`, { quyen: q(v) });
                 datDoi({});
                 lai();
                 bao('Đã lưu quyền');
@@ -557,6 +625,7 @@ export function VaiTro() {
           </button>
         </div>
       )}
+      {giu}
       {hop && (
         <Hop
           ten={hop.ma ? 'Đổi tên vai trò' : 'Thêm vai trò'}

@@ -259,7 +259,7 @@ describe('đúng tài khoản ngân hàng', () => {
     const thang = homNay().slice(0, 7);
     await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: nv, ngay: homNay(), loai: 'lam', cong: 1 });
     const { thuc_nhan } = await chu.post(`/api/nhan-vien/${nv}/chot-luong`, { thang });
-    if (thuc_nhan > 0) await chu.post(`/api/nhan-vien/${nv}/tra-luong`, { thang, ...ck });
+    if (thuc_nhan > 0) await chu.post(`/api/nhan-vien/${nv}/tra-luong`, { thang, cho_quy_am: true, ...ck });
     expect(await so(chon)).toBe(200_000 - thuc_nhan);
     const s = await chu.post('/api/sua-chua', { ten_hang: 'Máy bơm', tinh_trang: 'Hỏng', phi: 70_000 });
     await chu.post(`/api/sua-chua/${s.id}/trang-thai`, { trang_thai: 'xong' });

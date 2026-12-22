@@ -666,9 +666,9 @@ describe('T057 đến T061 nhân viên', () => {
     await chu.put(`/api/nhan-vien/${id}/muc`, { loai_luong: 'ca', muc_luong: 100_000 });
     const c1 = await chu.post('/api/ca-truc', { ten: 'Sáng', bat_dau: '07:00', ket_thuc: '11:00', cong: 0.5 });
     const thang = homNay().slice(0, 7);
-    expect(await chu.post('/api/lich-lam', { nhan_vien: [id], ca_id: c1.id, ngay: [homNay()], lap_den: ngay(21) })).toEqual({ them: 4 });
-    expect(await chu.post('/api/lich-lam', { nhan_vien: [id], ca_id: c1.id, ngay: [homNay()] })).toEqual({ them: 0 });
-    expect(await chu.post('/api/nhan-vien/cham-hang-loat', { tu: homNay(), den: ngay(21) })).toEqual({ cham: 1 });
+    expect(await chu.post('/api/lich-lam', { nhan_vien: [id], ca_id: c1.id, ngay: [homNay()], lap_den: ngay(21) })).toEqual({ them: 4, trung: [] });
+    expect(await chu.post('/api/lich-lam', { nhan_vien: [id], ca_id: c1.id, ngay: [homNay()] })).toEqual({ them: 0, trung: [] });
+    expect(await chu.post('/api/nhan-vien/cham-hang-loat', { tu: homNay(), den: ngay(21) })).toEqual({ cham: 1, bo_qua: [] });
     expect(await chu.post('/api/lich-lam/xoa', { nhan_vien_id: id, ca_id: c1.id, ngay: ngay(7), ca_sau: true })).toEqual({ bo: 3 });
     await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: id, ngay: homNay(), ca_id: c1.id, vao: '07:30', ra: '11:00' });
     expect((await chu.get(`/api/lich-lam?tu=${homNay()}&den=${homNay()}`)).cham.find((k: any) => k.nhan_vien_id === id)).toMatchObject({

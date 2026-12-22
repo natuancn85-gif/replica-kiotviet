@@ -104,11 +104,14 @@ interface LuongChot {
   da_tra: number;
 }
 
-/** Lương tạm tính của mọi người làm ở chi nhánh trong tháng: công, doanh thu, tạm ứng lấy từ sổ. */
-async function tamTinh(t: Tx, x: NguCanh, thang: string, chi?: string) {
+/**
+ * Lương tạm tính của mọi người làm ở chi nhánh trong tháng: công, doanh thu, tạm ứng lấy từ sổ.
+ * Người đã nghỉ vẫn có mặt ở tháng mà họ có công, tiền ứng hoặc hoa hồng, để còn chốt và trả nốt.
+ */
+async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: string) {
   const tl = await docThietLap(t);
   const nv = await t.q<BangNhanVien>(
-    `select n.* from nhan_vien n where n.hoat_dong and ($2::uuid is null or n.id = $2) and exists (select 1 from nhan_vien_chi_nhanh k where k.nhan_vien_id = n.id and k.chi_nhanh_id = $1) order by n.ten, n.ma`,
+    `select n.* from nhan_vien n where ($2::uuid is null or n.id = $2) and exists (select 1 from nhan_vien_chi_nhanh k where k.nhan_vien_id = n.id and k.chi_nhanh_id = $1) order by n.ten, n.ma`,
     [x.cn, chi ?? null],
   );
   const cham = await t.q<LanCham & { nhan_vien_id: string }>(
@@ -120,18 +123,24 @@ async function tamTinh(t: Tx, x: NguCanh, thang: string, chi?: string) {
       where v.chi_nhanh_id = $1 and v.luc >= ($2::date)::timestamp ${VN} and v.luc < ($2::date + interval '1 month') ${VN} group by 1, 2, 3`,
     [x.cn, thang],
   );
+  const ung = new Set(
+    (
+      await t.q<{ id: string }>(
+        `select distinct nhan_vien_id as id from phieu_quy where chi_nhanh_id = $1 and loai = 'tam_ung' and not da_huy and dao_cua_id is null
+          and thoi_gian >= ($2::date)::timestamp ${VN} and thoi_gian < ($2::date + interval '1 month') ${VN}`,
+        [x.cn, thang],
+      )
+    ).map((p) => p.id),
+  );
   const bang = await docBang(t);
   const kq: TamTinh[] = [];
   for (const n of nv) {
     const cua = ban.filter((b) => b.nguoi === n.nguoi_dung_id);
     const doanh_thu = cua.reduce((a, b) => a + b.doanh_thu, 0);
-    const l = tinhLuong(
-      n,
-      cham.filter((c) => c.nhan_vien_id === n.id),
-      doanh_thu,
-      { ...tl, noi_tra: n.chi_nhanh_id === x.cn },
-    );
+    const cong = cham.filter((c) => c.nhan_vien_id === n.id);
     const hoa_hong = tinhHoaHong(cua, bang.find((b) => b.id === n.bang_hoa_hong_id) ?? null, Number(n.hoa_hong));
+    if (!n.hoat_dong && !hoa_hong && !ung.has(n.id) && !cong.some((c) => c.cong > 0 || c.phut_them > 0)) continue;
+    const l = tinhLuong(n, cong, doanh_thu, { ...tl, noi_tra: n.chi_nhanh_id === x.cn });
     const gop = l.luong_chinh + l.lam_them + hoa_hong + l.phu_cap + l.thuong_muc - l.giam_tru;
     // Ứng nhiều hơn lương thì phần dư để tháng sau trừ tiếp.
     const no_ung = Math.max(0, await conUng(t, n.id, x.cn, thang));
@@ -160,6 +169,28 @@ const chotSo = (n: Pick<TamTinh, 'gop' | 'no_ung'>, thuong: number, phat: number
   const tam_ung = Math.min(n.no_ung, Math.max(0, truoc));
   return { thuong, phat, tam_ung, thuc_nhan: truoc - tam_ung };
 };
+
+/** Các tháng còn lương chưa trả của một người, ở mọi chi nhánh họ làm: đã chốt mà chưa trả đủ, hoặc có công mà chưa chốt. */
+async function luongChuaTra(t: Tx, id: string) {
+  const no = await t.q<{ thang: string; chi_nhanh: string; con: number }>(
+    `select b.thang::text, c.ten as chi_nhanh, (b.thuc_nhan - ${DA_TRA})::bigint as con from bang_luong b join chi_nhanh c on c.id = b.chi_nhanh_id where b.nhan_vien_id = $1`,
+    [id],
+  );
+  const chuaChot = await t.q<{ thang: string; cn: string; chi_nhanh: string }>(
+    `select m.thang::text, c.id as cn, c.ten as chi_nhanh from nhan_vien_chi_nhanh k join chi_nhanh c on c.id = k.chi_nhanh_id
+       cross join lateral (select date_trunc('month', now() ${VN})::date as thang union
+         select date_trunc('month', g.ngay)::date from cham_cong g where g.nhan_vien_id = k.nhan_vien_id and g.chi_nhanh_id = c.id and g.ngay > now() - interval '1 year') m
+      where k.nhan_vien_id = $1 and not exists (select 1 from bang_luong b where b.nhan_vien_id = $1 and b.chi_nhanh_id = c.id and b.thang = m.thang)`,
+    [id],
+  );
+  for (const m of chuaChot) {
+    const [r] = await tamTinh(t, m, m.thang, id);
+    if (r) no.push({ ...m, con: chotSo(r, 0, 0).thuc_nhan });
+  }
+  return no.filter((k) => k.con > 0).sort((a, b) => a.thang.localeCompare(b.thang));
+}
+/** Số đã trả của một dòng bảng lương `b`. */
+const DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
 
 export function routeNhanVien(app: Hono<Bien>) {
   const canNguoi = async (t: Tx, x: NguCanh, id: string) => {
@@ -204,7 +235,7 @@ export function routeNhanVien(app: Hono<Bien>) {
       ),
     );
   });
-  const luuNv = async (t: Tx, x: NguCanh, b: z.infer<typeof zNv>, id: string | null) => {
+  const luuNv = async (t: Tx, x: NguCanh, b: z.infer<typeof zNv> & { van_nghi?: boolean }, id: string | null) => {
     const cn = [...new Set([b.chi_nhanh_id, ...b.chi_nhanh])];
     if (cn.some((i) => !x.nd.chiNhanh.some((k) => k.id === i))) throw new Loi(403, 'Không gán được chi nhánh bạn không làm việc');
     if (b.nguoi_dung_id && !(await t.q('select 1 from nguoi_dung where id = $1', [b.nguoi_dung_id])).length)
@@ -215,6 +246,15 @@ export function routeNhanVien(app: Hono<Bien>) {
       // Doanh thu của tài khoản quyết định hoa hồng của người này.
       can(x, 'luong.xem', 'Đổi tài khoản đăng nhập của nhân viên làm thay đổi hoa hồng. Cần người có quyền xem lương');
       await suKien(t, 'doi_quyen', `${x.nd.ten} đổi tài khoản gắn với hồ sơ lương của ${cu.ten}`, { nguoi: x.nd.id, nang: true });
+    }
+    if (cu?.hoat_dong && !b.hoat_dong && !b.van_nghi) {
+      const con = await luongChuaTra(t, cu.id);
+      if (con.length)
+        throw new Loi(
+          409,
+          `${b.ten} còn lương chưa trả: ${con.map((k) => `tháng ${thangVN(k.thang)}${co(x, 'luong.xem') ? ` ${tien(k.con)}` : ''} ở ${k.chi_nhanh}`).join(', ')}. Nên chốt và trả ở Bảng lương trước khi chuyển Đã nghỉ`,
+          { con_luong: true },
+        );
     }
     const v = [
       b.ma || cu?.ma || (await layMa(t, 'NV')),
@@ -266,7 +306,7 @@ export function routeNhanVien(app: Hono<Bien>) {
   app.put('/api/nhan-vien/:id{[0-9a-f-]{36}}', async (c) => {
     const x = c.get('ctx');
     can(x, 'cham_cong.sua');
-    const b = await body(c, zNv);
+    const b = await body(c, zNv.extend({ van_nghi: z.boolean().default(false) }));
     return c.json(await motLan(x, (t) => luuNv(t, x, b, zId.parse(c.req.param('id')))));
   });
   app.delete('/api/nhan-vien/:id', async (c) => {
@@ -480,8 +520,14 @@ export function routeNhanVien(app: Hono<Bien>) {
           'insert into lich_lam (chi_nhanh_id, nhan_vien_id, ngay, ca_id) select $1, n, d, $4 from unnest($2::uuid[]) n, unnest($3::date[]) d on conflict do nothing returning ngay',
           [x.cn, b.nhan_vien, [...ngay], b.ca_id],
         );
-        await nhatKy(t, x, 'cham_cong', `Xếp ca ${ca.ten} cho ${b.nhan_vien.length} người, ${ngay.size} ngày`);
-        return { them: r.length };
+        // Một người không đứng cùng một ca ở hai nơi. Buổi đã xếp ở chi nhánh khác thì báo ra, không bỏ qua lặng lẽ.
+        const trung = await t.q<{ ten: string; chi_nhanh: string; so: number }>(
+          `select n.ten, c.ten as chi_nhanh, count(*)::int as so from lich_lam l join nhan_vien n on n.id = l.nhan_vien_id join chi_nhanh c on c.id = l.chi_nhanh_id
+            where l.chi_nhanh_id <> $1 and l.nhan_vien_id = any($2::uuid[]) and l.ngay = any($3::date[]) and l.ca_id = $4 group by 1, 2 order by 1, 2`,
+          [x.cn, b.nhan_vien, [...ngay], b.ca_id],
+        );
+        if (r.length) await nhatKy(t, x, 'cham_cong', `Xếp ca ${ca.ten} cho ${b.nhan_vien.length} người, ${ngay.size} ngày`);
+        return { them: r.length, trung };
       }),
     );
   });
@@ -507,8 +553,9 @@ export function routeNhanVien(app: Hono<Bien>) {
     canCham(x);
     const thang = zThang.parse(c.req.query('thang'));
     const nguoi = await x.db.q(
-      'select n.id, n.ten from nhan_vien n join nhan_vien_chi_nhanh k on k.nhan_vien_id = n.id and k.chi_nhanh_id = $1 where n.hoat_dong order by n.ten, n.ma',
-      [x.cn],
+      `select n.id, n.ten, n.hoat_dong from nhan_vien n join nhan_vien_chi_nhanh k on k.nhan_vien_id = n.id and k.chi_nhanh_id = $1
+        where n.hoat_dong or exists (select 1 from cham_cong g where g.nhan_vien_id = n.id and g.chi_nhanh_id = $1 and g.ngay >= $2::date and g.ngay < $2::date + interval '1 month') order by n.ten, n.ma`,
+      [x.cn, thang],
     );
     const cong = await x.db.q(
       `select nhan_vien_id, ngay::text, sum(cong)::float8 as cong, sum(phut_muon + phut_som)::int as phut_muon, sum(phut_them)::int as phut_them, bool_or(ca_id is not null) as theo_ca, bool_or(loai = 'phep') as phep from cham_cong where chi_nhanh_id = $1 and ngay >= $2::date and ngay < $2::date + interval '1 month' group by 1, 2`,
@@ -526,7 +573,43 @@ export function routeNhanVien(app: Hono<Bien>) {
     cong: z.coerce.number().min(0).max(3).nullish(),
     ghi_chu: chu,
     xoa: z.boolean().default(false),
+    /** Đã xác nhận: bỏ lần chấm kiểu kia của ngày này. */
+    thay_the: z.boolean().default(false),
   });
+  const TEN_CONG = { lam: 'đi làm', phep: 'nghỉ có lương', nghi: 'nghỉ không lương' };
+  /** Lần chấm khác `k` cùng ngày khiến công bị cộng hai lần nếu chấm thêm buổi `l` (ca trống là cả ngày). Ở chi nhánh khác, nghỉ không lương không tính là trùng. */
+  const TRUNG_CONG = `k.nhan_vien_id = l.nhan_vien_id and k.ngay = l.ngay and ((k.ca_id is null) <> (l.ca_id is null)
+      or (k.chi_nhanh_id <> l.chi_nhanh_id and k.ca_id = l.ca_id)) and (k.chi_nhanh_id = l.chi_nhanh_id or k.loai <> 'nghi')`;
+  /** Một người một ngày hoặc chấm chung cả ngày, hoặc chấm theo ca, không cộng cả hai. Trả về phần đã chấm phải bỏ đi. */
+  const boChamTrung = async (t: Tx, x: NguCanh, n: BangNhanVien, b: z.infer<typeof zCham>) => {
+    const ds = await t.q<{ id: string; cn: string; chi_nhanh: string; ca: string | null; cong: number; loai: keyof typeof TEN_CONG }>(
+      `select k.id, k.chi_nhanh_id as cn, c.ten as chi_nhanh, a.ten as ca, k.cong::float8 as cong, k.loai
+         from (select $1::uuid as chi_nhanh_id, $2::uuid as nhan_vien_id, $3::date as ngay, $4::uuid as ca_id) l join cham_cong k on ${TRUNG_CONG}
+         join chi_nhanh c on c.id = k.chi_nhanh_id left join ca_truc a on a.id = k.ca_id order by a.bat_dau, a.ten`,
+      [x.cn, n.id, b.ngay, b.ca_id ?? null],
+    );
+    const mo = (d: typeof ds) =>
+      d
+        .map((k) => `${k.ca ? `ca ${k.ca}` : 'chung cả ngày'}, ${k.loai === 'lam' ? `${k.cong.toLocaleString('vi-VN')} công` : TEN_CONG[k.loai]}`)
+        .join('; ');
+    const noi = ds.filter((k) => k.cn !== x.cn);
+    if (noi.length && b.loai !== 'nghi')
+      throw vuong(
+        `Ngày ${ngayVN(b.ngay)} ${n.ten} đã được chấm ${mo(noi)} ở ${noi[0]!.chi_nhanh}. Chấm thêm ở đây thì một ngày tính công hai lần. Hãy xóa bên kia trước`,
+      );
+    const day = ds.filter((k) => k.cn === x.cn);
+    if (!day.length) return '';
+    if (!b.thay_the)
+      throw new Loi(
+        409,
+        `Ngày ${ngayVN(b.ngay)} ${n.ten} đã được chấm ${mo(day)}. Chấm ${b.ca_id ? 'theo ca' : 'chung cả ngày'} thì bỏ phần đó đi, không cộng cả hai`,
+        {
+          trung_cong: true,
+        },
+      );
+    await t.q('delete from cham_cong where id = any($1::uuid[])', [day.map((k) => k.id)]);
+    return mo(day);
+  };
   const chamMot = async (t: Tx, x: NguCanh, b: z.infer<typeof zCham>) => {
     const n = await canNguoi(t, x, b.nhan_vien_id);
     // Chốt lương cũng khóa dòng này, nên không ai sửa công giữa lúc đang chốt.
@@ -544,7 +627,8 @@ export function routeNhanVien(app: Hono<Bien>) {
       b.ngay,
       b.ca_id ?? null,
     ]);
-    if (b.xoa || (!b.ca_id && b.loai === 'lam' && b.cong === 0)) return n.ten;
+    if (b.xoa || (!b.ca_id && b.loai === 'lam' && b.cong === 0)) return { ten: n.ten, bo: '' };
+    const bo = await boChamTrung(t, x, n, b);
     const [ca] = b.ca_id ? await t.q<CaTruc>('select * from ca_truc where id = $1', [b.ca_id]) : [];
     if (b.ca_id && !ca) throw new Loi(404, 'Không thấy ca này');
     const r = tinhCong(b.loai, ca ?? null, b.vao, b.ra, await docThietLap(t));
@@ -555,40 +639,48 @@ export function routeNhanVien(app: Hono<Bien>) {
       'insert into cham_cong (chi_nhanh_id, nhan_vien_id, ngay, ca_id, loai, vao, ra, cong, phut_lam, phut_muon, phut_som, phut_them, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
       [x.cn, n.id, b.ngay, b.ca_id ?? null, b.loai, b.vao ?? null, b.ra ?? null, cong, lam, r.phut_muon, r.phut_som, r.phut_them, b.ghi_chu],
     );
-    return n.ten;
+    return { ten: n.ten, bo };
   };
-  const TEN_CONG = { lam: 'đi làm', phep: 'nghỉ có lương', nghi: 'nghỉ không lương' };
   app.put('/api/nhan-vien/cham-cong', async (c) => {
     const x = c.get('ctx');
     can(x, 'cham_cong.sua');
     const b = await body(c, zCham);
     await motLan(x, async (t) => {
-      const ten = await chamMot(t, x, b);
+      const { ten, bo } = await chamMot(t, x, b);
       await nhatKy(
         t,
         x,
         'cham_cong',
-        `Chấm công ${ten} ngày ${ngayVN(b.ngay)}: ${b.xoa ? 'xóa' : `${TEN_CONG[b.loai]}${b.vao ? `, vào ${b.vao}` : ''}${b.ra ? `, ra ${b.ra}` : ''}${b.cong === null || b.cong === undefined ? '' : `, ${b.cong} công`}`}`,
+        `Chấm công ${ten} ngày ${ngayVN(b.ngay)}: ${b.xoa ? 'xóa' : `${TEN_CONG[b.loai]}${b.vao ? `, vào ${b.vao}` : ''}${b.ra ? `, ra ${b.ra}` : ''}${b.cong === null || b.cong === undefined ? '' : `, ${b.cong} công`}`}${bo && `. Bỏ lần chấm trước: ${bo}`}`,
       );
     });
     return c.json({ ok: true });
   });
-  /** Chấm đủ công cho mọi buổi đã xếp lịch trong khoảng ngày mà chưa chấm. */
+  /** Chấm đủ công cho mọi buổi đã xếp lịch trong khoảng ngày mà chưa chấm. Ngày đã chấm chung cả ngày thì bỏ qua và báo lại. */
   app.post('/api/nhan-vien/cham-hang-loat', async (c) => {
     const x = c.get('ctx');
     can(x, 'cham_cong.sua');
     const b = await body(c, z.object({ tu: z.iso.date(), den: z.iso.date() }));
     return c.json(
       await motLan(x, async (t) => {
-        const ds = await t.q(
-          `select l.nhan_vien_id, l.ngay::text, l.ca_id from lich_lam l join nhan_vien n on n.id = l.nhan_vien_id and n.hoat_dong where l.chi_nhanh_id = $1 and l.ngay between $2 and $3 and l.ngay <= (now() ${VN})::date
-          and not exists (select 1 from cham_cong k where k.chi_nhanh_id = l.chi_nhanh_id and k.nhan_vien_id = l.nhan_vien_id and k.ngay = l.ngay and k.ca_id = l.ca_id) order by l.ngay limit 2000`,
-          [x.cn, b.tu, b.den],
+        // Khóa người trước rồi mới đọc, để hai máy cùng bấm thì máy sau thấy công máy trước vừa chấm.
+        const ts = [x.cn, b.tu, b.den];
+        await t.q(
+          'select 1 from nhan_vien where id in (select nhan_vien_id from lich_lam where chi_nhanh_id = $1 and ngay between $2 and $3) order by id for update',
+          ts,
         );
-        await t.q('select 1 from nhan_vien where id = any($1::uuid[]) order by id for update', [ds.map((d) => d.nhan_vien_id)]);
-        for (const d of ds) await chamMot(t, x, zCham.parse(d));
-        if (ds.length) await nhatKy(t, x, 'cham_cong', `Chấm đủ công ${ds.length} buổi theo lịch, từ ${ngayVN(b.tu)} đến ${ngayVN(b.den)}`);
-        return { cham: ds.length };
+        const ds = await t.q<{ nhan_vien_id: string; ngay: string; ca_id: string; ten: string; da_co: boolean }>(
+          `select l.nhan_vien_id, l.ngay::text, l.ca_id, n.ten, exists (select 1 from cham_cong k where ${TRUNG_CONG}) as da_co
+             from lich_lam l join nhan_vien n on n.id = l.nhan_vien_id and n.hoat_dong where l.chi_nhanh_id = $1 and l.ngay between $2 and $3 and l.ngay <= (now() ${VN})::date
+          and not exists (select 1 from cham_cong k where k.chi_nhanh_id = l.chi_nhanh_id and k.nhan_vien_id = l.nhan_vien_id and k.ngay = l.ngay and k.ca_id = l.ca_id) order by l.ngay, n.ten limit 2000`,
+          ts,
+        );
+        const cham = ds.filter((d) => !d.da_co);
+        for (const { nhan_vien_id, ngay, ca_id } of cham) await chamMot(t, x, zCham.parse({ nhan_vien_id, ngay, ca_id }));
+        const bo_qua = new Map<string, { ten: string; so: number }>();
+        for (const d of ds) if (d.da_co) bo_qua.set(d.nhan_vien_id, { ten: d.ten, so: (bo_qua.get(d.nhan_vien_id)?.so ?? 0) + 1 });
+        if (cham.length) await nhatKy(t, x, 'cham_cong', `Chấm đủ công ${cham.length} buổi theo lịch, từ ${ngayVN(b.tu)} đến ${ngayVN(b.den)}`);
+        return { cham: cham.length, bo_qua: [...bo_qua.values()] };
       }),
     );
   });
@@ -599,7 +691,14 @@ export function routeNhanVien(app: Hono<Bien>) {
     can(x, 'luong.xem');
     const b = await body(
       c,
-      z.object({ khoa_lap: zId, so_tien: zTien.min(1, 'Chưa nhập số tiền'), phuong_thuc: zPt, tai_khoan_id: zId.nullish(), ghi_chu: chu }),
+      z.object({
+        khoa_lap: zId,
+        so_tien: zTien.min(1, 'Chưa nhập số tiền'),
+        phuong_thuc: zPt,
+        tai_khoan_id: zId.nullish(),
+        ghi_chu: chu,
+        cho_quy_am: z.boolean().default(false),
+      }),
     );
     x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
     return c.json(
@@ -621,6 +720,7 @@ export function routeNhanVien(app: Hono<Bien>) {
           nhanVien: n.id,
           hachToan: true,
           nguoiTao: x.nd.id,
+          choQuyAm: b.cho_quy_am,
         });
         await nhatKy(t, x, 'luong', `Tạm ứng ${n.ten} ${tien(b.so_tien)}, phiếu ${p.ma}`);
         return p;
@@ -628,7 +728,6 @@ export function routeNhanVien(app: Hono<Bien>) {
     );
   });
 
-  const DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
   app.get('/api/nhan-vien/luong', async (c) => {
     const x = c.get('ctx');
     can(x, 'luong.xem');
@@ -636,7 +735,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     const chot = new Map(
       (
         await x.db.q<LuongChot>(
-          `select b.*, n.ten, n.ma, n.chuc_danh, ${DA_TRA} as da_tra, (select string_agg(p.ma, ', ' order by p.ma) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null) as ma_phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
+          `select b.*, n.ten, n.ma, n.chuc_danh, n.hoat_dong, ${DA_TRA} as da_tra, (select string_agg(p.ma, ', ' order by p.ma) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null) as ma_phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
           [x.cn, thang],
         )
       ).map((r) => [r.nhan_vien_id, r]),
@@ -658,17 +757,13 @@ export function routeNhanVien(app: Hono<Bien>) {
       ...roi.map((r) => coChot({ id: r.nhan_vien_id, ten: r.ten }, r)),
     ]);
   });
-  const chotMot = async (t: Tx, x: NguCanh, id: string, b: { thang: string; thuong: number; phat: number }) => {
-    const n = await canNguoi(t, x, id);
-    // Khóa nhân viên để hai máy không cùng trừ một khoản ứng.
-    await t.q('select 1 from nhan_vien where id = $1 for update', [id]);
-    const [r] = await tamTinh(t, x, b.thang, id);
-    if (!r) throw new Loi(404, 'Không thấy nhân viên này');
+  /** Ghi bảng lương từ số tạm tính `r`. Người gọi phải khóa nhân viên trước khi tính, để hai máy không cùng trừ một khoản ứng. */
+  const chotMot = async (t: Tx, x: NguCanh, r: TamTinh, b: { thang: string; thuong: number; phat: number }) => {
     const s = chotSo(r, b.thuong, b.phat);
-    if (s.thuc_nhan < 0) throw vuong(`Phạt và giảm trừ của ${n.ten} lớn hơn lương ${tien(-s.thuc_nhan)}. Hãy sửa lại trước khi chốt`);
+    if (s.thuc_nhan < 0) throw vuong(`Phạt và giảm trừ của ${r.ten} lớn hơn lương ${tien(-s.thuc_nhan)}. Hãy sửa lại trước khi chốt`);
     const o = {
       chi_nhanh_id: x.cn,
-      nhan_vien_id: id,
+      nhan_vien_id: r.id,
       thang: b.thang,
       cong: r.cong,
       gio: r.gio,
@@ -689,15 +784,23 @@ export function routeNhanVien(app: Hono<Bien>) {
       `insert into bang_luong (${k.join(', ')}) values (${k.map((_, i) => `$${i + 1}`).join(', ')}) on conflict (chi_nhanh_id, nhan_vien_id, thang) do nothing returning id`,
       Object.values(o),
     );
-    if (!m) throw vuong(`Lương tháng này của ${n.ten} đã chốt rồi`);
-    await nhatKy(t, x, 'luong', `Chốt lương ${n.ten} tháng ${thangVN(b.thang)}: ${tien(s.thuc_nhan)}`);
+    if (!m) throw vuong(`Lương tháng này của ${r.ten} đã chốt rồi`);
+    await nhatKy(t, x, 'luong', `Chốt lương ${r.ten} tháng ${thangVN(b.thang)}: ${tien(s.thuc_nhan)}`);
     return { thuc_nhan: s.thuc_nhan };
   };
   app.post('/api/nhan-vien/:id/chot-luong', async (c) => {
     const x = c.get('ctx');
     can(x, 'luong.xem');
     const b = await body(c, z.object({ thang: zThang, thuong: zTien.default(0), phat: zTien.default(0) }));
-    return c.json(await motLan(x, (t) => chotMot(t, x, zId.parse(c.req.param('id')), b)));
+    return c.json(
+      await motLan(x, async (t) => {
+        const n = await canNguoi(t, x, zId.parse(c.req.param('id')));
+        await t.q('select 1 from nhan_vien where id = $1 for update', [n.id]);
+        const [r] = await tamTinh(t, x, b.thang, n.id);
+        if (!r) throw vuong(`${n.ten} đã nghỉ và tháng này không có công, tiền ứng hay hoa hồng để chốt`);
+        return chotMot(t, x, r, b);
+      }),
+    );
   });
   app.post('/api/nhan-vien/chot-het', async (c) => {
     const x = c.get('ctx');
@@ -705,12 +808,20 @@ export function routeNhanVien(app: Hono<Bien>) {
     const b = await body(c, z.object({ thang: zThang }));
     return c.json(
       await motLan(x, async (t) => {
-        const ds = await t.q<{ id: string }>(
-          'select n.id from nhan_vien n join nhan_vien_chi_nhanh k on k.nhan_vien_id = n.id and k.chi_nhanh_id = $1 where n.hoat_dong and not exists (select 1 from bang_luong b where b.nhan_vien_id = n.id and b.chi_nhanh_id = $1 and b.thang = $2) order by n.id',
-          [x.cn, b.thang],
+        await t.q(
+          'select 1 from nhan_vien where id in (select nhan_vien_id from nhan_vien_chi_nhanh where chi_nhanh_id = $1) order by id for update',
+          [x.cn],
         );
-        for (const n of ds) await chotMot(t, x, n.id, { thang: b.thang, thuong: 0, phat: 0 });
-        return { chot: ds.length };
+        const roi = new Set(
+          (await t.q<{ id: string }>('select nhan_vien_id as id from bang_luong where chi_nhanh_id = $1 and thang = $2', [x.cn, b.thang])).map(
+            (k) => k.id,
+          ),
+        );
+        const ds = (await tamTinh(t, x, b.thang)).filter((n) => !roi.has(n.id));
+        // Một người bị trừ quá lương không được làm hỏng việc chốt của những người khác.
+        const am = ds.filter((n) => n.gop < 0);
+        for (const n of ds) if (n.gop >= 0) await chotMot(t, x, n, { thang: b.thang, thuong: 0, phat: 0 });
+        return { chot: ds.length - am.length, bo_qua: am.map((n) => ({ ten: n.ten, ly_do: `Giảm trừ lớn hơn lương ${tien(-n.gop)}` })) };
       }),
     );
   });
@@ -747,6 +858,7 @@ export function routeNhanVien(app: Hono<Bien>) {
         tai_khoan_id: zId.nullish(),
         so_tien: zTien.min(1, 'Chưa nhập số tiền').optional(),
         khoa_lap: zId.optional(),
+        cho_quy_am: z.boolean().default(false),
       }),
     );
     if (b.khoa_lap) x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
@@ -775,6 +887,7 @@ export function routeNhanVien(app: Hono<Bien>) {
           hachToan: true,
           bangLuong: k.id,
           nguoiTao: x.nd.id,
+          choQuyAm: b.cho_quy_am,
         });
         await nhatKy(t, x, 'luong', `Trả lương ${k.ten} ${tien(so)}, phiếu ${p.ma}`);
         return p;

@@ -212,7 +212,10 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     body: { nhan_vien_id: await themNv(b), ngay: homNay(), loai: 'lam', cong: 1 },
   }),
   'POST /api/nhan-vien/cham-hang-loat': () => ({ url: '/api/nhan-vien/cham-hang-loat', body: { tu: homNay(), den: homNay() } }),
-  'POST /api/nhan-vien/:id/tam-ung': async (b) => ({ url: `/api/nhan-vien/${await themNv(b)}/tam-ung`, body: { khoa_lap: khoa(), so_tien: 5000 } }),
+  'POST /api/nhan-vien/:id/tam-ung': async (b) => ({
+    url: `/api/nhan-vien/${await themNv(b)}/tam-ung`,
+    body: { khoa_lap: khoa(), so_tien: 5000, cho_quy_am: true },
+  }),
   'POST /api/nhan-vien/:id/chot-luong': async (b) => ({ url: `/api/nhan-vien/${await themNv(b)}/chot-luong`, body: { thang: THANG() } }),
   'POST /api/nhan-vien/chot-het': async (b) => (await themNv(b), { url: '/api/nhan-vien/chot-het', body: { thang: THANG() } }),
   'POST /api/nhan-vien/:id/bo-chot': async (b) => {
@@ -223,7 +226,7 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/nhan-vien/:id/tra-luong': async (b) => {
     const id = await themNv(b);
     await b.chu.post(`/api/nhan-vien/${id}/chot-luong`, { thang: THANG() });
-    return { url: `/api/nhan-vien/${id}/tra-luong`, body: { thang: THANG(), so_tien: 1000, khoa_lap: khoa() } };
+    return { url: `/api/nhan-vien/${id}/tra-luong`, body: { thang: THANG(), so_tien: 1000, khoa_lap: khoa(), cho_quy_am: true } };
   },
   'POST /api/hoa-hong': () => ({ url: '/api/hoa-hong', body: hh() }),
   'PUT /api/hoa-hong/:id': async (b) => ({ url: `/api/hoa-hong/${(await b.chu.post('/api/hoa-hong', hh())).id}`, body: hh() }),
