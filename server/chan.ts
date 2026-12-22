@@ -40,6 +40,7 @@ export const CONG_KHAI: Record<string, number> = {
   'POST /api/dang-xuat': 60,
   'POST /api/quen-mat-khau': 5,
   'POST /api/dat-lai-mat-khau': 10,
+  'POST /api/tien-ve/nhan': 120, // không có phiên đăng nhập, kiểm bằng khóa bí mật riêng
 };
 
 export function gioiHan(o: { phut: number; tinProxy: boolean }): MiddlewareHandler<Bien> {

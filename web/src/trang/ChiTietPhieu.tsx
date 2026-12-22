@@ -31,6 +31,9 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
 };
 export const LA_KHO = ['KK', 'CH', 'XH', 'SX'];
 /** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
+/** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
+const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
+  the((q.da_ve ?? 0) >= q.so_tien ? ['Đã thấy tiền về', 'xanh'] : q.da_ve ? [`Mới về ${vnd(q.da_ve)} đ`, 'vang'] : ['Chưa thấy tiền về', 'vang']);
 export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   const [mo, dat] = useState(false);
   return (
@@ -195,6 +198,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             <div key={q.id} className="mo">
               {q.ma}: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
               {q.dao_cua_id ? ', phiếu hủy' : ''}
+              {q.chieu === 'thu' && q.phuong_thuc === 'chuyen_khoan' && !q.da_huy && !q.dao_cua_id && q.da_ve !== null && <DaVe q={q} />}
             </div>
           ))}
           {p.tra.map((t) => (

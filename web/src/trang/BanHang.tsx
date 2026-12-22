@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import type { DoiTac, PhieuDayDu } from '../../../shared/kieu.ts';
+import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
 import { doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
@@ -1100,7 +1101,7 @@ export default function BanHang() {
             type="button"
             className="nut"
             disabled={!h.dong.length}
-            onClick={() => void inPhieu(mauIn(phieuTam(), tl, { tamTinh: true, tk: tkNhan(taiKhoan) }))}
+            onClick={() => void inPhieu(mauIn(phieuTam(), tl, { tamTinh: true, tk: tkNhan(taiKhoan), maQr: maQuay(h.khoa) }))}
           >
             <Printer size={16} />
             In tạm tính
@@ -1156,9 +1157,7 @@ export default function BanHang() {
           lam={async () => void setTimeout(() => void thanhToan(true))}
         />
       )}
-      {hop === 'qr' && ck && tkQr && (
-        <HopQr tk={tkQr} tien={ck.tien} noiDung={`Thanh toan ${h.khach?.ten ?? 'mua hang'}`} dong={() => datHop(null)} />
-      )}
+      {hop === 'qr' && ck && tkQr && <HopQr tk={tkQr} tien={ck.tien} noiDung={`Thanh toan ${maQuay(h.khoa)}`} dong={() => datHop(null)} />}
       {hop === 'doi' && <HopChonHD dong={() => datHop(null)} chon={(id) => (datHop(null), datTs({ doi: id }))} />}
       {hop === 'giao' && (
         <HopGiao

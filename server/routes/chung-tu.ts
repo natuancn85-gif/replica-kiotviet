@@ -28,6 +28,7 @@ import {
 import type { BangChungTu, BangDong } from '../db.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
+import { DA_VE } from '../tien-ve.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
 
@@ -164,7 +165,7 @@ export function routeChungTu(app: Hono<Bien>) {
       [id],
     );
     const quy = await x.db.q(
-      `select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, k.ten as tai_khoan from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`,
+      `select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, k.ten as tai_khoan, case when h.bat_tu is not null then ${DA_VE} end as da_ve from phieu_quy p cross join cau_hinh_tien_ve h join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`,
       [id],
     );
     const tra = await x.db.q(`select id, loai, ma, tong, giam_gia, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);

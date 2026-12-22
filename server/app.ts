@@ -25,6 +25,7 @@ import { routeNhanVien } from './routes/nhan-vien.ts';
 import { routePhanTich } from './routes/phan-tich.ts';
 import { routeThietLap } from './routes/thiet-lap.ts';
 import { routeThue } from './routes/thue.ts';
+import { routeNhanTien, routeTienVe } from './routes/tien-ve.ts';
 import { routeVanHanh } from './routes/van-hanh.ts';
 import { routeZalo } from './routes/zalo.ts';
 import { routeTrangDiem } from './trang-diem.ts';
@@ -132,6 +133,7 @@ export function taoApp(db: Db, o: TuyChon) {
     return c.json({ ok: duoc }, duoc ? 200 : 503);
   });
   routeDangNhap(app, db, o.cauHinh);
+  routeNhanTien(app, db, o.cauHinh);
   app.use('/api/*', batDangNhap(db, o.cauHinh), ghiXuat);
   routeToi(app, o.cauHinh);
   routeMay(app, o.cauHinh);
@@ -147,6 +149,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeNguoiDung(app);
   routeThietLap(app);
   routeThue(app);
+  routeTienVe(app, o.cauHinh);
   routeVanHanh(app, dem);
   routeZalo(app, o.cauHinh, o.zalo ?? zaloGia);
   app.all('/api/*', () => {

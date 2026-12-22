@@ -84,7 +84,12 @@ type TaiKhoanIn = Omit<TaiKhoanQuy, 'loai' | 'hoat_dong'>;
 export function mauIn(
   p: PhieuIn,
   tl: Toi['thiet_lap'],
-  o: { tamTinh?: boolean; mau?: MauIn /** Tài khoản để in mã QR khi khách còn thiếu tiền. */; tk?: TaiKhoanIn } = {},
+  o: {
+    tamTinh?: boolean;
+    mau?: MauIn /** Tài khoản để in mã QR khi khách còn thiếu tiền. */;
+    tk?: TaiKhoanIn /** Mã đối chiếu tiền về khi hóa đơn chưa có số. */;
+    maQr?: string;
+  } = {},
 ): string {
   const tong = p.tong ?? 0;
   const { khach_dua = 0, da_tra = 0, tru_coc = 0 } = p;
@@ -142,7 +147,7 @@ export function mauIn(
     <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
     ${p.giao ? `<p>Giao đến: ${an(p.giao.nguoi_nhan)} ${an(p.giao.sdt)}<br>${an(p.giao.dia_chi)}${p.giao.doi_tac ? `<br>Bên giao: ${an(p.giao.doi_tac)}` : ''}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}${p.giao.thu_ho ? `<br><b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>` : ''}
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}
-    ${tl.in_qr && o.tk && thieu > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, thieu, o.tamTinh ? 'Thanh toan mua hang' : `Thanh toan ${p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(thieu)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
+    ${tl.in_qr && o.tk && thieu > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, thieu, `Thanh toan ${o.maQr ?? p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(thieu)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
     ${co('chu_ky') ? `<div class="ky"><span>${ncc ? 'Người giao' : 'Khách hàng'}<br><i class="nho">Ký, ghi rõ họ tên</i></span><span>Người lập phiếu<br><i class="nho">Ký, ghi rõ họ tên</i></span></div>` : ''}
     ${m.cuoi || p.loai === 'HD' ? `<p class="g cach">${nhieuDong(m.cuoi || tl.loi_cam_on)}</p>` : ''}${co('ma_vach') && !o.tamTinh && /^[\x21-\x7e]+$/.test(p.ma) ? `<div class="mv">${svgMaVach(p.ma)}</div>` : ''}
   </body></html>`;

@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 185 đường dẫn.
+Tổng cộng 200 đường dẫn.
 
 ## server/routes/bao-cao.ts
 
@@ -811,6 +811,78 @@ Tổng cộng 185 đường dẫn.
 - Ai dùng được: chu quan_ly ke_toan
 - Thân: `z.object({ ky_hieu: z .string() .trim() .toUpperCase() .regex(/^[0-9A-Z/]{6,12}$/, 'Ký hiệu hóa đơn gồm 6 đến 12 chữ và số, ví dụ 1C26TAA'), so: z .string() .trim() .regex(/^\\d{1,8}$/, 'Số hóa đơn gồm 1 đến 8 chữ số'), ngay: z.iso.date()})`
 
+## server/routes/tien-ve.ts
+
+### `POST /api/tien-ve/nhan`
+
+- Ai dùng được: không cần đăng nhập
+- Thân: `z.object({ tin: z.object({ nguoi_gui: z.string().max(100), noi_dung: z.string().max(1500), luc: z.iso.datetime().optional() }).optional(), loi: z.enum(['thieu_quyen', 'loi']).optional()})`
+
+### `GET /api/tien-ve/dem`
+
+- Ai dùng được: chu quan_ly ke_toan
+
+### `GET /api/tien-ve`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tt`, `tu`, `den`, `q`, `co`, `trang`
+
+### `GET /api/tien-ve/canh-bao`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tt`, `tu`, `den`, `q`, `co`, `trang`
+
+### `POST /api/tien-ve/canh-bao/:id/da-xem`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Thân: `z.object({ ly_do: z.string().trim().min(3, 'Hãy ghi lý do').max(200) })`
+
+### `DELETE /api/tien-ve/canh-bao/:id/da-xem`
+
+- Ai dùng được: chu quan_ly ke_toan
+
+### `POST /api/tien-ve/dan`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Thân: `z.object({ tin: z.string().trim().min(5, 'Chưa dán tin nhắn').max(1500, 'Tin quá dài. Mỗi lần dán một tin') })`
+
+### `GET /api/tien-ve/:id/goi-y`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `q`
+
+### `POST /api/tien-ve/:id/khop`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Thân: `z.object({ phieu: z.array(zId).min(1, 'Chưa chọn phiếu thu').max(20) })`
+
+### `POST /api/tien-ve/:id/go`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Thân: `z.object({ ly_do: z.string().trim().min(3, 'Hãy ghi lý do').max(200) })`
+
+### `POST /api/tien-ve/:id/bo-qua`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Thân: `z.object({ ly_do: z.string().trim().min(3, 'Hãy ghi lý do').max(200) })`
+
+### `POST /api/tien-ve/:id/mo-lai`
+
+- Ai dùng được: chu quan_ly ke_toan
+
+### `GET /api/tien-ve/cau-hinh`
+
+- Ai dùng được: chu
+
+### `PUT /api/tien-ve/cau-hinh`
+
+- Ai dùng được: chu
+- Thân: `z.object({ kenh: z.enum(['tat', 'tay', 'sms']), nguoi_gui: z.array(z.string().trim().min(2, 'Tên người gửi quá ngắn').max(40)).max(10), khong_theo_doi: z.array(zId).max(50), cho_phut: z.number().int().min(1, 'Thời gian chờ từ 1 phút').max(1440, 'Thời gian chờ tối đa 1440 phút')})`
+
+### `POST /api/tien-ve/cau-hinh/khoa`
+
+- Ai dùng được: chu
+
 ## server/routes/van-hanh.ts
 
 ### `GET /api/phien-ban`
@@ -966,4 +1038,7 @@ Tổng cộng 185 đường dẫn.
 | `zCn` | server/routes/thiet-lap.ts | `z.object({ ten: chu.min(1, 'Chưa nhập tên chi nhánh'), dia_chi: chu.default(''), sdt: chu.default(''), hoat_dong: z.boolean().default(true)})` |
 | `zMauIn` | server/routes/thiet-lap.ts | `z.object({ kho: z.enum(['K80', 'K58', 'A5', 'A4']), co_chu: z.number().int().min(9).max(18), tieu_de: z.string().trim().max(100), dau: z.string().trim().max(600), cuoi: z.string().trim().max(600), hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]]))})` |
 | `zThietLap` | server/routes/thiet-lap.ts | `z .object({ ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(), diem_muc: zTien, diem_gia: zTien, xac_nhan_ban: z.boolean(), han_tra_ngay: z.number().int().min(0).max(3650), nhac_han_ngay: z.number().int().min(0).max(3650), in_qr: z.boolean(), kenh_ban: z .array(z.string().trim().min(1, 'Tên kênh bán đang trống').max(40)) .min(1, 'Cần ít nhất một kênh bán') .max(30) .refine((x) => new Set(x.map((k) => k.toLowerCase())).size === x.length, 'Tên kênh bán bị trùng'), dung_dat_hang: z.boolean(), dung_giao_hang: z.boolean(), dung_khuyen_mai: z.boolean(), dung_lo: z.boolean(), dung_serial: z.boolean(), dung_san_xuat: z.boolean(), dung_bao_hanh: z.boolean(), dung_nhan_vien: z.boolean(), dung_thue: z.boolean(), muon_tu: z.number().int().min(0).max(240), som_tu: z.number().int().min(0).max(240), them_tu: z.number().int().min(0).max(240), gio_chuan: z.number().min(1).max(24), cong_chuan: z.number().min(0).max(31), ngay_le: z.array(z.object({ ngay: z.iso.date(), ten: chu.min(1, 'Chưa nhập tên ngày lễ'), he_so: z.number().min(1).max(5) })).max(100)}) .partial() .strict()` |
+| `zCauHinh` | server/routes/tien-ve.ts | `z.object({ kenh: z.enum(['tat', 'tay', 'sms']), nguoi_gui: z.array(z.string().trim().min(2, 'Tên người gửi quá ngắn').max(40)).max(10), khong_theo_doi: z.array(zId).max(50), cho_phut: z.number().int().min(1, 'Thời gian chờ từ 1 phút').max(1440, 'Thời gian chờ tối đa 1440 phút')})` |
+| `zLyDo` | server/routes/tien-ve.ts | `z.object({ ly_do: z.string().trim().min(3, 'Hãy ghi lý do').max(200) })` |
+| `zTin` | server/routes/tien-ve.ts | `z.object({ tin: z.object({ nguoi_gui: z.string().max(100), noi_dung: z.string().max(1500), luc: z.iso.datetime().optional() }).optional(), loi: z.enum(['thieu_quyen', 'loi']).optional()})` |
 | `zMa` | server/routes/zalo.ts | `(ten: string) => z .string() .trim() .min(1, 'Chưa nhập ${ten}') .max(3000) .regex(/^[\\w.~+/=-]+$/, '${ten} chỉ gồm chữ, số, không có khoảng trắng')` |

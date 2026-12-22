@@ -202,6 +202,7 @@ Lệnh chỉ nhận bản đã qua đủ bộ kiểm tự động trên GitHub, 
 | Tài liệu | Dành cho |
 | --- | --- |
 | [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md) | Nhân viên và chủ cửa hàng |
+| [Theo dõi tiền chuyển khoản](docs/tien-chuyen-khoan.md) | Chủ cửa hàng: cài đọc tin ngân hàng trên Mac, dùng hằng ngày |
 | [Sổ tay sự cố](docs/so-tay-su-co.md) | Người trực máy, in ra dán cạnh máy |
 | [Dữ liệu cá nhân](docs/du-lieu-ca-nhan.md) | Chủ cửa hàng |
 | [Mục tiêu phục hồi](docs/muc-tieu-phuc-hoi.md), [Mô hình rủi ro](docs/mo-hinh-rui-ro.md), [Quyết định thiết kế](docs/quyet-dinh/), [Danh sách đường dẫn](docs/duong-dan.md) | Người làm kỹ thuật |

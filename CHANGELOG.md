@@ -2,6 +2,15 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.3.0 (22/12/2026)
+
+- Menu mới **Chuyển khoản**: tin báo tiền về của ngân hàng được đưa vào app và tự khớp với hóa đơn trả bằng chuyển khoản. Hóa đơn quá 15 phút chưa thấy tiền, hoặc tiền về thiếu, thì hiện trong mục **Chưa thấy tiền** và báo ở đầu trang.
+- Trùng số tiền, chuyển thiếu, chuyển thừa, chuyển hai lần, vào tài khoản khác: app không đoán, ghi rõ lý do và gợi ý hóa đơn để người xem chọn.
+- Tin nhắn lấy từ ứng dụng Tin nhắn trên máy Mac chạy Sổ Quầy, hoặc dán bằng tay. Tin có mã OTP bị bỏ, số dư không được lưu. Cách cài: `docs/tien-chuyen-khoan.md`.
+- Mã QR ở quầy và trên phiếu tạm tính mang mã đối chiếu của hóa đơn thay cho tên khách.
+- Hóa đơn mở ra cho biết ngân hàng đã báo tiền về hay chưa.
+- Mặc định tính năng này tắt. Sổ quỹ, công nợ và cách ghi hóa đơn không thay đổi.
+
 ## 1.2.0 (22/12/2026)
 
 - Nhắn Zalo cảm ơn khách sau khi mua, kèm điểm được cộng và điểm đang có. Mặc định tắt. Chủ cửa hàng nối Zalo và bật ở Thiết lập, mục **Nhắn Zalo cho khách**.
