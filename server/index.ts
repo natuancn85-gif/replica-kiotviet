@@ -6,7 +6,7 @@ import { napDuLieuMau } from './du-lieu-mau.ts';
 
 const cong = Number(process.env.PORT ?? 3000);
 const url = process.env.DATABASE_URL;
-const db = await moDb({ url, thuMuc: 'du-lieu' });
+const db = await moDb({ url, thuMuc: process.env.THU_MUC_DU_LIEU ?? 'du-lieu' });
 await khoiTao(db);
 // Bản chạy thử (cơ sở dữ liệu nhúng) trống thì tự nạp dữ liệu mẫu. Máy chủ thật không bao giờ tự nạp.
 if (!url && !(await db.q('select 1 from nguoi_dung limit 1')).length) await napDuLieuMau(db);
