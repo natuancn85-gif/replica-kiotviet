@@ -138,6 +138,13 @@ test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; m
   await hai.context().setOffline(false);
   await hai.reload();
   await expect(hai.getByLabel('Tên đăng nhập')).toBeVisible();
+  // Tắt mạng mở lại: không còn vào được màn bán hàng bằng dữ liệu đã lưu.
+  expect(await hai.evaluate(() => caches.has('sq-du-lieu'))).toBe(false);
+  await hai.context().setOffline(true);
+  await hai.goto('/ban-hang');
+  await expect(hai.getByText('Không kết nối được máy chủ')).toBeVisible();
+  await expect(hai.getByText('Giỏ hàng trống')).toBeHidden();
+  await hai.context().setOffline(false);
   await nhap(hai, 'quanly');
   await hai.getByLabel('Mã chủ cửa hàng đọc cho').fill(await maZalo(hai, 'quanly'));
   await hai.getByRole('button', { name: 'Vào máy này' }).click();

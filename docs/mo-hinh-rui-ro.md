@@ -14,7 +14,8 @@
 | Người ngoài internet | Dò mật khẩu | Khóa sau 5 lần sai, chặn địa chỉ mạng sau 20 lần, mã hai bước, báo chủ | Nhân viên đưa mật khẩu cho người khác |
 | Người ngoài internet | Nhập sai mật khẩu nhiều lần | Máy quen và máy lạ có số đếm lần sai riêng | Chủ chưa có máy quen nào thì phải đợi 5 phút |
 | Người có mật khẩu của nhân viên | Đăng nhập từ máy lạ | Mỗi tài khoản 2 máy đã duyệt; máy lạ phải có mã 6 số mà chỉ chủ cửa hàng nhận; sai 5 lần thì hỏng mã, sai 15 lần một giờ thì tạm dừng | Chủ đọc mã cho người gọi điện giả làm nhân viên |
-| Nhân viên | Chép dấu nhận máy sang máy thứ ba | Dấu đổi mới mỗi lần vào, hai bên không cùng dùng được, dấu cũ bị đưa ra thì chủ được báo | Trước lần vào kế tiếp của máy gốc thì chưa có báo |
+| Nhân viên | Chép dấu nhận máy sang máy thứ ba | Dấu đổi mới mỗi lần vào, hai bên không cùng dùng được, dấu cũ bị đưa ra hoặc dấu được dùng từ loại máy khác thì chủ được báo | Chép sang máy cùng loại thì phải đợi máy gốc vào lại mới có báo |
+| Người giữ máy đã bị gỡ | Tắt mạng, mở lại app để xem khách và nợ đã lưu | Máy có mạng là bị xóa dữ liệu đã lưu, chỉ giữ hóa đơn chưa gửi | Máy không bao giờ nối mạng lại thì không xóa từ xa được |
 | Người ngoài internet | Chèn câu lệnh SQL, mã độc vào trang | Mọi truy vấn dùng tham số, CSP cấm mã chèn thẳng, bài thử quét mã, CodeQL | Lỗ hổng mới trong thư viện; Dependabot báo hằng tuần |
 | Người ngoài internet | Gọi dồn làm nghẽn | Giới hạn tần suất từng đường dẫn, giới hạn cỡ dữ liệu | Tấn công băng thông lớn, một máy chủ không chống được |
 | Người ngoài internet | Vào qua Cloudflare Tunnel, tự khai địa chỉ mạng giả để né chặn | Đường hầm chỉ nối vào app, không lộ cơ sở dữ liệu; app lấy địa chỉ do Cloudflare ghi sau cùng; máy lạ có đúng mật khẩu vẫn phải có mã của chủ; muốn chặt hơn thì bật thêm Cloudflare Access | Tài khoản Cloudflare bị chiếm thì đổi được đường đi |

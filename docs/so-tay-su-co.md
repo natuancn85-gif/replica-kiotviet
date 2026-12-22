@@ -93,7 +93,10 @@ docker compose up -d --no-build app gac
    ```
 5. Bật app: `docker compose up -d`
 6. Mở app, xem hóa đơn cuối cùng, tồn kho vài món, tiền trong sổ quỹ. Nhập lại các hóa đơn bán sau giờ sao lưu.
-7. Xóa tệp `khoa-phuc-hoi.txt` khỏi máy chủ.
+7. Mọi người đăng nhập lại bằng mật khẩu. Lệnh ở bước 4 in ra một trong hai câu:
+   - "Máy đã duyệt được giữ nguyên": không phải làm gì thêm.
+   - "Máy đã duyệt lấy theo bản sao lưu": ai bị hỏi mã 6 số thì làm theo mục **Chủ không vào được app vì mất cả hai máy**. Chủ vào trước, rồi gỡ máy cũ của từng người ở **Thiết lập, An ninh** và đọc mã cho họ.
+8. Xóa tệp `khoa-phuc-hoi.txt` khỏi máy chủ.
 
 Muốn quay về đúng một phút nào đó, nhờ người hỗ trợ dùng `van-hanh/phuc-hoi-toi-luc.sh`.
 

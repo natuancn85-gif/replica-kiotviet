@@ -28,6 +28,8 @@ export async function nho(cn: string, url: string, kq: unknown) {
     await (await caches.open(KHO)).put(khoa(cn, url), new Response(JSON.stringify(kq)));
 }
 const doc = async <T>(cn: string, url: string): Promise<T | undefined> => (await (await caches.open(KHO)).match(khoa(cn, url)))?.json();
+/** Người dùng app trên máy này lần cuối, theo bản lưu để mở app lúc mất mạng. */
+export const nguoiLuu = async () => (co() ? (await doc<{ id?: string }>('', '/api/toi'))?.id : undefined);
 export const xoaNho = async () => void (co() && (await caches.delete(KHO)));
 
 const khop = (chu: string, q: string) =>
