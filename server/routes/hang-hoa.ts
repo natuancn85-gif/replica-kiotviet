@@ -4,19 +4,22 @@ import { boDau, docThapPhan } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { can, co, nhatKy, type Bien, type NguCanh } from '../ngu-canh.ts';
+import { can, co, docThietLap, nhatKy, type Bien, type NguCanh } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
 import { body, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const chu = z.string().trim().max(300).default('');
 const maVach = z.string().trim().max(60).regex(/^[\x21-\x7e]*$/, 'Mã vạch chỉ gồm chữ không dấu và số').nullish().transform((x) => x || null);
 const soLuong = z.coerce.number().min(0).max(1_000_000).default(0);
-const zHang = z.object({
-  ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu']).default('hang'),
+export const zHang = z.object({
+  ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'),
   nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong,
   don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach,
   don_vi_phu: z.array(z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000), gia_ban: zTien, ma_vach: maVach })).max(10).default([]),
   ton_dau: soLuong, gia_von_dau: zTien.default(0),
+  theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0),
+  anh: z.string().max(200_000, 'Ảnh quá lớn').regex(/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$/, 'Ảnh không hợp lệ').default(''), cung_loai: zId.nullish(),
+  thanh_phan: z.array(z.object({ hang_hoa_id: zId, so_luong: z.coerce.number().positive('Số lượng thành phần phải lớn hơn 0').max(1_000_000) })).max(100).default([]),
 });
 type Hang = z.infer<typeof zHang>;
 
@@ -42,12 +45,33 @@ async function ghiDonVi(t: Tx, hang: string, b: Hang) {
   }
 }
 
+/** Thành phần của combo hoặc hàng sản xuất. Combo không lồng combo; hàng sản xuất không vòng lại chính nó. */
+async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
+  const dung = b.loai === 'combo' || b.san_xuat;
+  if (b.loai === 'combo' && !b.thanh_phan.length) throw new Loi(400, 'Combo phải có ít nhất một thành phần');
+  if (b.san_xuat && !b.thanh_phan.length) throw new Loi(400, 'Hàng sản xuất phải khai báo thành phần');
+  if (b.loai !== 'hang' && (b.theo_doi !== 'khong' || b.san_xuat)) throw new Loi(400, 'Chỉ hàng hóa thường mới theo dõi lô, serial hoặc sản xuất');
+  await t.q('delete from thanh_phan where hang_hoa_id = $1', [hang]);
+  if (!dung) return;
+  const ids = b.thanh_phan.map((p) => p.hang_hoa_id);
+  if (new Set(ids).size !== ids.length) throw new Loi(400, 'Một thành phần bị nhập hai lần');
+  const cua = await t.q('select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[])', [ids]);
+  if (cua.length !== ids.length || cua.some((h) => h.loai !== 'hang')) throw new Loi(400, 'Thành phần phải là hàng hóa thường');
+  const serial = cua.find((h) => h.theo_doi === 'serial');
+  if (serial) throw vuong(`${serial.ten} quản lý theo serial nên không làm thành phần được`);
+  if (ids.includes(hang) || (await t.q(`with recursive duoi as (select thanh_phan_id from thanh_phan where hang_hoa_id = any($1::uuid[]) union select p.thanh_phan_id from thanh_phan p join duoi on p.hang_hoa_id = duoi.thanh_phan_id) select 1 from duoi where thanh_phan_id = $2`, [ids, hang])).length) throw vuong('Hàng không thể là thành phần của chính nó');
+  for (const p of b.thanh_phan) await t.q('insert into thanh_phan values ($1,$2,$3)', [hang, p.hang_hoa_id, p.so_luong]);
+}
+const themCot = (b: Hang) => [b.theo_doi, b.san_xuat, b.bao_hanh, b.bao_tri, b.anh, b.cung_loai ?? null];
+
 export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
   const ma = b.ma || (await layMa(t, 'SP'));
   const [h] = await t.q<{ id: string }>(
-    'insert into hang_hoa (ma, ten, ten_tim, loai, nhom_id, thuong_hieu, vi_tri, mo_ta, ton_min, ton_max) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id',
-    [ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max]);
+    'insert into hang_hoa (ma, ten, ten_tim, loai, nhom_id, thuong_hieu, vi_tri, mo_ta, ton_min, ton_max, theo_doi, san_xuat, bao_hanh, bao_tri, anh, cung_loai) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id',
+    [ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max, ...themCot(b)]);
   await ghiDonVi(t, h!.id, b);
+  await ghiThanhPhan(t, h!.id, b);
+  if (b.ton_dau > 0 && b.theo_doi === 'serial') throw vuong('Hàng theo serial không nhập tồn đầu ở đây được. Hãy lập phiếu nhập để ghi từng serial');
   if (b.ton_dau > 0 && b.loai === 'hang') {
     const bang = await khoaTon(t, c.cn, [h!.id]);
     const sl = docThapPhan(b.ton_dau.toFixed(3), 3);
@@ -57,8 +81,11 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
   return h!.id;
 }
 
-const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc,
-  d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
+// Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
+const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
+const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
+const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh, h.cung_loai,
+  d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
 const anVon = (c: NguCanh, r: Record<string, any>) => {
@@ -66,6 +93,10 @@ const anVon = (c: NguCanh, r: Record<string, any>) => {
   const { gia_von: _v, gia_tri: _t, ...con } = r;
   return con;
 };
+
+/** Quét serial hoặc số lô thì ra đúng hàng đang còn ở chi nhánh. */
+const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+const COLO = `(h.theo_doi <> 'khong' and d.la_goc and exists (select 1 from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = ? where o.hang_hoa_id = h.id and lower(o.so_lo) = lower(?)))`;
 
 export function routeHangHoa(app: Hono<Bien>) {
   // Tìm nhanh cho quầy và cho form lập phiếu: mỗi dòng là một đơn vị bán được.
@@ -75,12 +106,14 @@ export function routeHangHoa(app: Hono<Bien>) {
     const l = new Loc();
     l.ts.push(x.cn, tho.toLowerCase(), c.req.query('bang_gia') || null);
     l.them('h.hoat_dong and d.hoat_dong');
-    if (tho) l.them(`h.ten_tim like all (?::text[]) or lower(d.ma_vach) = lower(?) or lower(h.ma) = lower(?)`, tuTim(boDau(tho)), tho, tho);
+    if (tho) l.them(`h.ten_tim like all (?::text[]) or lower(d.ma_vach) = lower(?) or lower(h.ma) = lower(?) or ${COLO}`, tuTim(boDau(tho)), tho, tho, x.cn, tho);
     if (c.req.query('nhom')) l.them('h.nhom_id = ?', zId.parse(c.req.query('nhom')));
     if (c.req.query('kho')) l.them(`h.loai = 'hang'`);
+    if (c.req.query('san_xuat')) l.them('h.san_xuat');
     const r = await x.db.q(
-      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
-              coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von,
+      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.san_xuat, h.bao_hanh, h.anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
+              ${TON} as ton, ${VON} as gia_von,
+              (select json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung) from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = $1 where h.theo_doi <> 'khong' and o.hang_hoa_id = h.id and lower(o.so_lo) = $2 order by o.han_dung limit 1) as lo,
               (lower(d.ma_vach) = $2 or lower(h.ma) = $2) is true as trung_ma, count(*) over ()::int as tong_so
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1
          left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
@@ -93,7 +126,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     const b = await body(c, z.object({ hang: z.array(zId).max(1000), bang_gia_id: zId.nullish() }));
     return c.json(await x.db.q(
-      `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, d.ten as don_vi, d.quy_doi, coalesce(g.gia, d.gia_ban) as gia_ban, coalesce(k.so_luong, 0) as ton
+      `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.theo_doi, d.ten as don_vi, d.quy_doi, coalesce(g.gia, d.gia_ban) as gia_ban, ${TON} as ton
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
          left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1
         where d.hang_hoa_id = any($2::uuid[]) and d.hoat_dong order by d.quy_doi`, [x.cn, b.hang, b.bang_gia_id ?? null]));
@@ -105,9 +138,14 @@ export function routeHangHoa(app: Hono<Bien>) {
     const l = new Loc();
     l.ts.push(x.cn);
     const q = boDau(c.req.query('q') ?? '');
-    if (q) l.them('h.ten_tim like all (?::text[]) or exists (select 1 from don_vi_tinh v where v.hang_hoa_id = h.id and lower(v.ma_vach) = ?)', tuTim(q), q);
+    if (q) l.them('h.ten_tim like all (?::text[]) or exists (select 1 from don_vi_tinh v where v.hang_hoa_id = h.id and lower(v.ma_vach) = ?) or exists (select 1 from lo_hang o where o.hang_hoa_id = h.id and lower(o.so_lo) = ?)', tuTim(q), q, q);
+    if (c.req.query('thuong_hieu')) l.them('h.thuong_hieu = ?', c.req.query('thuong_hieu'));
+    if (c.req.query('vi_tri')) l.them('h.vi_tri = ?', c.req.query('vi_tri'));
     if (c.req.query('nhom')) l.them('h.nhom_id = ?', zId.parse(c.req.query('nhom')));
-    if (c.req.query('loai')) l.them('h.loai = ?', c.req.query('loai'));
+    const loai = c.req.query('loai');
+    if (loai === 'san_xuat') l.them('h.san_xuat');
+    else if (loai === 'lo' || loai === 'serial') l.them('h.theo_doi = ?', loai);
+    else if (loai) l.them('h.loai = ?', loai);
     const tt = c.req.query('trang_thai') ?? 'dang_ban';
     if (tt !== 'tat_ca') l.them('h.hoat_dong = ?', tt === 'dang_ban');
     const ton = c.req.query('ton');
@@ -130,7 +168,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const phu = await x.db.q('select id, ten, quy_doi, gia_ban, ma_vach from don_vi_tinh where hang_hoa_id = $1 and not la_goc and hoat_dong order by quy_doi', [id]);
     const cn = await x.db.q(`select c.ten, coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von from chi_nhanh c
         left join ton_kho k on k.chi_nhanh_id = c.id and k.hang_hoa_id = $1 where c.hoat_dong order by c.tao_luc, c.ten`, [id]);
-    return c.json({ ...anVon(x, h), don_vi_phu: phu, theo_chi_nhanh: cn.map((k) => anVon(x, k)) });
+    const tp = await x.db.q(`select p.thanh_phan_id as hang_hoa_id, p.so_luong, g.ma, g.ten, u.ten as don_vi, coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von from thanh_phan p join hang_hoa g on g.id = p.thanh_phan_id join don_vi_tinh u on u.hang_hoa_id = g.id and u.la_goc left join ton_kho k on k.hang_hoa_id = g.id and k.chi_nhanh_id = $1 where p.hang_hoa_id = $2 order by g.ten_tim`, [x.cn, id]);
+    const cl = h.cung_loai ? await x.db.q('select id, ma, ten from hang_hoa where cung_loai = $1 and id <> $2 order by ten_tim limit 200', [h.cung_loai, id]) : [];
+    return c.json({ ...anVon(x, h), thanh_phan: tp.map((k) => anVon(x, k)), hang_cung_loai: cl, don_vi_phu: phu, theo_chi_nhanh: cn.map((k) => anVon(x, k)) });
   });
 
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {
@@ -144,6 +184,35 @@ export function routeHangHoa(app: Hono<Bien>) {
     const [s] = await x.db.q('select count(*)::int as tong_so from the_kho where chi_nhanh_id = $1 and hang_hoa_id = $2', ts);
     const xemNhap = co(x, 'nhap.tao') || co(x, 'gia_von.xem');
     return c.json({ dong: dong.map((k) => anVon(x, xemNhap || !['nhap', 'tra_nhap', 'dau_ky'].includes(k.loai) ? k : { ...k, gia_gd: null })), tong_so: s!.tong_so });
+  });
+
+  // Lô, serial còn trong kho của chi nhánh (mặc định), hoặc tất cả để tra lịch sử.
+  app.get('/api/hang-hoa/:id/lo', async (c) => {
+    const x = c.get('ctx');
+    if (!co(x, 'hang.xem')) can(x, 'ban.tao');
+    return c.json(await x.db.q(`select l.id, l.so_lo, l.han_dung::text, coalesce(k.so_luong, 0) as ton, l.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han
+        from lo_hang l left join ton_lo k on k.lo_id = l.id and k.chi_nhanh_id = $1 where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by l.han_dung nulls last, l.tao_luc, l.id limit 2000`, [x.cn, zId.parse(c.req.param('id')), !!c.req.query('tat_ca')]));
+  });
+  app.get('/api/lo/:id/lich-su', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.xem');
+    return c.json(await x.db.q(`select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, u.ma, u.loai, d.ten as doi_tac from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
+        where k.lo_id = $1 and k.chi_nhanh_id = any($2::uuid[]) order by k.stt desc limit 500`, [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id)]));
+  });
+  app.get('/api/lo', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.xem');
+    const l = new Loc().them(`k.chi_nhanh_id = ? and k.so_luong > 0 and h.theo_doi = 'lo'`, x.cn);
+    const q = boDau(c.req.query('q') ?? '');
+    if (q) l.them('h.ten_tim like all (?::text[]) or lower(o.so_lo) like all (?::text[])', tuTim(q), tuTim(q));
+    const han = c.req.query('han');
+    const { nhac_han_ngay } = await docThietLap(x.db);
+    if (han === 'het') l.them(`o.han_dung < ${NAY}`);
+    if (han === 'sap') l.them(`o.han_dung >= ${NAY} and o.han_dung <= ${NAY} + ?::int`, nhac_han_ngay);
+    if (han === 'con') l.them(`o.han_dung is null or o.han_dung > ${NAY} + ?::int`, nhac_han_ngay);
+    const tu = `from ton_lo k join lo_hang o on o.id = k.lo_id join hang_hoa h on h.id = o.hang_hoa_id join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join ton_kho t on t.hang_hoa_id = h.id and t.chi_nhanh_id = k.chi_nhanh_id ${l.sql}`;
+    const dong = await x.db.q(`select o.id, h.id as hang_hoa_id, h.ma, h.ten, d.ten as don_vi, o.so_lo, o.han_dung::text, k.so_luong as ton, o.han_dung - ${NAY} as con_ngay, round(k.so_luong * t.gia_von, 4) as gia_tri ${tu} order by o.han_dung nulls last, h.ten_tim, o.so_lo ${trang(c)}`, l.ts);
+    return c.json({ dong: dong.map((r) => anVon(x, r)), tong_so: (await x.db.q(`select count(*)::int as n ${tu}`, l.ts))[0]!.n });
   });
 
   app.post('/api/hang-hoa', async (c) => {
@@ -216,10 +285,13 @@ export function routeHangHoa(app: Hono<Bien>) {
       const [cu] = await t.q('select h.*, d.gia_ban from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc where h.id = $1 for update of h', [id]);
       if (!cu) throw new Loi(404, 'Không thấy hàng này');
       if (cu.loai !== b.loai && (await t.q('select 1 from the_kho where hang_hoa_id = $1 union all select 1 from chung_tu_dong where hang_hoa_id = $1 limit 1', [id])).length) throw vuong('Hàng đã có giao dịch, không đổi loại được');
+      if (cu.theo_doi !== b.theo_doi && (cu.theo_doi !== 'khong' || b.theo_doi === 'serial') && (await t.q('select 1 from ton_kho where hang_hoa_id = $1 and so_luong <> 0', [id])).length) throw vuong('Hàng đang còn tồn nên chưa đổi cách theo dõi được. Hãy đưa tồn về 0 trước');
+      if (b.theo_doi === 'serial' && (await t.q('select 1 from thanh_phan where thanh_phan_id = $1 limit 1', [id])).length) throw vuong('Hàng đang là thành phần của combo hoặc hàng sản xuất nên không chuyển sang serial được');
       const ma = b.ma || cu.ma;
-      await t.q('update hang_hoa set ma=$2, ten=$3, ten_tim=$4, loai=$5, nhom_id=$6, thuong_hieu=$7, vi_tri=$8, mo_ta=$9, ton_min=$10, ton_max=$11, sua_luc=now() where id=$1',
-        [id, ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max]);
+      await t.q('update hang_hoa set ma=$2, ten=$3, ten_tim=$4, loai=$5, nhom_id=$6, thuong_hieu=$7, vi_tri=$8, mo_ta=$9, ton_min=$10, ton_max=$11, theo_doi=$12, san_xuat=$13, bao_hanh=$14, bao_tri=$15, anh=$16, cung_loai=$17, sua_luc=now() where id=$1',
+        [id, ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max, ...themCot(b)]);
       await ghiDonVi(t, id, b);
+      await ghiThanhPhan(t, id, b);
       await nhatKy(t, x, 'hang_hoa', `Sửa hàng ${ma} ${b.ten}${cu.gia_ban !== b.gia_ban ? `, giá bán ${cu.gia_ban} thành ${b.gia_ban}` : ''}`);
     });
     return c.json({ id });
@@ -259,12 +331,55 @@ export function routeHangHoa(app: Hono<Bien>) {
     return c.json((await x.db.q('insert into nhom_hang (ten) values ($1) returning id, ten', [b.ten]))[0]);
   });
 
+  const zNhom = z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100) });
+  app.put('/api/nhom-hang/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.sua');
+    const b = await body(c, zNhom);
+    const [r] = await x.db.q('update nhom_hang set ten = $2 where id = $1 returning id', [zId.parse(c.req.param('id')), b.ten]);
+    if (!r) throw new Loi(404, 'Không thấy nhóm này');
+    await nhatKy(x.db, x, 'hang_hoa', `Đổi tên nhóm hàng thành ${b.ten}`);
+    return c.json(r);
+  });
+  app.delete('/api/nhom-hang/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.sua');
+    const id = zId.parse(c.req.param('id'));
+    if ((await x.db.q('select 1 from hang_hoa where nhom_id = $1 limit 1', [id])).length) throw vuong('Nhóm còn hàng nên chưa xóa được. Hãy chuyển hàng sang nhóm khác');
+    const [r] = await x.db.q('delete from nhom_hang where id = $1 returning ten', [id]);
+    if (!r) throw new Loi(404, 'Không thấy nhóm này');
+    await nhatKy(x.db, x, 'hang_hoa', `Xóa nhóm hàng ${r.ten}`);
+    return c.json({ ok: true });
+  });
+  // Thương hiệu và vị trí là chữ ghi trên từng hàng: đổi tên là đổi cho mọi hàng đang dùng, tên mới trống là bỏ.
+  app.get('/api/nhan-hang', async (c) => {
+    const q = (cot: string) => c.get('ctx').db.q(`select ${cot} as ten, count(*)::int as so_hang from hang_hoa where ${cot} <> '' group by 1 order by 1`);
+    return c.json({ thuong_hieu: await q('thuong_hieu'), vi_tri: await q('vi_tri') });
+  });
+  app.put('/api/nhan-hang', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'hang.sua');
+    const b = await body(c, z.object({ loai: z.enum(['thuong_hieu', 'vi_tri']), cu: z.string().min(1), moi: z.string().trim().max(300) }));
+    const r = await x.db.q(`update hang_hoa set ${b.loai} = $2 where ${b.loai} = $1 returning id`, [b.cu, b.moi]);
+    await nhatKy(x.db, x, 'hang_hoa', `Đổi ${b.loai === 'vi_tri' ? 'vị trí' : 'thương hiệu'} ${b.cu} thành ${b.moi || '(bỏ trống)'} cho ${r.length} hàng`);
+    return c.json({ so_hang: r.length });
+  });
+
   app.get('/api/bang-gia', async (c) => c.json(await c.get('ctx').db.q('select * from bang_gia where hoat_dong order by ten')));
   app.post('/api/bang-gia', async (c) => {
     const x = c.get('ctx');
     can(x, 'gia.sua');
     const b = await body(c, z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100) }));
     return c.json((await x.db.q('insert into bang_gia (ten) values ($1) returning id, ten', [b.ten]))[0]);
+  });
+  app.put('/api/bang-gia/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'gia.sua');
+    const b = await body(c, z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100), hoat_dong: z.boolean().default(true) }));
+    const [r] = await x.db.q('update bang_gia set ten = $2, hoat_dong = $3 where id = $1 returning id', [zId.parse(c.req.param('id')), b.ten, b.hoat_dong]);
+    if (!r) throw new Loi(404, 'Không thấy bảng giá');
+    await nhatKy(x.db, x, 'bang_gia', `${b.hoat_dong ? 'Sửa' : 'Ngừng dùng'} bảng giá ${b.ten}`);
+    return c.json(r);
   });
   app.get('/api/bang-gia/:id/gia', async (c) => {
     const x = c.get('ctx');

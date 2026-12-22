@@ -32,4 +32,7 @@ export function giamTheoHoaDon(tienHang: number, kms: KhuyenMai[]): { giam: numb
   }
   return tot;
 }
+/** Voucher, coupon: giảm theo tiền hoặc theo %, có thể chặn mức tối đa. */
+export const giamVoucher = (v: { kieu: string; giam: number; giam_toi_da: number }, tienHang: number) =>
+  Math.min(tienHang, v.kieu === 'tien' ? v.giam : Math.min(phanTram(tienHang, v.giam), v.giam_toi_da || tienHang));
 export const diemCua = (tien: number, muc: number) => (muc > 0 ? Math.floor(Math.max(tien, 0) / muc) : 0);

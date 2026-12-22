@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { Loi } from '../loi.ts';
-import { can, co, type Bien, type NguCanh } from '../ngu-canh.ts';
+import { can, co, docThietLap, type Bien, type NguCanh } from '../ngu-canh.ts';
 import { Loc, locNgay, trang, type C } from './chung.ts';
 
 const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
@@ -41,7 +41,10 @@ export function routeBaoCao(app: Hono<Bien>) {
     const [canh] = xem ? await x.db.q(`select (select count(*)::int from hang_hoa h left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 where h.hoat_dong and h.loai='hang' and h.ton_min > 0 and coalesce(k.so_luong,0) < h.ton_min) as sap_het,
         (select coalesce(sum(no),0)::bigint from doi_tac where loai='khach' and chi_nhanh_id = $1 and no > 0) as phai_thu,
         (select coalesce(sum(no),0)::bigint from doi_tac where loai='ncc' and chi_nhanh_id = $1 and no > 0) as phai_tra,
-        (select count(*)::int from chung_tu where loai='CH' and trang_thai='dang_chuyen' and chi_nhanh_den_id = $1) as cho_nhan`, [x.cn]) : [null];
+        (select count(*)::int from chung_tu where loai='CH' and trang_thai='dang_chuyen' and chi_nhanh_den_id = $1) as cho_nhan,
+        (select count(*)::int from ton_lo k join lo_hang o on o.id = k.lo_id where k.chi_nhanh_id = $1 and k.so_luong > 0 and o.han_dung <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + $2::int) as sap_het_han,
+        (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and g.trang_thai in ('cho_giao','dang_giao','dang_hoan')) as dang_giao,
+        (select count(*)::int from sua_chua where chi_nhanh_id = $1 and trang_thai in ('tiep_nhan','dang_sua','xong')) as dang_sua`, [x.cn, (await docThietLap(x.db)).nhac_han_ngay]) : [null];
     return c.json({ nay: boVon(x, nay!), truoc: boVon(x, truoc!), bieu_do: bieuDo, top_hang: topHang, top_khach: topKhach, gan_day: gan, canh_bao: canh });
   });
 
@@ -70,6 +73,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     nhom: { cot: `coalesce(n.ten, 'Chưa có nhóm') as ten`, tu: 'join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id', nhom: 'n.id', chiHang: true },
     nhan_vien: { cot: 'u.ten', tu: 'join nguoi_dung u on u.id = v.nguoi_ban_id', nhom: 'u.id' },
     khach: { cot: `coalesce(d.ten, 'Khách lẻ') as ten`, tu: 'left join doi_tac d on d.id = v.doi_tac_id', nhom: 'd.id' },
+    kenh: { cot: `coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh') as ten`, tu: '', nhom: '1' },
     chi_nhanh: { cot: 'cn.ten', tu: 'join chi_nhanh cn on cn.id = v.chi_nhanh_id', nhom: 'cn.id' },
   };
   app.get('/api/bao-cao/ban-hang', async (c) => {
@@ -111,7 +115,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'bao_cao.xem');
     const { tu, den } = ky(c);
-    const loai = z.enum(['khach', 'ncc']).parse(c.req.query('loai') ?? 'khach');
+    const loai = z.enum(['khach', 'ncc', 'giao_hang']).parse(c.req.query('loai') ?? 'khach');
     const dong = await x.db.q(`select d.ma, d.ten, coalesce(sum(s.so_tien) filter (where s.thoi_gian < a.tu),0)::bigint as dau, coalesce(sum(s.so_tien) filter (where s.thoi_gian >= a.tu and s.so_tien > 0),0)::bigint as tang,
         coalesce(-sum(s.so_tien) filter (where s.thoi_gian >= a.tu and s.so_tien < 0),0)::bigint as giam, sum(s.so_tien)::bigint as cuoi
       from so_no s join doi_tac d on d.id = s.doi_tac_id, (select ($2::date)::timestamp ${VN} as tu, ($3::date + 1)::timestamp ${VN} as den) a
@@ -129,6 +133,9 @@ export function routeBaoCao(app: Hono<Bien>) {
     locNgay(l, c, 'v.luc');
     const [ban] = await x.db.q(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
     const k = new Loc().them('k.chi_nhanh_id = ?', x.cn).them(`c.loai in ('XH','KK')`);
+    const gh = new Loc().them(`d.chi_nhanh_id = ? and s.loai = 'phi_giao'`, x.cn);
+    locNgay(gh, c, 's.thoi_gian');
+    const [phi] = await x.db.q(`select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id ${gh.sql}`, gh.ts);
     locNgay(k, c, 'k.thoi_gian');
     const kho = await x.db.q(`select c.loai, -sum(k.gia_tri) as chi_phi from the_kho k join chung_tu c on c.id = k.chung_tu_id ${k.sql} group by 1`, k.ts);
     const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
@@ -141,7 +148,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     const [ck] = await x.db.q(`select coalesce(-sum(s.so_tien) filter (where d.loai='khach'),0)::bigint as cho_khach, coalesce(-sum(s.so_tien) filter (where d.loai='ncc'),0)::bigint as duoc_huong from so_no s join doi_tac d on d.id = s.doi_tac_id ${s.sql}`, s.ts);
     const b = boVon(x, ban!);
     const lay = (loai: string) => Math.round(Number(kho.find((r) => r.loai === loai)?.chi_phi ?? 0));
-    const r = { doanh_thu: b.doanh_thu, tien_ban: b.tien_ban, tien_tra: b.tien_tra, gia_von: b.gia_von, lai_gop: b.loi_nhuan, xuat_huy: lay('XH'), lech_kiem_kho: lay('KK'), chiet_khau_cho_khach: ck!.cho_khach, chi_phi: q!.chi, thu_khac: q!.thu, chiet_khau_duoc_huong: ck!.duoc_huong };
-    return c.json({ ...r, loi_nhuan: r.lai_gop - r.xuat_huy - r.lech_kiem_kho - r.chiet_khau_cho_khach - r.chi_phi + r.thu_khac + r.chiet_khau_duoc_huong });
+    const r = { doanh_thu: b.doanh_thu, tien_ban: b.tien_ban, tien_tra: b.tien_tra, gia_von: b.gia_von, lai_gop: b.loi_nhuan, xuat_huy: lay('XH'), lech_kiem_kho: lay('KK'), chiet_khau_cho_khach: ck!.cho_khach, phi_giao: phi!.n, chi_phi: q!.chi, thu_khac: q!.thu, chiet_khau_duoc_huong: ck!.duoc_huong };
+    return c.json({ ...r, loi_nhuan: r.lai_gop - r.xuat_huy - r.lech_kiem_kho - r.chiet_khau_cho_khach - r.phi_giao - r.chi_phi + r.thu_khac + r.chiet_khau_duoc_huong });
   });
 }

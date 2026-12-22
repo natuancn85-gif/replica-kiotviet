@@ -15,6 +15,7 @@ const zKm = z.object({
   .refine((b) => b.pham_vi !== 'nhom' || b.nhom_id, 'Chưa chọn nhóm hàng').refine((b) => b.pham_vi !== 'hang' || b.hang_hoa_id, 'Chưa chọn hàng');
 // Bỏ chữ dễ đọc nhầm: 0 O 1 I L.
 const CHU = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const DA_DUNG = `(select count(*)::int from chung_tu u where u.voucher_id = v.id and u.trang_thai <> 'huy')`;
 const ma = (dau: string) => dau + Array.from({ length: 8 }, () => CHU[randomInt(CHU.length)]).join('');
 
 export function routeKhuyenMai(app: Hono<Bien>) {
@@ -46,29 +47,31 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     const l = new Loc();
     const tt = c.req.query('trang_thai');
     if (c.req.query('q')) l.them('v.ma ilike ? or v.dot ilike ?', `%${c.req.query('q')}%`, `%${c.req.query('q')}%`);
-    if (tt === 'con') l.them(`v.chung_tu_id is null and v.hoat_dong and v.den_ngay >= (now() at time zone 'Asia/Ho_Chi_Minh')::date`);
-    if (tt === 'da_dung') l.them('v.chung_tu_id is not null');
+    if (tt === 'con') l.them(`v.chung_tu_id is null and (v.so_lan = 0 or v.so_lan > ${DA_DUNG}) and v.hoat_dong and v.den_ngay >= (now() at time zone 'Asia/Ho_Chi_Minh')::date`);
+    if (tt === 'da_dung') l.them(`v.chung_tu_id is not null or (v.so_lan > 1 and v.so_lan <= ${DA_DUNG})`);
     const tu = `from voucher v left join chung_tu h on h.id = v.chung_tu_id ${l.sql}`;
-    const dong = await x.db.q(`select v.*, v.den_ngay::text, h.ma as ma_hoa_don, v.den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han ${tu} order by v.tao_luc desc, v.ma ${trang(c)}`, l.ts);
+    const dong = await x.db.q(`select v.*, v.den_ngay::text, ${DA_DUNG} as da_dung, h.ma as ma_hoa_don, v.den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han ${tu} order by v.tao_luc desc, v.ma ${trang(c)}`, l.ts);
     return c.json({ dong, tong_so: (await x.db.q(`select count(*)::int as n ${tu}`, l.ts))[0]!.n });
   });
   /** Tra ở quầy: báo lý do nếu không dùng được. */
   app.get('/api/voucher/tra', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
-    const [v] = await x.db.q(`select ma, giam, don_tu, chung_tu_id, hoat_dong, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher where lower(ma) = lower($1)`, [(c.req.query('ma') ?? '').trim()]);
+    const [v] = await x.db.q(`select v.ma, v.giam, v.kieu, v.giam_toi_da, v.so_lan, ${DA_DUNG} as da_dung, v.don_tu, v.chung_tu_id, v.hoat_dong, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher v where lower(v.ma) = lower($1)`, [(c.req.query('ma') ?? '').trim()]);
     if (!v || !v.hoat_dong) throw new Loi(404, 'Không có voucher này');
-    if (v.chung_tu_id) throw vuong('Voucher này đã dùng rồi');
+    if (v.chung_tu_id || (v.so_lan && v.da_dung >= v.so_lan)) throw vuong(v.so_lan === 1 ? 'Voucher này đã dùng rồi' : 'Mã này đã hết lượt dùng');
     if (v.het_han) throw vuong('Voucher này đã hết hạn');
-    return c.json({ ma: v.ma, giam: v.giam, don_tu: v.don_tu });
+    return c.json({ ma: v.ma, giam: v.giam, kieu: v.kieu, giam_toi_da: v.giam_toi_da, don_tu: v.don_tu });
   });
   app.post('/api/voucher', async (c) => {
     const x = c.get('ctx');
     can(x, 'khuyen_mai.sua');
-    const b = await body(c, z.object({ dot: z.string().trim().max(100).default(''), so_luong: z.number().int().min(1).max(500), dau: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{0,10}$/, 'Phần đầu mã chỉ gồm chữ không dấu và số').default(''), giam: zTien.min(1, 'Chưa nhập số tiền giảm'), don_tu: zTien.default(0), den_ngay: z.iso.date() }));
-    const ds = Array.from({ length: b.so_luong }, () => ma(b.dau));
-    await x.db.q('insert into voucher (ma, dot, giam, don_tu, den_ngay) select m, $2, $3, $4, $5 from unnest($1::text[]) m', [ds, b.dot, b.giam, b.don_tu, b.den_ngay]);
-    await nhatKy(x.db, x, 'khuyen_mai', `Tạo ${b.so_luong} voucher giảm ${tien(b.giam)}`);
+    const b = await body(c, z.object({ dot: z.string().trim().max(100).default(''), so_luong: z.number().int().min(1).max(500), dau: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{0,10}$/, 'Phần đầu mã chỉ gồm chữ không dấu và số').default(''), giam: zTien.min(1, 'Chưa nhập số tiền giảm'), don_tu: zTien.default(0), den_ngay: z.iso.date(),
+      kieu: z.enum(['tien', 'phan_tram']).default('tien'), giam_toi_da: zTien.default(0), so_lan: z.number().int().min(0).max(1_000_000).default(1), ma: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{0,30}$/, 'Mã chỉ gồm chữ không dấu và số').default(''),
+    }).refine((v) => v.kieu === 'tien' || v.giam <= 100, 'Giảm nhiều nhất 100%').refine((v) => !v.ma || v.so_luong === 1, 'Tự đặt mã thì chỉ tạo một mã'));
+    const ds = b.ma ? [b.ma] : Array.from({ length: b.so_luong }, () => ma(b.dau));
+    await x.db.q('insert into voucher (ma, dot, giam, don_tu, den_ngay, kieu, giam_toi_da, so_lan) select m, $2, $3, $4, $5, $6, $7, $8 from unnest($1::text[]) m', [ds, b.dot, b.giam, b.don_tu, b.den_ngay, b.kieu, b.giam_toi_da, b.so_lan]);
+    await nhatKy(x.db, x, 'khuyen_mai', `Tạo ${b.so_luong} ${b.so_lan === 1 ? 'voucher' : 'coupon'} giảm ${b.kieu === 'tien' ? tien(b.giam) : `${b.giam}%`}`);
     return c.json({ ma: ds });
   });
   app.post('/api/voucher/:id/huy', async (c) => {

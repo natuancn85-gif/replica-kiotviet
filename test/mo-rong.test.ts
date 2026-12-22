@@ -218,8 +218,10 @@ describe('T043 nhân viên', () => {
     const thang = homNay().slice(0, 7);
     const luong = async () => (Object.values(await chu.get(`/api/nhan-vien/luong?thang=${thang}`)) as any[]).find((x) => x.ten === 'thungan2');
     const nv = await luong();
-    await chu.put(`/api/nhan-vien/${nv.id}/muc`, { luong_cong: 250000, hoa_hong: 3 });
-    for (let i = 1; i <= 26; i++) await chu.put('/api/nhan-vien/cham-cong', { nguoi_dung_id: nv.id, ngay: `${thang}-${String(i).padStart(2, '0')}`, cong: 1 });
+    await chu.put(`/api/nhan-vien/${nv.id}/muc`, { muc_luong: 250000, hoa_hong: 3 });
+    await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: nv.id, ngay: `${thang}-01`, cong: 1 });
+    // Ngày chưa tới không chấm qua màn hình được, nên ghi thẳng 25 ngày còn lại.
+    await m.db.q(`insert into cham_cong (chi_nhanh_id, nhan_vien_id, ngay, cong, phut_lam) select $1, $2, ($3::date + i), 1, 480 from generate_series(1, 25) i`, [m.a, nv.id, `${thang}-01`]);
     const h = await taoHang(chu, 'Hoa hồng', { gia_ban: 1_000_000, ton_dau: 100, gia_von_dau: 1 });
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), nguoi_ban_id: nv.id, dong: [{ don_vi_id: h.dv, so_luong: 10, don_gia: 1_000_000 }], thanh_toan: tm(10_000_000) });
     const truoc = await tonQuy();
@@ -227,7 +229,7 @@ describe('T043 nhân viên', () => {
     expect(await luong()).toMatchObject({ hoa_hong: 300000, tam_ung: 1_000_000, thuc_nhan: 5_800_000, trang_thai: 'tam_tinh' });
     expect((await chu.thu('POST', `/api/nhan-vien/${nv.id}/tra-luong`, { thang })).status).toBe(409);
     await chu.post(`/api/nhan-vien/${nv.id}/chot-luong`, { thang });
-    expect((await chu.thu('PUT', '/api/nhan-vien/cham-cong', { nguoi_dung_id: nv.id, ngay: `${thang}-01`, cong: 2 })).status).toBe(409);
+    expect((await chu.thu('PUT', '/api/nhan-vien/cham-cong', { nhan_vien_id: nv.id, ngay: `${thang}-01`, cong: 2 })).status).toBe(409);
     expect((await chu.thu('POST', `/api/so-quy/${ung.id}/huy`)).status).toBe(409);
     await chu.post(`/api/nhan-vien/${nv.id}/tra-luong`, { thang });
     expect((await luong()).trang_thai).toBe('da_tra');

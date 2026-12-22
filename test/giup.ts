@@ -38,6 +38,8 @@ export async function dung() {
   for (const [ten, vt] of [['chu', 'chu'], ['quanly', 'quan_ly'], ['thungan', 'thu_ngan'], ['thungan2', 'thu_ngan'], ['thukho', 'kho']]) {
     const [n] = await db.q('insert into nguoi_dung (ten_dang_nhap, ten, vai_tro, mat_khau) values ($1,$1,$2,$3) returning id', [ten, vt, mk]);
     await db.q('insert into nguoi_dung_chi_nhanh values ($1,$2)', [n!.id, a!.id]);
+    await db.q('insert into nhan_vien (id, ma, ten, nguoi_dung_id, chi_nhanh_id) values ($1,$2,$2,$1,$3)', [n!.id, ten, a!.id]);
+    await db.q('insert into nhan_vien_chi_nhanh values ($1,$2)', [n!.id, a!.id]);
   }
   const app = taoApp(db);
   const goi = async (cookie: string, cn: string | undefined, method: string, url: string, body?: unknown) => {
@@ -87,8 +89,10 @@ export async function kiemSo(db: Db) {
   await rong(`select c.ma from chung_tu c join chung_tu_dong d on d.chung_tu_id = c.id where c.loai in ('HD','PN') group by c.id having sum(d.giam_phan_bo) <> c.giam_gia or sum(d.thanh_tien) - c.giam_gia + c.phu_phi <> c.tong`);
   await rong(`select g.id from chung_tu_dong g left join (select d.dong_goc_id, sum(d.so_luong) sl, sum(d.thanh_tien) t from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id and c.trang_thai not in ('huy','tam') where d.dong_goc_id is not null group by 1) x on x.dong_goc_id = g.id join chung_tu cha on cha.id = g.chung_tu_id
               where g.so_da_tra <> coalesce(x.sl,0) or g.tien_da_tra <> (case when cha.loai in ('DH','DN') then 0 else coalesce(x.t,0) end)`);
-  await rong(`select c.ma from chung_tu c left join phieu_quy p on p.chung_tu_id = c.id where c.trang_thai <> 'tam' and c.loai in ('HD','TH','PN','TN') group by c.id
+  await rong(`select c.ma from chung_tu c left join phieu_quy p on p.chung_tu_id = c.id and p.loai <> 'chi_phi_nhap' where c.trang_thai <> 'tam' and c.loai in ('HD','TH','PN','TN') group by c.id
               having abs(coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0)) <> case when c.trang_thai = 'huy' then 0 else c.da_tra - c.tru_coc end`);
   await rong(`select c.ma from chung_tu c where c.loai = 'DH' and c.coc_con <> (select coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where p.chung_tu_id = c.id) - (select coalesce(sum(h.tru_coc),0) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy')`);
   await rong(`select d.ten from doi_tac d left join (select doi_tac_id, sum(diem) t from so_diem group by 1) s on s.doi_tac_id = d.id where d.diem <> coalesce(s.t,0)`);
+  await rong(`select * from ton_lo k left join (select chi_nhanh_id, lo_id, sum(so_luong) t from the_lo group by 1, 2) s using (chi_nhanh_id, lo_id) where k.so_luong <> coalesce(s.t,0)`);
+  await rong(`select l.hang_hoa_id from ton_lo k join lo_hang l on l.id = k.lo_id join ton_kho t on t.hang_hoa_id = l.hang_hoa_id and t.chi_nhanh_id = k.chi_nhanh_id group by l.hang_hoa_id, k.chi_nhanh_id, t.so_luong having sum(k.so_luong) > greatest(t.so_luong, 0)`);
 }

@@ -1,0 +1,86 @@
+import type { Hono } from 'hono';
+import { z } from 'zod';
+import { can, type Bien } from '../ngu-canh.ts';
+import { Loc, locNgay } from './chung.ts';
+
+const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
+const NAY = `(now() ${VN})::date`;
+
+export function routePhanTich(app: Hono<Bien>) {
+  app.use('/api/phan-tich/*', async (c, next) => {
+    can(c.get('ctx'), 'bao_cao.xem');
+    can(c.get('ctx'), 'gia_von.xem', 'Bạn không có quyền xem giá vốn, lợi nhuận');
+    await next();
+  });
+
+  app.get('/api/phan-tich/kinh-doanh', async (c) => {
+    const x = c.get('ctx');
+    const [tu, den] = [z.iso.date().parse(c.req.query('tu')), z.iso.date().parse(c.req.query('den'))];
+    const COT = `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(round(sum(v.gia_von)),0)::bigint as gia_von, coalesce(-sum(v.doanh_thu) filter (where v.loai = 'TH'),0)::bigint as tien_tra, count(distinct v.chung_tu_id) filter (where v.loai = 'HD')::int as so_hoa_don`;
+    const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
+    locNgay(l, c, 'v.luc');
+    const [nay] = await x.db.q(`select ${COT} from v_ban_hang v ${l.sql}`, l.ts);
+    const [truoc] = await x.db.q(`select ${COT} from v_ban_hang v where v.chi_nhanh_id = $1 and v.luc >= ($2::date - ($3::date - $2::date + 1))::timestamp ${VN} and v.luc < ($2::date)::timestamp ${VN}`, [x.cn, tu, den]);
+    const nhom = (cot: string, noi = '', theo = '1', gh = '') => x.db.q(`select ${cot} as ten, ${COT} from v_ban_hang v ${noi} ${l.sql} group by ${theo} order by ${theo === '1' && !gh ? '1' : 'doanh_thu desc'} ${gh}`, l.ts);
+    const NH = 'left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id';
+    // Chi phí theo loại phiếu quỹ có hạch toán, phiếu hủy trừ lại.
+    const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
+    locNgay(p, c, 'p.thoi_gian');
+    const chiPhi = await x.db.q(`select case p.loai when 'khac' then p.dien_giai else p.loai end as ten, sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end)::bigint as so_tien from phieu_quy p ${p.sql} and ((p.chieu = 'chi') = (p.dao_cua_id is null)) group by 1 having sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end) > 0 order by 2 desc limit 12`, p.ts);
+    return c.json({
+      nay, truoc, theo_ngay: await nhom(`to_char(v.luc ${VN}, 'YYYY-MM-DD')`), theo_thu: await nhom(`extract(dow from v.luc ${VN})::int`), theo_gio: await nhom(`extract(hour from v.luc ${VN})::int`),
+      kenh: await nhom(`coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh')`, '', '1', 'limit 20'), nhom: await nhom(`coalesce(n.ten, 'Chưa có nhóm')`, NH, '1', 'limit 10'), nhan_vien: await nhom('u.ten', 'join nguoi_dung u on u.id = v.nguoi_ban_id', 'u.id', 'limit 10'), chi_phi: chiPhi,
+    });
+  });
+
+  app.get('/api/phan-tich/hang-hoa', async (c) => {
+    const x = c.get('ctx');
+    // Tốc độ bán lấy 30 ngày gần nhất; ngày bán cuối lấy từ thẻ kho để tính cả hàng nằm trong combo.
+    const r = await x.db.q(`with b as (select k.hang_hoa_id, greatest(-sum(k.so_luong) filter (where k.thoi_gian >= now() - interval '30 days'), 0) as ban30, max(k.thoi_gian) filter (where k.loai = 'ban') as ban_cuoi
+          from the_kho k left join chung_tu c on c.id = k.chung_tu_id where k.chi_nhanh_id = $1 and (k.loai in ('ban','tra_hang') or (k.loai = 'huy' and c.loai in ('HD','TH'))) group by 1)
+      select h.id, h.ma, h.ten, d.ten as don_vi, k.so_luong as ton, round(k.gia_tri)::bigint as gia_tri, coalesce(b.ban30, 0) as ban30, b.ban_cuoi,
+          case when coalesce(b.ban30, 0) > 0 then floor(k.so_luong / (b.ban30 / 30))::int end as con_ngay, ${NAY} - (coalesce(b.ban_cuoi, h.tao_luc) ${VN})::date as nam_yen
+        from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id and h.hoat_dong join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join b on b.hang_hoa_id = h.id where k.chi_nhanh_id = $1`, [x.cn]);
+    const l = new Loc().them('v.chi_nhanh_id = ? and v.hang_hoa_id is not null', x.cn);
+    locNgay(l, c, 'v.luc');
+    const ban = await x.db.q(`select h.id, h.ma, h.ten, sum(v.so_luong)::float8 as so_luong, sum(v.doanh_thu)::bigint as doanh_thu, round(sum(v.doanh_thu - v.gia_von))::bigint as lai from v_ban_hang v join hang_hoa h on h.id = v.hang_hoa_id ${l.sql} group by h.id having sum(v.so_luong) > 0 order by doanh_thu desc`, l.ts);
+    // Bốn nhóm: so với mức trung vị của số lượng bán và lãi gộp.
+    const giua = (ds: number[]) => (ds.length ? ds.sort((a, b) => a - b)[Math.floor(ds.length / 2)]! : 0);
+    const [sl, lai] = [giua(ban.map((b) => b.so_luong)), giua(ban.map((b) => b.lai))];
+    const co = r.filter((h) => Number(h.ton) > 0);
+    return c.json({
+      so_mat_hang: co.length, tong_ton: co.reduce((a, h) => a + Number(h.ton), 0), gia_tri: co.reduce((a, h) => a + h.gia_tri, 0),
+      sap_het: r.filter((h) => h.con_ngay !== null && h.con_ngay <= 30).sort((a, b) => a.con_ngay - b.con_ngay).slice(0, 200),
+      nam_yen: co.filter((h) => h.nam_yen >= 30).sort((a, b) => b.nam_yen - a.nam_yen || b.gia_tri - a.gia_tri).slice(0, 200),
+      ton_nhieu: co.filter((h) => h.con_ngay !== null && h.con_ngay > 90).sort((a, b) => b.con_ngay - a.con_ngay).slice(0, 200),
+      phan_loai: ban.map((b) => ({ ...b, loai: b.so_luong >= sl ? (b.lai >= lai ? 'ngoi_sao' : 'ban_chay') : b.lai >= lai ? 'tiem_nang' : 'can_xem' })).slice(0, 1000),
+    });
+  });
+
+  app.get('/api/phan-tich/khach-hang', async (c) => {
+    const x = c.get('ctx');
+    const l = new Loc().them(`c.chi_nhanh_id = ? and c.loai in ('HD','TH') and c.trang_thai = 'hoan_thanh'`, x.cn);
+    locNgay(l, c, 'c.thoi_gian');
+    const r = await x.db.q(`with d as (select c.doi_tac_id, sum(case c.loai when 'HD' then c.tong else -c.tong end)::bigint as mua, count(*) filter (where c.loai = 'HD')::int as lan, max(c.thoi_gian) filter (where c.loai = 'HD') as cuoi from chung_tu c ${l.sql} group by 1)
+      select k.id, k.ma, k.ten, k.sdt, k.no, d.mua, d.lan, d.cuoi, ${NAY} - (d.cuoi ${VN})::date as cach_ngay, (select min(z.thoi_gian) from chung_tu z where z.doi_tac_id = k.id and z.loai = 'HD' and z.trang_thai = 'hoan_thanh') as dau, d.doi_tac_id is null as le
+        from d left join doi_tac k on k.id = d.doi_tac_id where d.lan > 0`, l.ts);
+    const khach = r.filter((k) => !k.le);
+    const le = r.find((k) => k.le);
+    const tu = c.req.query('tu');
+    const moi = khach.filter((k) => tu && new Date(new Date(k.dau).getTime() + 7 * 3600_000).toISOString().slice(0, 10) >= tu);
+    const cong = (ds: typeof r) => ds.reduce((a, k) => a + k.mua, 0);
+    const hang = khach.map((k) => k.mua as number).sort((a, b) => b - a);
+    const cao = hang[Math.floor(hang.length / 5)] ?? 0; // 20% khách mua nhiều nhất
+    // Lần mua gần nhất, số lần mua, số tiền: năm nhóm, xét từ trên xuống.
+    const phan = (k: Record<string, any>) => (k.cach_ngay > 90 ? 'sap_mat' : k.cach_ngay > 45 && k.lan > 1 ? 'can_goi' : k.lan >= 5 && k.mua >= cao ? 'trung_thanh' : k.lan >= 2 ? 'than_thiet' : 'tiem_nang');
+    // Tuổi nợ: khoản nợ hiện tại coi là của những hóa đơn mua sau cùng.
+    const no = await x.db.q(`with s as (select d.id, d.ma, d.ten, d.no, n.thoi_gian, n.so_tien, sum(n.so_tien) over (partition by d.id order by n.stt desc) - n.so_tien as truoc from doi_tac d join so_no n on n.doi_tac_id = d.id and n.so_tien > 0 where d.loai = 'khach' and d.chi_nhanh_id = $1 and d.no > 0)
+      select id, ma, ten, no, max(${NAY} - (thoi_gian ${VN})::date) as tuoi from s where truoc < no group by 1, 2, 3, 4 order by no desc`, [x.cn]);
+    const moc: [string, number, number][] = [['0 đến 30 ngày', 0, 30], ['31 đến 90 ngày', 31, 90], ['91 đến 120 ngày', 91, 120], ['Trên 120 ngày', 121, 1e9]];
+    return c.json({
+      moi: { so: moi.length, tien: cong(moi) }, cu: { so: khach.length - moi.length, tien: cong(khach) - cong(moi) }, le: { so: le?.lan ?? 0, tien: le?.mua ?? 0 }, quay_lai: khach.length ? Math.round((khach.filter((k) => k.lan > 1).length / khach.length) * 100) : 0,
+      khach: khach.map((k): Record<string, any> => ({ ...k, loai: phan(k) })).sort((a, b) => b.mua - a.mua).slice(0, 1000),
+      no: { tong: no.reduce((a, n) => a + n.no, 0), so: no.length, tuoi: moc.map(([ten, a, b]) => ({ ten, so: no.filter((n) => n.tuoi >= a && n.tuoi <= b).length, tien: no.filter((n) => n.tuoi >= a && n.tuoi <= b).reduce((s, n) => s + n.no, 0) })), khach: no.slice(0, 200) },
+    });
+  });
+}

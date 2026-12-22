@@ -8,7 +8,7 @@ export interface NguoiDung {
   tenDangNhap: string;
   vaiTro: string;
   quyen: Set<string>;
-  chiNhanh: { id: string; ten: string }[];
+  chiNhanh: { id: string; ten: string; quyen?: string[] }[];
 }
 
 export interface NguCanh {
@@ -34,6 +34,27 @@ export const THIET_LAP_MAC_DINH = {
   cho_ban_am: false,
   bat_ca: false,
   diem_muc: 0, // số đồng cho một điểm, 0 là không tích điểm
+  diem_gia: 0, // một điểm trả được bao nhiêu đồng, 0 là không trả bằng điểm
+  xac_nhan_ban: false,
+  han_tra_ngay: 0, // 0 là không giới hạn
+  nhac_han_ngay: 30, // báo trước khi lô hàng hết hạn
+  in_qr: true, // in mã QR chuyển khoản khi khách còn thiếu tiền
+  kenh_ban: ['Tại quầy', 'Điện thoại', 'Zalo', 'Facebook'],
+  dung_dat_hang: true,
+  dung_giao_hang: true,
+  dung_khuyen_mai: true,
+  dung_lo: true,
+  dung_serial: true,
+  dung_san_xuat: true,
+  dung_bao_hanh: true,
+  dung_nhan_vien: true,
+  // Chấm công: đi muộn, về sớm, làm thêm chỉ tính khi vượt số phút này.
+  muon_tu: 5,
+  som_tu: 5,
+  them_tu: 30,
+  gio_chuan: 8, // giờ của một công, để đổi lương công, lương tháng ra lương giờ
+  cong_chuan: 0, // lương tháng chia theo số công này, 0 là trả đủ không theo công
+  ngay_le: [] as { ngay: string; ten: string; he_so: number }[],
 };
 export type ThietLap = typeof THIET_LAP_MAC_DINH;
 

@@ -7,19 +7,24 @@ import { MOI_QUYEN, type Quyen } from '../shared/quyen.ts';
 import type { Db } from './db.ts';
 import { Loi } from './loi.ts';
 import type { Bien } from './ngu-canh.ts';
+import { routeBaoHanh } from './routes/bao-hanh.ts';
 import { routeBaoCao } from './routes/bao-cao.ts';
 import { routeChungTu } from './routes/chung-tu.ts';
 import { batDangNhap, routeDangNhap, routeToi } from './routes/dang-nhap.ts';
 import { routeDoiTac } from './routes/doi-tac.ts';
+import { routeGiaoHang } from './routes/giao-hang.ts';
 import { routeHangHoa } from './routes/hang-hoa.ts';
 import { routeKhuyenMai } from './routes/khuyen-mai.ts';
+import { routeNguoiDung } from './routes/nguoi-dung.ts';
 import { routeNhanVien } from './routes/nhan-vien.ts';
+import { routePhanTich } from './routes/phan-tich.ts';
 import { routeThietLap } from './routes/thiet-lap.ts';
 
 const TRUNG: Record<string, string> = {
   hang_hoa_ma_key: 'Mã hàng đã có', don_vi_tinh_ma_vach_key: 'Mã vạch đã có ở hàng khác', don_vi_tinh_hang_hoa_id_lower_idx: 'Đơn vị tính bị trùng tên',
   doi_tac_ma_key: 'Mã đã có', doi_tac_loai_chi_nhanh_id_sdt_idx: 'Số điện thoại đã có ở chi nhánh này', nhom_hang_ten_key: 'Tên nhóm đã có', bang_gia_ten_key: 'Tên bảng giá đã có',
   nguoi_dung_ten_dang_nhap_key: 'Tên đăng nhập đã có', chi_nhanh_ten_key: 'Tên chi nhánh đã có', tai_khoan_quy_ten_key: 'Tên tài khoản đã có', voucher_ma_key: 'Mã voucher đã có', mau_in_loai_ten_key: 'Tên mẫu in đã có',
+  vai_tro_ten_idx: 'Tên vai trò đã có', nhom_khach_ten_key: 'Tên nhóm khách đã có', nhan_vien_ma_key: 'Mã nhân viên đã có', nhan_vien_nguoi_dung_id_key: 'Tài khoản đăng nhập này đã gắn với nhân viên khác', bang_hoa_hong_ten_key: 'Tên bảng hoa hồng đã có',
 };
 
 export function taoApp(db: Db, o: { dist?: string } = {}) {
@@ -35,6 +40,8 @@ export function taoApp(db: Db, o: { dist?: string } = {}) {
     if (e instanceof SyntaxError) return c.json({ loi: 'Dữ liệu gửi lên không đọc được' }, 400);
     const pg = e as { code?: string; constraint?: string };
     if (pg.code === '23505') return c.json({ loi: TRUNG[pg.constraint ?? ''] ?? 'Dữ liệu bị trùng' }, 409);
+    if (pg.code === '23503' || pg.code === '23001') return c.json({ loi: 'Đã có dữ liệu liên quan nên không xóa được. Hãy chọn ngừng sử dụng' }, 409);
+    if (pg.code === 'P0S01') return c.json({ loi: `Sổ đã khóa đến hết ngày ${(e as Error).message}. Chủ cửa hàng mở khóa ở Thiết lập, mục Khóa sổ` }, 409);
     console.error(e);
     return c.json({ loi: 'Có lỗi ở máy chủ. Hãy thử lại' }, 500);
   });
@@ -55,6 +62,10 @@ export function taoApp(db: Db, o: { dist?: string } = {}) {
   routeBaoCao(app);
   routeKhuyenMai(app);
   routeNhanVien(app);
+  routeGiaoHang(app);
+  routeBaoHanh(app);
+  routePhanTich(app);
+  routeNguoiDung(app);
   routeThietLap(app);
   app.all('/api/*', () => {
     throw new Loi(404, 'Không có chức năng này');
@@ -71,8 +82,8 @@ const QUAN_LY = MOI_QUYEN.filter((q) => !['thiet_lap.sua', 'chung_tu.huy', 'luon
 const VAI_TRO: [string, string, Quyen[]][] = [
   ['chu', 'Chủ cửa hàng', MOI_QUYEN],
   ['quan_ly', 'Quản lý', QUAN_LY],
-  ['thu_ngan', 'Thu ngân', ['ban.tao', 'tra_hang.tao', 'hang.xem', 'khach.sua', 'khach.no']],
-  ['kho', 'Thủ kho', ['hang.xem', 'nhap.tao', 'kho.kiem', 'kho.chuyen', 'kho.xuat_huy', 'chung_tu.xem_het']],
+  ['thu_ngan', 'Thu ngân', ['ban.tao', 'tra_hang.tao', 'hang.xem', 'khach.sua', 'khach.no', 'giao_hang.sua', 'bao_hanh.sua']],
+  ['kho', 'Thủ kho', ['hang.xem', 'nhap.tao', 'kho.kiem', 'kho.chuyen', 'kho.xuat_huy', 'kho.san_xuat', 'giao_hang.sua', 'chung_tu.xem_het']],
 ];
 
 /** Dữ liệu tối thiểu để app chạy được. Chạy lại nhiều lần không sao. */
