@@ -34,6 +34,8 @@ export const CONG_KHAI: Record<string, number> = {
   'GET /api/may-nay': 60,
   'POST /api/dang-nhap': 30,
   'POST /api/dang-nhap-pin': 30,
+  'POST /api/may-moi/ma': 30,
+  'POST /api/may-moi/gui-lai': 10,
   'POST /api/lam-moi': 60,
   'POST /api/dang-xuat': 60,
   'POST /api/quen-mat-khau': 5,

@@ -12,6 +12,14 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 4. Bấm **Bán hàng** để mở quầy, hoặc **Quản lý** để xem hàng hóa, báo cáo.
 5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại.
 
+**Máy hiện "Máy này chưa được duyệt":** mỗi tài khoản chỉ dùng được trên 2 máy, thường là một máy ở công ty và một điện thoại. Máy mới thì làm như sau:
+
+1. Để nguyên màn hình đó, gọi cho chủ cửa hàng.
+2. Chủ cửa hàng đọc cho bạn 6 số. Gõ vào ô **Mã chủ cửa hàng đọc cho**, bấm **Vào máy này**.
+3. Từ lần sau, vào máy này chỉ cần mật khẩu hoặc PIN như thường.
+
+Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **Lấy mã mới** rồi hỏi lại chủ cửa hàng. Đừng xóa dữ liệu trình duyệt và đừng mở app ở cửa sổ ẩn danh, vì app sẽ coi đó là máy mới. Chrome và Safari trên cùng một điện thoại cũng tính là hai máy, nên hãy chọn một cái và dùng mãi cái đó.
+
 **Đặt PIN để lần sau vào nhanh:** bấm tên mình ở góc trên bên phải, chọn **Tài khoản của tôi**, mở **PIN vào nhanh**, gõ mật khẩu đang dùng và PIN mới từ 4 đến 6 số. Lần sau chỉ cần chọn tên và gõ PIN. PIN sai 5 lần thì phải gõ lại mật khẩu. Ai đã bật mã hai bước thì sau PIN vẫn phải gõ mã 6 số. Đổi mật khẩu thì PIN cũ bị xóa, cần thì đặt lại.
 
 **Bật mã hai bước:** cũng ở **Tài khoản của tôi**, mở **Xác thực hai bước**. Cài ứng dụng Google Authenticator trên điện thoại, bấm dấu cộng, quét mã QR trên màn hình, rồi gõ 6 số hiện ra. Cất các mã dự phòng vào nơi an toàn, dùng khi mất điện thoại.
@@ -85,12 +93,42 @@ Người bán ở quầy: khi khách quét mã QR, dặn khách giữ nguyên n�
 
 Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn số đang có trong sổ, app hỏi lại. Hãy đếm tiền thật và xem có quên ghi khoản thu nào không. Tiền thật vẫn đủ thì bấm **Vẫn chi**. Quỹ nào đang âm sẽ hiện ở trang **Tổng quan**.
 
+## Chủ cửa hàng: duyệt máy của nhân viên
+
+**Có nhân viên vào máy mới:**
+
+1. Mở app bằng tài khoản chủ. Đầu trang hiện tên người, loại máy và mã 6 số. Đã nối Zalo thì mã cũng được gửi về Zalo của bạn.
+2. Hỏi xem có đúng là nhân viên đó đang đăng nhập không. Đúng thì đọc 6 số cho họ gõ. Đọc mã là đồng ý, không phải bấm thêm nút nào.
+3. Không phải người của cửa hàng thì đừng đọc mã. Mở **Thiết lập, An ninh**, bấm **Từ chối**, rồi đổi mật khẩu của tài khoản đó ở **Thiết lập, Người dùng**.
+
+**Nhân viên đổi máy, mất điện thoại:**
+
+1. Mở **Thiết lập, An ninh**, tìm bảng **Máy được dùng**.
+2. Bấm **Gỡ máy** ở dòng máy cũ. Máy đó bị đăng xuất ngay.
+3. Nhân viên đăng nhập trên máy mới, bạn đọc mã như trên.
+
+**Nhận mã qua Zalo (làm một lần):**
+
+1. Trên điện thoại, mở Zalo, gõ `Zalo Bot Manager` vào ô tìm kiếm và mở tài khoản đó.
+2. Bấm **Tạo bot**. Đặt tên bắt đầu bằng chữ Bot, ví dụ `Bot Cửa Hàng`.
+3. Zalo nhắn lại cho bạn một dòng Bot Token. Dòng này giống như mật khẩu, đừng gửi cho ai.
+4. Mở app Sổ Quầy bằng tài khoản chủ, vào **Thiết lập, An ninh**, kéo tới **Nhận mã qua Zalo**.
+5. Dán dòng đó vào ô **Bot Token**, gõ mật khẩu của bạn, bấm **Lưu**.
+6. App hiện một dòng chữ bắt đầu bằng `NOI`. Mở khung chat với bot vừa tạo, nhắn đúng dòng chữ đó.
+7. Quay lại app, bấm **Tôi đã nhắn xong**. Bot nhắn cho bạn câu "Sổ Quầy đã nối xong" là được.
+
+Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
+
+**Mất cả hai máy của chủ:** làm theo mục **Chủ không vào được app vì mất cả hai máy** trong `so-tay-su-co.md`.
+
 ## Việc của chủ cửa hàng
 
 | Khi nào | Làm gì | Ở đâu |
 |---|---|---|
 | Có nhân viên mới | Tạo tài khoản riêng, chọn vai trò | Thiết lập, Người dùng |
 | Nhân viên nghỉ | Tắt tài khoản ngay trong ngày | Thiết lập, Người dùng |
+| Nhân viên vào máy mới | Đọc mã 6 số cho đúng người | Đầu trang app, hoặc Zalo |
+| Nhân viên đổi máy, mất máy | Gỡ máy cũ | Thiết lập, An ninh |
 | Nhân viên quên mật khẩu | Cấp mã đặt lại | Thiết lập, Người dùng |
 | Mỗi tuần | Xem báo động và máy đang đăng nhập | Thiết lập, An ninh |
 | Cuối tháng | Xem sổ có lệch không, in ra | Báo cáo, Đối soát sổ sách |

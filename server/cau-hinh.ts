@@ -14,6 +14,10 @@ export interface CauHinh {
   khoaMaHoa: Buffer;
   tinProxy: boolean;
   gioiHanPhut: number;
+  /** Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt. Bản chạy thật luôn bật. */
+  gioiHanMay: boolean;
+  /** Máy chủ Zalo giả, chỉ dùng cho bản chạy thử. */
+  gocZalo?: string;
   canhBaoUrl?: string;
 }
 export class LoiCauHinh extends Error {}
@@ -51,6 +55,7 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
     if (khoaMaHoa.length !== 32 || new Set(khoaMaHoa).size < 12) loi.push('KHOA_MA_HOA yếu hoặc sai độ dài. Tạo lại bằng lệnh: openssl rand -hex 32');
   }
   if (env.CANH_BAO_URL && !/^https:\/\//.test(env.CANH_BAO_URL)) loi.push('CANH_BAO_URL phải bắt đầu bằng https://');
+  if (mt === 'that' && env.GOC_ZALO) loi.push('GOC_ZALO chỉ dùng cho bản chạy thử, hãy bỏ dòng này');
   if (loi.length) throw new LoiCauHinh(loi.map((l) => `- ${l}`).join('\n'));
   if (!khoaMaHoa.length) khoaMaHoa = khoaMayThu(thuMuc);
   return {
@@ -63,6 +68,8 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
     khoaMaHoa,
     tinProxy: env.TIN_PROXY === '1',
     gioiHanPhut,
+    gioiHanMay: mt === 'that' || env.GIOI_HAN_MAY === '1',
+    gocZalo: env.GOC_ZALO || undefined,
     canhBaoUrl: env.CANH_BAO_URL || undefined,
   };
 }

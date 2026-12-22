@@ -38,6 +38,19 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 
+## Chủ không vào được app vì mất cả hai máy
+
+Làm ngay tại máy chủ. Người ở nơi khác không dùng được cách này.
+
+1. Trên máy mới, mở app, gõ tên đăng nhập và mật khẩu của chủ. Để nguyên màn hình "Máy này chưa được duyệt".
+2. Ở máy chủ, làm như mục **Trước khi gõ lệnh nào**, rồi gõ:
+   ```
+   van-hanh/duyet-may.sh
+   ```
+3. Màn hình hiện mã 6 số của máy đang xin vào, và danh sách máy được dùng có đánh số.
+4. Tài khoản đã đủ 2 máy thì gõ số ở đầu dòng của máy đã mất rồi nhấn Enter để gỡ. Chưa đủ thì chỉ nhấn Enter.
+5. Gõ mã 6 số vào máy mới, bấm **Vào máy này**. Mã hết hạn thì bấm **Lấy mã mới** rồi chạy lại lệnh ở bước 2.
+
 ## Có lỗi kèm mã
 
 App hiện câu như "Có lỗi xảy ra. Mã tra cứu 46B7V5J8RX". Gõ lệnh sau, thay bằng mã của bạn, rồi gửi kết quả cho người hỗ trợ:
@@ -90,7 +103,7 @@ App tự đối soát mỗi ngày và báo ở **Thiết lập, An ninh**. Mở 
 
 ## Nghi bị lộ dữ liệu
 
-1. Chủ cửa hàng mở **Thiết lập, An ninh**, bấm **Đăng xuất** từng máy lạ.
+1. Chủ cửa hàng mở **Thiết lập, An ninh**, bấm **Gỡ máy** ở từng máy lạ.
 2. Đổi mật khẩu chủ. Tắt tài khoản nghi bị lộ ở **Thiết lập, Người dùng**.
 3. Xem **Lịch sử thao tác**, lọc việc xuất dữ liệu, ghi lại ai xuất, lúc nào.
 4. Trong 72 giờ báo Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao (Bộ Công an), theo Nghị định 13/2023.

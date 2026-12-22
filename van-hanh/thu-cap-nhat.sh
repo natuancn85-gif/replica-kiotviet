@@ -32,7 +32,10 @@ grep -qi '^strict-transport-security' <<<"$(goi -D - -o /dev/null "$API/song")" 
 # Giả làm Cloudflare Tunnel: tên miền thật, khách ở ngoài tự khai thêm một địa chỉ giả ở đầu danh sách.
 [[ "$(curl -s -D /tmp/qua-ham -o /dev/null -w '%{http_code}' -H 'Host: tiem.example.vn' -H 'x-forwarded-proto: https' -H 'x-forwarded-for: 9.9.9.9, 203.0.113.7' -H 'x-ung-dung: 1' -H 'content-type: application/json' -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$MK\"}" http://127.0.0.1:13300/api/dang-nhap)" == 200 ]] || sai "không đăng nhập được qua đường hầm"
 if grep -qvi '; secure' <<<"$(grep -i '^set-cookie' /tmp/qua-ham)"; then sai "cookie qua đường hầm thiếu Secure"; fi
-[[ "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c "select count(*) from phien where ip = '203.0.113.7'" </dev/null)" == 1 ]] || sai "không ghi đúng địa chỉ mạng của khách qua đường hầm"
+[[ "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c "select count(*) from thiet_bi_nguoi where ip = '203.0.113.7' and o_may is null and ma_xin is not null" </dev/null)" == 1 ]] || sai "máy thứ hai không bị giữ lại chờ mã, hoặc không ghi đúng địa chỉ mạng của khách qua đường hầm"
+
+buoc "Lệnh cứu trên máy chủ: chủ xem được mã của máy đang chờ"
+grep -qE 'MÃ: [0-9]{6}' <<<"$(van-hanh/duyet-may.sh </dev/null)" || sai "duyet-may.sh không hiện mã"
 
 buoc "6.7 Không chạy bằng quyền cao nhất, ổ chỉ đọc, có kiểm sức khỏe"
 [[ "$(docker compose exec -T app id -u)" != 0 && "$(docker compose exec -T csdl id -u)" != 0 && "$(docker compose exec -T saoluu id -u)" != 0 ]] || sai "chạy bằng root"

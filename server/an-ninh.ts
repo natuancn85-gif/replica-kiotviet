@@ -2,6 +2,9 @@
 import type { Db, Tx } from './db.ts';
 import { ghiMay } from './ghi-may.ts';
 
+/** Số lần gõ sai liên tiếp (mật khẩu, PIN, mã) trước khi phải dừng. */
+export const SAI_TOI_DA = 5;
+
 export type LoaiSuKien =
   | 'may_la'
   | 'sai_mat_khau'

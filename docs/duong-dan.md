@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 181 đường dẫn.
+Tổng cộng 190 đường dẫn.
 
 ## server/routes/bao-cao.ts
 
@@ -154,6 +154,16 @@ Tổng cộng 181 đường dẫn.
 
 - Ai dùng được: không cần đăng nhập
 - Thân: `z.object({ ten_dang_nhap: z.string().trim().toLowerCase().min(1, 'Chưa nhập tên đăng nhập').max(60), mat_khau: z.string().min(1, 'Chưa nhập mật khẩu').max(200), duy_tri: z.boolean().default(false), ma2: z.string().trim().max(20).nullish()})`
+
+### `POST /api/may-moi/ma`
+
+- Ai dùng được: không cần đăng nhập
+- Thân: `z.object({ nguoi_dung_id: zId, ma: z.string().trim().max(10), duy_tri: z.boolean().default(false) })`
+
+### `POST /api/may-moi/gui-lai`
+
+- Ai dùng được: không cần đăng nhập
+- Thân: `zMayCho.pick({ nguoi_dung_id: true })`
 
 ### `GET /api/may-nay`
 
@@ -491,6 +501,39 @@ Tổng cộng 181 đường dẫn.
 
 - Ai dùng được: chu quan_ly ke_toan
 - Thân: `z.object({ diem: z.number().int().min(-1e9).max(1e9), diem_cu: z.number().int(), ghi_chu: z.string().trim().min(1, 'Phải ghi lý do').max(300)})`
+
+## server/routes/may.ts
+
+### `GET /api/may`
+
+- Ai dùng được: chu
+
+### `GET /api/may/xin`
+
+- Ai dùng được: chu
+
+### `POST /api/may/go`
+
+- Ai dùng được: chu
+- Thân: `z.object({ nguoi: zId, thietBi: zId })`
+
+### `POST /api/toi/zalo`
+
+- Ai dùng được: chu
+- Thân: `zMk.extend({ khoa_bot: z .string() .trim() .regex(/^[\\w-]+:[\\w-]{10,200}$/, 'Bot Token chưa đúng. Hãy chép cả dòng, có dấu hai chấm ở giữa')})`
+
+### `POST /api/toi/zalo/kiem`
+
+- Ai dùng được: chu
+
+### `POST /api/toi/zalo/thu`
+
+- Ai dùng được: chu
+
+### `POST /api/toi/zalo/bo`
+
+- Ai dùng được: chu
+- Thân: `z.object({ mat_khau: z.string().max(200) })`
 
 ## server/routes/nguoi-dung.ts
 
@@ -919,6 +962,7 @@ Tổng cộng 181 đường dẫn.
 | `zSc` | server/routes/bao-hanh.ts | `z.object({ doi_tac_id: zId.nullish(), dong_id: zId.nullish(), ten_hang: z.string().trim().min(1, 'Chưa nhập tên máy, tên hàng').max(300), serial: chu, tinh_trang: z.string().trim().min(1, 'Chưa ghi tình trạng hỏng').max(1000), ket_qua: chu, trong_bao_hanh: z.boolean().default(false), ky_thuat_id: zId.nullish(), hen_tra: z.iso.date().nullish(), phi: zTien.default(0)})` |
 | `zId` | server/routes/chung.ts | `z.uuid()` |
 | `zNgay` | server/routes/chung.ts | `z.iso.date()` |
+| `zMayCho` | server/routes/dang-nhap.ts | `z.object({ nguoi_dung_id: zId, ma: z.string().trim().max(10), duy_tri: z.boolean().default(false) })` |
 | `zVao` | server/routes/dang-nhap.ts | `z.object({ ten_dang_nhap: z.string().trim().toLowerCase().min(1, 'Chưa nhập tên đăng nhập').max(60), mat_khau: z.string().min(1, 'Chưa nhập mật khẩu').max(200), duy_tri: z.boolean().default(false), ma2: z.string().trim().max(20).nullish()})` |
 | `zDt` | server/routes/doi-tac.ts | `z.object({ loai: zLoai, ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên').max(200), sdt: z .string() .trim() .max(20) .regex(/^[0-9+ .-]*$/, 'Số điện thoại chỉ gồm số') .default('') .transform((s) => s.replace(/[ .-]/g, '')), dia_chi: chu, email: chu, ma_so_thue: chu, nhom: chu, ghi_chu: chu, no_toi_da: zTien.default(0)})` |
 | `zLoai` | server/routes/doi-tac.ts | `z.enum(['khach', 'ncc', 'giao_hang'])` |
@@ -930,6 +974,7 @@ Tổng cộng 181 đường dẫn.
 | `zNhom` | server/routes/hang-hoa.ts | `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100) })` |
 | `zO` | server/routes/hang-hoa.ts | `z.object({ ma: chuO(40), ten: chuO(300).pipe(z.string().min(1, 'đang trống')), nhom: chuO(100), don_vi: chuO(40), gia_ban: so(1e11), gia_von: so(1e11), ton: so(1e6, 3), ma_vach: chuO(60).pipe(z.string().regex(/^[\\x21-\\x7e]*$/, 'chỉ gồm chữ không dấu và số')), thuong_hieu: chuO(300), vi_tri: chuO(300)})` |
 | `zKm` | server/routes/khuyen-mai.ts | `z .object({ ten: z.string().trim().min(1, 'Chưa nhập tên chương trình').max(200), pham_vi: z.enum(['hoa_don', 'nhom', 'hang']), nhom_id: zId.nullish(), hang_hoa_id: zId.nullish(), tien_tu: zTien.default(0), sl_tu: z.coerce.number().min(0).max(1_000_000).default(0), kieu: z.enum(['phan_tram', 'tien']), muc: z.coerce.number().positive('Mức giảm phải lớn hơn 0').max(1e11), tu_ngay: z.iso.date(), den_ngay: z.iso.date(), chi_nhanh_id: zId.nullish(), hoat_dong: z.boolean().default(true)}) .refine((b) => b.den_ngay >= b.tu_ngay, 'Ngày kết thúc phải sau ngày bắt đầu') .refine((b) => b.kieu !== 'phan_tram' \|\| b.muc <= 100, 'Giảm nhiều nhất 100%') .refine((b) => b.pham_vi !== 'nhom' \|\| b.nhom_id, 'Chưa chọn nhóm hàng') .refine((b) => b.pham_vi !== 'hang' \|\| b.hang_hoa_id, 'Chưa chọn hàng')` |
+| `zMk` | server/routes/may.ts | `z.object({ mat_khau: z.string().max(200) })` |
 | `zGio` | server/routes/nguoi-dung.ts | `z.string().regex(/^([01]\\d\|2[0-3]):[0-5]\\d$/, 'Giờ chưa đúng')` |
 | `zNd` | server/routes/nguoi-dung.ts | `z.object({ ten_dang_nhap: z .string() .trim() .toLowerCase() .regex(/^[a-z0-9._-]{3,40}$/, 'Tên đăng nhập gồm 3 đến 40 chữ không dấu, số'), ten: chu.min(1, 'Chưa nhập tên'), vai_tro: z.string(), chi_nhanh: z.array( z.union([zId.transform((id) => ({ id, vai_tro: null as string \| null })), z.object({ id: zId, vai_tro: z.string().nullable() })])), hoat_dong: z.boolean().default(true), mat_khau: z.string().max(200).nullish(), sdt: chu.default(''), email: chu.default(''), quyen_them: zQuyen, quyen_bot: zQuyen, gio_vao: z .record( z.string().regex(/^[0-6]$/), z.tuple([zGio, zGio]).refine(([a, b]) => a < b, 'Giờ kết thúc phải sau giờ bắt đầu')) .nullish(), tao_nhan_vien: z.boolean().default(false)})` |
 | `zQuyen` | server/routes/nguoi-dung.ts | `z.array(z.enum(MOI_QUYEN)).default([])` |

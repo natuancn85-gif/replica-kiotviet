@@ -1232,6 +1232,16 @@ dialog .duoi {
   text-align: center;
   margin: 8px 0;
 }
+.ma-may p {
+  margin: 2px 0;
+}
+.ma-may b,
+.ma-to {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
 .ma-du-phong {
   columns: 2;
   font-size: 18px;

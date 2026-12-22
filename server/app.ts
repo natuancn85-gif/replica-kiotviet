@@ -19,6 +19,7 @@ import { routeDoiTac } from './routes/doi-tac.ts';
 import { routeGiaoHang } from './routes/giao-hang.ts';
 import { routeHangHoa } from './routes/hang-hoa.ts';
 import { routeKhuyenMai } from './routes/khuyen-mai.ts';
+import { routeMay } from './routes/may.ts';
 import { routeNguoiDung } from './routes/nguoi-dung.ts';
 import { routeNhanVien } from './routes/nhan-vien.ts';
 import { routePhanTich } from './routes/phan-tich.ts';
@@ -130,6 +131,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeNhanTien(app, db, o.cauHinh);
   app.use('/api/*', batDangNhap(db, o.cauHinh), ghiXuat);
   routeToi(app, o.cauHinh);
+  routeMay(app, o.cauHinh);
   routeHangHoa(app);
   routeChungTu(app);
   routeDoiTac(app);
