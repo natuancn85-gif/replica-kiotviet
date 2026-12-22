@@ -178,6 +178,9 @@ export const tienTraDong = (d: { thu: number; daTra: number; mua: number | strin
 /** Phần giảm giá đi theo `sl` trong tổng `goc` của một dòng đơn đặt, bỏ phần lẻ để không giảm lố. */
 export const giamTheoSl = (giam: number, sl: number | string, goc: number | string): number =>
   nghin(goc) > 0n ? Number((BigInt(giam) * nghin(sl)) / nghin(goc)) : 0;
+/** Giảm giá của một dòng ở lần nhận này: đơn giảm `giam` cho `mua`, trước đó đã nhận `da`. Tính trên số cộng dồn để các lần nhận cộng lại đúng bằng số của đơn. */
+export const giamLanNhan = (d: { giam: number; da: number; mua: number | string }, sl: number): number =>
+  giamTheoSl(d.giam, d.da + sl, d.mua) - giamTheoSl(d.giam, d.da, d.mua);
 /** Giá của một đơn vị khi biết thành tiền, chỉ để hiện cho người bán xem. */
 export const giaMotDonVi = (tien: number, sl: number | string): number => (nghin(sl) > 0n ? Number(chiaTron(BigInt(tien) * 1000n, nghin(sl))) : 0);
 /** Số điểm nhiều nhất dùng được cho số tiền này. */

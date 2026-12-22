@@ -1,6 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { boDau, docThapPhan, THUE } from '../../shared/tinh.ts';
+import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { le3, zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -164,9 +164,24 @@ function canKhaiTon(c: NguCanh) {
     throw new Loi(403, 'Khai tồn kho ban đầu cần quyền kiểm kho hoặc nhập hàng. Hãy để tồn bằng 0 rồi nhờ người giữ kho nhập');
 }
 
+/** Hai mã chỉ khác chữ hoa, chữ thường là một mã: máy quét và ô tìm không phân biệt được. Khóa theo mã để hai máy thêm cùng lúc cũng bị chặn. */
+async function hangCungMa(t: Tx, ma: string, tru: string | null = null) {
+  await t.q('select pg_advisory_xact_lock(hashtextextended(lower($1), 2))', [ma]);
+  return (
+    await t.q<{ ma: string; ten: string }>('select ma, ten from hang_hoa where lower(ma) = lower($1) and id is distinct from $2 limit 1', [ma, tru])
+  )[0];
+}
+async function soatMa(t: Tx, ma: string, tru?: string) {
+  const h = await hangCungMa(t, ma, tru);
+  if (h) throw vuong(`Mã hàng đã có: ${h.ma}, ${h.ten}${h.ma === ma ? '' : '. Chữ hoa và chữ thường tính là một mã'}`);
+}
+
 export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
   if (b.ton_dau > 0) canKhaiTon(c);
-  const ma = b.ma || (await layMa(t, 'SP'));
+  if (b.ma) await soatMa(t, b.ma);
+  let ma = b.ma || (await layMa(t, 'SP'));
+  // Mã nhập từ file có thể đã chiếm số kế tiếp: bỏ qua số đó.
+  while (!b.ma && (await hangCungMa(t, ma))) ma = await layMa(t, 'SP');
   const [h] = await t.q<{ id: string }>(
     'insert into hang_hoa (ma, ten, ten_tim, loai, nhom_id, thuong_hieu, vi_tri, mo_ta, ton_min, ton_max, theo_doi, san_xuat, bao_hanh, bao_tri, anh, cung_loai, thue) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id',
     [ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max, ...themCot(b)],
@@ -198,7 +213,9 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
 // Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
 const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
 const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
-const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh <> '' as co_anh, h.cung_loai, h.thue,
+const GOC = '(select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc)';
+const ANH_BAN = '(extract(epoch from h.sua_luc) * 1000)::bigint as anh_ban';
+const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh <> '' as co_anh, ${ANH_BAN}, h.cung_loai, h.thue,
   d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
@@ -240,7 +257,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     if (c.req.query('kho')) l.them(`h.loai = 'hang'`);
     if (c.req.query('san_xuat')) l.them('h.san_xuat');
     const r = await x.db.q(
-      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.san_xuat, h.bao_hanh, h.thue, h.anh <> '' as co_anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
+      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.san_xuat, h.bao_hanh, h.thue, h.anh <> '' as co_anh, ${ANH_BAN}, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach, ${GOC} as don_vi_goc,
               ${TON} as ton, ${VON} as gia_von,
               (select json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung) from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = $1 where h.theo_doi <> 'khong' and o.hang_hoa_id = h.id and lower(o.so_lo) = $2 order by o.han_dung limit 1) as lo,
               (lower(d.ma_vach) = $2 or lower(h.ma) = $2) is true as trung_ma, count(*) over ()::int as tong_so
@@ -258,7 +275,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const b = await body(c, z.object({ hang: z.array(zId).max(1000), bang_gia_id: zId.nullish() }));
     return c.json(
       await x.db.q(
-        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.theo_doi, d.ten as don_vi, d.quy_doi, coalesce(g.gia, d.gia_ban) as gia_ban, ${TON} as ton
+        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.theo_doi, d.ten as don_vi, d.quy_doi, ${GOC} as don_vi_goc, coalesce(g.gia, d.gia_ban) as gia_ban, ${TON} as ton
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
          left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1
         where d.hang_hoa_id = any($2::uuid[]) and d.hoat_dong order by d.quy_doi`,
@@ -292,13 +309,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const ton = c.req.query('ton');
     if (ton === 'duoi_min') l.them(`h.loai = 'hang' and coalesce(k.so_luong,0) < h.ton_min`);
     if (ton === 'vuot_max') l.them('h.ton_max > 0 and coalesce(k.so_luong,0) > h.ton_max');
-    if (ton === 'con') l.them('coalesce(k.so_luong,0) > 0');
+    if (ton === 'con') l.them(`${TON} > 0`);
     if (ton === 'het') l.them(`h.loai = 'hang' and coalesce(k.so_luong,0) <= 0`);
-    const sx = sapXep(
-      c,
-      { ma: 'h.ma', ten: 'h.ten_tim', gia_ban: 'd.gia_ban', ton: 'coalesce(k.so_luong,0)', tao_luc: 'h.tao_luc' },
-      'h.tao_luc desc, h.id',
-    );
+    const sx = sapXep(c, { ma: 'h.ma', ten: 'h.ten_tim', gia_ban: 'd.gia_ban', ton: TON, tao_luc: 'h.tao_luc' }, 'h.tao_luc desc, h.id');
     const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, l.ts);
     const [s] = await x.db.q<{ tong_so: number; ton: string; gia_tri: string }>(
       `select count(*)::int as tong_so, coalesce(sum(k.so_luong),0) as ton, coalesce(sum(k.gia_tri),0) as gia_tri ${TU} ${l.sql}`,
@@ -422,7 +435,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     return c.json({ id: await motLan(x, (t) => taoHang(t, x, b)) });
   });
 
-  // Nhập từ file: máy khách đọc file rồi gửi từng dòng. Có dòng lỗi thì không ghi gì. Mã đã có: chỉ sửa tên, nhóm, giá, mã vạch; không đụng tồn.
+  // Nhập từ file: máy khách đọc file rồi gửi từng dòng. Có dòng lỗi thì không ghi gì. Mã đã có: chỉ sửa tên, nhóm, giá, mã vạch; bỏ qua cột tồn và giá vốn.
   app.post('/api/hang-hoa/nhap-file', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.sua');
@@ -433,7 +446,8 @@ export function routeHangHoa(app: Hono<Bien>) {
         dong: z.array(z.record(z.string(), z.unknown())).min(1, 'File không có dòng nào').max(5000, 'Mỗi lần nhập tối đa 5.000 dòng'),
       }),
     );
-    const so = (max: number, le = 0) =>
+    /** `le` là số chữ số lẻ được nhận; null thì nhận hết, nơi dùng tự làm tròn. */
+    const so = (max: number, le: number | null = 0) =>
       z
         .union([z.number(), z.string()])
         .nullish()
@@ -446,7 +460,7 @@ export function routeHangHoa(app: Hono<Bien>) {
               : /^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(v.trim())
                 ? Number(v.trim().replaceAll('.', '').replace(',', '.'))
                 : NaN;
-          if (!(n >= 0 && n <= max) || Math.abs(n * 10 ** le - Math.round(n * 10 ** le)) > 1e-6) {
+          if (!(n >= 0 && n <= max) || (le !== null && Math.abs(n * 10 ** le - Math.round(n * 10 ** le)) > 1e-6)) {
             k.addIssue({ code: 'custom', message: 'phải là số' });
             return z.NEVER;
           }
@@ -464,7 +478,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       nhom: chuO(100),
       don_vi: chuO(40),
       gia_ban: so(1e11),
-      gia_von: so(1e11),
+      gia_von: so(1e11, null),
       ton: so(1e6, 3),
       ma_vach: chuO(60).pipe(z.string().regex(/^[\x21-\x7e]*$/, 'chỉ gồm chữ không dấu và số')),
       thuong_hieu: chuO(300),
@@ -485,9 +499,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     return c.json(
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
       await motLan(x, async (t) => {
-        const daCo = new Map(
-          (await t.q<{ id: string; ma: string; loai: string }>('select h.id, lower(h.ma) as ma, h.loai from hang_hoa h')).map((h) => [h.ma, h]),
-        );
+        // Dữ liệu cũ có thể có hai mã chỉ khác chữ hoa, chữ thường: ưu tiên mã giống hệt.
+        const hangCo = await t.q<{ id: string; ma: string }>('select id, ma from hang_hoa');
+        const daCo = new Map([...hangCo.map((h) => [h.ma.toLowerCase(), h.id] as const), ...hangCo.map((h) => [`=${h.ma}`, h.id] as const)]);
         const vach = new Map(
           (
             await t.q<{ v: string; ma: string; la_goc: boolean }>(
@@ -499,24 +513,27 @@ export function routeHangHoa(app: Hono<Bien>) {
         const loi: { dong: number; loi: string }[] = [];
         const tot: (z.infer<typeof zO> & { cu?: string })[] = [];
         for (const [i, d] of b.dong.entries()) {
-          const r = zO.safeParse(d);
+          const maO = String(d.ma ?? '').trim();
+          const cu = maO ? (daCo.get(`=${maO}`) ?? daCo.get(maO.toLowerCase())) : undefined;
+          const r = zO.safeParse(cu ? { ...d, ton: null, gia_von: null } : d);
           if (!r.success) {
             loi.push({ dong: i, loi: r.error.issues.map((e) => `Ô ${TEN[String(e.path[0])] ?? '?'} ${e.message}`).join('; ') });
             continue;
           }
           const h = r.data;
-          const cu = h.ma ? daCo.get(h.ma.toLowerCase()) : undefined;
+          // Màn hình bỏ các dòng trống trước khi gửi nên gửi kèm số dòng thật trong file.
+          const soDong = Number(d.dong_file) || i + 1;
           for (const [k, ten] of [
-            [h.ma && `m:${h.ma.toLowerCase()}`, 'Mã hàng'],
+            [h.ma && `m:${cu ?? h.ma.toLowerCase()}`, 'Mã hàng'],
             [h.ma_vach && `v:${h.ma_vach.toLowerCase()}`, 'Mã vạch'],
           ] as const) {
             if (!k) continue;
-            if (trongFile.has(k)) loi.push({ dong: i, loi: `${ten} trùng với dòng ${trongFile.get(k)! + 1} trong file` });
-            else trongFile.set(k, i);
+            if (trongFile.has(k)) loi.push({ dong: i, loi: `${ten} trùng với dòng ${trongFile.get(k)} trong file` });
+            else trongFile.set(k, soDong);
           }
           const v = h.ma_vach ? vach.get(h.ma_vach.toLowerCase()) : undefined;
           if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${v.ma.toUpperCase()}` });
-          tot.push({ ...h, cu: cu?.id });
+          tot.push({ ...h, cu });
         }
         if (tot.some((h) => !h.cu && h.ton)) canKhaiTon(x);
         const kq = { loi, moi: tot.filter((h) => !h.cu).length, sua: tot.filter((h) => h.cu).length, da_ghi: false };
@@ -551,7 +568,7 @@ export function routeHangHoa(app: Hono<Bien>) {
                 gia_ban: h.gia_ban ?? 0,
                 ma_vach: h.ma_vach,
                 ton_dau: h.ton ?? 0,
-                gia_von_dau: h.gia_von ?? 0,
+                gia_von_dau: veDong(h.gia_von ?? 0),
               }),
             );
         }
@@ -585,7 +602,8 @@ export function routeHangHoa(app: Hono<Bien>) {
         throw vuong('Hàng đang còn tồn nên chưa đổi cách theo dõi được. Hãy đưa tồn về 0 trước');
       if (b.theo_doi === 'serial' && (await t.q('select 1 from thanh_phan where thanh_phan_id = $1 limit 1', [id])).length)
         throw vuong('Hàng đang là thành phần của combo hoặc hàng sản xuất nên không chuyển sang serial được');
-      const ma = b.ma || cu.ma;
+      const ma = b.ma || (cu.ma as string);
+      if (ma !== cu.ma) await soatMa(t, ma, id);
       await t.q(
         'update hang_hoa set ma=$2, ten=$3, ten_tim=$4, loai=$5, nhom_id=$6, thuong_hieu=$7, vi_tri=$8, mo_ta=$9, ton_min=$10, ton_max=$11, theo_doi=$12, san_xuat=$13, bao_hanh=$14, bao_tri=$15, anh=$16, cung_loai=$17, thue=$18, sua_luc=now() where id=$1',
         [id, ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max, ...themCot(b)],

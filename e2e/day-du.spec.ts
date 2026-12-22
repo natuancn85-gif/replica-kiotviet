@@ -77,8 +77,9 @@ test('T046 T064 tạo combo, bán combo trừ kho từng hàng; sản xuất tr�
   await page.goto('/hang-hoa');
   await page.getByRole('button', { name: 'Thêm hàng' }).click();
   await page.getByLabel(/^Tên hàng/).fill('Bộ quà tết');
+  await page.getByText('Thêm thông tin').click();
   await hop(page).getByLabel(/^Loại/).selectOption('combo');
-  await page.getByLabel('Giá bán').first().fill('100000');
+  await hop(page).getByLabel('Giá bán').first().fill('100000');
   for (const q of ['gang tay', 'phan kali']) {
     await hop(page).getByRole('combobox', { name: 'Tìm hàng để thêm vào' }).fill(q);
     await hop(page).locator('.goi-y [role=option]').first().click();

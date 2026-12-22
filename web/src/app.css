@@ -1405,3 +1405,57 @@ dialog .duoi {
   gap: 12px;
   align-items: end;
 }
+
+/* Nhóm kho: lập phiếu, hộp lô, in tem trên điện thoại mỗi hàng một thẻ, tên trên cùng, ô gõ ngay dưới. */
+.o-hep {
+  width: 96px;
+}
+.con-thieu {
+  margin: 0;
+  color: var(--text-muted);
+}
+.o-nhom summary + .cot {
+  margin-top: 10px;
+}
+.lam-tiep {
+  margin-bottom: 12px;
+  scroll-margin: 88px;
+}
+@media (max-width: 640px) {
+  .lam-tiep {
+    width: 100%;
+  }
+  .the-lap > tbody > tr {
+    position: relative;
+  }
+  .the-dt.the-lap > tbody > tr > td[data-ten]::before {
+    display: block;
+  }
+  .the-lap > tbody > tr > td.ca-dong {
+    order: -2;
+    padding-right: 48px;
+    font-weight: 600;
+  }
+  .the-lap > tbody > tr > td.nhap-dt {
+    order: -1;
+  }
+  .the-lap > tbody > tr > td.sau-dt {
+    order: 1;
+  }
+  .the-lap > tbody > tr > td.an-dt {
+    display: none;
+  }
+  .the-lap > tbody > tr > td.xoa-dt {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+  .the-lap > tbody > tr > td.cuoi-dt {
+    align-self: end;
+    justify-self: end;
+  }
+  .the-lap > tbody > tr > td input {
+    width: 100%;
+    min-width: 0;
+  }
+}

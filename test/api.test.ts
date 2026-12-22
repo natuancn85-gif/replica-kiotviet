@@ -374,7 +374,9 @@ describe('T012 T013 T014 hàng hóa', () => {
     expect((await chu.get('/api/hang-hoa/tim?q=ure phan'))[0].hang_hoa_id).toBe(h.id);
     expect((await chu.get('/api/hang-hoa/tim?q=893800000001'))[0]).toMatchObject({ hang_hoa_id: h.id, trung_ma: true });
     expect(await chu.get('/api/hang-hoa/tim?q=%25')).toHaveLength(1);
-    expect((await chu.thu('POST', '/api/hang-hoa', { ten: 'x', don_vi: 'c', gia_ban: 0, ma: h.ma })).body.loi).toBe('Mã hàng đã có');
+    expect((await chu.thu('POST', '/api/hang-hoa', { ten: 'x', don_vi: 'c', gia_ban: 0, ma: h.ma })).body.loi).toBe(
+      `Mã hàng đã có: ${h.ma}, Phân Urê 46%`,
+    );
     expect((await chu.thu('DELETE', `/api/hang-hoa/${h.id}`)).status).toBe(409);
     const tk = await chu.get(`/api/hang-hoa/${h.id}/the-kho`);
     expect(tk.dong[0]).toMatchObject({ loai: 'dau_ky', ton_cuoi: '10.000' });

@@ -41,6 +41,7 @@ export function useTraBang(dau: string, tkDau: string | null = null) {
   const [tra, dat] = useState<CachTra>({ phuong_thuc: dau, tai_khoan_id: tkDau });
   return {
     gui: roTaiKhoan(data, tra),
+    dat,
     o: (ten: string) => (
       <>
         <O ten={ten}>

@@ -66,7 +66,7 @@ export function InTem() {
           <GoiY<HangTim> goiY="Tìm hàng để in tem" url={(q) => `/api/hang-hoa/tim?${thamSo({ q })}`} ve={veHang} chon={them} nhanh />
           {ds.length > 0 && (
             <Cuon style={{ marginTop: 12 }}>
-              <table>
+              <table className="the-dt the-lap">
                 <thead>
                   <tr>
                     <th>Mã in trên tem</th>
@@ -80,20 +80,22 @@ export function InTem() {
                 <tbody>
                   {ds.map((t) => (
                     <tr key={t.h.don_vi_id}>
-                      <td>{t.h.ma_vach || t.h.ma}</td>
-                      <td>{t.h.ten}</td>
-                      <td>{t.h.don_vi}</td>
-                      <td className="so">{vnd(t.h.gia_ban)}</td>
-                      <td className="so">
+                      <td data-ten="Mã in trên tem">{t.h.ma_vach || t.h.ma}</td>
+                      <td className="ca-dong">{t.h.ten}</td>
+                      <td className="an-dt">{t.h.don_vi}</td>
+                      <td className="so" data-ten={`Giá (${t.h.don_vi})`}>
+                        {vnd(t.h.gia_ban)}
+                      </td>
+                      <td className="so nhap-dt" data-ten="Số tem">
                         <OSo
                           aria-label={`Số tem ${t.h.ten}`}
-                          style={{ width: 90 }}
+                          className="o-hep"
                           gt={t.so}
                           toiDa={1000}
                           doi={(so) => dat((x) => x.map((y) => (y === t ? { ...y, so } : y)))}
                         />
                       </td>
-                      <td>
+                      <td className="xoa-dt">
                         <button type="button" className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}>
                           <Trash2 size={16} />
                         </button>
