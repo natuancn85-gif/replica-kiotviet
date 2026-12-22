@@ -1,12 +1,12 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau } from '../../shared/tinh.ts';
-import { zGiao } from '../chung-tu.ts';
+import { huyMot, zGiao } from '../chung-tu.ts';
 import type { BangChungTu, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiNo } from '../so-cai.ts';
-import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
+import { body, CHO_XU_LY, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
 const TRANG_THAI = {
   cho_giao: 'Chờ giao',
@@ -40,6 +40,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
     can(x, 'giao_hang.sua');
     const l = new Loc().them('c.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'c.thoi_gian');
+    if (c.req.query('cho_xu_ly')) l.them(CHO_XU_LY);
     if (c.req.query('trang_thai')) l.them('g.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
     if (c.req.query('doi_tac')) l.them('g.doi_tac_id = ?', zId.parse(c.req.query('doi_tac')));
     const q = boDau(c.req.query('q') ?? '');
@@ -53,7 +54,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
       );
     const tu = `from giao_hang g join chung_tu c on c.id = g.chung_tu_id left join doi_tac d on d.id = g.doi_tac_id left join doi_tac k on k.id = c.doi_tac_id ${l.sql}`;
     const dong = await x.db.q(
-      `select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, d.ten as doi_tac, k.ten as khach ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`,
+      `select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, c.da_tra - c.tru_coc as khach_da_tra, ${CHO_XU_LY} as cho_xu_ly, d.ten as doi_tac, k.ten as khach ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`,
       l.ts,
     );
     const [s] = await x.db.q<{ n: number; phi: number; thu_ho: number }>(
@@ -96,19 +97,25 @@ export function routeGiaoHang(app: Hono<Bien>) {
   /**
    * Đã giao: tiền thu hộ chuyển từ nợ của khách sang bên giao hàng, phí giao thành khoản phải trả bên giao.
    * Lùi khỏi Đã giao thì ghi ngược lại đúng các khoản đó.
+   * Đã hoàn kèm huy_hoa_don: hàng về đủ thì hủy hóa đơn trong cùng một giao dịch, để kho, nợ và quỹ về đúng ngay.
    */
   app.post('/api/giao-hang/:id/trang-thai', async (c) => {
     const x = c.get('ctx');
     can(x, 'giao_hang.sua');
     const id = zId.parse(c.req.param('id'));
-    const b = await body(c, z.object({ trang_thai: zTt }));
+    const b = await body(c, z.object({ trang_thai: zTt, huy_hoa_don: z.boolean().default(false) }));
+    if (b.huy_hoa_don && b.trang_thai !== 'da_hoan') throw new Loi(400, 'Chỉ hủy hóa đơn khi hàng đã hoàn về');
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     await motLan(x, async (t) => {
+      if (b.huy_hoa_don) await t.q('select 1 from chung_tu where id = (select goc_id from chung_tu where id = $1) for update', [id]);
       const [ct] = await t.q<BangChungTu>('select * from chung_tu where id = $1 for update', [id]);
       const [g] = await t.q<DonGiao>('select * from giao_hang where chung_tu_id = $1 for update', [id]);
       if (!ct || !g || ct.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đơn giao này');
-      if (g.trang_thai === 'huy') throw vuong('Hóa đơn này đã hủy');
-      if (g.trang_thai === b.trang_thai) return;
+      if (ct.trang_thai === 'huy') throw vuong('Hóa đơn này đã hủy');
+      if (g.trang_thai === b.trang_thai) {
+        if (b.huy_hoa_don) await huyMot(t, x, id, 'Hàng giao bị hoàn về');
+        return;
+      }
       const vao = b.trang_thai === 'da_giao';
       const ra = g.trang_thai === 'da_giao';
       if (ra) can(x, 'chung_tu.huy', 'Đơn đã giao xong. Cần người có quyền hủy chứng từ để đổi lại');
@@ -143,6 +150,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
       }
       await t.q('update giao_hang set trang_thai = $2, sua_luc = now() where chung_tu_id = $1', [id, b.trang_thai]);
       await nhatKy(t, x, 'giao_hang', `Giao hàng ${ct.ma}: ${TRANG_THAI[g.trang_thai]} thành ${TRANG_THAI[b.trang_thai]}`, id);
+      if (b.huy_hoa_don) await huyMot(t, x, id, 'Hàng giao bị hoàn về');
     });
     return c.json({ ok: true });
   });

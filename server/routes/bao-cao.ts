@@ -4,7 +4,7 @@ import { veDong } from '../../shared/tinh.ts';
 import type { Dong } from '../db.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
-import { type C, Loc, locNgay, trang } from './chung.ts';
+import { type C, CHO_XU_LY, Loc, locNgay, trang } from './chung.ts';
 
 const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
 const ngay = z.iso.date();
@@ -32,11 +32,13 @@ const boVon = (x: NguCanh, r: SoBan) => {
   return con;
 };
 
-const SO_BAN = `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(sum(v.gia_von),0) as gia_von,
+/** `het` là lúc kỳ báo cáo khép lại: hóa đơn, phiếu trả đã hủy trước lúc đó thì không đếm nữa. */
+const soBan = (het: string) => `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(sum(v.gia_von),0) as gia_von,
   coalesce(sum(v.doanh_thu) filter (where v.loai='HD'),0)::bigint as tien_ban, coalesce(-sum(v.doanh_thu) filter (where v.loai='TH'),0)::bigint as tien_tra,
-  count(distinct v.chung_tu_id) filter (where v.loai='HD' and v.la_ban)::int as so_hoa_don, count(distinct v.chung_tu_id) filter (where v.loai='TH' and not v.la_ban)::int as so_phieu_tra`;
-// la_ban: sự kiện làm tăng doanh thu. Hóa đơn hủy không đếm là hóa đơn mới.
-const BAN = `(select b.*, (b.so_luong > 0 or (b.hang_hoa_id is null and b.doanh_thu > 0)) as la_ban from v_ban_hang b)`;
+  count(distinct v.chung_tu_id) filter (where v.loai='HD' and (v.huy_luc is null or v.huy_luc >= ${het}))::int as so_hoa_don,
+  count(distinct v.chung_tu_id) filter (where v.loai='TH' and (v.huy_luc is null or v.huy_luc >= ${het}))::int as so_phieu_tra`;
+/** Gọi ngay sau locNgay: tham số cuối cùng khi đó là ngày cuối kỳ. */
+const soBanDen = (l: Loc) => soBan(`($${l.ts.length}::date + 1)::timestamp ${VN}`);
 
 export function routeBaoCao(app: Hono<Bien>) {
   app.get('/api/bao-cao/tong-quan', async (c) => {
@@ -45,9 +47,9 @@ export function routeBaoCao(app: Hono<Bien>) {
     const nen = () => cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     const l = nen();
     locNgay(l, c, 'v.luc');
-    const [nay] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [nay] = await x.db.q<SoBan>(`select ${soBanDen(l)} from v_ban_hang v ${l.sql}`, l.ts);
     const t = nen().them(`v.luc >= (?::date - (?::date - ?::date + 1))::timestamp ${VN} and v.luc < (?::date)::timestamp ${VN}`, tu, den, tu, tu);
-    const [truoc] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${t.sql}`, t.ts);
+    const [truoc] = await x.db.q<SoBan>(`select ${soBan(`($${t.ts.length}::date)::timestamp ${VN}`)} from v_ban_hang v ${t.sql}`, t.ts);
     const theoGio = tu === den;
     const bieuDo = await x.db.q(
       `select ${theoGio ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v_ban_hang v ${l.sql} group by 1 order by 1`,
@@ -74,6 +76,9 @@ export function routeBaoCao(app: Hono<Bien>) {
         (select count(*)::int from chung_tu where loai='CH' and trang_thai='dang_chuyen' and chi_nhanh_den_id = $1) as cho_nhan,
         (select count(*)::int from ton_lo k join lo_hang o on o.id = k.lo_id where k.chi_nhanh_id = $1 and k.so_luong > 0 and o.han_dung <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + $2::int) as sap_het_han,
         (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and g.trang_thai in ('cho_giao','dang_giao','dang_hoan')) as dang_giao,
+        (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and ${CHO_XU_LY}) as hoan_cho_xu_ly,
+        (select coalesce(json_agg(json_build_object('ten', q.ten, 'so', q.so) order by q.ten), '[]') from (select k.ten, sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end)::bigint as so
+           from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chi_nhanh_id = $1 group by k.id) q where q.so < 0) as quy_am,
         (select count(*)::int from sua_chua where chi_nhanh_id = $1 and trang_thai in ('tiep_nhan','dang_sua','xong')) as dang_sua`,
           [x.cn, (await docThietLap(x.db)).nhac_han_ngay],
         )
@@ -85,7 +90,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       top_hang: topHang,
       top_khach: topKhach,
       gan_day: gan,
-      canh_bao: canh,
+      canh_bao: canh && !co(x, 'quy.xem') ? { ...canh, quy_am: [] } : canh,
     });
   });
 
@@ -95,7 +100,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     if (!co(x, 'bao_cao.xem')) can(x, 'ban.tao');
     const l = cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     locNgay(l, c, 'v.luc');
-    const [ban] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [ban] = await x.db.q<SoBan>(`select ${soBanDen(l)} from v_ban_hang v ${l.sql}`, l.ts);
     const q = cuaMinh(new Loc().them('p.chi_nhanh_id = ?', x.cn), x, 'p.nguoi_tao_id');
     locNgay(q, c, 'p.thoi_gian');
     const quy = await x.db.q(
@@ -156,15 +161,15 @@ export function routeBaoCao(app: Hono<Bien>) {
     else l.them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
     const dong = await x.db.q<SoBan>(
-      `select ${k.cot}, sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom} order by ${k.nhom === '1' ? '1' : `doanh_thu desc, ${k.nhom}`} ${DAI.has(theo) ? trang(c) : 'limit 2000'}`,
+      `select ${k.cot}, sum(v.so_luong) as so_luong, ${soBanDen(l)} from v_ban_hang v ${k.tu} ${l.sql} group by ${k.nhom} order by ${k.nhom === '1' ? '1' : `doanh_thu desc, ${k.nhom}`} ${DAI.has(theo) ? trang(c) : 'limit 2000'}`,
       l.ts,
     );
     const [tong] = await x.db.q<SoBan>(
-      `select sum(v.so_luong) as so_luong, ${SO_BAN} from ${BAN} v ${l.sql}${k.chiHang ? ' and v.hang_hoa_id is not null' : ''}`,
+      `select sum(v.so_luong) as so_luong, ${soBanDen(l)} from v_ban_hang v ${l.sql}${k.chiHang ? ' and v.hang_hoa_id is not null' : ''}`,
       l.ts,
     );
     const [dem] = DAI.has(theo)
-      ? await x.db.q<{ n: number }>(`select count(*)::int as n from (select 1 from ${BAN} v ${k.tu} ${l.sql} group by ${k.nhom}) z`, l.ts)
+      ? await x.db.q<{ n: number }>(`select count(*)::int as n from (select 1 from v_ban_hang v ${k.tu} ${l.sql} group by ${k.nhom}) z`, l.ts)
       : [{ n: dong.length }];
     return c.json({ dong: dong.map((r) => boVon(x, r)), tong_so: dem!.n, tong: boVon(x, tong!) });
   });
@@ -220,7 +225,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     ky(c);
     const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
-    const [ban] = await x.db.q<SoBan>(`select ${SO_BAN} from ${BAN} v ${l.sql}`, l.ts);
+    const [ban] = await x.db.q<SoBan>(`select ${soBanDen(l)} from v_ban_hang v ${l.sql}`, l.ts);
     const k = new Loc().them('k.chi_nhanh_id = ?', x.cn).them(`c.loai in ('XH','KK')`);
     const gh = new Loc().them(`d.chi_nhanh_id = ? and s.loai = 'phi_giao'`, x.cn);
     locNgay(gh, c, 's.thoi_gian');

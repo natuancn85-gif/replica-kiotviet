@@ -12,6 +12,7 @@
 | Người | Đường tấn công | Biện pháp đang có | Rủi ro còn lại |
 |---|---|---|---|
 | Người ngoài internet | Dò mật khẩu | Khóa sau 5 lần sai, chặn địa chỉ mạng sau 20 lần, mã hai bước, báo chủ | Nhân viên đưa mật khẩu cho người khác |
+| Người ngoài internet | Nhập sai mật khẩu nhiều lần | Máy quen và máy lạ có số đếm lần sai riêng | Chủ chưa có máy quen nào thì phải đợi 5 phút |
 | Người ngoài internet | Chèn câu lệnh SQL, mã độc vào trang | Mọi truy vấn dùng tham số, CSP cấm mã chèn thẳng, bài thử quét mã, CodeQL | Lỗ hổng mới trong thư viện; Dependabot báo hằng tuần |
 | Người ngoài internet | Gọi dồn làm nghẽn | Giới hạn tần suất từng đường dẫn, giới hạn cỡ dữ liệu | Tấn công băng thông lớn, một máy chủ không chống được |
 | Người ngoài internet | Vào qua Cloudflare Tunnel, tự khai địa chỉ mạng giả để né chặn | Đường hầm chỉ nối vào app, không lộ cơ sở dữ liệu; app lấy địa chỉ do Cloudflare ghi sau cùng; nên bật thêm Cloudflare Access để chỉ email được phép mới thấy màn đăng nhập | Tài khoản Cloudflare bị chiếm thì đổi được đường đi |

@@ -1,0 +1,47 @@
+// Luật ở quầy: hóa đơn ghi cho ai, đã mở ca chưa, khách đủ mức mua thì vào nhóm nào.
+import type { BangChungTu, Tx } from './db.ts';
+import { Loi, sai } from './loi.ts';
+import type { NguCanh } from './ngu-canh.ts';
+import { ghiDiem, tinhLaiDiem } from './so-cai.ts';
+
+/**
+ * Doanh số ghi cho ai: phải là người đang làm ở chi nhánh này. Sửa hóa đơn thì giữ được người bán cũ dù đã nghỉ;
+ * hóa đơn mất mạng gửi lên muộn cũng vậy, vì lúc bán người đó còn làm.
+ */
+export async function nguoiBan(t: Tx, c: NguCanh, id: string | null | undefined, o: { cu?: string | null; matMang?: boolean } = {}) {
+  if (!id || id === c.nd.id || id === o.cu) return id || c.nd.id;
+  const [n] = await t.q<{ ten: string; dang_lam: boolean }>(
+    `select n.ten, n.hoat_dong and (n.vai_tro = 'chu' or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = $2)) as dang_lam
+       from nguoi_dung n where n.id = $1`,
+    [id, c.cn],
+  );
+  if (!n) throw sai('Không thấy người bán này. Hãy chọn lại người bán');
+  if (!n.dang_lam && !o.matMang) throw sai(`${n.ten} không còn làm ở chi nhánh này. Hãy chọn người bán khác`);
+  return id;
+}
+
+/** Cửa hàng dùng ca thì phải mở ca rồi mới bán, để cuối ca tiền trong két so được với sổ. */
+export async function canMoCa(t: Tx, c: NguCanh) {
+  if (!(await t.q('select 1 from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null', [c.cn, c.nd.id])).length)
+    throw new Loi(409, 'Bạn chưa mở ca. Hãy đếm tiền trong két, bấm Mở ca rồi bán', { can_mo_ca: true });
+}
+
+/** Nhóm khách có mức "tổng mua từ" thì tự xếp; khách đang ở nhóm xếp tay thì giữ nguyên. */
+export async function xepNhom(t: Tx, khach: string) {
+  await t.q(
+    `update doi_tac d set nhom = coalesce((select n.ten from nhom_khach n where n.mua_tu > 0 and n.mua_tu <= s.mua order by n.mua_tu desc limit 1), '')
+      from (select coalesce(sum(case loai when 'HD' then tong else -tong end), 0) as mua from chung_tu where doi_tac_id = $1 and loai in ('HD','TH') and trang_thai = 'hoan_thanh') s
+     where d.id = $1 and (d.nhom = '' or exists (select 1 from nhom_khach n where n.ten = d.nhom and n.mua_tu > 0)) and exists (select 1 from nhom_khach where mua_tu > 0)`,
+    [khach],
+  );
+}
+
+/** Hủy hóa đơn hoặc phiếu trả hàng: trả lại điểm đã dùng, tính lại điểm được cộng và nhóm khách. */
+export async function huyCuaKhach(t: Tx, ct: BangChungTu) {
+  if (ct.loai !== 'HD' && ct.loai !== 'TH') return;
+  if (ct.loai === 'HD' && ct.diem_dung)
+    await ghiDiem(t, { khach: ct.doi_tac_id!, diem: ct.diem_dung, chungTu: ct.id, ghiChu: `Trả lại điểm vì hủy ${ct.ma}`, dung: true });
+  const hoaDon = ct.loai === 'HD' ? ct.id : ct.goc_id;
+  if (hoaDon) await tinhLaiDiem(t, hoaDon, `Hủy ${ct.ma}`);
+  if (ct.doi_tac_id) await xepNhom(t, ct.doi_tac_id);
+}

@@ -203,7 +203,7 @@ describe('2.24 lập rồi hủy thì mọi số về như trước', () => {
   const suaNo = async (loai: 'khach' | 'ncc') => {
     if (loai === 'khach') await chu.post('/api/ban-hang', banMau(b, { khach_id: b.n.khach, thanh_toan: [] }));
     else await chu.post('/api/nhap-hang', nhapMau(b));
-    return async () => (await chu.post(`/api/doi-tac/${b.n[loai]}/thanh-toan`, { khoa_lap: khoa(), so_tien: 400 })).id as string;
+    return async () => (await chu.post(`/api/doi-tac/${b.n[loai]}/thanh-toan`, { khoa_lap: khoa(), so_tien: 400, cho_quy_am: true })).id as string;
   };
   const theoLenh = (d: string) => async (): Promise<Viec> => {
     const l = await chuanBi(b, d);

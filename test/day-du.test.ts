@@ -142,7 +142,7 @@ describe('T053 T054 khóa sổ và tùy chọn cửa hàng', () => {
   it('khóa sổ: không hủy được hóa đơn cũ, phiếu quỹ cũ; mở khóa thì hủy được', async () => {
     const h = await taoHang(chu, 'Khóa sổ', { gia_ban: 1000, ton_dau: 5, gia_von_dau: 1 });
     const hd = await chu.post('/api/ban-hang', ban([{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000 }]));
-    const p = await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 500, dien_giai: 'cũ' });
+    const p = await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 500, dien_giai: 'cũ', cho_quy_am: true });
     await luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - interval '3 days' where id = $1`, [hd.id]);
     await luiNgay(m.db, `update phieu_quy set thoi_gian = thoi_gian - interval '3 days' where id = $1 or chung_tu_id = $2`, [p.id, hd.id]);
     expect((await loi(chu, 'PUT', `/api/chi-nhanh/${m.a}/khoa-so`, { den_ngay: homNay() }))[0]).toBe(409);
@@ -492,7 +492,7 @@ describe('T066 giao hàng', () => {
     expect([await no(k), await no(gh)]).toEqual([200_000, 0]);
     await chu.post(`/api/chung-tu/${hd.id}/huy`, HUY);
     expect(await no(k)).toBe(0);
-    expect((await chu.get(`/api/giao-hang?q=${hd.ma}`)).dong[0].trang_thai).toBe('huy');
+    expect((await chu.get(`/api/giao-hang?q=${hd.ma}`)).dong[0]).toMatchObject({ trang_thai: 'da_hoan', trang_thai_hd: 'huy', cho_xu_ly: false });
   });
 });
 

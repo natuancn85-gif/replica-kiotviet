@@ -43,11 +43,23 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
 2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính lệch bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch.
 
+Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Cách bán hàng** thì ai chưa mở ca sẽ không thanh toán được. Khi đó app tự hiện hộp **Ca làm việc**: gõ số tiền có trong két, bấm **Mở ca**, đóng hộp rồi thanh toán lại. Giỏ hàng vẫn còn nguyên.
+
 ## Trả hàng, đổi hàng, hủy
 
 - **Trả hàng:** mở **Đơn hàng, Hóa đơn**, bấm vào hóa đơn, bấm **Trả hàng**, gõ số lượng khách trả.
 - **Đổi hàng:** ở cùng chỗ đó, bấm **Đổi hàng**. App chỉ thu hoặc trả phần chênh.
 - **Hủy hóa đơn:** cần quyền và phải gõ lý do. Hóa đơn hủy vẫn còn trong sổ, kho và tiền tự quay về như trước. Hóa đơn thuộc ngày đã khóa sổ thì không hủy được, phải làm phiếu trả hàng.
+
+## Giao hàng bị khách trả về
+
+1. Mở **Đơn hàng, Giao hàng**, bấm vào đơn đó.
+2. Khách không nhận thì bấm **Khách không nhận**. Khi hàng về tới cửa hàng, bấm **Đã nhận lại hàng**.
+3. App hỏi hàng về có đủ không:
+   - Về đủ và còn bán được: bấm **Về đủ, hủy hóa đơn**. Kho tự cộng lại, khách hết nợ hóa đơn đó. Khách đã trả trước đồng nào thì app ghi phiếu chi trả lại đồng đó, nên nhớ đưa tiền cho khách.
+   - Về thiếu hoặc hỏng: bấm **Thiếu hoặc hỏng, xử lý sau**. Sau đó mở hóa đơn, bấm **Trả hàng** và gõ đúng số lượng nhận lại.
+
+Đơn chưa xử lý xong hiện ở trang **Tổng quan**, dòng **Hàng bị hoàn, chưa cộng lại kho**.
 
 ## Nhập hàng, chuyển kho, kiểm kho
 
@@ -58,6 +70,10 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 ## Thu nợ, trả nợ
 
 Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
+
+## Phiếu chi và số tiền trong quỹ
+
+Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn số đang có trong sổ, app hỏi lại. Hãy đếm tiền thật và xem có quên ghi khoản thu nào không. Tiền thật vẫn đủ thì bấm **Vẫn chi**. Quỹ nào đang âm sẽ hiện ở trang **Tổng quan**.
 
 ## Việc của chủ cửa hàng
 

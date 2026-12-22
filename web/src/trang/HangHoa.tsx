@@ -145,6 +145,8 @@ export function FormHang({
   const moi = !id || chep;
   const tl = useToi().thiet_lap;
   const combo = b.loai === 'combo';
+  const co = useCo();
+  const duocKhaiTon = co('kho.kiem') || co('nhap.tao');
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp một lần cho mỗi mặt hàng, chạy lại sẽ mất chữ đang gõ
   useEffect(() => {
     if (!id) return;
@@ -300,7 +302,7 @@ export function FormHang({
         {chu('ma_vach', 'Mã vạch', 'Đặt con trỏ ở đây rồi quét')}
         {chu('don_vi', 'Đơn vị cơ bản', 'cái, kg, chai')}
         {so('gia_ban', 'Giá bán')}
-        {moi && b.loai === 'hang' && b.theo_doi === 'khong' && (
+        {moi && duocKhaiTon && b.loai === 'hang' && b.theo_doi === 'khong' && (
           <>
             {so('ton_dau', 'Tồn kho ban đầu', 3)}
             {so('gia_von_dau', 'Giá vốn ban đầu')}

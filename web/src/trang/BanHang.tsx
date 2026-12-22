@@ -417,7 +417,7 @@ export default function BanHang() {
         '/api/ban-hang',
         than,
       ).catch((e: LoiApi) => {
-        if (e.ma !== 0) throw e;
+        if (e.ma !== 0) return hoiCa(e);
         if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
           throw new Error(
             'Đang mất mạng. Sửa hóa đơn, giao hàng, dùng voucher, trả bằng điểm phải có mạng. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa',
@@ -452,6 +452,11 @@ export default function BanHang() {
     datNapLuoi((n) => n + 1);
     if (tuIn) await viecIn().catch(baoLoi);
     oTim.current?.focus();
+  };
+  /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. */
+  const hoiCa = (e: LoiApi): never => {
+    if (e.kem?.can_mo_ca) datHop('ca');
+    throw e;
   };
   const doiHang = async () => {
     const d = h.doi!;
@@ -488,7 +493,7 @@ export default function BanHang() {
       tai_khoan_id: cachTra.tai_khoan_id,
       ghi_no: d.ghiNo,
       chenh,
-    });
+    }).catch(hoiCa);
     bao(
       `Đã đổi hàng: nhận lại ${r.tra.ma}, bán ${r.ban.ma}. ${chenh > 0 ? `Khách trả thêm ${vnd(chenh)} đ` : chenh < 0 ? `Trả lại khách ${vnd(-chenh)} đ` : 'Hai bên bằng tiền'}`,
     );
@@ -1145,7 +1150,7 @@ export default function BanHang() {
               : `Bán ${h.dong.length} mặt hàng, khách phải trả ${vnd(kq.tong)} đ, khách đưa ${vnd(tt.khachDua)} đ. Đúng chưa?`
           }
           nut="Đúng, ghi hóa đơn"
-          dong={() => datHop(null)}
+          dong={() => datHop((x) => (x === 'xn' ? null : x))}
           lam={async () => void setTimeout(() => void thanhToan(true))}
         />
       )}

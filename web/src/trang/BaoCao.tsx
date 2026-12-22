@@ -34,6 +34,8 @@ interface SoTongQuan {
     sap_het_han: number;
     dang_giao: number;
     dang_sua: number;
+    hoan_cho_xu_ly: number;
+    quy_am: { ten: string; so: number }[];
   } | null;
 }
 interface SoCuoiNgay {
@@ -228,6 +230,18 @@ export function TongQuan() {
                         <b>{cb.dang_giao}</b>
                       </li>
                     )}
+                    {!!cb.hoan_cho_xu_ly && co('giao_hang.sua') && (
+                      <li>
+                        <Link to="/giao-hang?tt=cho_xu_ly">Hàng bị hoàn, chưa cộng lại kho</Link>
+                        <b className="am">{cb.hoan_cho_xu_ly}</b>
+                      </li>
+                    )}
+                    {cb.quy_am.map((q) => (
+                      <li key={q.ten}>
+                        <Link to="/so-quy">Quỹ {q.ten} đang âm</Link>
+                        <b className="am">{vnd(q.so)} đ</b>
+                      </li>
+                    ))}
                     {!!cb.dang_sua && co('bao_hanh.sua') && (
                       <li>
                         <Link to="/bao-hanh/sua-chua">Máy đang sửa cho khách</Link>

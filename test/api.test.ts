@@ -349,7 +349,7 @@ describe('T021 T023 T024 công nợ và quỹ', () => {
   });
   it('G-R15 sổ quỹ và phiếu tay; phiếu của hóa đơn không hủy tay', async () => {
     const q0 = await tonQuy();
-    const p = await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 350000, dien_giai: 'Tiền điện' });
+    const p = await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 350000, dien_giai: 'Tiền điện', cho_quy_am: true });
     expect((await tonQuy()) - q0).toBe(-350000);
     const tc = async () => (await chu.get(`/api/bao-cao/tai-chinh?${nay()}`)).chi_phi;
     const c0 = await tc();
