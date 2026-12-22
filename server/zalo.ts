@@ -33,6 +33,16 @@ export function sdtZalo(sdt: string): string | null {
   return m ? `84${m[1]}` : null;
 }
 
+/** Khách đồng ý cho đúng số lúc đó. Đổi sang số khác thì coi như chưa hỏi. Khách đã từ chối thì vẫn là từ chối. Trả về true khi phải hỏi lại. */
+export async function doiSoKhach(t: Tx, khach: string, cu: string | null, moi: string): Promise<boolean> {
+  if (sdtZalo(cu ?? '') === sdtZalo(moi)) return false;
+  const r = await t.q(
+    'update zalo_khach set dong_y = null, dong_y_luc = null, dong_y_ghi_boi = null where doi_tac_id = $1 and dong_y returning doi_tac_id',
+    [khach],
+  );
+  return r.length > 0;
+}
+
 // ---------------------------------------------------------------- nội dung tin
 /** Tên tham số mà mẫu tin trên Zalo được dùng, và lời giải thích hiện ở màn Thiết lập. */
 export const THAM_SO: Record<string, string> = {
@@ -88,12 +98,14 @@ export const NOI_DUNG_MAU: NoiDung = {
   maXem: 'xem-thu',
 };
 
+/** Số chữ của mã xem điểm. */
+export const DAI_MA_XEM = 32;
 /** Mã ngẫu nhiên trên đường dẫn xem điểm của khách. Không suy ra được từ tên, số điện thoại hay mã khách. */
 export async function maXemCua(t: Tx, khach: string, doi = false): Promise<string> {
   const [r] = await t.q<{ ma_xem: string }>(
     `insert into zalo_khach (doi_tac_id, ma_xem) values ($1, $2)
      on conflict (doi_tac_id) do update set ma_xem = case when $3 then excluded.ma_xem else coalesce(zalo_khach.ma_xem, excluded.ma_xem) end returning ma_xem`,
-    [khach, randomBytes(24).toString('base64url'), doi],
+    [khach, randomBytes((DAI_MA_XEM * 3) / 4).toString('base64url'), doi],
   );
   return r!.ma_xem;
 }

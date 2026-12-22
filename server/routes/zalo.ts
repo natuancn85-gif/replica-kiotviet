@@ -6,7 +6,7 @@ import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { maHoa } from '../mat-khau.ts';
 import { type Bien, can, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
-import { docKetNoi, duLieuMau, luuMaVao, maXemCua, NOI_DUNG_MAU, sdtZalo, THAM_SO, voiMaVao } from '../zalo.ts';
+import { DAI_MA_XEM, docKetNoi, duLieuMau, luuMaVao, maXemCua, NOI_DUNG_MAU, sdtZalo, THAM_SO, voiMaVao } from '../zalo.ts';
 import { docMauTin, doiMaVao, type GoiMang, guiTin, LoiZalo } from '../zalo-goi.ts';
 import { body, trang, zId } from './chung.ts';
 
@@ -138,6 +138,12 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
       );
     const la = m.thamSo.filter((p) => p.batBuoc && !Object.hasOwn(THAM_SO, p.ten)).map((p) => p.ten);
     if (la.length) throw vuong(`Mẫu tin dùng tên tham số app không biết: ${la.join(', ')}. Hãy tạo mẫu mới theo đúng bảng tên ở mục này`);
+    // Mã bị cắt ngắn thì mọi khách nhận một đường dẫn không mở được, nên chặn từ lúc chọn mẫu.
+    const ngan = m.thamSo.find((p) => p.ten === 'ma_xem_diem' && p.toiDa < DAI_MA_XEM);
+    if (ngan)
+      throw vuong(
+        `Mẫu tin này chỉ chừa ${ngan.toiDa} chữ cho ma_xem_diem, app cần ${DAI_MA_XEM} chữ, nên khách sẽ nhận đường dẫn hỏng. Hãy tạo mẫu mới trên Zalo, chỉ đặt <ma_xem_diem> trong đường dẫn của nút Xem điểm, loại tham số là URL (200), không đặt trong phần chữ. Không cần nút thì bỏ hẳn ma_xem_diem`,
+      );
     return c.json(
       await motLan(x, async (t) => {
         await t.q(`update zalo_ket_noi set mau_tin = $1, mau_ten = $2, gia_tin = $3, mau_tham_so = $4::jsonb, loi = '', nghi_den = null`, [

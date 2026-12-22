@@ -2,6 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.3.2 (22/12/2026)
+
+- Đổi số điện thoại của khách thì app hỏi lại khách có nhận tin Zalo không, không tự nhắn vào số mới.
+- Chọn mẫu tin Zalo: mẫu chừa quá ít chỗ cho mã xem điểm thì app không nhận và nói rõ cách tạo lại, để khách không nhận đường dẫn hỏng.
+
 ## 1.3.1 (22/12/2026)
 
 - Trên điện thoại và cửa sổ hẹp, các màn Hàng hóa, Hóa đơn, Khách hàng, Sổ quỹ, Thiết lập, Nhân viên và phần dưới của Tổng quan bị trống. Nay hiện đủ. Dữ liệu không bị ảnh hưởng.

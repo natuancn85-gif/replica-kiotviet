@@ -54,6 +54,7 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 2. Hỏi khách: "Cửa hàng nhắn Zalo cảm ơn và báo điểm cho anh chị được không?"
 3. Khách đồng ý thì tích ô **Khách đồng ý nhận tin Zalo**. Chỉ cần hỏi một lần, app nhớ cho các lần sau.
 4. Khách không muốn nhận nữa thì bỏ tích.
+5. Sửa số điện thoại của khách thì ô này tự bỏ tích. Hãy hỏi lại khách rồi tích lại, vì số mới có thể là của người khác.
 
 Khách muốn xem điểm ngay: mở **Khách hàng**, bấm tên khách, chọn thẻ **Tích điểm**, bấm **Mã QR cho khách tự xem điểm**, bấm **Hiện mã QR** rồi đưa khách quét. Lỡ đưa nhầm mã cho người khác thì bấm **Đổi mã khác**, mã cũ hết dùng được.
 
@@ -153,7 +154,7 @@ Cần có trước: OA đã xác thực và đã mua gói có quyền gửi qua 
 
 1. Đăng nhập bằng tài khoản chủ, mở **Thiết lập, Nhắn Zalo cho khách**.
 2. **Bước 1:** dán ID ứng dụng, khóa bí mật, mã làm mới. Bấm **Nối với Zalo**. Hiện chữ **Đã nối** là được. Báo lỗi thì lấy mã làm mới khác, vì mỗi mã chỉ dùng được một lần.
-3. **Bước 2:** nhập mã mẫu tin, bấm **Kiểm tra và dùng mẫu này**. App báo nếu mẫu chưa duyệt hoặc dùng tên không đúng bảng.
+3. **Bước 2:** nhập mã mẫu tin, bấm **Kiểm tra và dùng mẫu này**. App báo nếu mẫu chưa duyệt, dùng tên không đúng bảng, hoặc đặt `ma_xem_diem` ngoài đường dẫn của nút.
 4. **Bước 3:** nhập số Zalo của mình, bấm **Gửi thử**, xem điện thoại.
 5. **Bước 4:** đặt mức tin mỗi ngày, bấm **Bật nhắn tin**.
 
