@@ -1,0 +1,27 @@
+# Lỗi đã gặp
+
+### BUG-001: Bấm gợi ý cũ làm thêm nhầm hàng của lần tìm trước
+- Mức độ: S1
+- Luồng: F01-H2
+- Trạng thái: đã sửa, gợi ý chỉ hiện khi đúng chữ đang gõ; bài e2e T002
+
+### BUG-002: Gõ nhanh rồi Enter khớp nhiều hàng thì tự thêm món đầu
+- Mức độ: S1
+- Luồng: F01-H2
+- Trạng thái: đã sửa, chỉ tự thêm khi đúng mã hoặc chỉ một hàng khớp; bài e2e T002
+
+### BUG-003: Thanh trên và bảng báo cáo tràn ngang trên điện thoại
+- Mức độ: S3
+- Trạng thái: đã sửa; bài e2e T025 ở 390 px
+
+### BUG-004: Thư viện kiểm dữ liệu lọt vào trang web, trình duyệt báo lỗi chặn mã
+- Mức độ: S3
+- Trạng thái: đã sửa, chuyển phần kiểm về máy chủ
+
+### BUG-005: Báo cáo kết quả kinh doanh hiện "-0"
+- Mức độ: S4
+- Trạng thái: đã sửa
+
+### BUG-006: Năm loại lỗi cho người dùng trình đọc màn hình (nhãn ô chọn, danh sách gợi ý, dòng mở rộng)
+- Mức độ: S3
+- Trạng thái: đã sửa, quét lại 0 lỗi

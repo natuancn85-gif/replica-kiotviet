@@ -74,7 +74,7 @@ export interface Toi {
   thiet_lap: { ten_cua_hang: string; dia_chi: string; sdt: string; loi_cam_on: string; kho_in: 'K80' | 'A5'; in_tu_dong: boolean; cho_ban_am: boolean; bat_ca: boolean; diem_muc: number };
 }
 
-export const vnd = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : Math.round(Number(n)).toLocaleString('vi-VN'));
+export const vnd = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN'));
 export const soLe = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 export const gio = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 export const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);

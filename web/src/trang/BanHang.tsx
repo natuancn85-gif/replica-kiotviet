@@ -256,10 +256,10 @@ export default function BanHang() {
     <div className="quay">
       <header className="dau">
         <GoiY<HangTim> goiY="Tìm hàng hoặc quét mã (F3)" o={oTim} nhanh url={(q) => `/api/hang-hoa/tim?${thamSo({ q, bang_gia: h.bangGia, co: 12 })}`} ve={veHang} chon={themHang} />
-        <div className="tab-hd" role="tablist" aria-label="Hóa đơn đang mở">
+        <div className="tab-hd" role="group" aria-label="Hóa đơn đang mở">
           {ds.map((x) => (
             <div key={x.khoa} className={x.khoa === h.khoa ? 'dang' : ''}>
-              <button role="tab" aria-selected={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>{x.thayCho ? `Sửa ${x.thayCho.ma}` : x.don ? `Giao ${x.don.ma}` : `Hóa đơn ${x.so}`}</button>
+              <button aria-pressed={x.khoa === h.khoa} onClick={() => datDang(x.khoa)}>{x.thayCho ? `Sửa ${x.thayCho.ma}` : x.don ? `Giao ${x.don.ma}` : `Hóa đơn ${x.so}`}</button>
               <button aria-label={`Đóng hóa đơn ${x.so}`} onClick={() => (x.dong.length ? datHop({ loai: 'dong', khoa: x.khoa }) : dongTab(x.khoa))}><X size={14} /></button>
             </div>
           ))}

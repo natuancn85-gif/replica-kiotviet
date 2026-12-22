@@ -53,9 +53,9 @@ test('T003 T004 T006 T008 giảm giá, đổi đơn vị, nhiều tab, F5 không
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.locator('[data-tong]')).toHaveText('702.000');
   await page.keyboard.press('F1');
-  await expect(page.getByRole('tab', { name: 'Hóa đơn 2' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Hóa đơn 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await page.getByRole('tab', { name: 'Hóa đơn 1' }).click();
+  await page.getByRole('button', { name: 'Hóa đơn 1', exact: true }).click();
   await expect(page.locator('[data-tong]')).toHaveText('702.000');
 });
 
@@ -84,7 +84,7 @@ test('T005 T007 T010 T020 T021 bán nợ cho khách mới, trả một phần h�
   await page.goto('/doi-tac/khach');
   await page.getByRole('searchbox').fill('khach e2e');
   await expect(page.locator('tr.bam')).toHaveCount(1);
-  await page.getByRole('cell', { name: 'Khách e2e' }).click();
+  await page.getByRole('gridcell', { name: 'Khách e2e' }).click();
   await page.getByRole('button', { name: 'Thu nợ' }).click();
   await expect(page.getByLabel('Số tiền thu')).toHaveValue('95.000');
   await page.getByRole('button', { name: 'Thu tiền' }).click();
@@ -138,7 +138,7 @@ test('T012 T013 T014 thêm hàng có đơn vị quy đổi, bán theo bao, xem t
   await page.goto('/hang-hoa');
   await page.getByRole('searchbox').fill('cam e2e');
   await expect(page.locator('tr.bam')).toHaveCount(1);
-  await page.getByRole('cell', { name: 'Cám e2e' }).click();
+  await page.getByRole('gridcell', { name: 'Cám e2e' }).click();
   await page.getByRole('tab', { name: 'Thẻ kho' }).click();
   await expect(page.locator('.chi-tiet tbody tr').first()).toContainText('-25');
   await expect(page.locator('.chi-tiet tbody tr').first()).toContainText('75');
@@ -154,7 +154,7 @@ test('T015 T022 nhập hàng: lưu tạm, mở lại, hoàn thành, nợ nhà cu
   await page.locator('.goi-y [role=option]').first().click();
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
   await expect(page.getByText(/Đã lưu tạm PN\d+/)).toBeVisible();
-  await page.getByRole('cell', { name: 'Phiếu tạm' }).first().click();
+  await page.getByRole('gridcell', { name: 'Phiếu tạm' }).first().click();
   await page.getByRole('link', { name: 'Mở phiếu để làm tiếp' }).click();
   await page.getByLabel('Trả ngay').fill('200000');
   await page.getByRole('button', { name: 'Nhập hàng', exact: true }).click();
@@ -182,7 +182,7 @@ test('T017 T018 T029 kiểm kho và chuyển hàng giữa hai chi nhánh', async
   await expect(page.getByText(/Đã hoàn thành CH\d+/)).toBeVisible();
   await Promise.all([page.waitForEvent('load'), page.getByLabel('Chi nhánh đang làm').selectOption({ label: 'Chi nhánh Ngoại thành' })]);
   await page.goto('/phieu/CH?tt=dang_chuyen');
-  await page.getByRole('cell', { name: 'Đang chuyển' }).first().click();
+  await page.getByRole('gridcell', { name: 'Đang chuyển' }).first().click();
   await page.getByRole('button', { name: 'Nhận hàng' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Nhận hàng' }).click();
   await expect(page.getByText(/Đã nhận CH\d+/)).toBeVisible();

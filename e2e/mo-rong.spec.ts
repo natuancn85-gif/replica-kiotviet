@@ -59,7 +59,7 @@ test('T035 đặt hàng nhận cọc, giao một phần trừ cọc, kết thúc
   await page.goto('/phieu/DH');
   await page.locator('tr.bam').first().click();
   await page.getByRole('link', { name: 'Giao hàng' }).click();
-  await expect(page.getByRole('tab', { name: /Giao DH/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Giao DH/ })).toBeVisible();
   await page.getByLabel('Số lượng Phân Kali đỏ').fill('4');
   await expect(page.locator('[data-tong]')).toHaveText('60.000');
   await expect(page.getByText('−60.000')).toBeVisible();

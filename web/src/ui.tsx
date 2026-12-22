@@ -134,6 +134,7 @@ export function GoiY<T>({ goiY, url, ve, chon, o, them: nutThem, tuXoa = true, n
   goiY: string; url: (q: string) => string; ve: (r: T) => ReactNode; chon: (r: T) => void; o?: React.RefObject<HTMLInputElement | null>; them?: (q: string) => void; tuXoa?: boolean;
   /** Tra ngay khi Enter mà gợi ý chưa về (máy quét gõ rất nhanh). */ nhanh?: boolean; id?: string;
 }) {
+  const ma = useId();
   const [q, datQ] = useState('');
   const [mo, datMo] = useState(false);
   const [i, datI] = useState(0);
@@ -152,7 +153,7 @@ export function GoiY<T>({ goiY, url, ve, chon, o, them: nutThem, tuXoa = true, n
     <div className="tim" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && datMo(false)}>
       <Search size={16} />
       <input
-        id={id} ref={o} value={q} placeholder={goiY} aria-label={goiY} autoComplete="off" role="combobox" aria-expanded={mo && !!q.trim()}
+        id={id} ref={o} value={q} placeholder={goiY} aria-label={goiY} autoComplete="off" role="combobox" aria-expanded={mo && !!q.trim()} aria-controls={`${ma}ds`}
         onChange={(e) => (datQ(e.target.value), datMo(true), datI(0))} onFocus={() => datMo(true)}
         onKeyDown={async (e) => {
           if (e.key === 'ArrowDown') (e.preventDefault(), datI((x) => Math.min(x + 1, ds.length - 1)));
@@ -180,7 +181,7 @@ export function GoiY<T>({ goiY, url, ve, chon, o, them: nutThem, tuXoa = true, n
         }}
       />
       {mo && q.trim() && (
-        <div className="goi-y" role="listbox">
+        <div className="goi-y" role="listbox" id={`${ma}ds`} aria-label={goiY}>
           {ds.map((r, k) => <button type="button" key={k} role="option" aria-selected={k === i} className={k === i ? 'dang' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => lay1(r)}>{ve(r)}</button>)}
           {!ds.length && <div className="trong-rong">{loi ?? (dang || !moi ? 'Đang tìm' : 'Không thấy kết quả')}</div>}
           {nutThem && moi && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => (nutThem(q.trim()), datQ(''), datMo(false))}><b style={{ color: 'var(--accent)' }}>+ Thêm mới "{q.trim()}"</b></button>}
@@ -225,7 +226,7 @@ export function Bang({ url, loc, cot, chiTiet, khoa = 'id', rong = 'Chưa có d�
   return (
     <div className="khoi" style={{ padding: 0 }} aria-busy={dang}>
       <div className="cuon">
-        <table>
+        <table role={chiTiet ? 'treegrid' : undefined}>
           <thead><tr>{cot.map((c) => (
             <th key={c.ten} className={c.so ? 'so' : ''} aria-sort={sap.startsWith(c.sap + ':') ? (sap.endsWith('desc') ? 'descending' : 'ascending') : undefined}>
               {c.sap ? <button onClick={() => datSap(sap === `${c.sap}:desc` ? `${c.sap}:asc` : `${c.sap}:desc`)}>{c.ten}{sap === `${c.sap}:desc` && <ChevronDown size={14} />}{sap === `${c.sap}:asc` && <ChevronUp size={14} />}</button> : c.ten}

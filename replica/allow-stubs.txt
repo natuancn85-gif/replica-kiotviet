@@ -1,0 +1,18 @@
+# placeholder ở đây là thuộc tính HTML: chữ gợi ý trong ô nhập, không phải chỗ làm dở
+web/src/ui.tsx:119
+web/src/ui.tsx:156
+web/src/trang/BanHang.tsx:325
+web/src/trang/DoiTac.tsx:24
+web/src/trang/DoiTac.tsx:76
+web/src/trang/DoiTac.tsx:190
+web/src/trang/HangHoa.tsx:27
+web/src/trang/HangHoa.tsx:45
+web/src/trang/HangHoa.tsx:149
+web/src/trang/MauIn.tsx:52
+web/src/trang/MauIn.tsx:54
+# console.log là lời báo ở cửa sổ dòng lệnh cho người chạy app (địa chỉ mở app, đã tạo tài khoản)
+server/du-lieu-mau.ts:83
+server/du-lieu-mau.ts:86
+server/index.ts:13
+server/index.ts:16
+server/tao-chu.ts:23

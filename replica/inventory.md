@@ -225,4 +225,14 @@ IN (3)
 
 ## rebuild
 
-(giai đoạn diff điền)
+Đếm lại bằng lệnh trên bản dựng, 22/12/2026.
+
+| loại | gốc | bản dựng | giải thích |
+| --- | --- | --- | --- |
+| route màn hình | 37 | 27 địa chỉ + 6 tab thiết lập | màn hóa đơn điện tử, phân tích, kết nối sàn chưa làm (T047, T048, T049, T050); chi tiết phiếu mở ngay trong danh sách nên không có địa chỉ riêng |
+| điểm gọi máy chủ | không quan sát (app người khác) | 90 | tự thiết kế |
+| bảng dữ liệu | 30 | 28 bảng | gộp chứng từ vào một bảng `chung_tu` và một bảng dòng, tách sổ kho, sổ nợ, sổ quỹ, sổ điểm |
+| quy tắc | 29 | 27 có kiểm thử | RL28 combo, RL29 lô và hạn dùng: T046 để sau |
+| vai trò | 3 mục | 4 vai trò mẫu, 24 việc bật tắt được | thêm thủ kho |
+| nhập, xuất, in | 8 | 8 | |
+| tích hợp | 3 | 0 | cần hợp đồng của chủ dự án |

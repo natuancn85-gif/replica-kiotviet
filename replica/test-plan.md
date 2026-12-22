@@ -1,0 +1,35 @@
+# Kế hoạch và kết quả kiểm thử
+
+Chạy: `npm test` (máy chủ), `npm run e2e` (trình duyệt). Mọi bài trình duyệt hỏng nếu có lỗi console hoặc máy chủ trả 5xx.
+
+| mã | trường hợp | bài kiểm |
+| --- | --- | --- |
+| F01-H1 | bán, khách đưa dư, in, tồn giảm | e2e T002 T003 T007 T009 |
+| F01-H2 | quét mã liên tiếp thật nhanh | e2e T002 |
+| F01-E1 | bấm thanh toán 8 lần cùng lúc | dong-thoi: một hóa đơn |
+| F01-E2 | 30 máy tranh 10 món cuối | dong-thoi: đúng 10 hóa đơn |
+| F01-E3 | tải lại trang giữa chừng | e2e T004 |
+| F01-E4 | mất mạng, tải lại trang, bán, có mạng gửi | e2e T039 |
+| F01-E5 | số lượng lẻ, làm tròn, phân bổ giảm giá | tinh G-R01 G-R02 G-R03 |
+| F01-N1 | khách lẻ nợ, bán quá tồn, giảm giá không có quyền | api G-R05 G-R06, quyền |
+| F02-H1 | nhập tạm, hoàn thành, nợ nhà cung cấp, giá vốn | api G-R07 G-R17, e2e T015 |
+| F02-N1 | hủy phiếu nhập khi hàng đã bán | api |
+| F03-H1 | trả một phần, trả nhiều lần, khớp từng đồng | api G-R09 G-R10, e2e T010 |
+| F04-H1 | chuyển đi, nhận, hủy khi đang chuyển | api G-R13, e2e T018 |
+| F05-E1 | bán trong lúc đang đếm kho | api G-R12 |
+| F06-H1 | thu nợ, chiết khấu, hủy phiếu thu | api G-R14, e2e T021 |
+| F07-H1 | báo cáo cuối ngày, kết ca lệch | api T026, ca; e2e T026 |
+| N-1 | không phiên, sai chi nhánh, trang lạ gọi vào | api |
+| N-2 | sai mật khẩu 5 lần | api |
+| Số liệu | sau mỗi bài: tồn = thẻ kho, nợ = sổ nợ, quỹ = phiếu, cọc và điểm khớp sổ | `test/giup.ts`, kiểm sau từng bài |
+| Màn hình | 30 trang ở 390 và 1440 px không tràn ngang, không lỗi | e2e T025 |
+| Dễ dùng | quét axe-core WCAG A và AA trên 28 trạng thái màn hình | 0 lỗi, chạy tay 22/12 |
+
+Kết quả 22/12/2026: 55/55 bài máy chủ trên PostgreSQL 16, 20/20 bài trình duyệt trên Chromium.
+
+## Cần làm bằng tay (chưa làm)
+
+- In ra máy in hóa đơn 80 mm và máy in tem thật.
+- Máy quét mã vạch thật, quét thử tem vừa in.
+- Safari trên Mac và iPhone.
+- So số liệu cùng một chuỗi việc với app gốc.

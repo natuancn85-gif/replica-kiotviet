@@ -74,7 +74,7 @@ Bằng chứng: INFERRED(m) menu Nhân viên, mục KV-039
 Ưu tiên: should · mục RT36 IO08
 Kích hoạt: S35
 Đường đi: PUT /api/mau-in -> mau_in
-Quy tắc: nội dung mẫu được lọc sạch mã lệnh trước khi lưu; mỗi loại có một mẫu mặc định
+Quy tắc: mẫu gồm khổ giấy, cỡ chữ, tiêu đề, chữ đầu và cuối phiếu, các mục bật tắt; chữ in ra đúng như gõ, không nhận mã HTML (D11); mỗi loại có một mẫu mặc định
 Trạng thái: mặc định · đã sửa
 Tác động: mau_in
 Ví dụ: 2 mẫu cho hóa đơn, chọn mẫu 2 khi in -> in mẫu 2

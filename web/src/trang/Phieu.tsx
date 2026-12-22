@@ -156,7 +156,7 @@ function DanhSach({ loai }: { loai: string }) {
   ];
   return (
     <main className="trang">
-      <div className="tua"><h1>{c.ten}</h1><OTim gt={q} doi={datQ} goiY={kho ? 'Tìm mã phiếu, tên hàng' : 'Tìm mã phiếu, khách, tên hàng'} />
+      <div className="tua"><h1>{c.ten}</h1><OTim gt={q} doi={datQ} goiY={kho ? 'Tìm mã phiếu, tên hàng' : nhap ? 'Tìm mã phiếu, nhà cung cấp, tên hàng' : 'Tìm mã phiếu, khách, tên hàng'} />
         {(loai === 'HD' || loai === 'DH') && co('ban.tao') && <Link className="nut chinh day" to="/ban-hang"><Plus size={16} />Bán hàng</Link>}
         {loai === 'TH' && co('tra_hang.nhanh') && <button className="nut chinh day" onClick={() => datNhanh(true)}><Plus size={16} />Trả hàng không cần hóa đơn</button>}
         {c.lap && loai !== 'TH' && co(c.lap) && <Link className="nut chinh day" to={`/phieu/${loai}/lap`}><Plus size={16} />Lập phiếu</Link>}</div>
@@ -308,7 +308,7 @@ function Lap({ loai, mo, chep, dat: tuDon }: { loai: string; mo: string | null; 
             <div className="hang-nut"><button className="nut" onClick={() => datB({ ...b, da_tra: kq.tong })}>Trả đủ</button><ChonPT gt={b.phuong_thuc} doi={(phuong_thuc) => datB({ ...b, phuong_thuc })} /></div>
             {b.da_tra > kq.tong ? <p className="loi">Tiền trả lớn hơn số cần trả</p> : <div className="cap"><span>Còn nợ nhà cung cấp</span><b className={kq.tong > b.da_tra ? 'am' : ''}>{vnd(kq.tong - b.da_tra)}</b></div>}</>}
           </>}
-          {loai === 'CH' && <O ten="Chuyển đến chi nhánh" bat><select value={b.chi_nhanh_den_id} onChange={(e) => datB({ ...b, chi_nhanh_den_id: e.target.value })}><option value="">Chọn chi nhánh nhận</option>{cn?.filter((c) => c.hoat_dong && c.id !== layChiNhanh()).map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></O>}
+          {loai === 'CH' && <O ten="Chuyển đến chi nhánh" bat><select aria-label="Trả bằng" value={b.chi_nhanh_den_id} onChange={(e) => datB({ ...b, chi_nhanh_den_id: e.target.value })}><option value="">Chọn chi nhánh nhận</option>{cn?.filter((c) => c.hoat_dong && c.id !== layChiNhanh()).map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></O>}
           {loai === 'XH' && <O ten="Lý do xuất" bat><input value={b.ly_do} list="ly-do" onChange={(e) => datB({ ...b, ly_do: e.target.value })} /><datalist id="ly-do">{['Hàng hỏng', 'Hết hạn', 'Dùng nội bộ', 'Hàng mẫu, cho tặng'].map((x) => <option key={x} value={x} />)}</datalist></O>}
           {!nhap && <div className="cap"><span>Số mặt hàng</span><b>{ds.length}</b>{kiem && <><span>Số mặt hàng lệch</span><b className={lech ? 'am' : ''}>{lech}</b></>}</div>}
           <O ten="Ghi chú"><textarea value={b.ghi_chu} onChange={(e) => datB({ ...b, ghi_chu: e.target.value })} /></O>
