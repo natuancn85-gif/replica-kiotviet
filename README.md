@@ -173,9 +173,9 @@ Chép tệp `khoa-phuc-hoi.txt` trong thư mục `so-quay` ra USB, cất nơi an
 Làm khi muốn vào app từ ngoài tiệm. Cần tên miền đang nằm trong tài khoản Cloudflare và máy này đã chạy sẵn Cloudflare Tunnel.
 
 1. Mở app ở máy này trước, đăng nhập `chu` và cài xong mã hai bước. Chưa xong thì đừng mở ra mạng.
-2. Vào **https://one.dash.cloudflare.com**, mở **Networks**, rồi **Tunnels** (có bản ghi là **Connectors**). Bấm vào tên đường hầm của máy này, bấm **Edit**.
-3. Mở thẻ **Public Hostname** (có bản ghi là **Published application routes**), bấm **Add a public hostname**.
-4. Điền: **Subdomain** là phần đầu của địa chỉ, **Domain** chọn tên miền, **Type** chọn `HTTP`, **URL** gõ `localhost:3300`. Bấm **Save**.
+2. Nên làm trước khi mở: chỉ cho email được phép vào. Vào **https://dash.cloudflare.com**, mở **Zero Trust**, **Access controls**, **Applications**. Bấm **Create new application**, chọn **Self-hosted and private**, bấm **Add public hostname** rồi điền địa chỉ sẽ dùng. Ở **Access policies** tạo một luật **Allow**, chọn **Emails** và gõ email của bạn. Bấm **Create**.
+3. Cũng ở trang đó, mở **Networking**, **Tunnels**, bấm vào tên đường hầm của máy này. Ở thẻ **Routes** bấm **Add route**, chọn **Published application**.
+4. **Subdomain** gõ phần đầu của địa chỉ, **Domain** chọn tên miền, **Service URL** gõ `http://localhost:3300`. Bấm **Add route** hoặc **Save**.
 5. Dùng điện thoại tắt Wi-Fi, mở địa chỉ vừa tạo. Hiện màn đăng nhập là được.
 
 Muốn tắt: xóa đúng dòng vừa thêm ở bước 4. App trong tiệm vẫn chạy.
