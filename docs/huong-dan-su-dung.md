@@ -1,0 +1,69 @@
+# Hướng dẫn sử dụng cho nhân viên
+
+Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app hỏng, xem `so-tay-su-co.md`.
+
+## Đăng nhập
+
+**Lần đầu trên một máy:**
+
+1. Mở Chrome, gõ địa chỉ app mà chủ cửa hàng đưa.
+2. Gõ **Tên đăng nhập** và **Mật khẩu**. Bấm hình con mắt nếu muốn xem mình gõ đúng chưa.
+3. Máy của cửa hàng thì đánh dấu **Duy trì đăng nhập**. Máy của người khác thì bỏ dấu này.
+4. Bấm **Bán hàng** để mở quầy, hoặc **Quản lý** để xem hàng hóa, báo cáo.
+5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại.
+
+**Đặt PIN để lần sau vào nhanh:** bấm tên mình ở góc trên bên phải, chọn **Tài khoản của tôi**, mở **PIN vào nhanh**, gõ mật khẩu đang dùng và PIN mới từ 4 đến 6 số. Lần sau chỉ cần chọn tên và gõ PIN. PIN sai 5 lần thì phải gõ lại mật khẩu.
+
+**Bật mã hai bước:** cũng ở **Tài khoản của tôi**, mở **Xác thực hai bước**. Cài ứng dụng Google Authenticator trên điện thoại, bấm dấu cộng, quét mã QR trên màn hình, rồi gõ 6 số hiện ra. Cất các mã dự phòng vào nơi an toàn, dùng khi mất điện thoại.
+
+**Quên mật khẩu:** bấm **Quên mật khẩu?** ở trang đăng nhập, gõ tên đăng nhập. Chủ cửa hàng nhận được báo và cấp cho bạn một mã dùng một lần.
+
+## Bán hàng
+
+1. Bấm vào ô tìm hàng hoặc nhấn **F3**. Quét mã vạch, hoặc gõ vài chữ của tên hàng rồi nhấn **Enter**.
+2. Sửa số lượng ở dòng hàng nếu cần.
+3. Khách quen thì tìm theo tên hoặc số điện thoại. Khách mua nợ bắt buộc phải chọn tên.
+4. Gõ tiền khách đưa. App tự tính tiền thối.
+5. Nhấn **F9** để thanh toán. Hóa đơn tự in nếu đã bật.
+
+**Trả bằng nhiều cách:** thêm cách trả ở phần thanh toán, gõ số tiền từng cách. Phần thiếu tự ghi vào nợ của khách.
+
+**Mất mạng:** cứ bán như thường. Hóa đơn báo "chờ gửi" và tự gửi khi có mạng. Đừng xóa dữ liệu trình duyệt lúc còn hóa đơn chờ gửi.
+
+**Lỡ tải lại trang:** đơn đang nhập dở vẫn còn.
+
+## Đầu ca và cuối ca
+
+1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
+2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính lệch bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch.
+
+## Trả hàng, đổi hàng, hủy
+
+- **Trả hàng:** mở **Đơn hàng, Hóa đơn**, bấm vào hóa đơn, bấm **Trả hàng**, gõ số lượng khách trả.
+- **Đổi hàng:** ở cùng chỗ đó, bấm **Đổi hàng**. App chỉ thu hoặc trả phần chênh.
+- **Hủy hóa đơn:** cần quyền và phải gõ lý do. Hóa đơn hủy vẫn còn trong sổ, kho và tiền tự quay về như trước. Hóa đơn thuộc ngày đã khóa sổ thì không hủy được, phải làm phiếu trả hàng.
+
+## Nhập hàng, chuyển kho, kiểm kho
+
+- **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành.
+- **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
+- **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ.
+
+## Thu nợ, trả nợ
+
+Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
+
+## Việc của chủ cửa hàng
+
+| Khi nào | Làm gì | Ở đâu |
+|---|---|---|
+| Có nhân viên mới | Tạo tài khoản riêng, chọn vai trò | Thiết lập, Người dùng |
+| Nhân viên nghỉ | Tắt tài khoản ngay trong ngày | Thiết lập, Người dùng |
+| Nhân viên quên mật khẩu | Cấp mã đặt lại | Thiết lập, Người dùng |
+| Mỗi tuần | Xem báo động và máy đang đăng nhập | Thiết lập, An ninh |
+| Cuối tháng | Xem sổ có lệch không, in ra | Báo cáo, Đối soát sổ sách |
+| Sau khi chốt tháng | Khóa sổ | Thiết lập, Khóa sổ |
+| Cuối quý | Lấy bảng kê thuế | Báo cáo, Thuế bán ra |
+| Khách yêu cầu xóa thông tin | Bấm **Xóa dữ liệu cá nhân** | Khách hàng, bấm vào tên khách |
+
+Phần thuế trong app là bảng kê để kế toán dùng. App **chưa** tự phát hành hóa đơn điện tử.

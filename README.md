@@ -126,9 +126,70 @@ Mọi dữ liệu nằm trong thư mục con tên `du-lieu`.
 
 ---
 
+## Cài lên máy chủ thật
+
+Chỉ làm khi đã dùng thử xong và quyết định bán hàng thật bằng app. Máy này phải bật suốt giờ bán hàng.
+
+### Bước 1. Cài Docker Desktop
+
+Docker là phần mềm chạy app trong những hộp riêng, dễ cài và dễ quay lại bản cũ.
+
+1. Vào **https://www.docker.com/products/docker-desktop**, tải bản cho máy của bạn. Máy Mac mini M1, M4 chọn **Apple Silicon**.
+2. Mở file vừa tải, kéo biểu tượng Docker vào thư mục Applications.
+3. Mở **Docker** trong Applications. Đợi tới khi góc dưới bên trái hiện chữ **Engine running**.
+4. Bấm hình bánh răng, đánh dấu **Start Docker Desktop when you sign in**, bấm **Apply**.
+
+### Bước 2. Lấy mã
+
+Mở **Terminal**, dán từng dòng, mỗi dòng nhấn Enter. Máy hỏi cài "command line developer tools" thì bấm **Install**, đợi xong rồi dán lại.
+
+```
+git clone -b viet-lai-tu-dau-opus56 https://github.com/natuancn85-gif/replica-kiotviet so-quay
+cd so-quay
+```
+
+### Bước 3. Cài
+
+Cắm ổ cứng ngoài trước. Thay `TEN-O-CUNG` bằng tên ổ hiện trong Finder, vì bản sao lưu phải nằm ngoài máy này:
+
+```
+THU_MUC_NGOAI="/Volumes/TEN-O-CUNG/so-quay" van-hanh/cai-dat.sh
+```
+
+Lệnh hỏi mật khẩu cho tài khoản `chu`. Gõ từ 10 ký tự trở lên rồi nhấn Enter. Hiện chữ **XONG** là được.
+
+### Bước 4. Cất khóa phục hồi
+
+Chép tệp `khoa-phuc-hoi.txt` trong thư mục `so-quay` ra USB, cất nơi an toàn, rồi xóa tệp đó khỏi máy. **Mất tệp này thì không mở được bản sao lưu nào.**
+
+### Bước 5. Mở app và kiểm tra
+
+1. Mở Chrome, vào **https://localhost**. Lần đầu trình duyệt báo chứng chỉ chưa tin cậy, vì đây là chứng chỉ nội bộ. Dùng tên miền thật thì không còn báo nữa.
+2. Đăng nhập bằng `chu`.
+3. Hôm sau gõ `tail -10 sao-luu/nhat-ky.txt`. Thấy chữ `tot` và `ngoai: co` là sao lưu đang chạy đúng.
+
+### Cập nhật bản mới
+
+```
+cd so-quay
+van-hanh/cap-nhat.sh
+```
+
+Lệnh tự sao lưu trước. Bản mới không chạy được thì tự quay về bản cũ.
+
+## Tài liệu
+
+| Tài liệu | Dành cho |
+| --- | --- |
+| [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md) | Nhân viên và chủ cửa hàng |
+| [Sổ tay sự cố](docs/so-tay-su-co.md) | Người trực máy, in ra dán cạnh máy |
+| [Dữ liệu cá nhân](docs/du-lieu-ca-nhan.md) | Chủ cửa hàng |
+| [Mục tiêu phục hồi](docs/muc-tieu-phuc-hoi.md), [Mô hình rủi ro](docs/mo-hinh-rui-ro.md), [Quyết định thiết kế](docs/quyet-dinh/), [Danh sách đường dẫn](docs/duong-dan.md) | Người làm kỹ thuật |
+
+---
+
 ## Dành cho người làm kỹ thuật
 
 - Công nghệ: TypeScript, Hono, PostgreSQL (chạy thử dùng PGlite nhúng sẵn), React, Vite.
-- Máy chủ thật: đặt `DATABASE_URL` (xem `.env.example`), chạy `npm start`, tạo tài khoản đầu tiên bằng `npx tsx server/tao-chu.ts <tên đăng nhập> "<tên>"`. Phải có HTTPS.
 - Kiểm thử: `npm test`, `npm run e2e`, `npm run typecheck`. Đặt `TEST_DATABASE_URL` để chạy trên PostgreSQL thật.
 - Hồ sơ theo bộ skill Replica: thư mục `replica/`.
