@@ -26,6 +26,7 @@ afterAll(async () => {
 // Mỗi bài bắt đầu như cửa hàng mới: chưa ai có máy nào.
 beforeEach(async () => {
   await m.db.q('delete from thiet_bi');
+  await m.db.q('delete from su_kien');
   await m.db.q('delete from chan_thu');
   await m.db.q('delete from zalo_bot');
   z.da.gui.length = 0;
