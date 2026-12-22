@@ -218,6 +218,33 @@ describe('sổ quỹ', () => {
       expect([x.phuong_thuc, (await m.db.q('select loai from tai_khoan_quy where id = $1', [x.tai_khoan_id]))[0]!.loai]).toEqual([pt, loai]);
     }
   });
+  it('chi quá số đang có: chỉ hỏi khi người gọi yêu cầu, tính đúng quỹ và chi nhánh đó', async () => {
+    const tk = (
+      await m.db.q<{ id: string }>(`insert into tai_khoan_quy (loai, ten) values ('ngan_hang', $1) returning id`, [`Âm ${randomUUID()}`])
+    )[0]!.id;
+    const o = (chieu: 'thu' | 'chi', soTien: number, choQuyAm?: boolean, chiNhanh = m.a) =>
+      tx((t) => ghiQuy(t, { ...nen(), chiNhanh, chieu, soTien, phuongThuc: 'chuyen_khoan', taiKhoan: tk, choQuyAm }));
+    await o('thu', 9_000, false, m.b); // tiền của chi nhánh khác không tính
+    await o('thu', 1_000, false);
+    await o('chi', 400, false);
+    await expect(o('chi', 601, false)).rejects.toMatchObject({
+      trangThai: 409,
+      message: expect.stringMatching(/^Quỹ Âm .+ theo sổ chỉ còn 600 đ\. Chi 601 đ thì quỹ sẽ âm 1 đ$/),
+      kem: { quy_am: 1 },
+    });
+    await o('chi', 600, false);
+    await expect(o('chi', 1, false)).rejects.toMatchObject({ kem: { quy_am: 1 } });
+    await o('chi', 5, true);
+    await o('chi', 5);
+    // Quỹ đang âm mà thu vào thì không hỏi.
+    await o('thu', 1, false);
+    expect(
+      await m.db.q(
+        `select sum(case chieu when 'thu' then so_tien else -so_tien end)::int as n from phieu_quy where tai_khoan_id = $1 and chi_nhanh_id = $2`,
+        [tk, m.a],
+      ),
+    ).toEqual([{ n: -9 }]);
+  });
   it('tài khoản chọn tay phải hợp phương thức; không còn tài khoản nào thì báo', async () => {
     const [nh] = await m.db.q<{ id: string }>(`insert into tai_khoan_quy (loai, ten) values ('ngan_hang', $1) returning id`, [`NH ${randomUUID()}`]);
     expect((await quy((await tx((t) => ghiQuy(t, { ...nen(), taiKhoan: nh!.id, phuongThuc: 'the' }))).id)).tai_khoan_id).toBe(nh!.id);

@@ -141,7 +141,13 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
       traNo: async () => {
         const k = chon([...no.keys()]);
         const n = so(1, Math.max(1, no.get(k)! + 100));
-        const x = await chu.thu('POST', `/api/doi-tac/${k}/thanh-toan`, { khoa_lap: khoa(), so_tien: n });
+        const gui = { khoa_lap: khoa(), so_tien: n };
+        let x = await chu.thu('POST', `/api/doi-tac/${k}/thanh-toan`, gui);
+        if (x.body.quy_am) {
+          // Trả nhà cung cấp quá số trong quỹ: hỏi lại, bấm Vẫn chi thì ghi.
+          expect([x.status, khach.includes(k)]).toEqual([409, false]);
+          x = await chu.thu('POST', `/api/doi-tac/${k}/thanh-toan`, { ...gui, cho_quy_am: true });
+        }
         if (x.status === 200) {
           no.set(k, no.get(k)! - n);
           quy += khach.includes(k) ? n : -n;
@@ -208,7 +214,7 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
       thuChi: async () => {
         const n = so(1, 90_000);
         const chieu = chon(['thu', 'chi']);
-        const x = await chu.thu('POST', '/api/so-quy', { khoa_lap: khoa(), chieu, so_tien: n, dien_giai: 'Ngẫu nhiên' });
+        const x = await chu.thu('POST', '/api/so-quy', { khoa_lap: khoa(), chieu, so_tien: n, dien_giai: 'Ngẫu nhiên', cho_quy_am: true });
         if (x.status === 200) quy += chieu === 'thu' ? n : -n;
         return x.status;
       },

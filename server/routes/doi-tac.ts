@@ -74,7 +74,15 @@ const dauNo = async (t: Tx, p: { id: string }) =>
 const quyetToanGiao = (
   x: NguCanh,
   id: string,
-  b: { khoa_lap: string; so_tien: number; chiet_khau: number; phuong_thuc: string; tai_khoan_id?: string | null; ghi_chu: string },
+  b: {
+    khoa_lap: string;
+    so_tien: number;
+    chiet_khau: number;
+    phuong_thuc: string;
+    tai_khoan_id?: string | null;
+    ghi_chu: string;
+    cho_quy_am: boolean;
+  },
 ) =>
   motLan(x, async (t) => {
     can(x, 'quy.lap');
@@ -97,6 +105,7 @@ const quyetToanGiao = (
       nguoi: d.ten,
       dienGiai: b.ghi_chu || (chi ? 'Trả phí giao hàng' : 'Nhận tiền thu hộ'),
       nguoiTao: x.nd.id,
+      choQuyAm: b.cho_quy_am,
     });
     const soTien = chi ? -b.so_tien : b.so_tien;
     await ghiNo(t, { doiTac: d.id, loai: chi ? 'tra_no' : 'thu_no', soTien, phieu: p.id, ma: p.ma, ghiChu: b.ghi_chu });
@@ -215,6 +224,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         tai_khoan_id: zId.nullish(),
         ghi_chu: chu,
         cho_tra_truoc: z.boolean().default(false),
+        cho_quy_am: z.boolean().default(false),
       }),
     );
     const loaiDt = (await x.db.q<{ loai: string }>('select loai from doi_tac where id = $1', [zId.parse(c.req.param('id'))]))[0]?.loai;
@@ -248,6 +258,7 @@ export function routeDoiTac(app: Hono<Bien>) {
             nguoi: d.ten,
             dienGiai: b.ghi_chu || (khach ? 'Thu nợ khách' : 'Trả nợ nhà cung cấp'),
             nguoiTao: x.nd.id,
+            choQuyAm: b.cho_quy_am,
           });
           await ghiNo(t, { doiTac: d.id, loai: khach ? 'thu_no' : 'tra_no', soTien: -b.so_tien, phieu: p.id, ma: p.ma, ghiChu: b.ghi_chu });
         }
@@ -483,6 +494,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         dien_giai: z.string().trim().min(1, 'Chưa ghi nội dung thu chi').max(300),
         nguoi: chu,
         hach_toan: z.boolean().default(true),
+        cho_quy_am: z.boolean().default(false),
       }),
     );
     x.khoaLenh = { khoa: b.khoa_lap, duong: 'POST /api/so-quy' };
@@ -503,6 +515,7 @@ export function routeDoiTac(app: Hono<Bien>) {
           nguoi: b.nguoi,
           hachToan: b.hach_toan,
           nguoiTao: x.nd.id,
+          choQuyAm: b.cho_quy_am,
         });
         await nhatKy(t, x, 'so_quy', `Lập phiếu ${b.chieu} ${p.ma}, ${tien(b.so_tien)}: ${b.dien_giai}`);
         return p;

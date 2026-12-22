@@ -1,8 +1,8 @@
 // Chọn cách trả tiền và đúng tài khoản nhận, chi tiền. Mọi hộp có tiền đều dùng chung, để sổ quỹ ghi đúng nơi tiền thật nằm.
 import { useState } from 'react';
-import { PHUONG_THUC, useTai } from '../api.ts';
+import { LoiApi, PHUONG_THUC, useTai } from '../api.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
-import { O } from '../ui.tsx';
+import { O, XacNhan } from '../ui.tsx';
 
 /** Phương thức trả tiền nào thì vào loại tài khoản quỹ nào. */
 const LOAI_TK: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
@@ -58,6 +58,31 @@ export function useTraBang(dau: string, tkDau: string | null = null) {
           </O>
         )}
       </>
+    ),
+  };
+}
+
+/** Lệnh ghi phiếu; `them` là phần xác nhận khi người dùng bấm Vẫn chi. */
+type LenhChi<T> = (them: { cho_quy_am?: true }) => Promise<T>;
+/** Ghi phiếu có thể là phiếu chi. Chi quá số đang có trong quỹ thì hỏi lại; bấm Vẫn chi là gửi lại đúng phiếu đó. */
+export function useChi<T>(xong: (r: T) => void) {
+  const [hoi, dat] = useState<{ cau: string; ghi: LenhChi<T> } | null>(null);
+  return {
+    ghi: async (ghi: LenhChi<T>) => {
+      try {
+        xong(await ghi({}));
+      } catch (e) {
+        if (!(e instanceof LoiApi) || !e.kem?.quy_am) throw e;
+        dat({ cau: e.message, ghi });
+      }
+    },
+    hoi: hoi && (
+      <XacNhan
+        cau={`${hoi.cau}. Hãy đếm lại tiền và xem có quên ghi khoản thu nào không. Nếu tiền thật vẫn đủ thì cứ chi.`}
+        nut="Vẫn chi"
+        dong={() => dat(null)}
+        lam={async () => xong(await hoi.ghi({ cho_quy_am: true }))}
+      />
     ),
   };
 }

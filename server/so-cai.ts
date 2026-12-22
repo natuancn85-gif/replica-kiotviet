@@ -4,7 +4,8 @@ import { diemCua } from '../shared/khuyen-mai.ts';
 import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
 import type { BangChungTu, BangQuy, Tx } from './db.ts';
 import { daoLo } from './lo.ts';
-import { vuong } from './loi.ts';
+import { Loi, vuong } from './loi.ts';
+import { tien } from './ngu-canh.ts';
 
 export async function layMa(t: Tx, loai: string): Promise<string> {
   const [r] = await t.q<{ so: number }>(
@@ -125,6 +126,8 @@ export interface PhieuMoi {
   nhanVien?: string | null;
   bangLuong?: string | null;
   nguoiTao: string;
+  /** Hỏi lại trước khi chi quá số đang có. Đặt true khi người chi đã bấm Vẫn chi. */
+  choQuyAm?: boolean;
 }
 
 /** Phương thức thanh toán nào đi vào loại tài khoản quỹ nào. */
@@ -165,7 +168,21 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
       p.bangLuong ?? null,
     ],
   );
+  if (p.chieu === 'chi' && p.choQuyAm === false) await hoiQuyAm(t, p, tk);
   return { id: r!.id, ma };
+}
+
+/** Phiếu vừa ghi làm quỹ âm thì dừng lại hỏi. Không chặn cứng, vì có cửa hàng chưa ghi số tiền có sẵn lúc bắt đầu dùng. */
+async function hoiQuyAm(t: Tx, p: PhieuMoi, tk: string) {
+  const [q] = await t.q<{ ten: string; so: number }>(
+    `select k.ten, coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end), 0)::bigint as so
+       from tai_khoan_quy k left join phieu_quy p on p.tai_khoan_id = k.id and p.chi_nhanh_id = $2 where k.id = $1 group by k.id`,
+    [tk, p.chiNhanh],
+  );
+  if (q!.so >= 0) return;
+  throw new Loi(409, `Quỹ ${q!.ten} theo sổ chỉ còn ${tien(q!.so + p.soTien)}. Chi ${tien(p.soTien)} thì quỹ sẽ âm ${tien(-q!.so)}`, {
+    quy_am: -q!.so,
+  });
 }
 
 /** Ghi phiếu ngược chiều tại thời điểm hủy; phiếu gốc giữ nguyên ngày và số tiền. */

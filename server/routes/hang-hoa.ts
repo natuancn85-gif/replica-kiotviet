@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau, docThapPhan, THUE } from '../../shared/tinh.ts';
-import { zTien } from '../chung-tu.ts';
+import { le3, zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
@@ -32,7 +32,7 @@ const maVach = z
   .regex(/^[\x21-\x7e]*$/, 'Mã vạch chỉ gồm chữ không dấu và số')
   .nullish()
   .transform((x) => x || null);
-const soLuong = z.coerce.number().min(0).max(1_000_000).default(0);
+const soLuong = z.coerce.number().min(0).max(1_000_000).refine(le3, 'Số lượng chỉ được tối đa 3 số lẻ').default(0);
 export const zHang = z.object({
   ma: z.string().trim().max(40).default(''),
   ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300),
@@ -51,7 +51,7 @@ export const zHang = z.object({
       z.object({
         id: zId.nullish(),
         ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40),
-        quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000),
+        quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'),
         gia_ban: zTien,
         ma_vach: maVach,
       }),
@@ -68,7 +68,16 @@ export const zHang = z.object({
   anh: z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP').default(''),
   cung_loai: zId.nullish(),
   thanh_phan: z
-    .array(z.object({ hang_hoa_id: zId, so_luong: z.coerce.number().positive('Số lượng thành phần phải lớn hơn 0').max(1_000_000) }))
+    .array(
+      z.object({
+        hang_hoa_id: zId,
+        so_luong: z.coerce
+          .number()
+          .positive('Số lượng thành phần phải lớn hơn 0')
+          .max(1_000_000)
+          .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ'),
+      }),
+    )
     .max(100)
     .default([]),
 });
@@ -149,7 +158,14 @@ async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
 }
 const themCot = (b: Hang) => [b.theo_doi, b.san_xuat, b.bao_hanh, b.bao_tri, b.anh, b.cung_loai ?? null, b.thue];
 
+/** Khai tồn đầu là đưa hàng và giá vốn vào sổ kho, nên cần quyền kho, không chỉ quyền sửa hàng. */
+function canKhaiTon(c: NguCanh) {
+  if (!co(c, 'kho.kiem') && !co(c, 'nhap.tao'))
+    throw new Loi(403, 'Khai tồn kho ban đầu cần quyền kiểm kho hoặc nhập hàng. Hãy để tồn bằng 0 rồi nhờ người giữ kho nhập');
+}
+
 export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
+  if (b.ton_dau > 0) canKhaiTon(c);
   const ma = b.ma || (await layMa(t, 'SP'));
   const [h] = await t.q<{ id: string }>(
     'insert into hang_hoa (ma, ten, ten_tim, loai, nhom_id, thuong_hieu, vi_tri, mo_ta, ton_min, ton_max, theo_doi, san_xuat, bao_hanh, bao_tri, anh, cung_loai, thue) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id',
@@ -502,6 +518,7 @@ export function routeHangHoa(app: Hono<Bien>) {
           if (v && !(v.la_goc && v.ma === h.ma.toLowerCase())) loi.push({ dong: i, loi: `Mã vạch đã dùng cho hàng ${v.ma.toUpperCase()}` });
           tot.push({ ...h, cu: cu?.id });
         }
+        if (tot.some((h) => !h.cu && h.ton)) canKhaiTon(x);
         const kq = { loi, moi: tot.filter((h) => !h.cu).length, sua: tot.filter((h) => h.cu).length, da_ghi: false };
         if (loi.length || b.thu) return kq;
         const nhom = new Map((await t.q<{ id: string; ten: string }>('select id, lower(ten) as ten from nhom_hang')).map((n) => [n.ten, n.id]));

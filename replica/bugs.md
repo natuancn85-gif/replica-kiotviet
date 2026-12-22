@@ -38,3 +38,7 @@
 ### BUG-009: Đợt soát độc lập bảy nhóm (tiền, hàng, nợ, quỹ, quyền, đăng nhập, mạng) ngày 22/12
 - Mức độ: S1
 - Trạng thái: đã sửa 6 lỗi nặng, 9 lỗi vừa ở bản 1.0.1 (xem `CHANGELOG.md`); bài thử thường trực `test/soat-bay-nhom.test.ts`, `e2e/soat-bay-nhom.spec.ts`
+
+### BUG-010: Chín lỗi thấp còn lại của đợt soát bảy nhóm
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.0.2 (xem `CHANGELOG.md`); bài thử thường trực `test/soat-lan-hai.test.ts`, `e2e/soat-lan-hai.spec.ts`

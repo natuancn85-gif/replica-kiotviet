@@ -6,7 +6,7 @@ import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vn
 import { khoaNgau } from '../khoa.ts';
 import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { useTraBang } from './TraBang.tsx';
+import { useChi, useTraBang } from './TraBang.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
 const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };
@@ -152,6 +152,8 @@ function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
   const [ghi, datGhi] = useState('');
   const [khoa] = useState(() => khoaNgau());
   const l = useLenh();
+  const chi = useChi<unknown>(() => (bao('Đã ghi quyết toán'), xong()));
+  if (chi.hoi) return chi.hoi;
   return (
     <Hop
       ten={`Quyết toán với ${d.ten}`}
@@ -162,12 +164,8 @@ function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
           className="nut chinh"
           disabled={l.dang || !so}
           onClick={() =>
-            l.chay(
-              async () => (
-                await gui(`/api/doi-tac/${d.id}/thanh-toan`, { khoa_lap: khoa, so_tien: so, ...tra.gui, ghi_chu: ghi }),
-                bao('Đã ghi quyết toán'),
-                xong()
-              ),
+            l.chay(() =>
+              chi.ghi((them) => gui(`/api/doi-tac/${d.id}/thanh-toan`, { khoa_lap: khoa, so_tien: so, ...tra.gui, ghi_chu: ghi, ...them })),
             )
           }
         >
@@ -210,6 +208,8 @@ function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () =>
   const con = d.no - so - ck;
   const [choDu, datChoDu] = useState(false);
   const l = useLenh();
+  const chi = useChi<unknown>(() => (bao('Đã ghi thanh toán'), xong()));
+  if (chi.hoi) return chi.hoi;
   return (
     <Hop
       ten={`${khach ? 'Thu nợ' : 'Trả nợ'} ${d.ten}`}
@@ -220,18 +220,17 @@ function HopNo({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () =>
           className="nut chinh"
           disabled={l.dang || (!so && !ck) || (con < 0 && !choDu)}
           onClick={() =>
-            l.chay(
-              async () => (
-                await gui(`/api/doi-tac/${d.id}/thanh-toan`, {
+            l.chay(() =>
+              chi.ghi((them) =>
+                gui(`/api/doi-tac/${d.id}/thanh-toan`, {
                   khoa_lap: khoa,
                   so_tien: so,
                   chiet_khau: ck,
                   ...tra.gui,
                   ghi_chu: ghi,
                   cho_tra_truoc: choDu,
+                  ...them,
                 }),
-                bao('Đã ghi thanh toán'),
-                xong()
               ),
             )
           }
@@ -788,6 +787,8 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
   });
   const tra = useTraBang('tien_mat');
   const l = useLenh();
+  const chi = useChi<{ id: string; ma: string }>((r) => (bao(`Đã lập ${r.ma}`), xong()));
+  if (chi.hoi) return chi.hoi;
   return (
     <Hop
       ten={chieu === 'thu' ? 'Lập phiếu thu' : 'Lập phiếu chi'}
@@ -797,9 +798,7 @@ function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () => void
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.so_tien || !b.dien_giai.trim()}
-          onClick={() =>
-            l.chay(async () => (bao(`Đã lập ${(await gui<{ id: string; ma: string }>('/api/so-quy', { ...b, ...tra.gui })).ma}`), xong()))
-          }
+          onClick={() => l.chay(() => chi.ghi((them) => gui('/api/so-quy', { ...b, ...tra.gui, ...them })))}
         >
           Lưu phiếu
         </button>

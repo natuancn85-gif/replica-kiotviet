@@ -2,6 +2,18 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.0.2 (22/12/2026)
+
+- Hàng giao bị hoàn: bấm **Đã nhận lại hàng** thì app hỏi luôn. Hàng về đủ thì hủy hóa đơn, cộng lại kho và trừ nợ cho khách trong một lần bấm. Để xử lý sau thì Tổng quan nhắc cho tới khi làm xong.
+- Chi quá số tiền đang có trong quỹ thì app hỏi lại trước khi ghi. Quỹ nào đang âm thì hiện ở Tổng quan.
+- Bật **Dùng ca làm việc** thì phải mở ca rồi mới bán được. Cửa hàng đang bật sẵn mục này cần báo nhân viên trước khi cập nhật.
+- Hủy hóa đơn hoặc phiếu trả hàng thì nhóm khách tự xếp được tính lại.
+- Mọi báo cáo đếm số hóa đơn theo cùng một cách: hóa đơn đã hủy trong kỳ không được đếm.
+- Hóa đơn chỉ ghi doanh số cho người đang làm ở chi nhánh.
+- Quy đổi đơn vị và số lượng chỉ nhận tối đa 3 số lẻ; nhiều hơn thì báo, không tự làm tròn.
+- Khai tồn kho ban đầu cần quyền kiểm kho hoặc nhập hàng.
+- Đăng nhập: máy quen của cửa hàng có số đếm lần sai mật khẩu riêng.
+
 ## 1.0.1 (22/12/2026)
 
 - Đổi hoặc đặt lại mật khẩu thì mã PIN cũ bị xóa trên mọi máy. Tài khoản bật xác thực hai bước vào bằng PIN cũng phải nhập mã.

@@ -158,7 +158,7 @@ function CachBan() {
     <Khoi ten="Cách bán hàng">
       <Tich ten="Cho bán khi hết hàng, tồn kho sẽ xuống dưới 0" co={b.cho_ban_am} doi={(v) => dat({ cho_ban_am: v })} />
       <Tich ten="Hỏi lại một lần trước khi thanh toán" co={b.xac_nhan_ban} doi={(v) => dat({ xac_nhan_ban: v })} />
-      <Tich ten="Dùng ca làm việc, đếm tiền đầu ca và cuối ca" co={b.bat_ca} doi={(v) => dat({ bat_ca: v })} />
+      <Tich ten="Dùng ca làm việc: phải mở ca, đếm tiền trong két rồi mới bán được" co={b.bat_ca} doi={(v) => dat({ bat_ca: v })} />
       <div className="luoi2">
         <O ten="Nhận trả hàng trong bao nhiêu ngày, để 0 thì không giới hạn">
           <OSo gt={b.han_tra_ngay} toiDa={3650} doi={(n) => dat({ han_tra_ngay: n })} />

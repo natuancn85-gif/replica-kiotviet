@@ -29,6 +29,9 @@ export function trang(c: C) {
   return `limit ${Math.floor(co)} offset ${Math.floor((so - 1) * co)}`;
 }
 
+/** Hàng đã về mà hóa đơn vẫn còn nguyên: kho chưa cộng lại, khách vẫn bị tính nợ. */
+export const CHO_XU_LY = `(g.trang_thai = 'da_hoan' and c.trang_thai = 'hoan_thanh' and not exists (select 1 from chung_tu h where h.goc_id = c.id and h.loai = 'TH' and h.trang_thai <> 'huy'))`;
+
 const zNgay = z.iso.date();
 /** Lọc theo ngày Việt Nam, hai đầu đều tính. */
 export function locNgay(l: Loc, c: C, cot: string) {

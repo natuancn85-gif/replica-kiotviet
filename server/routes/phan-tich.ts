@@ -53,19 +53,22 @@ export function routePhanTich(app: Hono<Bien>) {
   app.get('/api/phan-tich/kinh-doanh', async (c) => {
     const x = c.get('ctx');
     const [tu, den] = [z.iso.date().parse(c.req.query('tu')), z.iso.date().parse(c.req.query('den'))];
-    const COT = `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(round(sum(v.gia_von)),0)::bigint as gia_von, coalesce(-sum(v.doanh_thu) filter (where v.loai = 'TH'),0)::bigint as tien_tra, count(distinct v.chung_tu_id) filter (where v.loai = 'HD')::int as so_hoa_don`;
+    // Hóa đơn đã hủy trước lúc kỳ khép lại thì không đếm nữa.
+    const cotDen = (het: string) =>
+      `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(round(sum(v.gia_von)),0)::bigint as gia_von, coalesce(-sum(v.doanh_thu) filter (where v.loai = 'TH'),0)::bigint as tien_tra, count(distinct v.chung_tu_id) filter (where v.loai = 'HD' and (v.huy_luc is null or v.huy_luc >= ${het}))::int as so_hoa_don`;
     const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 'v.luc');
+    const COT = cotDen(`($${l.ts.length}::date + 1)::timestamp ${VN}`);
     const truoc = x.db.q(
-      `select ${COT} from v_ban_hang v where v.chi_nhanh_id = $1 and v.luc >= ($2::date - ($3::date - $2::date + 1))::timestamp ${VN} and v.luc < ($2::date)::timestamp ${VN}`,
+      `select ${cotDen(`($2::date)::timestamp ${VN}`)} from v_ban_hang v where v.chi_nhanh_id = $1 and v.luc >= ($2::date - ($3::date - $2::date + 1))::timestamp ${VN} and v.luc < ($2::date)::timestamp ${VN}`,
       [x.cn, tu, den],
     );
     // Gộp về từng hóa đơn một lần rồi mới chia theo ngày, thứ, giờ, kênh, người bán: sổ ba năm chỉ phải đọc một lượt.
     const gop = x.db.q<DongGop>(
       `with v as materialized (
          select v.chung_tu_id, v.loai, v.nguoi_ban_id, coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh') as kenh, to_char(v.luc ${VN}, 'YYYY-MM-DD') as ngay, extract(dow from v.luc ${VN})::int as thu,
-                extract(hour from v.luc ${VN})::int as gio, sum(v.doanh_thu) as doanh_thu, sum(v.gia_von) as gia_von
-           from v_ban_hang v ${l.sql} group by 1, 2, 3, 4, 5, 6, 7)
+                extract(hour from v.luc ${VN})::int as gio, sum(v.doanh_thu) as doanh_thu, sum(v.gia_von) as gia_von, v.huy_luc
+           from v_ban_hang v ${l.sql} group by 1, 2, 3, 4, 5, 6, 7, v.huy_luc)
        select case grouping(v.ngay, v.thu, v.gio, v.kenh, v.nguoi_ban_id) when 31 then 'nay' when 15 then 'ngay' when 23 then 'thu' when 27 then 'gio' when 29 then 'kenh' else 'nguoi' end as chieu,
               v.ngay, v.thu, v.gio, v.kenh, (select u.ten from nguoi_dung u where u.id = v.nguoi_ban_id) as nguoi, ${COT}
          from v group by grouping sets ((), (v.ngay), (v.thu), (v.gio), (v.kenh), (v.nguoi_ban_id))`,

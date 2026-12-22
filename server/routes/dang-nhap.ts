@@ -46,6 +46,32 @@ async function boPin(t: Tx, nguoi: string, mayDangDung: string | null) {
   ]);
 }
 
+/** Máy này đã từng vào đúng mật khẩu của người này chưa. Máy quen đếm lần sai riêng, để người ở máy khác không khóa được chủ. */
+const mayQuen = async (t: Tx, nguoi: string, may: string | null | undefined) =>
+  may
+    ? (
+        await t.q<{ mk_khoa_den: Date | null }>('select mk_khoa_den from thiet_bi_nguoi where thiet_bi_id = $1 and nguoi_dung_id = $2', [may, nguoi])
+      )[0]
+    : undefined;
+
+/** Ghi một lần sai mật khẩu, đủ năm lần thì khóa 5 phút. Mọi máy lạ dùng chung một số đếm, nên đổi máy hay đổi mạng không được thử thêm. */
+async function demSai(t: Tx, nguoi: string, may: string | null | undefined) {
+  const [s] = may
+    ? await t.q<{ khoa: boolean }>(
+        `update thiet_bi_nguoi set mk_sai = case when mk_sai + 1 >= $3 then 0 else mk_sai + 1 end,
+                mk_khoa_den = case when mk_sai + 1 >= $3 then now() + interval '5 minutes' else mk_khoa_den end
+          where thiet_bi_id = $1 and nguoi_dung_id = $2 returning mk_khoa_den > now() as khoa`,
+        [may, nguoi, SAI_TOI_DA],
+      )
+    : await t.q<{ khoa: boolean }>(
+        `update nguoi_dung set sai_lien_tiep = case when sai_lien_tiep + 1 >= $2 then 0 else sai_lien_tiep + 1 end,
+                khoa_den = case when sai_lien_tiep + 1 >= $2 then now() + interval '5 minutes' else khoa_den end
+          where id = $1 returning khoa_den > now() as khoa`,
+        [nguoi, SAI_TOI_DA],
+      );
+  return !!s?.khoa;
+}
+
 type GioVao = Record<string, [string, string]> | null;
 /** Dòng của bảng nguoi_dung, những ô cần khi đăng nhập. */
 interface BangNguoiDung {
@@ -208,30 +234,34 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     const b = await body(c, zVao);
     return xepHang(b.ten_dang_nhap, () => vaoBangMatKhau(c, b));
   });
-  const vaoBangMatKhau = async (c: Context, b: z.infer<typeof zVao>) => {
-    const ip = ipCua(c);
+  /** So mật khẩu và đếm lần sai. Trả về người vào và máy này có phải máy quen của họ không. */
+  const soMatKhauVao = async (c: Context, b: z.infer<typeof zVao>, ip: string) => {
     if (await ipBiChan(db, ip)) throw new Loi(429, 'Có quá nhiều lần đăng nhập sai từ mạng này. Hãy đợi 15 phút rồi thử lại');
     const [n] = await db.q<BangNguoiDung>('select * from nguoi_dung where ten_dang_nhap = $1', [b.ten_dang_nhap]);
-    const khoa = n?.khoa_den && n.khoa_den > new Date();
+    const may = await mayNay(db, c);
+    const quen = n && (await mayQuen(db, n.id, may));
+    const khoaDen = quen ? quen.mk_khoa_den : n?.khoa_den;
+    const khoa = khoaDen && khoaDen > new Date();
     const dung = await dungMatKhau(b.mat_khau, n?.mat_khau ?? (await bamGia()));
-    if (khoa) throw new Loi(403, 'Đăng nhập sai nhiều lần. Hãy thử lại sau 5 phút');
+    if (khoa) throw new Loi(403, 'Đăng nhập sai nhiều lần. Hãy thử lại sau 5 phút, hoặc vào từ máy bạn vẫn dùng');
     if (!n || !dung) {
       await ipSai(db, ip);
       if (n) {
-        const [s] = await db.q<{ khoa: boolean }>(
-          `update nguoi_dung set sai_lien_tiep = case when sai_lien_tiep + 1 >= $2 then 0 else sai_lien_tiep + 1 end,
-                      khoa_den = case when sai_lien_tiep + 1 >= $2 then now() + interval '5 minutes' else khoa_den end where id = $1 returning khoa_den > now() as khoa`,
-          [n.id, SAI_TOI_DA],
-        );
-        if (s?.khoa)
-          await suKien(db, 'sai_mat_khau', `Tài khoản ${n.ten_dang_nhap} nhập sai mật khẩu ${SAI_TOI_DA} lần, khóa tạm 5 phút`, {
-            nguoi: n.id,
-            ip,
-            nang: true,
-          });
+        if (await demSai(db, n.id, quen ? may : undefined))
+          await suKien(
+            db,
+            'sai_mat_khau',
+            `Tài khoản ${n.ten_dang_nhap} nhập sai mật khẩu ${SAI_TOI_DA} lần, khóa tạm 5 phút trên ${quen ? 'máy đó' : 'các máy chưa từng dùng tài khoản này'}`,
+            { nguoi: n.id, ip, nang: true },
+          );
       }
       throw new Loi(401, 'Tên đăng nhập hoặc mật khẩu chưa đúng');
     }
+    return { n, quen: !!quen };
+  };
+  const vaoBangMatKhau = async (c: Context, b: z.infer<typeof zVao>) => {
+    const ip = ipCua(c);
+    const { n, quen } = await soMatKhauVao(c, b, ip);
     if (!n.hoat_dong) throw new Loi(403, 'Tài khoản đã ngừng hoạt động');
     if (n.vai_tro !== 'chu' && !trongGio(n.gio_vao)) throw new Loi(403, 'Ngoài giờ được dùng phần mềm của tài khoản này');
     if (n.ma2_bat) {
@@ -241,7 +271,9 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     const bamMoi = canBamLai(n.mat_khau) ? await taoMatKhau(b.mat_khau) : null;
     let mayMoi: string | undefined;
     const xong = await db.tx(async (t) => {
-      await t.q('update nguoi_dung set sai_lien_tiep = 0, khoa_den = null, mat_khau = coalesce($2, mat_khau) where id = $1', [n.id, bamMoi]);
+      if (bamMoi) await t.q('update nguoi_dung set mat_khau = $2 where id = $1', [n.id, bamMoi]);
+      // Vào từ máy quen thì giữ nguyên số lần sai của máy lạ, để người đang dò không được đếm lại từ đầu.
+      if (!quen) await t.q('update nguoi_dung set sai_lien_tiep = 0, khoa_den = null where id = $1', [n.id]);
       let may = await mayNay(t, c);
       if (!may) {
         mayMoi = maMoi();
@@ -250,10 +282,9 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
           tenMay(c.req.header('user-agent') ?? ''),
         ])) as [{ id: string }];
       }
-      const [quen] = await t.q('select 1 from thiet_bi_nguoi where thiet_bi_id = $1 and nguoi_dung_id = $2', [may, n.id]);
       const [tung] = await t.q('select 1 from thiet_bi_nguoi where nguoi_dung_id = $1 limit 1', [n.id]);
       await t.q(
-        'insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id) values ($1,$2) on conflict (thiet_bi_id, nguoi_dung_id) do update set pin_sai = 0',
+        'insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id) values ($1,$2) on conflict (thiet_bi_id, nguoi_dung_id) do update set pin_sai = 0, mk_sai = 0, mk_khoa_den = null',
         [may, n.id],
       );
       await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
@@ -428,14 +459,13 @@ export function routeToi(app: Hono<Bien>, ch: CauHinh) {
   /** Hỏi lại mật khẩu đang dùng trước việc quan trọng. Chung hàng với màn đăng nhập nên cũng chỉ thử được năm lần. */
   const doiMk = (c: C, mk: string) => xepHang(c.get('ctx').nd.tenDangNhap, () => soMatKhau(c, mk));
   const soMatKhau = async (c: C, mk: string) => {
-    const { nd, db } = c.get('ctx');
+    const { nd, db, thietBi } = c.get('ctx');
     const [n] = await db.q<BangNguoiDung>('select * from nguoi_dung where id = $1', [nd.id]);
-    if (n?.khoa_den && n.khoa_den > new Date()) throw new Loi(403, 'Nhập sai mật khẩu nhiều lần. Hãy thử lại sau 5 phút');
+    const quen = await mayQuen(db, nd.id, thietBi);
+    const khoaDen = quen ? quen.mk_khoa_den : n?.khoa_den;
+    if (khoaDen && khoaDen > new Date()) throw new Loi(403, 'Nhập sai mật khẩu nhiều lần. Hãy thử lại sau 5 phút');
     if (!n || !(await dungMatKhau(mk, n.mat_khau))) {
-      await db.q(
-        `update nguoi_dung set sai_lien_tiep = case when sai_lien_tiep + 1 >= $2 then 0 else sai_lien_tiep + 1 end, khoa_den = case when sai_lien_tiep + 1 >= $2 then now() + interval '5 minutes' else khoa_den end where id = $1`,
-        [nd.id, SAI_TOI_DA],
-      );
+      await demSai(db, nd.id, quen ? thietBi : undefined);
       throw new Loi(400, 'Mật khẩu đang dùng chưa đúng');
     }
     return n;

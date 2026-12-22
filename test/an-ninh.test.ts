@@ -510,7 +510,7 @@ describe('dữ liệu cá nhân và nhật ký', () => {
 
 it('1.11 không câu SQL nào ghép thẳng dữ liệu người gửi: mọi chỗ ghép chuỗi trong SQL đều nằm trong danh sách đã xem', () => {
   // Bắt mọi ${...} nằm trong chuỗi SQL. Biến được phép là mảnh câu do mã tự viết, không bao giờ là giá trị.
-  const DUOC = /^([A-Z_]+$|k\.(sql|cot|tu|nhom|chiHang)\b|nen$|noi$|theo$|theo === '1'|gh$|[qhps]\.sql|gh\.sql|am\.sql|c\.req\.query\('tat_ca'\) \? ''|b\.loai$|tu(\.replace\([^)]*\))?|l\.sql|l2?\.sql|sx|mua|sql|trang\(c\)|bang|b\.ma|loai|ban\[[01]\]|CN\([^)]*\)|c\.sql|k\.(join|map)\(.*|Object\.keys\(.*|cot|dk|nen\(\)\.sql|t\.sql|x\.sql)/s; // biome-ignore format: gọn
+  const DUOC = /^([A-Z_]+$|k\.(sql|cot|tu|nhom|chiHang)\b|soBanDen\(l\)$|nen$|noi$|theo$|theo === '1'|gh$|[qhps]\.sql|gh\.sql|am\.sql|c\.req\.query\('tat_ca'\) \? ''|b\.loai$|tu(\.replace\([^)]*\))?|l\.sql|l2?\.sql|sx|mua|sql|trang\(c\)|bang|b\.ma|loai|ban\[[01]\]|CN\([^)]*\)|c\.sql|k\.(join|map)\(.*|Object\.keys\(.*|cot|dk|nen\(\)\.sql|t\.sql|x\.sql)/s; // biome-ignore format: gọn
   const la: string[] = [];
   for (const f of readdirSync('server', { recursive: true }) as string[]) {
     if (!f.endsWith('.ts')) continue;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, GiaoCuaPhieu } from '../../../shared/kieu.ts';
 import { gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { Bang, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
@@ -10,6 +11,9 @@ interface DonGiao extends GiaoCuaPhieu {
   thoi_gian: string;
   tong: number;
   trang_thai_hd: string;
+  khach_da_tra: number;
+  /** Hàng đã về mà hóa đơn chưa hủy, chưa trả hàng. */
+  cho_xu_ly: boolean;
   khach: string | null;
 }
 type BenGiao = Pick<DoiTac, 'id' | 'ten' | 'hoat_dong'>;
@@ -37,7 +41,8 @@ const ngay = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
 
 export function GiaoHang() {
   const [q, datQ] = useState('');
-  const [tt, datTt] = useState('');
+  const [ts] = useSearchParams();
+  const [tt, datTt] = useState(ts.get('tt') ?? '');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   const [ben, datBen] = useState('');
   const { data } = useTai<{ dong: BenGiao[] }>('/api/doi-tac?loai=giao_hang&co=200&trang_thai=tat_ca');
@@ -53,6 +58,7 @@ export function GiaoHang() {
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
               <option value="">Tất cả</option>
               <option value="cho_giao,dang_giao,dang_hoan">Chưa xong</option>
+              <option value="cho_xu_ly">Đã hoàn, chưa cộng lại kho</option>
               {Object.entries(TT_GIAO).map(([k, [t]]) => (
                 <option key={k} value={k}>
                   {t}
@@ -74,7 +80,14 @@ export function GiaoHang() {
         </aside>
         <Bang<DonGiao>
           url="/api/giao-hang"
-          loc={{ q: useCho(q), trang_thai: tt, doi_tac: ben, tu: ky[0], den: ky[1] }}
+          loc={{
+            q: useCho(q),
+            trang_thai: tt === 'cho_xu_ly' ? '' : tt,
+            cho_xu_ly: tt === 'cho_xu_ly' ? '1' : '',
+            doi_tac: ben,
+            tu: ky[0],
+            den: ky[1],
+          }}
           file="giao-hang"
           rong="Chưa có đơn giao nào. Lúc bán hàng, bấm Giao hàng tận nơi để tạo"
           toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
@@ -93,7 +106,16 @@ export function GiaoHang() {
             { ten: 'Địa chỉ', ve: (r) => r.dia_chi },
             { ten: 'Bên giao', ve: (r) => r.doi_tac ?? 'Tự giao' },
             { ten: 'Hẹn giao', ve: (r) => ngay(r.hen_giao) },
-            { ten: 'Tình trạng', ve: (r) => the(TT_GIAO[r.trang_thai]!), csv: (r) => TT_GIAO[r.trang_thai]![0] },
+            {
+              ten: 'Tình trạng',
+              ve: (r) => (
+                <>
+                  {the(TT_GIAO[r.trang_thai]!)}
+                  {r.cho_xu_ly && <div className="am nho">Chưa cộng lại kho</div>}
+                </>
+              ),
+              csv: (r) => TT_GIAO[r.trang_thai]![0],
+            },
             { ten: 'Thu hộ', so: true, ve: (r) => vnd(r.thu_ho), csv: (r) => r.thu_ho, tong: (t) => vnd(t.thu_ho) },
             { ten: 'Phí', so: true, ve: (r) => vnd(r.phi), csv: (r) => r.phi, tong: (t) => vnd(t.phi) },
           ]}
@@ -109,8 +131,12 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
   const l = useLenh();
   const [hoi, datHoi] = useState<[string, string] | null>(null);
   const [b, dat] = useState<FormGiao | null>(null);
-  const doi = async (tt: string) => (
-    await gui(`/api/giao-hang/${r.id}/trang-thai`, { trang_thai: tt }), bao(`${r.ma}: ${TT_GIAO[tt]![0].toLowerCase()}`), lai()
+  const [hoan, datHoan] = useState(false);
+  const doi = async (tt: string, huy = false) => (
+    await gui(`/api/giao-hang/${r.id}/trang-thai`, { trang_thai: tt, huy_hoa_don: huy }),
+    bao(huy ? `Đã hủy ${r.ma}, hàng đã cộng lại kho` : `${r.ma}: ${TT_GIAO[tt]![0].toLowerCase()}`),
+    datHoan(false),
+    lai()
   );
   const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string) => (
     <O ten={ten}>
@@ -134,19 +160,27 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           </div>
         ))}
       </div>
-      {r.trang_thai === 'da_hoan' && (
+      {r.cho_xu_ly && (
         <p className="the vang" style={{ whiteSpace: 'normal', marginTop: 10 }}>
-          Hàng đã về cửa hàng. Mở {r.ma} rồi bấm Trả hàng hoặc Hủy để cộng lại kho và trừ nợ cho khách.
+          Hàng đã về cửa hàng nhưng kho chưa cộng lại và khách chưa được trừ nợ. Về đủ thì hủy hóa đơn. Về thiếu hoặc hỏng thì mở {r.ma}, bấm Trả hàng
+          và nhập đúng số nhận lại.
         </p>
       )}
       <div className="hang-nut" style={{ marginTop: 12 }}>
+        {r.cho_xu_ly && co('chung_tu.huy') && (
+          <button type="button" className="nut chinh" onClick={() => datHoan(true)}>
+            Hàng về đủ, cộng lại kho
+          </button>
+        )}
         {KE[r.trang_thai]!.filter(() => r.trang_thai !== 'da_giao' || co('chung_tu.huy')).map(([k, t], i) => (
           <button
             type="button"
             key={k}
             className={`nut ${i ? '' : 'chinh'}`}
             disabled={l.dang}
-            onClick={() => (k === 'da_giao' && r.doi_tac_id && (r.thu_ho || r.phi) ? datHoi([k, t]) : void l.chay(() => doi(k)))}
+            onClick={() =>
+              k === 'da_hoan' ? datHoan(true) : k === 'da_giao' && r.doi_tac_id && (r.thu_ho || r.phi) ? datHoi([k, t]) : void l.chay(() => doi(k))
+            }
           >
             {t}
           </button>
@@ -164,6 +198,37 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           dong={() => datHoi(null)}
           lam={() => doi(hoi[0])}
         />
+      )}
+      {hoan && (
+        <Hop
+          ten={`Hàng của ${r.ma} đã về`}
+          dong={() => datHoan(false)}
+          duoi={
+            <>
+              {!r.cho_xu_ly && (
+                <button type="button" className="nut" disabled={l.dang} onClick={() => l.chay(() => doi('da_hoan'))}>
+                  Thiếu hoặc hỏng, xử lý sau
+                </button>
+              )}
+              {co('chung_tu.huy') && (
+                <button type="button" className="nut nguy" disabled={l.dang} onClick={() => l.chay(() => doi('da_hoan', true))}>
+                  Về đủ, hủy hóa đơn
+                </button>
+              )}
+            </>
+          }
+        >
+          <p>
+            <b>Hàng về đủ, còn bán được:</b> {r.ma} được hủy, kho cộng lại hàng và khách hết nợ hóa đơn này.
+            {r.khach_da_tra > 0 && ` Khách đã trả ${vnd(r.khach_da_tra)} đ, app ghi phiếu chi trả lại khách số tiền đó.`}
+          </p>
+          {!r.cho_xu_ly && (
+            <p>
+              <b>Hàng về thiếu hoặc hỏng:</b> app chỉ ghi là đã nhận lại. Sau đó mở {r.ma}, bấm Trả hàng và nhập đúng số lượng nhận lại.
+            </p>
+          )}
+          {!co('chung_tu.huy') && <p className="mo">Tài khoản của bạn không hủy được hóa đơn. Hãy ghi đã nhận lại rồi nhờ người quản lý hủy giúp.</p>}
+        </Hop>
       )}
       {b && (
         <Hop

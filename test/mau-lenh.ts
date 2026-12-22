@@ -136,8 +136,11 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/doi-tac/${b.n.khach}/diem`, body: { diem_cu: d!.diem, diem: 5, ...ghiChu } };
   },
   'POST /api/doi-tac/:id/xoa-du-lieu': async (b) => ({ url: `/api/doi-tac/${(await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Quên ${so()}` })).id}/xoa-du-lieu`, body: {} }), // biome-ignore format: gọn
-  'POST /api/so-quy': () => ({ url: '/api/so-quy', body: { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, dien_giai: 'Mua văn phòng phẩm' } }),
-  'POST /api/so-quy/:id/huy': async (b) => ({ url: `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, dien_giai: 'Sẽ hủy' })).id}/huy`, body: HUY }), // biome-ignore format: gọn
+  'POST /api/so-quy': () => ({
+    url: '/api/so-quy',
+    body: { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, cho_quy_am: true, dien_giai: 'Mua văn phòng phẩm' },
+  }),
+  'POST /api/so-quy/:id/huy': async (b) => ({ url: `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, cho_quy_am: true, dien_giai: 'Sẽ hủy' })).id}/huy`, body: HUY }), // biome-ignore format: gọn
   'POST /api/tai-khoan-quy': () => ({ url: '/api/tai-khoan-quy', body: { loai: 'ngan_hang', ten: `Ngân hàng ${so()}` } }),
   'PUT /api/tai-khoan-quy/:id': async (b) => ({ url: `/api/tai-khoan-quy/${(await b.chu.post('/api/tai-khoan-quy', { loai: 'vi', ten: `Ví ${so()}` })).id}`, body: { loai: 'vi', ten: `Ví ${so()}` } }), // biome-ignore format: gọn
   'DELETE /api/tai-khoan-quy/:id': async (b) => ({ url: `/api/tai-khoan-quy/${(await b.chu.post('/api/tai-khoan-quy', { loai: 'vi', ten: `Ví ${so()}` })).id}` }), // biome-ignore format: gọn

@@ -10,15 +10,14 @@ import { demLo, type HangLo, nhanLo, nhapLo, traLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
 import { baoMatMang, gopKho, soatMatMang } from './mat-mang.ts';
 import { can, docThietLap, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
+import { canMoCa, huyCuaKhach, nguoiBan, xepNhom } from './quay.ts';
 import { type BangTon, daoChungTu, ghiDiem, ghiKho, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 const TIEN_MAX = 1_000_000_000_000;
 export const zTien = z.number().int().min(0).max(TIEN_MAX);
-const zSl = z.coerce
-  .number()
-  .positive()
-  .max(1_000_000)
-  .refine((x) => Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6, 'tối đa 3 số lẻ');
+/** Kho giữ số lượng tới 3 số lẻ; nhiều hơn thì phải báo, không tự làm tròn. */
+export const le3 = (x: number) => Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6;
+const zSl = z.coerce.number().positive().max(1_000_000).refine(le3, 'tối đa 3 số lẻ');
 const zId = z.uuid();
 const zChu = z.string().trim().max(500).default('');
 /** Số lượng của lô luôn theo đơn vị cơ bản. Xuất kho thì chọn lô đang có (id); nhập kho thì ghi số lô, hạn dùng. */
@@ -416,7 +415,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       doi_tac_id: dt?.id,
       bang_gia_id: b.bang_gia_id,
       nguoi_tao_id: c.nd.id,
-      nguoi_ban_id: b.nguoi_ban_id ?? c.nd.id,
+      nguoi_ban_id: await nguoiBan(t, c, b.nguoi_ban_id),
       tien_hang: kq.tienHang,
       giam_gia: b.giam_gia,
       tong: kq.tong,
@@ -517,6 +516,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     const cu = await daGhi(t, c, b.khoa_lap);
     if (cu) return cu;
     const tl = await docThietLap(t);
+    if (tl.bat_ca && !b.mat_mang_luc && !b.thay_cho_id) await canMoCa(t, c);
 
     const don = b.don_dat_id ? await khoaDonDat(t, c, b.don_dat_id, 'DH') : null;
     const goc = b.thay_cho_id ? await khoaChungTu(t, c, b.thay_cho_id, 'HD') : null;
@@ -663,7 +663,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       thay_cho_id: b.thay_cho_id,
       bang_gia_id: b.bang_gia_id,
       nguoi_tao_id: c.nd.id,
-      nguoi_ban_id: b.nguoi_ban_id ?? c.nd.id,
+      nguoi_ban_id: await nguoiBan(t, c, b.nguoi_ban_id, { cu: goc?.nguoi_ban_id, matMang }),
       tien_hang: kq.tienHang,
       giam_gia: b.giam_gia,
       phu_phi: b.thu_khac,
@@ -780,16 +780,6 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     if (khach) await xepNhom(t, khach.id);
     return { id, ma };
   });
-}
-
-/** Nhóm khách có mức "tổng mua từ" thì tự xếp; khách đang ở nhóm xếp tay thì giữ nguyên. */
-async function xepNhom(t: Tx, khach: string) {
-  await t.q(
-    `update doi_tac d set nhom = coalesce((select n.ten from nhom_khach n where n.mua_tu > 0 and n.mua_tu <= s.mua order by n.mua_tu desc limit 1), '')
-      from (select coalesce(sum(case loai when 'HD' then tong else -tong end), 0) as mua from chung_tu where doi_tac_id = $1 and loai in ('HD','TH') and trang_thai = 'hoan_thanh') s
-     where d.id = $1 and (d.nhom = '' or exists (select 1 from nhom_khach n where n.ten = d.nhom and n.mua_tu > 0)) and exists (select 1 from nhom_khach where mua_tu > 0)`,
-    [khach],
-  );
 }
 
 // ---------------------------------------------------------------- khách trả hàng
@@ -1451,7 +1441,8 @@ async function huyTrong(t: Tx, c: NguCanh, ct: BangChungTu, choAm: boolean, lyDo
     const [giao] =
       ct.loai === 'HD' ? await t.q<{ trang_thai: string }>('select trang_thai from giao_hang where chung_tu_id = $1 for update', [ct.id]) : [];
     if (giao?.trang_thai === 'da_giao') throw vuong(`${ct.ma} đã giao xong. Đổi trạng thái giao hàng về Đang giao trước khi hủy`);
-    if (giao) await t.q(`update giao_hang set trang_thai = 'huy', sua_luc = now() where chung_tu_id = $1`, [ct.id]);
+    // Đơn bị hoàn thì giữ chữ Đã hoàn, để còn biết vì sao hủy.
+    if (giao && giao.trang_thai !== 'da_hoan') await t.q(`update giao_hang set trang_thai = 'huy', sua_luc = now() where chung_tu_id = $1`, [ct.id]);
     await khoaNhieuDoiTac(t, [ct.doi_tac_id]);
     await daoChungTu(t, ct, c.nd.id, choAm);
     if (ct.loai === 'TH' || ct.loai === 'TN') {
@@ -1477,21 +1468,17 @@ async function huyTrong(t: Tx, c: NguCanh, ct: BangChungTu, choAm: boolean, lyDo
     c.nd.id,
     lyDo,
   ]);
-  if (ct.loai === 'HD' && ct.diem_dung)
-    await ghiDiem(t, { khach: ct.doi_tac_id!, diem: ct.diem_dung, chungTu: ct.id, ghiChu: `Trả lại điểm vì hủy ${ct.ma}`, dung: true });
-  if (ct.loai === 'HD') await tinhLaiDiem(t, ct.id, `Hủy ${ct.ma}`);
-  if (ct.loai === 'TH' && ct.goc_id) await tinhLaiDiem(t, ct.goc_id, `Hủy ${ct.ma}`);
+  await huyCuaKhach(t, ct);
   await nhatKy(t, c, 'huy', `Hủy ${ct.ma}, ${tien(ct.tong)}${lyDo ? `. Lý do: ${lyDo}` : ''}`, ct.id);
 }
 
-export function huyChungTu(c: NguCanh, id: string, lyDo: string): Promise<KetQuaLap> {
-  return motLan(c, async (t) => {
-    const [xem] = await t.q<{ goc_id: string | null }>('select goc_id from chung_tu where id = $1', [id]);
-    // Khóa chứng từ gốc trước, cùng thứ tự với lúc lập phiếu trả.
-    if (xem?.goc_id) await t.q('select 1 from chung_tu where id = $1 for update', [xem.goc_id]);
-    const ct = await khoaChungTu(t, c, id);
-    canPhieuMinh(c, ct);
-    await huyTrong(t, c, ct, (await docThietLap(t)).cho_ban_am, lyDo);
-    return { id, ma: ct.ma };
-  });
+/** Hủy một chứng từ trong giao dịch đang mở. Khóa chứng từ gốc trước, cùng thứ tự với lúc lập phiếu trả. */
+export async function huyMot(t: Tx, c: NguCanh, id: string, lyDo: string): Promise<KetQuaLap> {
+  const [xem] = await t.q<{ goc_id: string | null }>('select goc_id from chung_tu where id = $1', [id]);
+  if (xem?.goc_id) await t.q('select 1 from chung_tu where id = $1 for update', [xem.goc_id]);
+  const ct = await khoaChungTu(t, c, id);
+  canPhieuMinh(c, ct);
+  await huyTrong(t, c, ct, (await docThietLap(t)).cho_ban_am, lyDo);
+  return { id, ma: ct.ma };
 }
+export const huyChungTu = (c: NguCanh, id: string, lyDo: string) => motLan(c, (t) => huyMot(t, c, id, lyDo));
