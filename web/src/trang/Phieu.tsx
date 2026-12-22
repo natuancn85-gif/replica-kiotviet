@@ -7,6 +7,7 @@ import { gio, gui, KY, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_T
 import { khoaNgau } from '../khoa.ts';
 import {
   Bang,
+  BoLoc,
   bao,
   baoLoi,
   ChonKy,
@@ -162,7 +163,7 @@ function DanhSach({ loai }: { loai: string }) {
       </div>
       {loai === 'TH' && <p className="mo">Khách còn hóa đơn thì mở hóa đơn đó ở mục Hóa đơn rồi bấm Trả hàng, tiền hoàn sẽ tính đúng giá đã bán.</p>}
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           <ChonKy ky={ky} doi={datKy} />
           {chon('trang_thai', 'Trạng thái', tt)}
           {chon(
@@ -181,7 +182,7 @@ function DanhSach({ loai }: { loai: string }) {
               )}
             </>
           )}
-        </aside>
+        </BoLoc>
         <Bang<DongDs>
           url="/api/chung-tu"
           loc={{ loai, tu: ky[0], den: ky[1], q: useCho(q), ...loc }}

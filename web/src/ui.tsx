@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Download, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, ListFilter, Search, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DongTong } from '../../shared/kieu.ts';
@@ -15,6 +15,7 @@ export const useCo = () => {
 
 // ---------------------------------------------------------------- báo tin
 let them: (cau: string, sai?: boolean) => void = () => undefined;
+let boCauLoi: () => void = () => undefined;
 export const bao = (cau: string) => them(cau);
 export const baoLoi = (e: unknown) => them((e as Error).message, true);
 export function KhungBao() {
@@ -24,9 +25,11 @@ export function KhungBao() {
     let n = 0;
     them = (cau, sai) => {
       const id = ++n;
-      dat((x) => [...x.slice(-3), { id, cau, sai }]);
+      // Câu mới cùng loại thay câu cũ, để không chồng cao che mất nút.
+      dat((x) => [...x.filter((y) => !!y.sai !== !!sai), { id, cau, sai }]);
       setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai ? 8000 : 4000);
     };
+    boCauLoi = () => dat((x) => (x.some((y) => y.sai) ? x.filter((y) => !y.sai) : x));
   }, []);
   // popover nằm trên cả hộp thoại đang mở; mở lại để luôn ở trên cùng.
   useEffect(() => {
@@ -38,7 +41,10 @@ export function KhungBao() {
     <div className="bao" popover="manual" ref={khung} aria-live="polite">
       {ds.map((d) => (
         <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
-          {d.cau}
+          <span>{d.cau}</span>
+          <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
+            <X size={16} />
+          </button>
         </div>
       ))}
     </div>
@@ -53,6 +59,7 @@ export function useLenh() {
     if (khoa.current) return;
     khoa.current = true;
     dat(true);
+    boCauLoi();
     try {
       await viec();
     } catch (e) {
@@ -137,9 +144,9 @@ export function XacNhan({
 }
 
 // ---------------------------------------------------------------- ô nhập
-export const O = ({ ten, bat, children }: { ten: string; bat?: boolean; children: ReactNode }) => (
+export const O = ({ ten, bat, lop = '', children }: { ten: string; bat?: boolean; lop?: string; children: ReactNode }) => (
   // biome-ignore lint/a11y/noLabelWithoutControl: ô nhập nằm trong children nên máy không thấy; axe kiểm trên trang thật
-  <label className={`o ${bat ? 'bat' : ''}`}>
+  <label className={`o ${bat ? 'bat' : ''} ${lop}`}>
     <span>{ten}</span>
     {children}
   </label>
@@ -150,6 +157,19 @@ export const Tich = ({ ten, co, doi, khoa }: { ten: ReactNode; co: boolean; doi:
     <span>{ten}</span>
   </label>
 );
+
+/**
+ * Bàn phím không để tiếng Việt chỉ có dấu chấm, nên ở ô có số lẻ, dấu chấm người dùng vừa gõ là dấu phẩy số lẻ.
+ * Dấu chấm phân nghìn do máy tự chèn thì không đi qua đây. Dán cả số vào: 1.500 là một nghìn rưỡi, 2.5 là hai phẩy năm.
+ */
+function chamThanhPhay(e: React.ChangeEvent<HTMLInputElement>) {
+  const { value: v, selectionStart: o } = e.target;
+  if (v.includes(',')) return v;
+  const go = (e.nativeEvent as InputEvent).data ?? '';
+  if (go.endsWith('.') && o && v[o - 1] === '.') return `${v.slice(0, o - 1)},${v.slice(o)}`;
+  const caSo = go.length > 1 || (e.nativeEvent as InputEvent).inputType === 'insertFromPaste';
+  return caSo && /^\d+\.\d+$/.test(v) && !/^\d{1,3}\.\d{3}$/.test(v) ? v.replace('.', ',') : v;
+}
 
 /** Ô số kiểu Việt Nam: chấm phân nghìn, phẩy số lẻ. `le` là số chữ số lẻ tối đa. */
 export function OSo({
@@ -179,7 +199,7 @@ export function OSo({
         if (e.key === 'Enter' && xong && !e.defaultPrevented) e.preventDefault(), xong();
       }}
       onChange={(e) => {
-        const tho = e.target.value.replace(le ? /[^\d,]/g : /\D/g, '');
+        const tho = (le ? chamThanhPhay(e) : e.target.value).replace(le ? /[^\d,]/g : /\D/g, '');
         const [nguyen = '', ...thap] = tho.split(',');
         let n = Number(`${nguyen || 0}.${thap.join('').slice(0, le) || 0}`);
         if (toiDa !== undefined && n > toiDa) n = toiDa;
@@ -215,11 +235,17 @@ export function ChonKy({
   doi: (k: [string, string]) => void;
   macDinh?: string[];
 }) {
-  const dang = macDinh.find((k) => KY[k]![1]().join() === ky.join()) ?? 'tuy_chon';
+  const [tuChon, datTuChon] = useState(false);
+  const dang = tuChon ? 'tuy_chon' : (macDinh.find((k) => KY[k]![1]().join() === ky.join()) ?? 'tuy_chon');
+  // Màn hẹp chỉ hiện hai ô ngày khi chọn Tùy chọn, để danh sách không bị đẩy xuống sâu.
+  const lop = `o-ngay ${dang === 'tuy_chon' ? 'mo' : ''}`;
   return (
     <>
       <O ten="Thời gian">
-        <select value={dang} onChange={(e) => e.target.value !== 'tuy_chon' && doi(KY[e.target.value]![1]())}>
+        <select
+          value={dang}
+          onChange={(e) => (datTuChon(e.target.value === 'tuy_chon'), e.target.value !== 'tuy_chon' && doi(KY[e.target.value]![1]()))}
+        >
           {macDinh.map((k) => (
             <option key={k} value={k}>
               {KY[k]![0]}
@@ -228,13 +254,39 @@ export function ChonKy({
           <option value="tuy_chon">Tùy chọn</option>
         </select>
       </O>
-      <O ten="Từ ngày">
+      <O ten="Từ ngày" lop={lop}>
         <input type="date" value={ky[0]} max={ky[1] || undefined} onChange={(e) => doi([e.target.value, ky[1]])} />
       </O>
-      <O ten="Đến ngày">
+      <O ten="Đến ngày" lop={lop}>
         <input type="date" value={ky[1]} min={ky[0] || undefined} onChange={(e) => doi([ky[0], e.target.value])} />
       </O>
     </>
+  );
+}
+
+/** Khung bộ lọc. Màn hẹp thì gập lại thành một nút, ghi luôn đang lọc gì để không ai tưởng là thiếu dữ liệu. */
+export function BoLoc({ children }: { children: ReactNode }) {
+  const [mo, datMo] = useState(false);
+  const [tom, datTom] = useState('');
+  const r = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ô lọc nằm trong children, vẽ lại lần nào thì đọc lại lần đó
+  useEffect(() => {
+    datTom(
+      [...r.current!.querySelectorAll('select')]
+        .filter((e) => e.value && e.value !== 'tat_ca')
+        .map((e) => e.selectedOptions[0]?.text)
+        .join(', '),
+    );
+  });
+  return (
+    <aside className={`khoi loc ${mo ? 'mo' : ''}`} ref={r}>
+      <button type="button" className="nut nut-loc" aria-expanded={mo} onClick={() => datMo(!mo)}>
+        <ListFilter size={16} />
+        <span>Bộ lọc{tom && !mo && <span className="mo">: {tom}</span>}</span>
+        {mo ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+      </button>
+      {children}
+    </aside>
   );
 }
 
@@ -306,12 +358,13 @@ export function GoiY<T>({
               const r = await lay<(T & { trung_ma?: boolean })[]>(url(chu));
               // Mã đọc thiếu số có thể khớp nhiều hàng: chỉ tự thêm khi chắc chắn.
               const chac = r[0]?.trung_ma || r.length === 1 ? r[0] : undefined;
-              if (chac) lay1(chac);
+              // Trong lúc tra, máy quét có thể đang gõ mã kế tiếp: không được xóa hay đè lên ô.
+              if (chac) chon(chac);
               else if (!r.length) baoLoi(new Error(`Không thấy hàng "${chu}"`));
-              else datQ(chu), datMo(true);
+              else datQ((x) => x || chu), datMo(true);
             } catch (x) {
               baoLoi(x);
-              datQ(chu);
+              datQ((y) => y || chu);
             }
           }
         }}
@@ -429,7 +482,7 @@ export function Bang<T = Dong>({
   const l = thamSo(loc);
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
   useEffect(() => (datTrang(1), datMo(null)), [l]);
-  const { data, loi, dang, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
+  const { data, loi, dang, cu, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: khoa là hằng của từng bảng
@@ -450,9 +503,29 @@ export function Bang<T = Dong>({
   const d = data?.dong ?? [];
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
   return (
-    <div className="khoi" style={{ padding: 0 }} aria-busy={dang}>
+    <div className={`khoi ${cu ? 'so-cu' : ''}`} style={{ padding: 0 }} aria-busy={dang}>
+      {d.length > 1 && cot.some((c) => c.sap) && (
+        <label className="sap-dt">
+          <span className="mo">Sắp theo</span>
+          <select value={sap} onChange={(e) => datSap(e.target.value)}>
+            <option value="">Mặc định</option>
+            {cot
+              .filter((c) => c.sap)
+              .flatMap((c) =>
+                [
+                  ['desc', c.so ? 'nhiều trước' : 'cuối trước'],
+                  ['asc', c.so ? 'ít trước' : 'đầu trước'],
+                ].map(([k, t]) => (
+                  <option key={c.sap + k!} value={`${c.sap}:${k}`}>
+                    {c.ten}, {t}
+                  </option>
+                )),
+              )}
+          </select>
+        </label>
+      )}
       <Cuon>
-        <table role={chiTiet ? 'treegrid' : undefined}>
+        <table className="the-dt" role={chiTiet ? 'treegrid' : undefined}>
           <thead>
             <tr>
               {cot.map((c) => (
@@ -478,7 +551,7 @@ export function Bang<T = Dong>({
             {data?.tong && d.length > 0 && cot.some((c) => c.tong) && (
               <tr className="tong">
                 {cot.map((c, i) => (
-                  <td key={c.ten} className={c.so ? 'so' : ''}>
+                  <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
                     {c.tong ? c.tong(data.tong!) : i === 0 ? 'Tổng' : ''}
                   </td>
                 ))}
@@ -494,7 +567,7 @@ export function Bang<T = Dong>({
                   onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && datMo(mo === maDong(r) ? null : maDong(r))}
                 >
                   {cot.map((c) => (
-                    <td key={c.ten} className={c.so ? 'so' : ''}>
+                    <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
                       {c.ve(r)}
                     </td>
                   ))}
@@ -563,15 +636,24 @@ export function Bang<T = Dong>({
 }
 
 export const the = ([chu, mau]: [string, string]) => <span className={`the ${mau}`}>{chu}</span>;
-export const Tab = ({ ds, dang, doi }: { ds: [string, string][]; dang: string; doi: (k: string) => void }) => (
-  <div className="tab" role="tablist">
-    {ds.map(([k, t]) => (
-      <button type="button" key={k} role="tab" aria-selected={k === dang} onClick={() => doi(k)}>
-        {t}
-      </button>
-    ))}
-  </div>
-);
+export function Tab({ ds, dang, doi }: { ds: [string, string][]; dang: string; doi: (k: string) => void }) {
+  const r = useRef<HTMLDivElement>(null);
+  // Màn hẹp: kéo mục đang mở vào giữa, không thì người dùng không biết mình đang ở mục nào.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: đổi mục mới phải kéo lại
+  useEffect(() => {
+    const e = r.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (e) r.current!.scrollLeft = e.offsetLeft - r.current!.offsetLeft - (r.current!.clientWidth - e.offsetWidth) / 2;
+  }, [dang]);
+  return (
+    <div className="tab" role="tablist" ref={r}>
+      {ds.map(([k, t]) => (
+        <button type="button" key={k} role="tab" aria-selected={k === dang} onClick={() => doi(k)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Khung trang nhiều mục con: danh sách mục bên trái, nội dung bên phải. */
 export function MucCon({ goc, ds, dang, children }: { goc: string; ds: [string, [string, string][]][]; dang: string; children: ReactNode }) {

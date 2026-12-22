@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
 import { gio, gui, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
-import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { useTraBang } from './TraBang.tsx';
 
@@ -185,7 +185,7 @@ function SuaChua({ lan }: { lan: number }) {
   const [ky, datKy] = useState<[string, string]>(['', '']);
   return (
     <div className="co-loc">
-      <aside className="khoi loc">
+      <BoLoc>
         <O ten="Tìm">
           <input value={q} placeholder="Mã phiếu, khách, serial" onChange={(e) => datQ(e.target.value)} />
         </O>
@@ -200,7 +200,7 @@ function SuaChua({ lan }: { lan: number }) {
           </select>
         </O>
         <ChonKy ky={ky} doi={datKy} />
-      </aside>
+      </BoLoc>
       <Bang<PhieuSua>
         url="/api/sua-chua"
         loc={{ q: useCho(q), trang_thai: tt, tu: ky[0], den: ky[1] }}

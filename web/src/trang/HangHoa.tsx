@@ -5,6 +5,7 @@ import type { DongTong, Hang, MaTen, ThanhPhan } from '../../../shared/kieu.ts';
 import { gio, goi, gui, lay, soLe, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
 import {
   Bang,
+  BoLoc,
   bao,
   baoLoi,
   type Cot,
@@ -840,7 +841,7 @@ export default function HangHoa() {
         )}
       </div>
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           {chon('nhom', 'Nhóm hàng', [['', 'Tất cả'], ...(nhom ?? []).map((n) => [n.id, `${n.ten} (${n.so_hang})`] as [string, string])])}
           {chon('ton', 'Tồn kho', [
             ['', 'Tất cả'],
@@ -866,7 +867,7 @@ export default function HangHoa() {
             ['ngung', 'Ngừng bán'],
             ['tat_ca', 'Tất cả'],
           ])}
-        </aside>
+        </BoLoc>
         <Bang<Hang>
           url="/api/hang-hoa"
           loc={{ ...loc, q: useCho(q) }}

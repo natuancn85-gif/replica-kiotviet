@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, GiaoCuaPhieu } from '../../../shared/kieu.ts';
 import { gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
-import { Bang, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 interface DonGiao extends GiaoCuaPhieu {
@@ -53,7 +53,7 @@ export function GiaoHang() {
         <OTim gt={q} doi={datQ} goiY="Mã hóa đơn, vận đơn, khách, điện thoại" />
       </div>
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           <O ten="Tình trạng">
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
               <option value="">Tất cả</option>
@@ -77,7 +77,7 @@ export function GiaoHang() {
             </select>
           </O>
           <ChonKy ky={ky} doi={datKy} />
-        </aside>
+        </BoLoc>
         <Bang<DonGiao>
           url="/api/giao-hang"
           loc={{

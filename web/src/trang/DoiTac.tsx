@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import type { DoiTac as DoiTacChung, DongTong, MaTen, PhieuQuy, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import { bo, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 import { DongYZalo, HopXemDiem } from './Zalo.tsx';
@@ -607,7 +607,7 @@ function DanhSach({ loai }: { loai: Loai }) {
         )}
       </div>
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           {khach && !!dsNhom?.length && (
             <O ten="Nhóm khách">
               <select value={nhom} onChange={(e) => datNhom(e.target.value)}>
@@ -635,7 +635,7 @@ function DanhSach({ loai }: { loai: Loai }) {
               <option value="tat_ca">Tất cả</option>
             </select>
           </O>
-        </aside>
+        </BoLoc>
         <Bang<DoiTacDong>
           url="/api/doi-tac"
           loc={{ loai, nhom, q: useCho(q), no_tu: { co: 1, lon: 1_000_000, 10: 10_000_000 }[no], trang_thai: tt }}
@@ -698,7 +698,7 @@ export function SoQuy() {
         ))}
       </div>
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           <O ten="Quỹ">
             <select value={quy} onChange={(e) => datQuy(e.target.value)}>
               <option value="tien_mat">Tiền mặt</option>
@@ -715,7 +715,7 @@ export function SoQuy() {
               <option value="chi">Phiếu chi</option>
             </select>
           </O>
-        </aside>
+        </BoLoc>
         <Bang<PhieuQuy>
           url="/api/so-quy"
           loc={loc}

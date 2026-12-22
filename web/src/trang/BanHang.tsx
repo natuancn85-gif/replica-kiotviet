@@ -531,6 +531,13 @@ export default function BanHang() {
     doi((x) => ({ ...x, tuNhap: x.tuNhap || o.so_tien !== undefined, tra: x.tra.map((t, j) => (j === i ? { ...t, ...o } : t)) }));
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
+  const nutTra = (
+    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={() => void thanhToan()}>
+      {lenh.dang ? 'Đang ghi hóa đơn' : h.doi ? 'Đổi hàng' : 'Thanh toán'}
+      {!lenh.dang && <span className="phim"> (F9)</span>}
+    </button>
+  );
+
   return (
     <div className="quay">
       <header className="dau">
@@ -1083,9 +1090,7 @@ export default function BanHang() {
               Đang sửa {h.thayCho.ma}. Khi thanh toán, hóa đơn cũ bị hủy và thay bằng hóa đơn này.
             </p>
           )}
-          <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={() => void thanhToan()}>
-            {lenh.dang ? 'Đang ghi hóa đơn' : h.doi ? 'Đổi hàng (F9)' : 'Thanh toán (F9)'}
-          </button>
+          {nutTra}
           {!h.thayCho && !h.don && !h.doi && tl.dung_dat_hang && (
             <button
               type="button"
@@ -1108,6 +1113,16 @@ export default function BanHang() {
           </button>
         </aside>
       </main>
+      {/* Màn hẹp: tiền phải trả và nút Thanh toán luôn nằm dưới tay, không phải cuộn qua cả màn mới thấy. */}
+      <div className="thanh-tra">
+        <div>
+          <span className="mo nho">
+            {h.doi ? (chenh >= 0 ? 'Khách trả thêm' : 'Trả lại khách') : no > 0 ? `Còn nợ ${vnd(no)}` : 'Khách phải trả'}
+          </span>
+          <b>{vnd(h.doi ? Math.abs(chenh) : phaiThu)}</b>
+        </div>
+        {nutTra}
+      </div>
 
       {hop === 'phim' && (
         <Hop ten="Phím tắt" dong={() => datHop(null)}>

@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts';
 import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 /** Báo cho dải cảnh báo ở đầu trang xem lại. */
@@ -66,7 +66,7 @@ function CanhBao() {
         người lập phiếu.
       </p>
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           <OTim gt={q} doi={datQ} goiY="Tìm mã hóa đơn, tên khách" />
           <O ten="Xem">
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
@@ -75,7 +75,7 @@ function CanhBao() {
             </select>
           </O>
           <ChonKy ky={ky} doi={datKy} />
-        </aside>
+        </BoLoc>
         <Bang<CanhBaoTien>
           url="/api/tien-ve/canh-bao"
           loc={{ tt, tu: ky[0], den: ky[1], q: useCho(q) }}
@@ -179,7 +179,7 @@ function TienVe() {
         </div>
       )}
       <div className="co-loc">
-        <aside className="khoi loc">
+        <BoLoc>
           {co('quy.lap') && (
             <button type="button" className="nut chinh" onClick={() => datDan(true)}>
               <ClipboardPaste size={16} />
@@ -196,7 +196,7 @@ function TienVe() {
             </select>
           </O>
           <ChonKy ky={ky} doi={datKy} />
-        </aside>
+        </BoLoc>
         <Bang<DongTienVe>
           url="/api/tien-ve"
           loc={{ tt, tu: ky[0], den: ky[1], q: useCho(q) }}

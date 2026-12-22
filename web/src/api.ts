@@ -116,7 +116,8 @@ export function useTai<T = Dong>(url: string | null) {
     lai();
     return () => void lan.current++;
   }, [lai]);
-  return { ...t, lai };
+  // `cu`: số đang hiện là của địa chỉ trước, ví dụ vừa đổi kỳ báo cáo mà mạng chậm. Nơi dùng phải làm mờ đi.
+  return { ...t, cu: t.dang && !!t.data && t.url !== url, lai };
 }
 
 export const thamSo = (o: Record<string, unknown>) => {
