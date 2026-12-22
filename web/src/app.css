@@ -992,7 +992,9 @@ dialog .duoi {
   .co-loc,
   .co-muc,
   .hai,
-  .phieu,
+  .phieu {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .muc-con {
     display: none;
   }

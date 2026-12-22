@@ -2,6 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.3.1 (22/12/2026)
+
+- Trên điện thoại và cửa sổ hẹp, các màn Hàng hóa, Hóa đơn, Khách hàng, Sổ quỹ, Thiết lập, Nhân viên và phần dưới của Tổng quan bị trống. Nay hiện đủ. Dữ liệu không bị ảnh hưởng.
+- Bộ kiểm tự động báo đỏ khi một màn có khối nội dung bị ẩn ở cỡ điện thoại.
+
 ## 1.3.0 (22/12/2026)
 
 - Menu mới **Chuyển khoản**: tin báo tiền về của ngân hàng được đưa vào app và tự khớp với hóa đơn trả bằng chuyển khoản. Hóa đơn quá 15 phút chưa thấy tiền, hoặc tiền về thiếu, thì hiện trong mục **Chưa thấy tiền** và báo ở đầu trang.

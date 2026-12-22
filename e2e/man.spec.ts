@@ -1,5 +1,5 @@
 import { dsMan } from './ds-man.ts';
-import { expect, goi, soiMan, test, them, tranNgang, vao } from './giup.ts';
+import { expect, goi, khoiBiAn, soiMan, test, them, tranNgang, vao } from './giup.ts';
 
 const KHO: [number, number][] = [
   [1440, 900],
@@ -32,6 +32,7 @@ for (const [rong, cao] of KHO)
           await expect(page.locator('.dong')).toHaveCount(2);
         }
         if (await tranNgang(page)) hong.push(`${t} tràn ngang`);
+        for (const k of await khoiBiAn(page)) hong.push(`${t} có khối không nhìn thấy: ${k}`);
         if (await page.locator('.loi').count()) hong.push(`${t} báo lỗi: ${await page.locator('.loi').first().innerText()}`);
         for (const l of await soiMan(page)) hong.push(`${t} ${l}`);
         if (process.env.ANH)
