@@ -37,4 +37,4 @@
 
 ### BUG-009: Đợt soát độc lập bảy nhóm (tiền, hàng, nợ, quỹ, quyền, đăng nhập, mạng) ngày 22/12
 - Mức độ: S1
-- Trạng thái: đã sửa 6 lỗi nặng, 9 lỗi vừa ở bản 1.0.1 (xem `CHANGELOG.md`); bài thử thường trực `test/luat-chat.test.ts`, `e2e/luat-chat.spec.ts`
+- Trạng thái: đã sửa 6 lỗi nặng, 9 lỗi vừa ở bản 1.0.1 (xem `CHANGELOG.md`); bài thử thường trực `test/soat-bay-nhom.test.ts`, `e2e/soat-bay-nhom.spec.ts`
