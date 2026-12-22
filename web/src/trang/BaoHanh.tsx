@@ -2,7 +2,7 @@ import { Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { type Dong, gio, gui, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
-import { an, inPhieu } from '../in.ts';
+import { an, CUON, inPhieu } from '../in.ts';
 import { Bang, bao, ChonKy, GoiY, Hop, O, OSo, OTim, Tab, Tich, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
@@ -206,7 +206,7 @@ function ChiTiet({ r, lai }: { r: Dong; lai: () => void }) {
   };
   const inBn = () =>
     inPhieu(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}.c{margin-top:12px}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngay(r.hen_tra)}</b></p>` : ''}<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g c">Mang theo giấy này khi đến lấy</p></body></html>`,
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:${CUON.K80};margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}.c{margin-top:12px}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngay(r.hen_tra)}</b></p>` : ''}<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g c">Mang theo giấy này khi đến lấy</p></body></html>`,
     );
   return (
     <>

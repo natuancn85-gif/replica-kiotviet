@@ -1,0 +1,13 @@
+# HTTPS cho Sổ Quầy. TEN_MIEN là tên miền thật thì tự xin chứng chỉ; là localhost hay địa chỉ trong tiệm thì dùng chứng chỉ tự ký.
+{
+	admin off
+}
+{$TEN_MIEN:localhost} {
+	tls {$HTTPS_KIEU:internal}
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-For {remote_host}
+		health_uri /api/san-sang
+		health_interval 10s
+	}
+}

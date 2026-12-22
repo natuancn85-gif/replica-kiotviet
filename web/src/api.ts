@@ -34,6 +34,7 @@ function lamMoi(): Promise<boolean> {
     // Thẻ khác vừa đổi xong trong lúc mình chờ: dùng luôn.
     if (Number(localStorage.getItem('sq.lam_moi') ?? 0) > truoc) return true;
     const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1' } });
+    await r.arrayBuffer(); // Đọc hết để trình duyệt trả lại đường truyền.
     if (r.ok) localStorage.setItem('sq.lam_moi', String(Date.now()));
     return r.ok;
   };

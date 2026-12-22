@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Mã hóa và chép các đoạn nhật ký ghi PostgreSQL vừa đẩy ra. Lịch gọi mỗi phút.
+# shellcheck source=van-hanh/chung.sh
+. "$(dirname "$0")/chung.sh"
+can_khoa_cong
+mkdir -p "$THU_MUC/wal"
+shopt -s nullglob
+for f in "$WAL"/[0-9A-F]*; do
+  TEN="$(basename "$f")"
+  [[ "$TEN" == *.tam ]] && continue
+  age -r "$KHOA_CONG" -o "$THU_MUC/wal/$TEN.tam" "$f"
+  mv "$THU_MUC/wal/$TEN.tam" "$THU_MUC/wal/$TEN.age"
+  # Còn chưa ra được ngoài thì giữ bản trong hộp thư đi, phút sau thử lại.
+  if day_ngoai "$THU_MUC/wal/$TEN.age" wal || [[ "${CHO_PHEP_KHONG_NGOAI:-0}" == 1 ]]; then rm -f "$f"; fi
+done

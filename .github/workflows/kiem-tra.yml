@@ -1,0 +1,172 @@
+# Chạy mỗi lần đổi mã. Mọi việc phải xanh thì mới được phát hành.
+name: Kiểm tra Sổ Quầy
+on:
+  push:
+    branches: [viet-lai-tu-dau-opus56]
+  pull_request:
+    branches: [viet-lai-tu-dau-opus56]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+jobs:
+  ma-nguon:
+    name: Kiểu, cú pháp, thư viện, giấy phép
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx biome ci --error-on-warnings .
+      - name: shellcheck các lệnh máy chủ
+        run: |
+          curl -fsSLo /tmp/sc.tar.xz https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
+          echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  /tmp/sc.tar.xz" | sha256sum -c
+          tar -xJf /tmp/sc.tar.xz -C /tmp
+          /tmp/shellcheck-v0.12.0/shellcheck -x van-hanh/*.sh
+      - name: Lỗ hổng thư viện
+        run: npm audit --omit=dev --audit-level=moderate && npm audit --audit-level=high
+      - run: npm run giay-phep
+      - run: npx vite build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sbom, path: reports/sbom.json }
+
+  bai-thu:
+    name: Bài thử máy chủ, xáo thứ tự, đo độ phủ
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services: &csdl
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vitest run --coverage --sequence.shuffle.files --sequence.shuffle.tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: do-phu-may-chu, path: coverage/coverage-summary.json, if-no-files-found: ignore }
+
+  chay-rieng:
+    name: Từng tệp bài thử chạy riêng một mình
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services: *csdl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          hong=0
+          for f in test/*.test.ts; do
+            echo "::group::$f"
+            npx vitest run "$f" || { hong=1; echo "::error::$f không chạy riêng được"; }
+            echo "::endgroup::"
+          done
+          exit $hong
+
+  dot-bien:
+    name: Thử đột biến luật tiền và sổ cái, từng tệp từ 80%
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services: *csdl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dot-bien
+
+  trinh-duyet:
+    name: Kịch bản trình duyệt, mọi màn, đo độ phủ giao diện
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:phu
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: trinh-duyet-hong, path: test-results/, if-no-files-found: ignore }
+
+  van-hanh:
+    name: Sao lưu, phục hồi, phục hồi tới từng phút
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Cài age và PostgreSQL 16
+        run: |
+          curl -fsSLo /tmp/age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  /tmp/age.tgz" | sha256sum -c
+          sudo tar -xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+          ls /usr/lib/postgresql/16/bin/initdb || sudo apt-get install -y postgresql-16
+      - run: PATH="/usr/lib/postgresql/16/bin:$PATH" van-hanh/thu-van-hanh.sh
+
+  docker:
+    name: Cài đặt, cập nhật bản hỏng tự quay về, quét ảnh đóng gói
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: van-hanh/thu-cap-nhat.sh
+      - name: Trivy
+        run: |
+          curl -fsSLo /tmp/t.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/t.tgz" | sha256sum -c
+          tar -xzf /tmp/t.tgz -C /tmp trivy
+          docker build -q -t so-quay:quet . && docker build -q -t so-quay-csdl:quet van-hanh
+          docker images --digests
+          for a in so-quay:quet so-quay-csdl:quet; do
+            /tmp/trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$a"
+          done
+
+  bi-mat:
+    name: Quét lộ bí mật trong mã và lịch sử
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - run: |
+          curl -fsSLo /tmp/g.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/g.tgz" | sha256sum -c
+          tar -xzf /tmp/g.tgz -C /tmp gitleaks
+          /tmp/gitleaks git --redact --exit-code 1 .
+
+  codeql:
+    name: Quét mã tĩnh CodeQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with: { languages: "javascript-typescript, actions", queries: security-extended }
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: quet
+      - name: Có phát hiện mức nặng thì đỏ
+        run: |
+          jq -r '.runs[] | (.tool.driver.rules + ([.tool.extensions[]?.rules[]?])) as $r | .results[] | .ruleId as $i
+            | (($r[] | select(.id == $i) | .properties["security-severity"]) // "0" | tonumber) as $d
+            | select($d >= 7) | "\($d) \($i) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' \
+            "${{ steps.quet.outputs.sarif-output }}"/*.sarif | sort -u | tee /tmp/nang.txt
+          [ ! -s /tmp/nang.txt ]

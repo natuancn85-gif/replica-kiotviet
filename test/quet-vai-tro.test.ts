@@ -9,14 +9,16 @@ const TEP = new URL('./bang-quyen.txt', import.meta.url);
 const VAI = { chu: 'chu', quan_ly: 'quanly', thu_ngan: 'thungan', ke_toan: 'ketoan', kho: 'thukho' };
 let m: May;
 let b: Bo;
+let coSan: string[];
 beforeAll(async () => {
   m = await dung();
   b = await bo(m);
+  coSan = (await m.db.q('select ma from vai_tro order by ma')).map((r) => r.ma);
 });
 afterAll(() => m.don());
 
 it('đường dẫn nào cũng có trong bảng quyền, và bảng đủ mọi vai trò có sẵn', async () => {
-  expect((await m.db.q('select ma from vai_tro order by ma')).map((r) => r.ma)).toEqual(Object.keys(VAI).sort());
+  expect(coSan).toEqual(Object.keys(VAI).sort());
 });
 
 it('mọi đường dẫn × mọi vai trò: đúng như bảng quyền', async () => {

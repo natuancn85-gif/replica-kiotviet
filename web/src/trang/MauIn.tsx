@@ -4,7 +4,7 @@ import { HIEN, type Hien, LOAI_MAU, type MauIn, mauMacDinh, TEN_LOAI_MAU } from 
 import { XemGiay } from '../anh-svg.tsx';
 import { type Dong, goi, gui, sua, useTai } from '../api.ts';
 import { inPhieu, type MauCo, mauIn } from '../in.ts';
-import { bao, Hop, O, Tich, the, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, Tich, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const CO: Record<string, string> = { K80: 'Giấy cuộn 80 mm', K58: 'Giấy cuộn 58 mm', A5: 'Giấy A5', A4: 'Giấy A4' };
 /** Phiếu ví dụ để xem trước, không lấy từ sổ thật. */
@@ -74,7 +74,7 @@ export function MauInTrang() {
         </button>
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="khoi cuon" style={{ padding: 0 }}>
+      <Cuon className="khoi" style={{ padding: 0 }}>
         <table>
           <thead>
             <tr>
@@ -107,7 +107,7 @@ export function MauInTrang() {
           </tbody>
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có mẫu in riêng</div>}
-      </div>
+      </Cuon>
       {mo && <FormMau m={mo} dong={() => datMo(null)} xong={() => (datMo(null), lai())} />}
       {xoa && (
         <XacNhan

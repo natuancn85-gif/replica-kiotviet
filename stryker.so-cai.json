@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.so-cai.config.ts" },
+  "mutate": ["server/so-cai.ts"],
+  "reporters": ["clear-text", "json"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "jsonReporter": { "fileName": "reports/dot-bien-so-cai.json" },
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "concurrency": 3,
+  "timeoutMS": 30000,
+  "tempDirName": ".stryker-tmp"
+}

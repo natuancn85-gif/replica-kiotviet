@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Cập nhật Sổ Quầy lên bản mới. Bản mới không chạy được thì tự quay về bản cũ, app vẫn bán hàng bình thường.
+# Cách dùng: van-hanh/cap-nhat.sh [bản muốn lên, bỏ trống là bản mới nhất trên GitHub]
+set -euo pipefail
+
+noi() { printf '\n%s\n' "$*"; }
+ghi() { printf '%s | %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$*" >>nhat-ky-cap-nhat.txt; }
+hong() { printf '\nLỖI: %s\n' "$*" >&2; ghi "HONG | $*"; exit 1; }
+# Đợi app báo sẵn sàng. Hộp dừng hẳn hay chạy đi chạy lại thì khỏi đợi hết giờ.
+doi_san_sang() {
+  local i ma tt
+  for i in $(seq "${CHO_GIAY:-180}"); do
+    ma="$(docker compose ps -aq app)"
+    tt="$(docker inspect -f '{{.State.Health.Status}} {{.RestartCount}}' "$ma" 2>/dev/null || echo 'mat 0')"
+    [[ "${tt% *}" == healthy ]] && return 0
+    ((${tt#* } >= 3)) && return 1
+    sleep 1
+  done
+  echo "Đợi $i giây mà app chưa sẵn sàng" >&2
+  return 1
+}
+quay_ve() {
+  noi "Bản mới không chạy được. Đang quay về bản cũ"
+  docker compose logs --tail 20 app >&2 || true
+  docker tag so-quay:cu so-quay:moi
+  git checkout -q --detach "$CU"
+  docker compose up -d --no-build app gac
+  doi_san_sang || hong "Bản cũ cũng không lên lại. Làm theo sổ tay sự cố, mục App không vào được"
+  hong "Đã quay về bản cũ, app đang chạy bình thường. Gửi các dòng chữ ở trên cho người hỗ trợ"
+}
+chay() {
+  cd "$(dirname "$0")/.."
+  [[ -f .env ]] || hong "Máy này chưa cài. Chạy van-hanh/cai-dat.sh trước"
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || hong "Thư mục mã có tệp bị sửa tay nên không cập nhật. Chạy: git status để xem"
+  CU="$(git rev-parse HEAD)"
+  local moi="${1:-}"
+  if [[ -z "$moi" ]]; then
+    git fetch -q origin "${NHANH:-viet-lai-tu-dau-opus56}"
+    moi=FETCH_HEAD
+  fi
+  moi="$(git rev-parse "$moi^{commit}")"
+  if [[ "$moi" == "$CU" ]]; then noi "Đang ở bản mới nhất rồi"; return 0; fi
+
+  noi "Bước 1 trên 3. Sao lưu trước khi cập nhật"
+  docker compose exec -T saoluu /van-hanh/sao-luu.sh truoc-cap-nhat || hong "Sao lưu không được nên không cập nhật"
+  noi "Bước 2 trên 3. Dựng bản mới, app cũ vẫn đang chạy"
+  docker tag so-quay:moi so-quay:cu
+  git checkout -q --detach "$moi"
+  if ! docker compose build --quiet app; then
+    docker tag so-quay:cu so-quay:moi
+    git checkout -q --detach "$CU"
+    hong "Không dựng được bản mới. App vẫn chạy bản cũ, không bị gián đoạn"
+  fi
+  noi "Bước 3 trên 3. Chuyển sang bản mới"
+  docker compose up -d --no-build app gac || quay_ve
+  doi_san_sang || quay_ve
+  docker compose up -d
+  ghi "tot | $CU -> $moi"
+  noi "XONG. App đã chạy bản mới."
+}
+# Đọc hết tệp rồi mới chạy, vì chính tệp này cũng bị thay lúc cập nhật.
+chay "$@"
+exit

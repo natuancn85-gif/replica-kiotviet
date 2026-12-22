@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, FileUp, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { bo, type Dong, goi, gui, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { bao, baoLoi, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { HoaHong, LOAI_LUONG, Luong } from './Luong.tsx';
 
 const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -180,7 +180,7 @@ function HoSo() {
         )}
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -242,7 +242,7 @@ function HoSo() {
           </tbody>
         </table>
         {ds?.length === 0 && <div className="trong-rong">Không có nhân viên nào khớp</div>}
-      </div>
+      </Cuon>
       {b && <FormHoSo cu={b} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
       {muc && <FormMuc n={muc} dong={() => datMuc(null)} xong={() => (datMuc(null), lai())} />}
       {xoa && (
@@ -559,7 +559,7 @@ function Ca() {
         )}
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -607,7 +607,7 @@ function Ca() {
           </tbody>
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có ca nào. Thêm ca rồi mới xếp được lịch làm.</div>}
-      </div>
+      </Cuon>
       {b && (
         <Hop
           ten={b.id ? `Sửa ca ${b.ten}` : 'Thêm ca'}
@@ -739,7 +739,7 @@ function Lich() {
         {ca?.length === 0 && ' Chưa có ca nào, hãy vào mục Ca làm việc để thêm.'}
       </p>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table className="lich">
           <thead>
             <tr>
@@ -801,7 +801,7 @@ function Lich() {
           </tbody>
         </table>
         {data?.nguoi.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
-      </div>
+      </Cuon>
       {xep && data && ca && (
         <XepLich
           san={xep}
@@ -1007,17 +1007,32 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
   const soCong = (k: string) => sua1[k] ?? goc.get(k)?.cong ?? 0;
   const tong = (n: Dong, f: 'cong' | 'phut_muon' | 'phut_them') =>
     ngay.reduce((a, d) => a + (f === 'cong' ? soCong(`${n.id}|${d}`) : (goc.get(`${n.id}|${d}`)?.[f] ?? 0)), 0);
+  const hangCho = useRef<Promise<void>>(Promise.resolve());
+  const [dangLuu, datDangLuu] = useState(0);
+  const [luuTot, datLuuTot] = useState<boolean | null>(null);
   const bam = async (n: string, d: string) => {
     const k = `${n}|${d}`;
     const cu = soCong(k);
     const moi = MUC[(MUC.indexOf(cu) + 1) % MUC.length]!;
     datSua((x) => ({ ...x, [k]: moi }));
-    await sua('/api/nhan-vien/cham-cong', { nhan_vien_id: n, ngay: d, cong: moi }).catch((e) => (datSua((x) => ({ ...x, [k]: cu })), baoLoi(e)));
+    // Gửi lần lượt theo đúng thứ tự bấm, để lần bấm sau cùng là số được lưu.
+    datDangLuu((x) => x + 1);
+    hangCho.current = hangCho.current
+      .then(() => sua('/api/nhan-vien/cham-cong', { nhan_vien_id: n, ngay: d, cong: moi }))
+      .then(
+        () => datLuuTot(true),
+        (e) => (datSua((x) => ({ ...x, [k]: cu })), datLuuTot(false), baoLoi(e)),
+      )
+      .finally(() => datDangLuu((x) => x - 1));
+    await hangCho.current;
   };
   return (
     <section className="khoi cot">
       <div className="hang-nut">
         {oThang}
+        <span role="status" className="mo">
+          {dangLuu ? 'Đang lưu' : luuTot ? 'Đã lưu' : luuTot === false ? 'Lần bấm vừa rồi chưa lưu được' : ''}
+        </span>
         <button
           type="button"
           className="nut day"
@@ -1045,7 +1060,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
         Bấm vào ô để đổi: trống là nghỉ, 1 là đủ công, 0,5 là nửa công. Bấm xong là lưu ngay. Ô viền đậm là ngày đã chấm theo ca, sửa ở mục Lịch làm.
       </p>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table className="cham">
           <thead>
             <tr>
@@ -1096,7 +1111,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: React.ReactNode })
           </tbody>
         </table>
         {data?.nguoi.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
-      </div>
+      </Cuon>
     </section>
   );
 }

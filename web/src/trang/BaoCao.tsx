@@ -2,7 +2,7 @@ import { Download, Printer } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { type Dong, gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { Bang, baoLoi, ChonKy, type Cot, O, Tab, taiBang, useCo, useToi } from '../ui.tsx';
+import { Bang, baoLoi, ChonKy, type Cot, Cuon, O, Tab, taiBang, useCo, useToi } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { BaoCaoThue, DoiSoat } from './Thue.tsx';
 
@@ -298,7 +298,7 @@ function BangTinh({
   if (!d.dong.length) return <div className="khoi trong-rong">Không có số liệu trong kỳ</div>;
   return (
     <div className="khoi" style={{ padding: 0 }}>
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -328,7 +328,7 @@ function BangTinh({
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       <div className="phan-trang khong-in">
         <span className="mo">{d.dong.length} dòng</span>
         <button type="button" className="nut day" onClick={() => void taiBang(file, cot, d.dong).catch(baoLoi)}>
@@ -368,32 +368,34 @@ function CuoiNgay({ ky }: PKy) {
       <div className="luoi2">
         <section className="khoi">
           <h2>Tiền theo phương thức</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Phương thức</th>
-                <th className="so">Thu</th>
-                <th className="so">Chi</th>
-                <th className="so">Còn</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.quy.map((q: Dong) => (
-                <tr key={q.phuong_thuc}>
-                  <td>{PHUONG_THUC[q.phuong_thuc]}</td>
-                  <td className="so">{vnd(q.thu)}</td>
-                  <td className="so">{vnd(q.chi)}</td>
-                  <td className="so">{vnd(q.thu - q.chi)}</td>
+          <Cuon>
+            <table>
+              <thead>
+                <tr>
+                  <th>Phương thức</th>
+                  <th className="so">Thu</th>
+                  <th className="so">Chi</th>
+                  <th className="so">Còn</th>
                 </tr>
-              ))}
-              <tr className="tong">
-                <td>Tổng</td>
-                <td className="so">{vnd(thu)}</td>
-                <td className="so">{vnd(chi)}</td>
-                <td className="so">{vnd(thu - chi)}</td>
-              </tr>
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.quy.map((q: Dong) => (
+                  <tr key={q.phuong_thuc}>
+                    <td>{PHUONG_THUC[q.phuong_thuc]}</td>
+                    <td className="so">{vnd(q.thu)}</td>
+                    <td className="so">{vnd(q.chi)}</td>
+                    <td className="so">{vnd(q.thu - q.chi)}</td>
+                  </tr>
+                ))}
+                <tr className="tong">
+                  <td>Tổng</td>
+                  <td className="so">{vnd(thu)}</td>
+                  <td className="so">{vnd(chi)}</td>
+                  <td className="so">{vnd(thu - chi)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </Cuon>
         </section>
         <section className="khoi">
           <h2>Tiền theo việc</h2>
@@ -416,7 +418,7 @@ function CuoiNgay({ ky }: PKy) {
         {!d.phieu.length ? (
           <p className="mo">Chưa có phiếu nào</p>
         ) : (
-          <div className="cuon">
+          <Cuon>
             <table>
               <thead>
                 <tr>
@@ -448,7 +450,7 @@ function CuoiNgay({ ky }: PKy) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
         )}
       </section>
       <section className="khoi">
@@ -456,7 +458,7 @@ function CuoiNgay({ ky }: PKy) {
         {!d.hang.length ? (
           <p className="mo">Chưa bán hàng nào</p>
         ) : (
-          <div className="cuon">
+          <Cuon>
             <table>
               <thead>
                 <tr>
@@ -477,7 +479,7 @@ function CuoiNgay({ ky }: PKy) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
         )}
       </section>
     </>
@@ -628,23 +630,25 @@ function TaiChinh({ ky }: PKy) {
   );
   return (
     <section className="khoi" style={{ maxWidth: 680 }}>
-      <table>
-        <tbody>
-          {h('Tiền bán hàng', d.tien_ban)}
-          {h('Trừ tiền hàng trả lại', -d.tien_tra)}
-          {h('Doanh thu thuần', d.doanh_thu, true)}
-          {h('Trừ giá vốn hàng bán', -d.gia_von)}
-          {h('Lợi nhuận gộp', d.lai_gop, true)}
-          {h('Trừ hàng xuất hủy', -d.xuat_huy)}
-          {h('Cộng, trừ chênh lệch kiểm kho', -d.lech_kiem_kho)}
-          {h('Trừ chiết khấu cho khách trả nợ', -d.chiet_khau_cho_khach)}
-          {h('Cộng chiết khấu nhà cung cấp cho', d.chiet_khau_duoc_huong)}
-          {!!d.phi_giao && h('Trừ phí trả bên giao hàng', -d.phi_giao)}
-          {h('Trừ chi phí trong sổ quỹ', -d.chi_phi)}
-          {h('Cộng thu nhập khác', d.thu_khac)}
-          {h('Lợi nhuận', d.loi_nhuan, true)}
-        </tbody>
-      </table>
+      <Cuon>
+        <table>
+          <tbody>
+            {h('Tiền bán hàng', d.tien_ban)}
+            {h('Trừ tiền hàng trả lại', -d.tien_tra)}
+            {h('Doanh thu thuần', d.doanh_thu, true)}
+            {h('Trừ giá vốn hàng bán', -d.gia_von)}
+            {h('Lợi nhuận gộp', d.lai_gop, true)}
+            {h('Trừ hàng xuất hủy', -d.xuat_huy)}
+            {h('Cộng, trừ chênh lệch kiểm kho', -d.lech_kiem_kho)}
+            {h('Trừ chiết khấu cho khách trả nợ', -d.chiet_khau_cho_khach)}
+            {h('Cộng chiết khấu nhà cung cấp cho', d.chiet_khau_duoc_huong)}
+            {!!d.phi_giao && h('Trừ phí trả bên giao hàng', -d.phi_giao)}
+            {h('Trừ chi phí trong sổ quỹ', -d.chi_phi)}
+            {h('Cộng thu nhập khác', d.thu_khac)}
+            {h('Lợi nhuận', d.loi_nhuan, true)}
+          </tbody>
+        </table>
+      </Cuon>
     </section>
   );
 }

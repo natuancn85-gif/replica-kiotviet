@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gui, ngayVN, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { Bang, bao, GoiY, type HangTim, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
+import { Bang, bao, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
@@ -31,7 +31,7 @@ export function KhuyenMai() {
         nào người bán đã giảm tay thì không áp thêm.
       </p>
       {loi && <p className="loi">{loi}</p>}
-      <div className="khoi cuon" style={{ padding: 0 }}>
+      <Cuon className="khoi" style={{ padding: 0 }}>
         <table>
           <thead>
             <tr>
@@ -68,7 +68,7 @@ export function KhuyenMai() {
           </tbody>
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có chương trình nào</div>}
-      </div>
+      </Cuon>
       {mo && <FormKm k={mo} dong={() => datMo(null)} xong={() => (datMo(null), lai())} />}
     </main>
   );

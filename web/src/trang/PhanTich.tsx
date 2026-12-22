@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { type Dong, gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { ChonKy, Tab, the } from '../ui.tsx';
+import { ChonKy, Cuon, Tab, the } from '../ui.tsx';
 import { CotDung, lapMoc } from './BaoCao.tsx';
 
 const TRANG: [string, string][] = [
@@ -120,8 +120,7 @@ const Bang = ({
     {!ds.length ? (
       <p className="mo">{rong}</p>
     ) : (
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: vùng cuộn phải nhận được con trỏ để cuộn bằng bàn phím (WCAG 2.1.1)
-      <div className="cuon" style={{ maxHeight: 420, overflow: 'auto' }} tabIndex={0} role="region" aria-label={ten}>
+      <Cuon style={{ maxHeight: 420, overflow: 'auto' }} ten={ten}>
         <table>
           <thead>
             <tr>
@@ -144,7 +143,7 @@ const Bang = ({
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
     )}
   </section>
 );

@@ -3,7 +3,7 @@ import { useContext, useState } from 'react';
 import { AnhSvg } from '../anh-svg.tsx';
 import { type Dong, gio, gui, useTai } from '../api.ts';
 import { svgQr } from '../qr.ts';
-import { bao, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
+import { bao, Cuon, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 
 const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string; doi: (s: string) => void; ac?: string }) => (
   <O ten={ten}>
@@ -183,7 +183,7 @@ export function MayDangNhap({ tatCa }: { tatCa?: boolean }) {
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   return (
-    <div className="cuon">
+    <Cuon>
       <table>
         <thead>
           <tr>
@@ -219,7 +219,7 @@ export function MayDangNhap({ tatCa }: { tatCa?: boolean }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Cuon>
   );
 }
 

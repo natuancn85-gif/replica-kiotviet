@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { bo, type Dong, gio, goi, gui, LOAI_QUY, PHUONG_THUC, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, bao, type Cot, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, type Cot, Cuon, Hop, ChonKy as Ky, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 type Loai = 'khach' | 'ncc' | 'giao_hang';
@@ -809,7 +809,7 @@ export function NhomKhach() {
       </p>
       {loi && <p className="loi">{loi}</p>}
       <div className="khoi" style={{ padding: 0 }}>
-        <div className="cuon">
+        <Cuon>
           <table>
             <thead>
               <tr>
@@ -847,7 +847,7 @@ export function NhomKhach() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Cuon>
         {data?.length === 0 && <p className="trong-rong">Chưa có nhóm nào. Ví dụ: Đại lý giảm 5%, Khách quen giảm 2%.</p>}
       </div>
       {b && (

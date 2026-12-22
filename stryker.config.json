@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.dot-bien.config.ts" },
+  "mutate": ["shared/tinh.ts", "shared/khuyen-mai.ts", "shared/cong.ts"],
+  "reporters": ["clear-text", "json"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "jsonReporter": { "fileName": "reports/dot-bien.json" },
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "concurrency": 4,
+  "timeoutMS": 20000,
+  "tempDirName": ".stryker-tmp",
+  "disableTypeChecks": false
+}

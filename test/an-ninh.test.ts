@@ -479,8 +479,11 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     await luiNgay(m.db, `update nhat_ky set mo_ta = $2 where stt = $1`, [gia!.stt, gia!.mo_ta]);
     expect((await kiemNhatKy(m.db)).sai).toBeNull();
     const [cuoi] = await m.db.q('select * from nhat_ky order by noi desc limit 1');
+    await m.db.q('create table giu_nk as select * from nhat_ky order by noi desc limit 1');
     await luiNgay(m.db, 'delete from nhat_ky where stt = $1', [cuoi!.stt]);
     expect((await kiemNhatKy(m.db)).sai).not.toBeNull();
+    await luiNgay(m.db, 'insert into nhat_ky select * from giu_nk', []);
+    expect((await kiemNhatKy(m.db)).sai).toBeNull();
   });
   it('3.12 dọn đồ hết hạn, không đụng nhật ký, chứng từ, sổ', async () => {
     const dem = async () =>
@@ -493,8 +496,10 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     await m.db.q(`update phien set het_han = now() - interval '1 day'`);
     await m.db.q(`update lenh_da_ghi set luc = now() - interval '8 days'`);
     await m.db.q(`insert into chan_thu values ('1.1.1.1', 1, now() - interval '3 days')`);
+    await m.db.q('create table giu_cu as select * from nhat_ky where stt < 5');
     await luiNgay(m.db, `update nhat_ky set thoi_gian = now() - interval '9 years' where stt < 5`, []);
     const r = await donDep(m.db);
+    await luiNgay(m.db, 'update nhat_ky k set thoi_gian = g.thoi_gian from giu_cu g where g.stt = k.stt', []);
     expect(r.phien).toBeGreaterThan(0);
     expect(r.lenh + r.chan_thu).toBeGreaterThan(0);
     expect(await dem()).toEqual(truoc);

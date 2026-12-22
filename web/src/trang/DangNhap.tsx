@@ -1,3 +1,4 @@
+import { ChartNoAxesCombined, Eye, EyeOff, ShoppingCart } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Dong, gui, lay } from '../api.ts';
@@ -11,6 +12,19 @@ const TEN: Record<Buoc, string> = {
   quen: 'Quên mật khẩu',
   dat_lai: 'Đặt lại mật khẩu',
 };
+
+/** Ô mật khẩu có nút hiện, ẩn chữ đang gõ. */
+function OMatKhau({ v, doi, ten, ...o }: { v: string; doi: (s: string) => void; ten: string; autoComplete: string; minLength?: number }) {
+  const [hien, dat] = useState(false);
+  return (
+    <div className="o-mk">
+      <input aria-label={ten} placeholder={ten} type={hien ? 'text' : 'password'} value={v} onChange={(e) => doi(e.target.value)} required {...o} />
+      <button type="button" aria-label={hien ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={hien} onClick={() => dat(!hien)}>
+        {hien ? <Eye size={18} /> : <EyeOff size={18} />}
+      </button>
+    </div>
+  );
+}
 
 export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   const di = useNavigate();
@@ -75,22 +89,24 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
       }
     });
   const oTen = (
-    <O ten="Tên đăng nhập">
-      <input autoFocus autoComplete="username" autoCapitalize="none" value={ten} onChange={(e) => datTen(e.target.value)} required />
-    </O>
+    <input
+      aria-label="Tên đăng nhập"
+      placeholder="Tên đăng nhập"
+      autoFocus
+      autoComplete="username"
+      autoCapitalize="none"
+      value={ten}
+      onChange={(e) => datTen(e.target.value)}
+      required
+    />
   );
   const veDangNhap = (
-    <button type="button" className="nut trong" onClick={() => doi('mat_khau')}>
+    <button type="button" className="noi" onClick={() => doi('mat_khau')}>
       Đăng nhập bằng mật khẩu
     </button>
   );
   return (
-    <div className="dn">
-      <div className="trai">
-        <span>Sổ Quầy</span>
-        <b>Bán nhanh, sổ sách khớp từng đồng.</b>
-        <p>Bán hàng, kho, công nợ và sổ quỹ của cửa hàng.</p>
-      </div>
+    <main className="dn">
       <form
         key={buoc}
         onSubmit={(e: FormEvent) => {
@@ -98,99 +114,117 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
           void nop(buoc === 'ma2' ? dich : '/');
         }}
       >
-        <h1>{buoc === 'pin' && chon ? `Chào ${chon.ten}` : TEN[buoc]}</h1>
-        {tin && <p role="status">{tin}</p>}
-        {buoc === 'mat_khau' && (
-          <>
-            {oTen}
-            <O ten="Mật khẩu">
-              <input type="password" autoComplete="current-password" value={mk} onChange={(e) => datMk(e.target.value)} required />
-            </O>
-            <Tich ten="Giữ đăng nhập 30 ngày trên máy này" co={nho} doi={datNho} />
-          </>
-        )}
-        {buoc === 'ma2' && (
-          <O ten="Mã 6 số trong ứng dụng xác thực, hoặc một mã dự phòng">
-            <input autoFocus autoComplete="one-time-code" value={ma} maxLength={20} onChange={(e) => datMa(e.target.value)} required />
-          </O>
-        )}
-        {buoc === 'pin' && !chon && (
-          <div className="cot">
-            {nguoi.map((n) => (
-              <button key={n.id} type="button" className="nut to" onClick={() => datChon(n)}>
-                {n.ten}
-              </button>
-            ))}
-          </div>
-        )}
-        {buoc === 'pin' && chon && (
-          <O ten="Mã PIN">
-            <input
-              autoFocus
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={6}
-              value={ma}
-              onChange={(e) => datMa(e.target.value.replace(/\D/g, ''))}
-              required
-            />
-          </O>
-        )}
-        {buoc === 'quen' && (
-          <>
-            <p>Gõ tên đăng nhập. Chủ cửa hàng sẽ nhận được báo và đưa cho bạn một mã dùng một lần.</p>
-            {oTen}
-          </>
-        )}
-        {buoc === 'dat_lai' && (
-          <>
-            {oTen}
-            <O ten="Mã chủ cửa hàng đưa">
-              <input autoComplete="off" autoCapitalize="characters" value={ma} maxLength={20} onChange={(e) => datMa(e.target.value)} required />
-            </O>
-            <O ten="Mật khẩu mới, từ 10 ký tự">
-              <input type="password" autoComplete="new-password" minLength={10} value={mk} onChange={(e) => datMk(e.target.value)} required />
-            </O>
-          </>
-        )}
-        {loi && (
-          <p className="loi" role="alert">
-            {loi}
+        <div className="than">
+          <p className="hieu">
+            <svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">
+              <rect width="32" height="32" rx="7" fill="var(--nav)" />
+              <path d="M8 9h16M8 16h16M8 23h9" stroke="var(--pay)" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+            Sổ Quầy
           </p>
-        )}
-        {(buoc !== 'pin' || chon) && (
-          <button type="submit" className="nut chinh to" disabled={dang}>
-            {{ mat_khau: 'Vào quản lý', ma2: 'Xác nhận', pin: 'Vào bán hàng', quen: 'Báo chủ cửa hàng', dat_lai: 'Đổi mật khẩu' }[buoc]}
-          </button>
-        )}
-        {buoc === 'mat_khau' && (
-          <>
-            <button type="button" className="nut tra" disabled={dang || !ten || !mk} onClick={() => void nop('/ban-hang')}>
-              Vào bán hàng
+          <h1 className={buoc === 'mat_khau' ? 'an-chu' : ''}>{buoc === 'pin' && chon ? `Chào ${chon.ten}` : TEN[buoc]}</h1>
+          {tin && <p role="status">{tin}</p>}
+          {buoc === 'mat_khau' && (
+            <>
+              {oTen}
+              <OMatKhau ten="Mật khẩu" autoComplete="current-password" v={mk} doi={datMk} />
+              <div className="phu">
+                <Tich ten="Duy trì đăng nhập" co={nho} doi={datNho} />
+                <button type="button" className="noi" onClick={() => doi('quen')}>
+                  Quên mật khẩu?
+                </button>
+              </div>
+            </>
+          )}
+          {buoc === 'ma2' && (
+            <O ten="Mã 6 số trong ứng dụng xác thực, hoặc một mã dự phòng">
+              <input autoFocus autoComplete="one-time-code" value={ma} maxLength={20} onChange={(e) => datMa(e.target.value)} required />
+            </O>
+          )}
+          {buoc === 'pin' && !chon && (
+            <div className="cot">
+              {nguoi.map((n) => (
+                <button key={n.id} type="button" className="nut to" onClick={() => datChon(n)}>
+                  {n.ten}
+                </button>
+              ))}
+            </div>
+          )}
+          {buoc === 'pin' && chon && (
+            <O ten="Mã PIN">
+              <input
+                autoFocus
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                value={ma}
+                onChange={(e) => datMa(e.target.value.replace(/\D/g, ''))}
+                required
+              />
+            </O>
+          )}
+          {buoc === 'quen' && (
+            <>
+              <p>Gõ tên đăng nhập. Chủ cửa hàng sẽ nhận được báo và đưa cho bạn một mã dùng một lần.</p>
+              {oTen}
+            </>
+          )}
+          {buoc === 'dat_lai' && (
+            <>
+              {oTen}
+              <O ten="Mã chủ cửa hàng đưa">
+                <input autoComplete="off" autoCapitalize="characters" value={ma} maxLength={20} onChange={(e) => datMa(e.target.value)} required />
+              </O>
+              <OMatKhau ten="Mật khẩu mới, từ 10 ký tự" autoComplete="new-password" minLength={10} v={mk} doi={datMk} />
+            </>
+          )}
+          {loi && (
+            <p className="loi" role="alert">
+              {loi}
+            </p>
+          )}
+          {buoc === 'mat_khau' && nguoi.length > 0 && (
+            <button type="button" className="noi" onClick={() => (datChon(null), doi('pin'))}>
+              Vào nhanh bằng PIN
             </button>
-            {nguoi.length > 0 && (
-              <button type="button" className="nut trong" onClick={() => (datChon(null), doi('pin'))}>
-                Vào nhanh bằng PIN
+          )}
+          {buoc === 'pin' && chon && (
+            <button type="button" className="noi" onClick={() => (datChon(null), doi('pin'))}>
+              Chọn người khác
+            </button>
+          )}
+          {buoc === 'quen' && (
+            <button type="button" className="noi" onClick={() => doi('dat_lai')}>
+              Tôi đã có mã
+            </button>
+          )}
+          {buoc !== 'mat_khau' && veDangNhap}
+        </div>
+        {buoc === 'mat_khau' ? (
+          <div className="hai-nut">
+            <button type="submit" className="quan-ly" disabled={dang}>
+              <ChartNoAxesCombined size={19} aria-hidden="true" /> Quản lý
+            </button>
+            <button
+              type="button"
+              className="ban-hang"
+              disabled={dang}
+              onClick={(e) => e.currentTarget.form!.reportValidity() && void nop('/ban-hang')}
+            >
+              <ShoppingCart size={19} aria-hidden="true" /> Bán hàng
+            </button>
+          </div>
+        ) : (
+          (buoc !== 'pin' || chon) && (
+            <div className="hai-nut">
+              <button type="submit" className="quan-ly" disabled={dang}>
+                {{ ma2: 'Xác nhận', pin: 'Vào bán hàng', quen: 'Báo chủ cửa hàng', dat_lai: 'Đổi mật khẩu' }[buoc]}
               </button>
-            )}
-            <button type="button" className="nut trong" onClick={() => doi('quen')}>
-              Quên mật khẩu
-            </button>
-          </>
+            </div>
+          )
         )}
-        {buoc === 'pin' && chon && (
-          <button type="button" className="nut" onClick={() => (datChon(null), doi('pin'))}>
-            Chọn người khác
-          </button>
-        )}
-        {buoc === 'quen' && (
-          <button type="button" className="nut" onClick={() => doi('dat_lai')}>
-            Tôi đã có mã
-          </button>
-        )}
-        {buoc !== 'mat_khau' && veDangNhap}
       </form>
-    </div>
+    </main>
   );
 }

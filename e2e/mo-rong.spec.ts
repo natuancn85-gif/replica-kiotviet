@@ -1,4 +1,4 @@
-import { batIn, chonKhach, daIn, expect, goi, test, them, vao } from './giup.ts';
+import { batIn, chonKhach, daIn, expect, goi, taoHang, test, them, vao } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
   await vao(page);
@@ -132,16 +132,17 @@ test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có 
 
 test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm rồi đổi điểm', async ({ page }) => {
   await vao(page);
-  await goi(page, 'post', '/api/doi-tac', { loai: 'khach', ten: 'Khách tích điểm' });
+  await goi(page, 'post', '/api/doi-tac', { loai: 'khach', ten: 'Khách góp điểm riêng' });
+  await taoHang(page, { ten: 'Bình tưới riêng', gia_ban: 385_000 });
   await page.goto('/thiet-lap/ban-hang');
   await page.getByLabel(/Mỗi bao nhiêu đồng được 1 điểm/).fill('10000');
   await page.getByRole('button', { name: 'Lưu thiết lập', exact: true }).click();
   await expect(page.getByText(/Đã lưu/)).toBeVisible();
   await page.goto('/khuyen-mai');
   await page.getByRole('button', { name: 'Thêm chương trình' }).click();
-  await page.getByLabel('Tên chương trình').fill('Giảm bình phun');
+  await page.getByLabel('Tên chương trình').fill('Giảm bình tưới');
   await page.getByLabel('Áp dụng cho').selectOption('hang');
-  await page.getByRole('combobox', { name: 'Tìm hàng' }).fill('binh phun');
+  await page.getByRole('combobox', { name: 'Tìm hàng' }).fill('binh tuoi rieng');
   await page.locator('.goi-y [role=option]').first().click();
   await page.getByLabel('Giảm (%)').fill('10');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -151,10 +152,10 @@ test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm r�
   await page.getByLabel('Số lượng mã').fill('1');
   await page.getByLabel('Giảm bao nhiêu tiền').fill('6500');
   await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tạo và tải danh sách mã' }).click()]);
-  const ma = await page.locator('tbody tr td b').first().innerText();
+  const ma = await page.locator('tbody tr').filter({ hasText: '6.500' }).locator('td b').first().innerText();
   await page.goto('/ban-hang');
-  await chonKhach(page, 'tích điểm');
-  await them(page, 'binh phun');
+  await chonKhach(page, 'góp điểm riêng');
+  await them(page, 'binh tuoi rieng');
   await expect(page.locator('[data-tong]')).toHaveText('346.500');
   await page.getByRole('button', { name: 'Nhập mã' }).click();
   await page.getByLabel('Mã voucher').fill(ma);
@@ -193,6 +194,7 @@ test('T043 chấm công, đặt mức lương, ứng tiền, chốt rồi trả 
   const cong = page.locator('.cham tbody tr').filter({ hasText: nguoi });
   await cong.getByRole('button', { name: /ngày 1, nghỉ/ }).click();
   await expect(cong.locator('td').nth(1)).toHaveText('1');
+  await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
   await page.goto('/nhan-vien/luong');
   const dong = page.locator('tbody tr').filter({ hasText: nguoi });
   await expect(dong.locator('td').nth(2)).toHaveText('300.000');

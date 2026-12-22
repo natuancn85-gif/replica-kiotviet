@@ -20,6 +20,6 @@ export default defineConfig({
     command: process.env.E2E_DA_BUILD ? 'npx tsx server/index.ts' : 'npx vite build && npx tsx server/index.ts',
     url: `http://localhost:${cong}`,
     timeout: 90_000,
-    env: { PORT: cong, THU_MUC_DU_LIEU: join(mkdtempSync(join(tmpdir(), 'so-quay-')), 'db') },
+    env: { PORT: cong, TIN_PROXY: '1', THU_MUC_DU_LIEU: join(mkdtempSync(join(tmpdir(), 'so-quay-')), 'db') },
   },
 });

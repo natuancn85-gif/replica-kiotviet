@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type Dong, gio, gui, useTai, vnd } from '../api.ts';
-import { bao, Hop, O, OSo, useLenh } from '../ui.tsx';
+import { bao, Cuon, Hop, O, OSo, useLenh } from '../ui.tsx';
 
 export function HopCa({ dong }: { dong: () => void }) {
   const { data, loi, lai } = useTai<{ dang: Dong | null; dong: Dong[] }>('/api/ca');
@@ -63,7 +63,7 @@ export function HopCa({ dong }: { dong: () => void }) {
         </>
       )}
       {!!data?.dong.length && (
-        <div className="cuon">
+        <Cuon>
           <table>
             <thead>
               <tr>
@@ -90,7 +90,7 @@ export function HopCa({ dong }: { dong: () => void }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Cuon>
       )}
     </Hop>
   );

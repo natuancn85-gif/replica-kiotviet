@@ -406,6 +406,10 @@ describe('T036 T038 T042 ca, thiết lập, lịch sử', () => {
 
 describe('T027 T028 T037 báo cáo khớp sổ', () => {
   it('tổng theo mọi chiều bằng nhau; kho cuối kỳ bằng tồn; tổng quan chạy được', async () => {
+    // Chủ tự bán một đơn: số của thu ngân phải đứng yên.
+    const truoc = await thuNgan.get(`/api/bao-cao/cuoi-ngay?${nay()}`);
+    const h = await taoHang(chu, 'Chủ bán', { ton_dau: 5 });
+    await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 7000 }], thanh_toan: tm(7000) });
     const lay = async (theo: string) => await chu.get(`/api/bao-cao/ban-hang?theo=${theo}&${nay()}`);
     const ngay = await lay('ngay');
     for (const t of ['ngay', 'thang', 'nhan_vien', 'khach']) {
@@ -425,6 +429,8 @@ describe('T027 T028 T037 báo cáo khớp sổ', () => {
     expect(tq.nay.doanh_thu).toBe(ngay.tong.doanh_thu);
     const cuoi = await thuNgan.get(`/api/bao-cao/cuoi-ngay?${nay()}`);
     expect(cuoi.chi_cua_minh).toBe(true);
-    expect(cuoi.ban.doanh_thu).toBeLessThan(ngay.tong.doanh_thu);
+    expect(cuoi.ban.doanh_thu).toBe(truoc.ban.doanh_thu);
+    const caQuay = await chu.get(`/api/bao-cao/cuoi-ngay?${nay()}`);
+    expect([caQuay.chi_cua_minh, caQuay.ban.doanh_thu]).toEqual([false, ngay.tong.doanh_thu]);
   });
 });

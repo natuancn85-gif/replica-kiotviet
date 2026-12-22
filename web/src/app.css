@@ -766,33 +766,117 @@ dialog .duoi {
 .dn {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr minmax(340px, 480px);
-}
-.dn .trai {
-  background: var(--nav);
-  color: var(--on-nav);
-  padding: 48px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.dn .trai b {
-  font-size: clamp(28px, 4vw, 52px);
-  line-height: 1.12;
-  font-weight: 700;
-  max-width: 14ch;
-}
-.dn .trai span {
-  color: var(--pay);
-  font-weight: 700;
-  font-size: 20px;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--nav) url("./nen-dang-nhap.svg") center / cover;
 }
 .dn form {
+  width: min(440px, 100%);
   background: var(--bg);
-  padding: 48px 32px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.dn .than {
+  padding: 28px 24px 32px;
   display: grid;
   gap: 16px;
-  align-content: center;
+}
+.dn .than p,
+.dn .than h1 {
+  margin: 0;
+}
+.dn .hieu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--nav);
+  padding-bottom: 8px;
+}
+.dn input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.o-mk {
+  position: relative;
+}
+.o-mk input:not([type="checkbox"]) {
+  padding-right: 48px;
+}
+.o-mk button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.dn .phu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.dn .phu .noi {
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+}
+.noi {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+}
+.noi:hover {
+  text-decoration: underline;
+}
+.an-chu {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hai-nut {
+  display: flex;
+}
+.hai-nut button {
+  flex: 1;
+  min-height: 54px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hai-nut button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.hai-nut .quan-ly {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hai-nut .ban-hang {
+  background: var(--pay);
+  color: var(--on-pay);
+}
+.hai-nut button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -5px;
 }
 .the-so {
   display: grid;
@@ -895,9 +979,6 @@ dialog .duoi {
   .co-muc,
   .hai,
   .phieu,
-  .dn {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .muc-con {
     display: none;
   }
@@ -906,17 +987,6 @@ dialog .duoi {
   }
   .co-loc > .loc {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  }
-  .dn {
-    grid-template-rows: auto 1fr;
-  }
-  .dn .trai {
-    padding: 24px;
-    gap: 12px;
-  }
-  .dn form {
-    align-content: start;
-    padding: 24px;
   }
   .quay {
     height: auto;

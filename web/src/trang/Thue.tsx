@@ -2,7 +2,7 @@
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
-import { bao, ChonKy, type Cot, Hop, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
+import { bao, ChonKy, type Cot, Cuon, Hop, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 
 const tenThue = (m: string) => THUE_SUAT[m] ?? 'Chưa ghi thuế suất';
@@ -11,7 +11,7 @@ const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
 function BangTinh({ cot, dong, rong }: { cot: Cot[]; dong: Dong[]; rong: string }) {
   if (!dong.length) return <div className="trong-rong">{rong}</div>;
   return (
-    <div className="cuon">
+    <Cuon>
       <table>
         <thead>
           <tr>
@@ -34,7 +34,7 @@ function BangTinh({ cot, dong, rong }: { cot: Cot[]; dong: Dong[]; rong: string 
           ))}
         </tbody>
       </table>
-    </div>
+    </Cuon>
   );
 }
 

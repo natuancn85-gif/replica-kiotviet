@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!CHANGELOG.md
+!server
+!shared
+!web
+!vite.config.ts
+!tsconfig.json

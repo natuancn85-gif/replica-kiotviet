@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: viet-lai-tu-dau-opus56
+    schedule: { interval: weekly }
+    groups:
+      nho: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: viet-lai-tu-dau-opus56
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/, /van-hanh]
+    target-branch: viet-lai-tu-dau-opus56
+    schedule: { interval: weekly }

@@ -448,7 +448,7 @@ export function Bang({
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
   return (
     <div className="khoi" style={{ padding: 0 }} aria-busy={dang}>
-      <div className="cuon">
+      <Cuon>
         <table role={chiTiet ? 'treegrid' : undefined}>
           <thead>
             <tr>
@@ -507,7 +507,7 @@ export function Bang({
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       {!d.length && (
         <div className="trong-rong">
           {dang ? 'Đang tải' : rong}
@@ -605,4 +605,19 @@ export function MucCon({ goc, ds, dang, children }: { goc: string; ds: [string, 
       </div>
     </div>
   );
+}
+
+/** Khung cuộn ngang cho bảng rộng. Khi bảng dài hơn màn hình thì dùng phím mũi tên cuộn được, không chỉ vuốt. */
+export function Cuon({ ten = 'Bảng, cuộn ngang để xem hết', className = '', ...o }: { ten?: string } & React.HTMLAttributes<HTMLElement>) {
+  const r = useRef<HTMLElement>(null);
+  const [dai, dat] = useState(false);
+  useEffect(() => {
+    const e = r.current!;
+    const xem = () => dat(e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight);
+    const q = new ResizeObserver(xem);
+    q.observe(e);
+    for (const c of e.children) q.observe(c);
+    return () => q.disconnect();
+  }, []);
+  return <section ref={r} className={`cuon ${className}`} aria-label={ten} {...(dai ? { tabIndex: 0 } : {})} {...o} />;
 }

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Thử thật các lệnh sao lưu trên một máy PostgreSQL tạm: sao lưu, thử phục hồi, làm hỏng một byte, phục hồi thật, phục hồi tới từng phút, lịch.
+# Chạy trên GitHub mỗi lần đổi mã. Trên máy mình: van-hanh/thu-van-hanh.sh (không chạy bằng root, cần PostgreSQL 16, age, Node).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+GOC="$PWD"
+LAM="$(mktemp -d)"
+MAY="$(find /usr/lib/postgresql -maxdepth 2 -name bin | sort | tail -1)"
+export PATH="$MAY:$PATH" TZ=Asia/Ho_Chi_Minh
+export THU_MUC="$LAM/sao-luu" NGOAI="$LAM/ngoai" WAL="$LAM/wal" TMPDIR="$LAM/tam" PGHOST="$LAM/o" PGPORT=5488 PGDATABASE=so_quay PGUSER=chu_may
+mkdir -p "$THU_MUC" "$NGOAI" "$WAL" "$TMPDIR" "$PGHOST"
+trap 'pg_ctl -D "$LAM/dl" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$LAM"' EXIT
+buoc() { printf '\n== %s\n' "$*"; }
+sai() { echo "KHÔNG ĐẠT: $*"; exit 1; }
+sql() { psql -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
+
+buoc "Dựng máy cơ sở dữ liệu tạm, nạp dữ liệu mẫu bằng chính app"
+initdb -D "$LAM/dl" -U chu_may --auth=trust -E UTF8 --locale=C.UTF-8 >/dev/null
+cat >>"$LAM/dl/postgresql.conf" <<CONF
+listen_addresses = '127.0.0.1'
+port = $PGPORT
+unix_socket_directories = '$PGHOST'
+archive_mode = on
+archive_timeout = 300
+archive_command = 'cp "%p" "$WAL/%f.tam" && mv "$WAL/%f.tam" "$WAL/%f"'
+CONF
+pg_ctl -D "$LAM/dl" -w -l "$LAM/nhat-ky" start >/dev/null
+createdb so_quay
+DATABASE_URL="postgres://chu_may@127.0.0.1:$PGPORT/so_quay" npx tsx server/du-lieu-mau.ts
+HD="$(sql "select count(*) from chung_tu")"
+((HD > 0)) || sai "dữ liệu mẫu rỗng"
+age-keygen -o "$LAM/khoa.txt" 2>/dev/null
+KHOA_CONG="$(age-keygen -y "$LAM/khoa.txt")"
+export KHOA_CONG KHOA_RIENG="$LAM/khoa.txt"
+
+buoc "3.10 Không có khóa thì không chịu sao lưu"
+if KHOA_CONG='' van-hanh/sao-luu.sh thu 2>/dev/null; then sai "sao lưu không mã hóa vẫn chạy"; fi
+
+buoc "3.17 Sao lưu rồi thử phục hồi, khớp từng dòng"
+BAN="$(van-hanh/sao-luu.sh 08:00)"
+[[ -f "$NGOAI/ban-sao/$(basename "$BAN")" ]] || sai "không có bản ngoài máy"
+van-hanh/thu-phuc-hoi.sh "$BAN"
+
+buoc "3.10 Bản sao lưu không đọc được nếu thiếu khóa, không lộ chữ nào"
+[[ "$(head -c 21 "$BAN")" == age-encryption.org/v1 ]] || sai "bản sao lưu không phải tệp mã hóa"
+if grep -aq 'chung_tu\|PGDMP\|argon2' "$BAN"; then sai "bản sao lưu lộ chữ bên trong"; fi
+age-keygen -o "$LAM/khoa-la.txt" 2>/dev/null
+if KHOA_RIENG="$LAM/khoa-la.txt" van-hanh/thu-phuc-hoi.sh "$BAN" 2>/dev/null; then sai "khóa lạ mở được bản sao lưu"; fi
+
+buoc "3.17 Làm hỏng một byte ở giữa thì lệnh báo lỗi"
+cp "$BAN" "$LAM/hong.age"
+VT=$(($(stat -c %s "$BAN") / 2))
+B="$(od -An -tu1 -j "$VT" -N 1 "$BAN" | tr -d ' ')"
+# shellcheck disable=SC2059 # chuỗi định dạng chính là byte cần ghi
+printf "\\x$(printf %02x $((B ^ 1)))" | dd of="$LAM/hong.age" bs=1 seek="$VT" conv=notrunc status=none
+cmp -s "$BAN" "$LAM/hong.age" && sai "chưa làm hỏng được tệp thử"
+if van-hanh/thu-phuc-hoi.sh "$LAM/hong.age" 2>"$LAM/loi"; then sai "bản hỏng vẫn báo tốt"; fi
+grep -q 'bị hỏng' "$LAM/loi" || sai "không nói rõ là bản hỏng"
+[[ -z "$(find "$TMPDIR" -name 'so-quay.*')" ]] || sai "còn sót tệp chưa mã hóa ở thư mục tạm"
+[[ "$(psql -qAtX -d postgres -c "select count(*) from pg_database where datname like 'thu_phuc_hoi%'")" == 0 ]] || sai "còn sót cơ sở dữ liệu tạm"
+
+buoc "3.13 Phục hồi tới từng phút: bán thêm, nhớ giờ, rồi phá dữ liệu"
+van-hanh/sao-luu-nen.sh >/dev/null
+sql "insert into nhom_hang (ten) values ('Trước lúc hỏng')"
+sleep 2
+LUC="$(date '+%Y-%m-%d %H:%M:%S')"
+sleep 2
+sql "delete from nhom_hang where ten = 'Trước lúc hỏng'; insert into nhom_hang (ten) values ('Sau lúc hỏng')"
+sql "select pg_switch_wal()" >/dev/null
+for _ in $(seq 60); do [[ -n "$(ls "$WAL")" ]] && break; sleep 0.5; done
+sleep 1
+van-hanh/day-wal.sh
+[[ -n "$(ls "$NGOAI/wal")" ]] || sai "nhật ký ghi chưa ra ngoài máy"
+[[ -z "$(ls "$WAL")" ]] || sai "nhật ký ghi còn kẹt trong máy"
+DAU=$SECONDS
+TOI="$(van-hanh/phuc-hoi-toi-luc.sh "$LUC")"
+echo "Dựng lại tới $LUC mất $((SECONDS - DAU)) giây"
+van-hanh/thu-phuc-hoi.sh "$TOI"
+
+buoc "Phục hồi thật bằng bản vừa dựng, dữ liệu cũ được giữ lại"
+if van-hanh/phuc-hoi.sh "$TOI" 2>/dev/null; then sai "phục hồi thật mà không bắt xác nhận"; fi
+van-hanh/phuc-hoi.sh "$TOI" DONG-Y
+[[ "$(sql "select string_agg(ten, ',') from nhom_hang where ten like '%lúc hỏng'")" == 'Trước lúc hỏng' ]] || sai "không về đúng thời điểm"
+[[ "$(sql "select count(*) from chung_tu")" == "$HD" ]] || sai "thiếu chứng từ"
+[[ "$(psql -qAtX -d postgres -c "select count(*) from pg_database where datname like 'so_quay_truoc_%'")" == 1 ]] || sai "dữ liệu trước đó không được giữ"
+
+buoc "3.9 Thời gian phục hồi và lượng dữ liệu mất tối đa"
+RTO=$((SECONDS - DAU))
+echo "Phục hồi xong trong $RTO giây (mục tiêu dưới 3.600). Nhật ký ghi đẩy ra chậm nhất 5 phút cộng 1 phút chép (mục tiêu dưới 15 phút)."
+((RTO < 3600)) || sai "phục hồi quá lâu"
+[[ "$(sql "select setting from pg_settings where name = 'archive_timeout'")" == 300 ]] || sai "nhật ký ghi đẩy ra chậm hơn 5 phút"
+
+buoc "3.19 Lịch chạy đúng 5 giờ, chạy bù khi máy ngủ, và ghi rõ lần sót"
+rm -rf "$THU_MUC/.da-chay" "$THU_MUC/nhat-ky.txt"
+for g in 07:59 08:00 08:01 10:00 12:00 15:29 15:30 20:00 20:01; do GIA_NGAY=2026-01-05 GIA_GIO=$g van-hanh/lich.sh mot-luot; done
+[[ "$(grep -c '| sao_luu | .* | tot |' "$THU_MUC/nhat-ky.txt")" == 5 ]] || sai "một ngày phải có đúng 5 bản"
+[[ "$(grep -o '| sao_luu | [0-9:]*' "$THU_MUC/nhat-ky.txt" | cut -d' ' -f4 | tr '\n' ' ')" == '08:00 10:00 12:00 15:30 20:00 ' ]] || sai "sai giờ"
+GIA_NGAY=2026-01-06 GIA_GIO=13:00 van-hanh/lich.sh mot-luot
+[[ "$(grep -c SOT "$THU_MUC/nhat-ky.txt")" == 2 ]] || sai "không ghi lần sót"
+
+buoc "3.19 Lệnh kiểm nhật ký 7 ngày: đủ thì đạt, sót một lần thì báo"
+: >"$THU_MUC/nhat-ky.txt"
+for i in 7 6 5 4 3 2 1; do for g in 08:00 10:00 12:00 15:30 20:00; do
+  echo "$(date -d "$i day ago" +%Y-%m-%d)T$g:05 | sao_luu | $g | tot | so-quay.age | 1M | ngoai: co" >>"$THU_MUC/nhat-ky.txt"
+done; done
+van-hanh/kiem-lich.sh
+sed -i 15d "$THU_MUC/nhat-ky.txt"
+if van-hanh/kiem-lich.sh >/dev/null 2>&1; then sai "sót một lần mà vẫn báo đủ"; fi
+
+echo
+echo "ĐẠT: mọi lệnh sao lưu, phục hồi chạy đúng. Thư mục mã: $GOC"

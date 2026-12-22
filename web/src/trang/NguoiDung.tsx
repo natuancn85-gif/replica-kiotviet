@@ -2,7 +2,7 @@ import { Copy, Pencil, Plus } from 'lucide-react';
 import { useContext, useState } from 'react';
 import { QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { bo, type Dong, gio, goi, gui, sua, useTai } from '../api.ts';
-import { bao, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const NHOM_QUYEN = [...new Set(Object.values(QUYEN).map(([n]) => n))];
@@ -56,7 +56,7 @@ export function NguoiDung() {
           Thêm người dùng
         </button>
       </div>
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -141,7 +141,7 @@ export function NguoiDung() {
           </tbody>
         </table>
         {ds?.length === 0 && <div className="trong-rong">Không có người dùng nào khớp</div>}
-      </div>
+      </Cuon>
       {sua1 && vt && cn && <FormNguoi cu={sua1} vt={vt} cn={cn.filter((c) => c.hoat_dong)} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
       {ma && (
         <Hop ten="Mã đặt lại mật khẩu" dong={() => datMa(null)}>
@@ -405,7 +405,7 @@ export function VaiTro() {
         )}
       </div>
       {!khoa && (
-        <div className="cuon">
+        <Cuon>
           <table>
             <thead>
               <tr>
@@ -442,9 +442,9 @@ export function VaiTro() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Cuon>
       )}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -480,7 +480,7 @@ export function VaiTro() {
             ])}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       {!khoa && (
         <div>
           <button

@@ -63,6 +63,15 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
   };
 }
 
+/** Cấu hình của người gác (server/gac.ts). */
+export const docGac = (env: Record<string, string | undefined> = process.env) => ({
+  app: env.GAC_APP ?? 'http://127.0.0.1:3000/api/san-sang',
+  saoLuu: env.GAC_SAO_LUU ?? 'sao-luu/nhat-ky.txt',
+  canhBaoUrl: env.CANH_BAO_URL || undefined,
+});
+/** Địa chỉ cơ sở dữ liệu cho các lệnh chạy tay. */
+export const docUrl = (env: Record<string, string | undefined> = process.env) => env.DATABASE_URL || undefined;
+
 /** Máy chạy thử tự sinh khóa và giữ cạnh dữ liệu, để người dùng không phải cấu hình gì. */
 function khoaMayThu(thuMuc: string) {
   const f = join(thuMuc, '..', '.khoa-chay-thu');

@@ -18,7 +18,10 @@ const TEN: Record<string, string> = {
   DN: 'PHIẾU ĐẶT HÀNG NHẬP',
   SX: 'PHIẾU SẢN XUẤT',
 };
-const KHO = { K80: ['80mm auto', '3mm'], K58: ['58mm auto', '2mm'], A5: ['A5', '10mm'], A4: ['A4', '14mm'] } as const;
+/** Giấy cuộn phải có chiều dài cụ thể, thiếu là trình duyệt bỏ luôn khổ giấy và in ra khổ A4; `vuaGiay` đo rồi thay số này. */
+const DAI_TAM = '300mm';
+export const CUON = { K80: `80mm ${DAI_TAM}`, K58: `58mm ${DAI_TAM}` };
+const KHO = { K80: [CUON.K80, '3mm'], K58: [CUON.K58, '2mm'], A5: ['A5', '10mm'], A4: ['A4', '14mm'] } as const;
 
 /** In đúng số đã lưu, không tính lại. `tamTinh`: phiếu chưa thanh toán. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
@@ -69,7 +72,7 @@ export function mauIn(
     @page { size: ${KHO[m.kho][0]}; margin: ${KHO[m.kho][1]}; }
     body { font: ${m.co_chu}px/1.4 'Be Vietnam Pro', Arial, sans-serif; margin: 0; color: #000; } h1 { font-size: 1.25em; text-align: center; margin: 8px 0 2px; } p { margin: 2px 0; }
     .g { text-align: center; } .cach { margin-top: 8px; } .nho { font-size: .92em; } table { width: 100%; border-collapse: collapse; } td, th { padding: 3px 0; vertical-align: top; text-align: left; } td.p, th.p { text-align: right; white-space: nowrap; padding-left: 8px; }
-    .h { border-top: 1px solid #000; border-bottom: 1px solid #000; margin: 6px 0; } .h tr + tr td { border-top: 1px dotted #888; } .ke td, .ke th { border: 1px solid #000 !important; padding: 4px 6px; } .dam td { font-weight: 700; font-size: 1.15em; } .huy { border: 2px solid #000; text-align: center; font-weight: 700; padding: 4px; margin: 6px 0; }
+    .h { border-top: 1px solid #000; border-bottom: 1px solid #000; margin: 6px 0; } .h tr + tr td { border-top: 1px dotted #888; } .ke td, .ke th { border: 1px solid #000 !important; padding: 4px 6px; } td:not(.p) { overflow-wrap: anywhere; } .ke td.p { padding-left: 4px; } .ke th.p { padding-left: 4px; white-space: normal; } .dam td { font-weight: 700; font-size: 1.15em; } .huy { border: 2px solid #000; text-align: center; font-weight: 700; padding: 4px; margin: 6px 0; }
     .cong { ${to ? 'width: 50%; margin-left: auto;' : ''} } .ky { display: flex; justify-content: space-around; text-align: center; margin: 14px 0 60px; } .qr svg { width: 36mm; height: 36mm; } .mv { height: 40px; width: 70%; margin: 8px auto 0; }
   </style></head><body>
     <p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(p.chi_nhanh_dia_chi || tl.dia_chi)}<br>${an(p.chi_nhanh_sdt || tl.sdt)}</p>${m.dau ? `<p class="g">${nhieuDong(m.dau)}</p>` : ''}
@@ -113,6 +116,16 @@ export function ganKieu(f: HTMLIFrameElement, css: string) {
   k.replaceSync(css);
   w.document.adoptedStyleSheets = [k];
 }
+/** Giấy cuộn: đo nội dung ở đúng bề rộng in được rồi đặt chiều dài tờ giấy vừa đủ. */
+function vuaGiay(f: HTMLIFrameElement, css: string) {
+  const m = /@page\s*{\s*size:\s*(\d+)mm 300mm;\s*margin:\s*(\d+)mm/.exec(css);
+  if (!m) return css;
+  const le = Number(m[2]);
+  // Đo hẹp hơn một chút: lúc in, chữ có thể rộng hơn trên màn hình nên xuống dòng sớm hơn. Thà dư một dòng giấy còn hơn bị cắt.
+  f.style.width = `calc(${Number(m[1]) - 2 * le}mm - 16px)`;
+  const cao = Math.ceil((f.contentDocument!.documentElement.scrollHeight * 25.4) / 96) + 2 * le + 4;
+  return css.replace(DAI_TAM, `${Math.max(cao, 60)}mm`);
+}
 /** Mở hộp in của trình duyệt mà không rời trang đang làm. */
 export function inPhieu(html: string): Promise<void> {
   return new Promise((xong) => {
@@ -123,6 +136,7 @@ export function inPhieu(html: string): Promise<void> {
     const { than, css } = tachGiay(html);
     f.onload = () => {
       ganKieu(f, css);
+      ganKieu(f, vuaGiay(f, css));
       f.contentWindow!.print();
       setTimeout(() => (f.remove(), xong()), 500);
     };

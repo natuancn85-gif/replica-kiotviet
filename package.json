@@ -15,7 +15,10 @@
     "du-lieu-mau": "tsx server/du-lieu-mau.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "dot-bien": "stryker run && stryker run stryker.so-cai.json && tsx cong-cu/dot-bien.ts",
+    "e2e": "playwright test",
+    "e2e:phu": "vite build --sourcemap && DO_PHU=1 E2E_DA_BUILD=1 playwright test --trace off && tsx e2e/tong-ket-phu.ts",
+    "giay-phep": "tsx cong-cu/giay-phep.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -39,6 +42,8 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
@@ -46,6 +51,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "^4.14.1",
     "fast-check": "^5.0.1",
+    "monocart-coverage-reports": "^3.3.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

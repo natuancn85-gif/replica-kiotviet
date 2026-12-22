@@ -5,7 +5,7 @@ import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { bo, type Dong, gio, goi, gui, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
-import { Bang, bao, ChonKy, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { MauInTrang } from './MauIn.tsx';
@@ -246,7 +246,7 @@ function TaiKhoan() {
         </button>
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -285,7 +285,7 @@ function TaiKhoan() {
           </tbody>
         </table>
         {data?.every((t) => t.loai === 'tien_mat') && <div className="trong-rong">Chưa khai tài khoản nào</div>}
-      </div>
+      </Cuon>
       {b && (
         <Hop
           ten={b.id ? `Sửa ${b.ten}` : 'Thêm tài khoản'}
@@ -378,7 +378,7 @@ function ChiNhanh() {
           Thêm chi nhánh
         </button>
       </div>
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -415,7 +415,7 @@ function ChiNhanh() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       {b && (
         <Hop
           ten={b.id ? `Sửa ${b.ten}` : 'Thêm chi nhánh'}
@@ -491,7 +491,7 @@ function KhoaSo() {
     >
       {loi && <p className="loi">{loi}</p>}
       {!chu && <p className="mo">Chỉ chủ cửa hàng khóa và mở sổ được.</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -533,7 +533,7 @@ function KhoaSo() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       {mo && (
         <XacNhan
           cau={`Mở lại sổ của ${mo.ten}? Mọi chứng từ cũ lại hủy và sửa được. Việc mở sổ được ghi vào lịch sử thao tác.`}
@@ -555,7 +555,7 @@ function NhomHang() {
   const lai = () => (nhom.lai(), nhan.lai());
   const TEN = { nhom: 'nhóm hàng', thuong_hieu: 'thương hiệu', vi_tri: 'vị trí' };
   const bang = (loai: 'nhom' | 'thuong_hieu' | 'vi_tri', ds?: Dong[]) => (
-    <div className="cuon">
+    <Cuon>
       <table>
         <thead>
           <tr>
@@ -599,7 +599,7 @@ function NhomHang() {
         </tbody>
       </table>
       {ds?.length === 0 && <div className="trong-rong">Chưa có {TEN[loai]} nào</div>}
-    </div>
+    </Cuon>
   );
   return (
     <>
@@ -671,7 +671,7 @@ function BangGiaDs() {
           Nhập giá từng hàng
         </button>
       </div>
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -700,7 +700,7 @@ function BangGiaDs() {
           </tbody>
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có bảng giá nào</div>}
-      </div>
+      </Cuon>
       {hop && (
         <Hop
           ten={hop.id ? 'Đổi tên bảng giá' : 'Thêm bảng giá'}

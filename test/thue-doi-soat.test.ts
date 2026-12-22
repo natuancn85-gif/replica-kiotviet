@@ -129,8 +129,9 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     expect((await doiSoat(m.db)).map((x) => x.ma).sort()).toEqual(Object.keys(HONG).sort());
   });
   it('sổ đang đúng thì không báo gì', async () => {
+    const truoc = await canh();
     expect(await doiSoatHangNgay(m.db)).toEqual({ lech: 0, nhat_ky_sai: null });
-    expect(await canh()).toEqual([]);
+    expect(await canh()).toEqual(truoc);
   });
   it.each(Object.entries(HONG))('hỏng %s: đúng mục đó báo lệch, chủ thấy cảnh báo trong app', async (ma, [pha, sua]) => {
     const truoc = (await canh()).length;

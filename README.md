@@ -59,7 +59,7 @@ Mở Chrome, gõ `localhost:3000` vào ô địa chỉ, nhấn **Enter**. Đăng
 | `thungan` | Thu ngân, chỉ bán hàng |
 | `thukho` | Thủ kho |
 
-Bấm **Vào quản lý** để xem hàng hóa, báo cáo. Bấm **Vào bán hàng** để mở màn hình quầy.
+Bấm **Quản lý** để xem hàng hóa, báo cáo. Bấm **Bán hàng** để mở màn hình quầy.
 
 ### Tắt app và mở lại lần sau
 

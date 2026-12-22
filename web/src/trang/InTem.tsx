@@ -5,7 +5,7 @@ import { svgMaVach } from '../../../shared/ma-vach.ts';
 import { XemGiay } from '../anh-svg.tsx';
 import { lay, thamSo, vnd } from '../api.ts';
 import { an, inPhieu } from '../in.ts';
-import { baoLoi, GoiY, type HangTim, O, OSo, Tich, useToi, veHang } from '../ui.tsx';
+import { baoLoi, Cuon, GoiY, type HangTim, O, OSo, Tich, useToi, veHang } from '../ui.tsx';
 
 /** Khổ giấy: rộng, cao trang; số tem một hàng; cỡ tem; lề. Đơn vị mm. */
 const KHO: Record<string, { ten: string; trang: string; cot: number; rong: number; cao: number; le: string; ho: number }> = {
@@ -65,7 +65,7 @@ export function InTem() {
         <div className="khoi">
           <GoiY<HangTim> goiY="Tìm hàng để in tem" url={(q) => `/api/hang-hoa/tim?${thamSo({ q })}`} ve={veHang} chon={them} nhanh />
           {ds.length > 0 && (
-            <div className="cuon" style={{ marginTop: 12 }}>
+            <Cuon style={{ marginTop: 12 }}>
               <table>
                 <thead>
                   <tr>
@@ -102,7 +102,7 @@ export function InTem() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Cuon>
           )}
           {!ds.length && <div className="trong-rong">Chưa chọn hàng nào. Hàng chưa có mã vạch thì tem in mã hàng, máy quét vẫn đọc được.</div>}
         </div>

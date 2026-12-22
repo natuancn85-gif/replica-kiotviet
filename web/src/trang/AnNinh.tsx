@@ -1,7 +1,7 @@
 // Trang của chủ cửa hàng: báo động an ninh, máy đang đăng nhập, tình trạng máy chủ, phiên bản.
 import { useContext } from 'react';
 import { type Dong, gio, gui, useTai, vnd } from '../api.ts';
-import { Bang, bao, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
+import { Bang, bao, Cuon, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 import { MayDangNhap } from './TaiKhoan.tsx';
 
 const LOAI: Record<string, string> = {
@@ -101,7 +101,7 @@ export function MayChu() {
               {c}
             </p>
           ))}
-          <div className="cuon">
+          <Cuon>
             <table>
               <thead>
                 <tr>
@@ -124,7 +124,7 @@ export function MayChu() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
         </section>
       )}
     </>

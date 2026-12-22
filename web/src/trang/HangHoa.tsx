@@ -2,7 +2,26 @@ import { Copy, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { type Dong, gio, goi, gui, lay, soLe, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
-import { Bang, bao, baoLoi, type Cot, GoiY, type HangTim, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import {
+  Bang,
+  bao,
+  baoLoi,
+  type Cot,
+  Cuon,
+  GoiY,
+  type HangTim,
+  Hop,
+  O,
+  OSo,
+  OTim,
+  Tab,
+  Tich,
+  useCho,
+  useCo,
+  useLenh,
+  useToi,
+  XacNhan,
+} from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { NhapFile } from './NhapFile.tsx';
 import { DsLo } from './TrangLo.tsx';
@@ -371,7 +390,7 @@ export function FormHang({
             }}
           />
           {b.thanh_phan.length > 0 && (
-            <div className="cuon">
+            <Cuon>
               <table>
                 <thead>
                   <tr>
@@ -406,7 +425,7 @@ export function FormHang({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Cuon>
           )}
           <p className="mo" style={{ margin: '8px 0 0' }}>
             {vonTp !== null && b.thanh_phan.length > 0 && (

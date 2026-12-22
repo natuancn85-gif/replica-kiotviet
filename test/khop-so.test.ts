@@ -322,7 +322,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
   const DAU = '2026-04-01';
   let b: Bo;
   const id: Record<string, string> = {};
-  beforeAll(async () => {
+  const nen = async () => {
     m = await dung();
     b = await bo(m);
     chu = b.chu;
@@ -350,74 +350,82 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: b.n.nv, ngay, loai: 'lam', cong: sl / 2 });
       await chu.post('/api/lich-lam', { nhan_vien: [b.n.nv], ca_id: b.n.ca, ngay: [ngay] });
     }
-  });
-  afterAll(() => m.don());
-
-  // Mỗi đường có lọc theo ngày: đọc ra một con số bằng 1 ở ngày 31/3 và bằng 2 ở ngày 1/4.
-  type Doc = (x: any) => number;
-  const doanhThu = (n: number) => n / 111_000;
-  const dem1 = (ds: unknown[], n: number) => (ds.length === 1 ? n : Number.NaN);
-  const DOC: Record<string, Doc> = {
-    'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
-    'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
-    'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),
-    'GET /api/sua-chua': (x) => dem1(x.dong, Number(x.dong[0].tinh_trang.slice(4))),
-    'GET /api/nhat-ky': (x) =>
-      dem1(
-        x.dong.filter((d: { viec: string }) => d.viec === 'ban_hang'),
-        /111\.000/.test(JSON.stringify(x)) ? 1 : 2,
-      ),
-    'GET /api/bao-cao/ban-hang': (x) => dem1(x.dong, doanhThu(x.tong.doanh_thu)),
-    'GET /api/bao-cao/kho': (x) => Number(x.tong.xuat),
-    'GET /api/bao-cao/cong-no': (x) => x.tong.tang / 100_000,
-    'GET /api/bao-cao/tai-chinh': (x) => doanhThu(x.doanh_thu),
-    'GET /api/bao-cao/tong-quan': (x) => dem1(x.bieu_do, doanhThu(x.nay.doanh_thu)),
-    'GET /api/bao-cao/cuoi-ngay': (x) => dem1(x.phieu, doanhThu(x.ban.doanh_thu)) + (x.quy[0].thu / 11_000 - doanhThu(x.ban.doanh_thu)),
-    'GET /api/doi-soat': (x) => dem1(x.ca, x.ca[0].lech),
-    'GET /api/lich-lam': (x) => dem1(x.lich, 2 * Number(x.cham.find((c: { cong: string }) => Number(c.cong) > 0)?.cong)),
-    'GET /api/phan-tich/hang-hoa': (x) => dem1(x.phan_loai, x.phan_loai[0].so_luong),
-    'GET /api/phan-tich/khach-hang': (x) => (x.khach.length === 1 ? doanhThu(x.khach[0].mua) : Number.NaN),
-    'GET /api/phan-tich/kinh-doanh': (x) => dem1(x.theo_ngay, doanhThu(x.nay.doanh_thu)),
-    'GET /api/thue/bang-ke': (x) => dem1(x.dong, x.tong.chua_thue / (111_000 - thueTrong(111_000, '10'))),
-    'GET /api/nhan-vien/cham-cong': (x) => 2 * Number(x.cong.find((c: { ngay: string; cong: string }) => Number(c.cong) > 0).cong),
-    'GET /api/nhan-vien/luong': (x) => 2 * x.find((n: { ten: string }) => /Người làm/.test(n.ten)).cong,
   };
-  const goc = async (d: string) => {
-    const [p, q = ''] = (await XEM[d]!(b)).split('?');
-    return `${p}?${q.split('&').filter((x) => x && !/^(tu|den|thang)=/.test(x)).join('&')}`; // biome-ignore format: gọn
-  };
+  describe('xem', () => {
+    beforeAll(nen);
+    afterAll(() => m.don());
 
-  it('mọi đường có lọc theo ngày hoặc tháng đều có mặt trong bài này', async () => {
-    const co: string[] = [];
-    for (const d of moiDuong(m.app).filter((x) => x.startsWith('GET ') && !CONG_KHAI[x]))
-      for (const t of ['tu', 'thang'])
-        if ((await chu.thu('GET', `${await goc(d)}&${t}=khong-phai-ngay&den=2026-01-01`)).status === 400) {
-          co.push(d);
-          break;
-        }
-    expect([...new Set(co)].sort()).toEqual(Object.keys(DOC).sort());
+    // Mỗi đường có lọc theo ngày: đọc ra một con số bằng 1 ở ngày 31/3 và bằng 2 ở ngày 1/4.
+    type Doc = (x: any) => number;
+    const doanhThu = (n: number) => n / 111_000;
+    const dem1 = (ds: unknown[], n: number) => (ds.length === 1 ? n : Number.NaN);
+    const DOC: Record<string, Doc> = {
+      'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
+      'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
+      'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),
+      'GET /api/sua-chua': (x) => dem1(x.dong, Number(x.dong[0].tinh_trang.slice(4))),
+      'GET /api/nhat-ky': (x) =>
+        dem1(
+          x.dong.filter((d: { viec: string }) => d.viec === 'ban_hang'),
+          /111\.000/.test(JSON.stringify(x)) ? 1 : 2,
+        ),
+      'GET /api/bao-cao/ban-hang': (x) => dem1(x.dong, doanhThu(x.tong.doanh_thu)),
+      'GET /api/bao-cao/kho': (x) => Number(x.tong.xuat),
+      'GET /api/bao-cao/cong-no': (x) => x.tong.tang / 100_000,
+      'GET /api/bao-cao/tai-chinh': (x) => doanhThu(x.doanh_thu),
+      'GET /api/bao-cao/tong-quan': (x) => dem1(x.bieu_do, doanhThu(x.nay.doanh_thu)),
+      'GET /api/bao-cao/cuoi-ngay': (x) => dem1(x.phieu, doanhThu(x.ban.doanh_thu)) + (x.quy[0].thu / 11_000 - doanhThu(x.ban.doanh_thu)),
+      'GET /api/doi-soat': (x) => dem1(x.ca, x.ca[0].lech),
+      'GET /api/lich-lam': (x) => dem1(x.lich, 2 * Number(x.cham.find((c: { cong: string }) => Number(c.cong) > 0)?.cong)),
+      'GET /api/phan-tich/hang-hoa': (x) => dem1(x.phan_loai, x.phan_loai[0].so_luong),
+      'GET /api/phan-tich/khach-hang': (x) => (x.khach.length === 1 ? doanhThu(x.khach[0].mua) : Number.NaN),
+      'GET /api/phan-tich/kinh-doanh': (x) => dem1(x.theo_ngay, doanhThu(x.nay.doanh_thu)),
+      'GET /api/thue/bang-ke': (x) => dem1(x.dong, x.tong.chua_thue / (111_000 - thueTrong(111_000, '10'))),
+      'GET /api/nhan-vien/cham-cong': (x) => 2 * Number(x.cong.find((c: { ngay: string; cong: string }) => Number(c.cong) > 0).cong),
+      'GET /api/nhan-vien/luong': (x) => 2 * x.find((n: { ten: string }) => /Người làm/.test(n.ten)).cong,
+    };
+    const goc = async (d: string) => {
+      const [p, q = ''] = (await XEM[d]!(b)).split('?');
+      return `${p}?${q.split('&').filter((x) => x && !/^(tu|den|thang)=/.test(x)).join('&')}`; // biome-ignore format: gọn
+    };
+
+    it('mọi đường có lọc theo ngày hoặc tháng đều có mặt trong bài này', async () => {
+      const co: string[] = [];
+      for (const d of moiDuong(m.app).filter((x) => x.startsWith('GET ') && !CONG_KHAI[x]))
+        for (const t of ['tu', 'thang'])
+          if ((await chu.thu('GET', `${await goc(d)}&${t}=khong-phai-ngay&den=2026-01-01`)).status === 400) {
+            co.push(d);
+            break;
+          }
+      expect([...new Set(co)].sort()).toEqual(Object.keys(DOC).sort());
+    });
+    it.each(Object.entries(DOC))('%s', async (d, doc) => {
+      const u = await goc(d);
+      const theoThang = /cham-cong|luong/.test(d);
+      const xem = async (a: string, z: string) => doc(await chu.get(theoThang ? `${u}&thang=${a.slice(0, 7)}` : `${u}&tu=${a}&den=${z}`));
+      expect(await xem(CUOI, CUOI), 'riêng ngày 31/3').toBeCloseTo(1, 3);
+      expect(await xem(DAU, DAU), 'riêng ngày 1/4').toBeCloseTo(2, 3);
+      if (!theoThang) {
+        expect(await xem('2026-03-01', CUOI), 'cả tháng 3').toBeCloseTo(1, 3);
+        expect(await xem(DAU, '2026-04-30'), 'cả tháng 4').toBeCloseTo(2, 3);
+        expect(await xem('2026-04-01', '2026-06-30'), 'quý 2').toBeCloseTo(2, 3);
+      }
+    });
+    it('báo cáo theo tháng tách đúng hai tháng', async () => {
+      const r = await chu.get('/api/bao-cao/ban-hang?theo=thang&tu=2026-01-01&den=2026-06-30');
+      expect(r.dong.map((x: { ten: string; doanh_thu: number }) => [x.ten, x.doanh_thu])).toEqual([['2026-03', 111_000], ['2026-04', 222_000]]); // biome-ignore format: gọn
+    });
   });
-  it.each(Object.entries(DOC))('%s', async (d, doc) => {
-    const u = await goc(d);
-    const theoThang = /cham-cong|luong/.test(d);
-    const xem = async (a: string, z: string) => doc(await chu.get(theoThang ? `${u}&thang=${a.slice(0, 7)}` : `${u}&tu=${a}&den=${z}`));
-    expect(await xem(CUOI, CUOI), 'riêng ngày 31/3').toBeCloseTo(1, 3);
-    expect(await xem(DAU, DAU), 'riêng ngày 1/4').toBeCloseTo(2, 3);
-    if (!theoThang) {
-      expect(await xem('2026-03-01', CUOI), 'cả tháng 3').toBeCloseTo(1, 3);
-      expect(await xem(DAU, '2026-04-30'), 'cả tháng 4').toBeCloseTo(2, 3);
-      expect(await xem('2026-04-01', '2026-06-30'), 'quý 2').toBeCloseTo(2, 3);
-    }
-  });
-  it('báo cáo theo tháng tách đúng hai tháng', async () => {
-    const r = await chu.get('/api/bao-cao/ban-hang?theo=thang&tu=2026-01-01&den=2026-06-30');
-    expect(r.dong.map((x: { ten: string; doanh_thu: number }) => [x.ten, x.doanh_thu])).toEqual([['2026-03', 111_000], ['2026-04', 222_000]]); // biome-ignore format: gọn
-  });
-  it('khóa sổ tới hết 31/3: hóa đơn 23:59:59.999 bị giữ, hóa đơn 00:00:00 vẫn hủy được', async () => {
-    await chu.put(`/api/chi-nhanh/${b.cn}/khoa-so`, { den_ngay: CUOI });
-    const r = await chu.thu('POST', `/api/chung-tu/${id[CUOI]}/huy`, HUY);
-    expect([r.status, r.body.loi]).toEqual([409, expect.stringMatching(/31\/03\/2026/)]);
-    expect((await chu.thu('POST', `/api/chung-tu/${id[DAU]}/huy`, HUY)).status).toBe(200);
-    expect((await doiSoat(m.db)).flatMap((x) => x.lech)).toEqual([]);
+  // Dữ liệu riêng, vì bài này khóa sổ và hủy hóa đơn.
+  describe('khóa sổ', () => {
+    beforeAll(nen);
+    afterAll(() => m.don());
+    it('khóa sổ tới hết 31/3: hóa đơn 23:59:59.999 bị giữ, hóa đơn 00:00:00 vẫn hủy được', async () => {
+      await chu.put(`/api/chi-nhanh/${b.cn}/khoa-so`, { den_ngay: CUOI });
+      const r = await chu.thu('POST', `/api/chung-tu/${id[CUOI]}/huy`, HUY);
+      expect([r.status, r.body.loi]).toEqual([409, expect.stringMatching(/31\/03\/2026/)]);
+      expect((await chu.thu('POST', `/api/chung-tu/${id[DAU]}/huy`, HUY)).status).toBe(200);
+      expect((await doiSoat(m.db)).flatMap((x) => x.lech)).toEqual([]);
+    });
   });
 });

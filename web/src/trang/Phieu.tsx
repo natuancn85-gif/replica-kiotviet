@@ -10,6 +10,7 @@ import {
   baoLoi,
   ChonKy,
   type Cot,
+  Cuon,
   GoiY,
   type HangTim,
   Hop,
@@ -269,7 +270,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
         }
       />
       {!!ds.length && (
-        <div className="cuon">
+        <Cuon>
           <table>
             <thead>
               <tr>
@@ -312,7 +313,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Cuon>
       )}
       {khach ? (
         <div className="hang-nut">
@@ -631,7 +632,7 @@ function Lap({
               {sx && 'Chỉ hiện hàng đã khai nguyên liệu trong phần sửa hàng hóa.'}
             </div>
           ) : (
-            <div className="cuon">
+            <Cuon>
               <table>
                 <thead>
                   <tr>
@@ -703,7 +704,7 @@ function Lap({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Cuon>
           )}
           {sx && canTp.length > 0 && (
             <div>

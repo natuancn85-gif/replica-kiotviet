@@ -1,7 +1,7 @@
 import { Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { type Dong, lay, soLe, useTai } from '../api.ts';
-import { bao, baoLoi, Hop, OSo } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, OSo } from '../ui.tsx';
 
 /** Lô của một dòng phiếu; số lượng luôn tính theo đơn vị cơ bản. Serial là lô có đúng một cái. */
 export interface LoDong {
@@ -181,7 +181,7 @@ function HopNhap({
         </>
       ) : (
         <>
-          <div className="cuon">
+          <Cuon>
             <table>
               <thead>
                 <tr>
@@ -229,7 +229,7 @@ function HopNhap({
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
           <div>
             <button type="button" className="nut" onClick={() => dat([...ds, { so_lo: '', han_dung: '', so_luong: Math.max(0, can - tongLo(ds)) }])}>
               <Plus size={16} />
@@ -312,7 +312,7 @@ function HopChon({
         </div>
       )}
       {(data || nguon) && !ds.length && <p className="mo">Kho này chưa có {sr ? 'serial' : 'lô'} nào của hàng này.</p>}
-      <div className="cuon" style={{ maxHeight: '46vh' }}>
+      <Cuon style={{ maxHeight: '46vh' }}>
         <table>
           <thead>
             <tr>
@@ -366,7 +366,7 @@ function HopChon({
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       <p className="mo" style={{ margin: 0 }}>
         Dòng hàng đang cần {soLe(can)} {donVi}. Bấm Xong thì số lượng đổi theo tổng đã chọn.
       </p>

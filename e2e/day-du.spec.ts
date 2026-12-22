@@ -1,6 +1,6 @@
 // Các tính năng thêm ở lượt rà toàn bộ: mỗi bài đi hết một việc như người bán hàng làm.
 import type { Page } from '@playwright/test';
-import { batIn, chonKhach, daIn, expect, test, them, vao } from './giup.ts';
+import { batIn, chonKhach, daIn, expect, goi, test, them, vao } from './giup.ts';
 
 const tim = async (page: Page, ten: string) => {
   await page.getByRole('combobox', { name: /Tìm hàng/ }).fill(ten);
@@ -290,6 +290,10 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
   await page.getByRole('button', { name: 'Đơn hàng' }).click();
   await expect(page.getByRole('link', { name: 'Trả hàng' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Giao hàng', exact: true })).toHaveCount(0);
+  // Trả lại như cũ để bài khác không bị khóa sổ hay thiếu tính năng.
+  const { thiet_lap, chi_nhanh } = await goi(page, 'get', '/api/toi');
+  await goi(page, 'put', '/api/thiet-lap', { ...thiet_lap, dung_giao_hang: true });
+  for (const c of chi_nhanh) await goi(page, 'put', `/api/chi-nhanh/${c.id}/khoa-so`, { den_ngay: null });
 });
 
 test('T056 thêm ảnh hàng, ảnh hiện ở danh sách và lưới bán', async ({ page }) => {

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { MOI_QUYEN } from '../shared/quyen.ts';
 import { boDau } from '../shared/tinh.ts';
 import { khoiTao } from './app.ts';
+import { docUrl } from './cau-hinh.ts';
 import { banHang, nhapHang, zBan, zNhap } from './chung-tu.ts';
 import { type Db, moDb } from './db.ts';
 import { taoMatKhau } from './mat-khau.ts';
@@ -224,7 +225,7 @@ export async function napDuLieuMau(db: Db) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const db = await moDb({ url: process.env.DATABASE_URL, thuMuc: 'du-lieu' });
+  const db = await moDb({ url: docUrl(), thuMuc: 'du-lieu' });
   await khoiTao(db);
   if ((await db.q('select 1 from nguoi_dung limit 1')).length) console.log('Đã có dữ liệu, không nạp nữa');
   else {

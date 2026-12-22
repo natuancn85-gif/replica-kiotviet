@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gui, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { bao, Hop, useLenh } from '../ui.tsx';
+import { bao, Cuon, Hop, useLenh } from '../ui.tsx';
 
 const COT: [string, string][] = [
   ['ma', 'Mã hàng'],
@@ -129,7 +129,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
               <b className="duong">File đúng.</b> Sẽ thêm {vnd(kq.moi)} hàng mới, sửa {vnd(kq.sua)} hàng đã có.
             </p>
           )}
-          <div className="cuon" style={{ maxHeight: '40vh' }}>
+          <Cuon style={{ maxHeight: '40vh' }}>
             <table>
               <thead>
                 <tr>
@@ -152,7 +152,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
           {ds.length > 100 && <p className="mo">Đang xem 100 trong {vnd(ds.length)} dòng.</p>}
         </>
       )}

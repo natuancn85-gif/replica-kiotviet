@@ -5,7 +5,7 @@ import { bo, type Dong, goi, gui, ngayVN, PHUONG_THUC, soLe, useTai, vnd } from 
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, GoiY, type HangTim, Hop, O, OSo, the, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
   cong: ['Theo ngày công', 'một công'],
@@ -32,7 +32,7 @@ export function HoaHong() {
         </button>
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -67,7 +67,7 @@ export function HoaHong() {
           </tbody>
         </table>
         {data?.length === 0 && <div className="trong-rong">Chưa có bảng hoa hồng nào</div>}
-      </div>
+      </Cuon>
       {b && <FormHoaHong cu={b} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
       {xoa && (
         <XacNhan
@@ -149,7 +149,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () 
           chon={(h) => them({ nhom_id: null, hang_hoa_id: h.hang_hoa_id, kieu: 'phan_tram', muc: chung, ten: h.ten })}
         />
       </div>
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -196,7 +196,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: Dong; dong: () => void; xong: () 
           </tbody>
         </table>
         {!ds.length && <div className="trong-rong">Chưa có mức riêng, mọi hàng tính theo mức chung</div>}
-      </div>
+      </Cuon>
       <p className="mo" style={{ margin: 0 }}>
         Hàng có mức riêng thì tính theo mức riêng, không có thì theo nhóm, không có nữa thì theo mức chung.
       </p>
@@ -269,7 +269,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
         Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
       </p>
       {loi && <p className="loi">{loi}</p>}
-      <div className="cuon">
+      <Cuon>
         <table>
           <thead>
             <tr>
@@ -332,7 +332,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
           </tbody>
         </table>
         {ds?.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
-      </div>
+      </Cuon>
       {hop?.viec === 'bo' && (
         <XacNhan
           cau={`Bỏ chốt lương của ${hop.n.ten}? Bảng lương quay về tạm tính, thưởng và phạt phải nhập lại.`}

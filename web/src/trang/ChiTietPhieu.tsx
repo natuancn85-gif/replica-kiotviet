@@ -6,7 +6,7 @@ import { tienTraDong } from '../../../shared/tinh.ts';
 import { type Dong, gio, gui, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { guiChon, type LoDong, NutLo, ngayLo } from './Lo.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
@@ -128,7 +128,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           </div>
         ))}
       </div>
-      <div className="cuon">
+      <Cuon>
         <table style={{ background: 'var(--bg)' }}>
           <thead>
             <tr>
@@ -194,7 +194,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </Cuon>
       <div className="hang-nut" style={{ alignItems: 'start', marginTop: 12 }}>
         <div>
           {p.quy.map((q: Dong) => (
@@ -242,7 +242,9 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               </>
             )}
             <span>Tổng cộng</span>
-            <b style={{ fontSize: 18 }}>{vnd(p.tong)}</b>
+            <b style={{ fontSize: 18 }} data-tong-phieu>
+              {vnd(p.tong)}
+            </b>
             {!!p.tien_thue && (
               <>
                 <span>Trong đó thuế GTGT</span>
@@ -487,7 +489,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
               Trả tất cả
             </button>
           </div>
-          <div className="cuon">
+          <Cuon>
             <table>
               <thead>
                 <tr>
@@ -539,7 +541,7 @@ function HopTra({ p, dong, xong }: { p: Dong; dong: () => void; xong: () => void
                 ))}
               </tbody>
             </table>
-          </div>
+          </Cuon>
           <div className="luoi2">
             {ban && (
               <O ten="Phí trả hàng, trừ vào tiền trả khách">

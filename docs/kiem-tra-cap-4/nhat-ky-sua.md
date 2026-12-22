@@ -24,3 +24,17 @@ Mỗi dòng một lần sửa, ghi ngay khi sửa. Cột cuối là bài thử g
 | 4.9 | Chưa có tài liệu đường dẫn máy chủ | `cong-cu/duong-dan.ts` sinh `docs/duong-dan.md` | `test/tai-lieu.test.ts` |
 | 7.5 | Với 12.000 mặt hàng: tìm ở trang Hàng hóa mất tới 0,78 giây; phân tích kinh doanh ba năm mất 3 giây | `server/routes/hang-hoa.ts` dùng tập con thay vì dò từng dòng (dưới 0,5 giây); `server/routes/phan-tich.ts` gộp 7 truy vấn thành một (0,6 giây) | `test/du-lieu-lon.test.ts` |
 | 4.3 | Báo cáo công nợ và bán hàng theo hàng, theo khách trả hết một lần, tối đa 5.000 và 2.000 dòng; dòng tổng công nợ cộng từ danh sách đã cắt nên sai khi có trên 5.000 khách | chia trang ở máy chủ, tổng do cơ sở dữ liệu cộng | `test/du-lieu-lon.test.ts` chia trang |
+| 5.6 | Hóa đơn giấy cuộn 58 mm và 80 mm khai khổ "dài tự động", trình duyệt không hiểu nên bỏ luôn khổ giấy và in ra khổ to. Nay đo nội dung rồi đặt chiều dài vừa đủ | `web/src/in.ts`, `web/src/trang/BaoHanh.tsx` | `e2e/quay.spec.ts` 5.6, đo khổ tệp PDF |
+| 5.6 | Hóa đơn A5 có đủ cột thì bảng dài hơn tờ giấy 167 điểm ảnh | `web/src/in.ts` | `e2e/quay.spec.ts` 5.6 A5 |
+| 5.9 | Mọi màn nằm chung một tệp, máy nào mở lần đầu cũng phải tải hết (186 KB). Nay chỉ tải phần đăng nhập và bán hàng, 137 KB | `web/src/main.tsx` | `e2e/quay.spec.ts` 5.9 |
+| 5.10 | Trên điện thoại, bảng rộng ở 11 màn chỉ vuốt được, không cuộn được bằng bàn phím | `web/src/ui.tsx` `Cuon`, dùng ở mọi bảng | `e2e/man.spec.ts` |
+| 5.5 | Chấm công ở ngày đã khóa sổ: ô hiện số mới một lúc rồi tự mất, không nói rõ là chưa lưu. Bấm nhanh nhiều lần có thể lưu sai thứ tự | `web/src/trang/NhanVien.tsx` | `e2e/mo-rong.spec.ts` T043 |
+| 5.5 | Trang đăng nhập giữ một đường truyền treo sau khi hỏi máy chủ | `web/src/api.ts` | `e2e/quay.spec.ts` 5.9 |
+| 1.2 | Màn đăng nhập viết lại theo bố cục chủ cửa hàng gửi, có nút hiện và ẩn mật khẩu | `web/src/trang/DangNhap.tsx` | `e2e/dang-nhap.spec.ts` |
+| 7.13 | 12 bài thử chỉ xanh khi chạy đúng thứ tự, hai kịch bản trình duyệt đỏ vì dùng chung dữ liệu | `test/`, `e2e/` | CI chạy xáo thứ tự, và từng tệp chạy riêng |
+| 7.11 | Bài thử cũ chỉ bắt 0% đến 67% lỗi cố ý cài vào luật tiền; thêm bài tính tay. Tìm thấy một vòng lặp thừa trong hàm chia giảm giá | `shared/tinh.ts`, `test/luat-tien.test.ts`, `test/luat-luong.test.ts`, `test/so-cai.test.ts` | `npm run dot-bien`, tệp nào dưới 80% thì đỏ |
+| 3.10 3.13 3.17 | Chưa có sao lưu. Viết lệnh sao lưu mã hóa, thử phục hồi, phục hồi tới từng phút | `van-hanh/` | `van-hanh/thu-van-hanh.sh` chạy thật trong CI |
+| 1.15 6.2 6.7 6.12 | Chưa có gói cài máy chủ. Viết gói Docker có HTTPS, lệnh cài, lệnh cập nhật tự quay về bản cũ | `Dockerfile`, `compose.yaml`, `van-hanh/` | `van-hanh/thu-cap-nhat.sh` chạy thật trong CI |
+| 6.3 | Không ai báo khi app ngừng. Thêm người gác chạy riêng | `server/gac.ts` | `test/gac.test.ts` |
+| 4.5 | Hai lệnh tự đọc biến môi trường, bỏ qua nơi kiểm cấu hình | `server/cau-hinh.ts` | `test/van-hanh.test.ts` 4.5 |
+| 1.22 1.28 1.33 4.6 7.7 | Nhánh chưa có bộ kiểm tự chạy | `.github/` | chính các việc đó |

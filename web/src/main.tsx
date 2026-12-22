@@ -8,29 +8,45 @@ import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import './app.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
-import { Component, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi } from './api.ts';
 import { xoaNho } from './mat-mang.ts';
 import BanHang from './trang/BanHang.tsx';
-import BaoCao, { TongQuan } from './trang/BaoCao.tsx';
-import { BaoHanh } from './trang/BaoHanh.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';
 import { DangNhap } from './trang/DangNhap.tsx';
-import DoiTac, { NhomKhach, SoQuy } from './trang/DoiTac.tsx';
-import { GiaoHang } from './trang/GiaoHang.tsx';
-import HangHoa, { BangGia } from './trang/HangHoa.tsx';
-import { InTem } from './trang/InTem.tsx';
-import { KhuyenMai, Voucher } from './trang/KhuyenMai.tsx';
-import { NhanVien } from './trang/NhanVien.tsx';
-import { PhanTich } from './trang/PhanTich.tsx';
-import DanhSachPhieu, { LapPhieu } from './trang/Phieu.tsx';
 import { BatBuocHaiBuoc, TaiKhoanCuaToi } from './trang/TaiKhoan.tsx';
-import ThietLap from './trang/ThietLap.tsx';
-import { TrangLo } from './trang/TrangLo.tsx';
 import { baoLoi, KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
+
+// Màn bán hàng nằm trong gói đầu để mất mạng vẫn mở được; các màn còn lại chỉ tải khi mở.
+const tre = <M, K extends keyof M>(nap: () => Promise<M>, ten: K) => lazy(async () => ({ default: (await nap())[ten] as ComponentType }));
+const BaoCao = tre(() => import('./trang/BaoCao.tsx'), 'default');
+const TongQuan = tre(() => import('./trang/BaoCao.tsx'), 'TongQuan');
+const BaoHanh = tre(() => import('./trang/BaoHanh.tsx'), 'BaoHanh');
+const DoiTac = tre(() => import('./trang/DoiTac.tsx'), 'default');
+const NhomKhach = tre(() => import('./trang/DoiTac.tsx'), 'NhomKhach');
+const SoQuy = tre(() => import('./trang/DoiTac.tsx'), 'SoQuy');
+const GiaoHang = tre(() => import('./trang/GiaoHang.tsx'), 'GiaoHang');
+const HangHoa = tre(() => import('./trang/HangHoa.tsx'), 'default');
+const BangGia = tre(() => import('./trang/HangHoa.tsx'), 'BangGia');
+const InTem = tre(() => import('./trang/InTem.tsx'), 'InTem');
+const KhuyenMai = tre(() => import('./trang/KhuyenMai.tsx'), 'KhuyenMai');
+const Voucher = tre(() => import('./trang/KhuyenMai.tsx'), 'Voucher');
+const NhanVien = tre(() => import('./trang/NhanVien.tsx'), 'NhanVien');
+const PhanTich = tre(() => import('./trang/PhanTich.tsx'), 'PhanTich');
+const DanhSachPhieu = tre(() => import('./trang/Phieu.tsx'), 'default');
+const LapPhieu = tre(() => import('./trang/Phieu.tsx'), 'LapPhieu');
+const ThietLap = tre(() => import('./trang/ThietLap.tsx'), 'default');
+const TrangLo = tre(() => import('./trang/TrangLo.tsx'), 'TrangLo');
+// Máy chủ vừa lên bản mới mà trang đang mở là bản cũ: tải lại một lần để lấy mã mới.
+addEventListener('vite:preloadError', (e) => {
+  if (Date.now() - Number(sessionStorage.getItem('sq.tai_lai') ?? 0) < 60_000) return;
+  e.preventDefault();
+  sessionStorage.setItem('sq.tai_lai', String(Date.now()));
+  location.reload();
+});
 
 const NV: Quyen[] = ['cham_cong.sua', 'luong.xem'];
 type Co =
@@ -217,7 +233,9 @@ function Khung() {
         </p>
       )}
       {toi.chay_thu && <p className="dai-bao thu">Bản chạy thử, dữ liệu mẫu. Đừng ghi sổ thật ở đây.</p>}
-      <Outlet />
+      <Suspense fallback={<p className="trong-rong">Đang mở</p>}>
+        <Outlet />
+      </Suspense>
       {mk && <TaiKhoanCuaToi dong={() => datMk(false)} />}
     </>
   );

@@ -1,0 +1,99 @@
+# Máy chủ thật của Sổ Quầy. Cài bằng van-hanh/cai-dat.sh, cập nhật bằng van-hanh/cap-nhat.sh.
+name: ${TEN_BO:-so-quay}
+
+x-chung: &chung
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "10" } }
+
+services:
+  app:
+    <<: *chung
+    image: so-quay:${BAN_APP:-moi}
+    build: .
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    environment: &moi-truong
+      MOI_TRUONG: that
+      DATABASE_URL: postgres://so_quay:${MAT_KHAU_CSDL:?Thiếu MAT_KHAU_CSDL, hãy chạy van-hanh/cai-dat.sh}@csdl:5432/so_quay
+      KHOA_MA_HOA: ${KHOA_MA_HOA:?Thiếu KHOA_MA_HOA, hãy chạy van-hanh/cai-dat.sh}
+      TIN_PROXY: "1"
+      CANH_BAO_URL: ${CANH_BAO_URL:-}
+    depends_on:
+      csdl: { condition: service_healthy }
+    networks: [trong, ngoai]
+    stop_grace_period: 30s
+
+  # Cơ sở dữ liệu: không có mục "ports", chỉ nằm ở mạng trong không có đường ra internet.
+  csdl:
+    <<: *chung
+    image: so-quay-csdl:16
+    build: van-hanh
+    environment:
+      POSTGRES_USER: so_quay
+      POSTGRES_PASSWORD: ${MAT_KHAU_CSDL:?}
+      POSTGRES_DB: so_quay
+      TZ: Asia/Ho_Chi_Minh
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=300
+      - -c
+      - archive_command=cp "%p" "/wal/%f.tam" && mv "/wal/%f.tam" "/wal/%f"
+    volumes: ["du-lieu:/var/lib/postgresql/data", "wal:/wal"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U so_quay -d so_quay"], interval: 5s, timeout: 5s, retries: 20 }
+    networks: [trong]
+    stop_grace_period: 60s
+
+  saoluu:
+    <<: *chung
+    image: so-quay-csdl:16
+    entrypoint: ["/van-hanh/lich.sh"]
+    environment:
+      PGHOST: csdl
+      PGUSER: so_quay
+      PGPASSWORD: ${MAT_KHAU_CSDL:?}
+      PGDATABASE: so_quay
+      KHOA_CONG: ${KHOA_SAO_LUU:?Thiếu KHOA_SAO_LUU, hãy chạy van-hanh/cai-dat.sh}
+    volumes: ["wal:/wal", "./sao-luu:/sao-luu", "${THU_MUC_NGOAI:-./sao-luu-ngoai}:/ngoai"]
+    depends_on:
+      csdl: { condition: service_healthy }
+    networks: [trong]
+
+  # Người gác: gọi app mỗi phút, xem bản sao lưu có mới không; hỏng thì gửi cảnh báo ra ngoài.
+  gac:
+    <<: *chung
+    image: so-quay:${BAN_APP:-moi}
+    command: ["node", "--import", "tsx", "server/gac.ts"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    healthcheck: { disable: true }
+    environment:
+      CANH_BAO_URL: ${CANH_BAO_URL:-}
+      GAC_APP: http://app:3000/api/san-sang
+      GAC_SAO_LUU: /sao-luu/nhat-ky.txt
+    volumes: ["./sao-luu:/sao-luu:ro"]
+    networks: [trong, ngoai]
+
+  cong:
+    <<: *chung
+    image: caddy:2-alpine
+    environment:
+      TEN_MIEN: ${TEN_MIEN:-localhost}
+      HTTPS_KIEU: ${HTTPS_KIEU:-internal}
+    ports: ["${CONG_HTTP:-80}:80", "${CONG_HTTPS:-443}:443"]
+    volumes: ["./van-hanh/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    networks: [ngoai]
+    depends_on: [app]
+
+networks:
+  trong: { internal: true }
+  ngoai: {}
+volumes:
+  du-lieu: {}
+  wal: {}
+  caddy: {}

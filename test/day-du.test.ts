@@ -182,6 +182,7 @@ describe('T053 T054 khóa sổ và tùy chọn cửa hàng', () => {
   it('thiết lập: kênh trùng, giá trị lạ bị từ chối; lịch sử lọc theo loại việc', async () => {
     expect((await loi(chu, 'PUT', '/api/thiet-lap', { kenh_ban: ['A', 'a'] }))[0]).toBe(400);
     expect((await loi(chu, 'PUT', '/api/thiet-lap', { la: 1 }))[0]).toBe(400);
+    for (const den_ngay of ['2020-01-01', null]) await chu.put(`/api/chi-nhanh/${m.b}/khoa-so`, { den_ngay });
     const r = await chu.get('/api/nhat-ky?viec=khoa_so');
     expect(r.dong.length).toBeGreaterThan(1);
     expect(new Set(r.dong.map((d: any) => d.viec))).toEqual(new Set(['khoa_so']));
@@ -714,16 +715,25 @@ describe('T056 ảnh hàng, hàng cùng mẫu; T063 danh sách serial', () => {
     ).toBe(400);
   });
   it('lọc serial còn trong kho và đã xuất', async () => {
+    const h = await taoHang(chu, 'Máy để lọc', { theo_doi: 'serial' });
+    await nhap([{ don_vi_id: h.dv, so_luong: 2, don_gia: 500, lo: ['LOC1', 'LOC2'].map((so_lo) => ({ so_lo, so_luong: 1 })) }]);
+    const [tim] = await mang(chu, '/api/hang-hoa/tim?q=loc1');
+    await chu.post('/api/ban-hang', ban([{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000, lo: [{ id: tim.lo.id, so_luong: 1 }] }]));
     const con = (await chu.get('/api/lo?loai=serial&co=200')).dong;
     const xuat = (await chu.get('/api/lo?loai=serial&da_xuat=1&co=200')).dong;
     expect(con.every((l: any) => Number(l.ton) > 0)).toBe(true);
-    expect(xuat.length).toBeGreaterThan(0);
+    expect(con.some((l: any) => l.so_lo === 'LOC2')).toBe(true);
+    expect(xuat.some((l: any) => l.so_lo === 'LOC1')).toBe(true);
     expect(xuat.every((l: any) => Number(l.ton) === 0)).toBe(true);
   });
 });
 
 describe('T048 phân tích', () => {
   it('ba trang trả số, tổng theo kênh bằng doanh thu', async () => {
+    for (const ten of ['PT 1', 'PT 2', 'PT 3', 'PT 4']) {
+      const h = await taoHang(chu, ten, { ton_dau: 5 });
+      await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 7000 }], thanh_toan: tm(7000) });
+    }
     const ky = `tu=${homNay()}&den=${homNay()}`;
     const kd = await chu.get(`/api/phan-tich/kinh-doanh?${ky}`);
     expect(kd.kenh.reduce((a: number, k: any) => a + k.doanh_thu, 0)).toBe(kd.nay.doanh_thu);

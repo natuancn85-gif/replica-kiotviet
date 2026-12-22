@@ -47,13 +47,10 @@ export function phanBo(tong: number, trong: number[]): number[] {
   });
   kq[cuoi] = con;
   // Giảm gần hết tiền hàng: phần dư có thể lớn hơn chính dòng cuối, dồn ngược lên các dòng còn chỗ để không dòng nào âm tiền.
+  // Các dòng khác không vượt được, nên dồn tới dòng đầu là luôn đủ chỗ.
   if (BigInt(tong) <= cong) {
     for (let i = cuoi; i > 0 && kq[i]! > trong[i]!; i--) {
       kq[i - 1]! += kq[i]! - trong[i]!;
-      kq[i] = trong[i]!;
-    }
-    for (let i = 0; i < cuoi && kq[i]! > trong[i]!; i++) {
-      kq[i + 1]! += kq[i]! - trong[i]!;
       kq[i] = trong[i]!;
     }
   }
