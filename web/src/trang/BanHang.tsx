@@ -170,6 +170,7 @@ export default function BanHang() {
             ghiChu: d.ghi_chu,
             theoDoi: d.theo_doi,
             quyDoi: Number(d.quy_doi),
+            goc: d.don_vi_goc,
             lo: laSua ? d.lo?.map((l) => ({ ...l, so_luong: Number(l.so_luong) })) : null,
           })),
           khach: k ? tuKhach(k) : c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac ?? '', sdt: c.doi_tac_sdt ?? '', no: c.doi_tac_no ?? 0 } : null,
@@ -286,6 +287,7 @@ export default function BanHang() {
               ghiChu: '',
               theoDoi: r.theo_doi,
               quyDoi: Number(r.quy_doi),
+              goc: r.don_vi_goc,
               lo,
             },
           ],
@@ -310,6 +312,7 @@ export default function BanHang() {
             ghiChu: '',
             theoDoi: r.theo_doi,
             quyDoi: Number(r.quy_doi),
+            goc: r.don_vi_goc,
           },
         ],
       };
@@ -682,7 +685,7 @@ export default function BanHang() {
                         cach="chon"
                         tuyChon
                         can={d.sl * (d.quyDoi ?? 1)}
-                        donVi={d.quyDoi === 1 ? d.donVi : 'đơn vị nhỏ nhất'}
+                        donVi={d.goc ?? (d.quyDoi === 1 ? d.donVi : 'đơn vị nhỏ nhất')}
                         ds={d.lo}
                         doi={(lo, t) => suaDong(d.k, { lo, ...(lo.length ? { sl: t / (d.quyDoi ?? 1) } : {}) })}
                       />
@@ -791,8 +794,7 @@ export default function BanHang() {
                   {h.khach.sdt}
                   {h.khach.no !== 0 && (
                     <>
-                      {' '}
-                      ·{' '}
+                      {h.khach.sdt && ' · '}
                       <span className={h.khach.no > 0 ? 'am' : ''}>
                         {h.khach.no > 0 ? 'Đang nợ' : 'Trả trước'} {vnd(Math.abs(h.khach.no))}
                       </span>
@@ -896,7 +898,7 @@ export default function BanHang() {
             )}
             {kq.giamNhom > 0 && (
               <>
-                <span className="mo">Nhóm {h.khach!.nhom}</span>
+                <span className="mo">{/^nhóm\s/i.test(h.khach!.nhom ?? '') ? h.khach!.nhom : `Nhóm ${h.khach!.nhom}`}</span>
                 <span className="the xanh">Giảm {soLe(h.khach!.giamNhom)}%</span>
               </>
             )}
@@ -907,7 +909,7 @@ export default function BanHang() {
                   <span className="hang-nut" style={{ justifyContent: 'flex-end' }}>
                     <span className={`the ${kq.giamVoucher ? 'xanh' : 'vang'}`}>
                       {h.voucher.ma}
-                      {kq.giamVoucher ? '' : `, cần hóa đơn từ ${vnd(h.voucher.don_tu)}`}
+                      {kq.giamVoucher ? `, giảm ${vnd(kq.giamVoucher)}` : `, cần hóa đơn từ ${vnd(h.voucher.don_tu)}`}
                     </span>
                     <button type="button" className="nut trong" aria-label="Bỏ voucher" onClick={() => doi((x) => ({ ...x, voucher: undefined }))}>
                       <X size={14} />
@@ -1116,9 +1118,7 @@ export default function BanHang() {
       {/* Màn hẹp: tiền phải trả và nút Thanh toán luôn nằm dưới tay, không phải cuộn qua cả màn mới thấy. */}
       <div className="thanh-tra">
         <div>
-          <span className="mo nho">
-            {h.doi ? (chenh >= 0 ? 'Khách trả thêm' : 'Trả lại khách') : no > 0 ? `Còn nợ ${vnd(no)}` : 'Khách phải trả'}
-          </span>
+          <span className="mo nho">{h.doi ? (chenh >= 0 ? 'Thu thêm' : 'Trả lại') : no > 0 ? `Còn nợ ${vnd(no)}` : 'Khách phải trả'}</span>
           <b>{vnd(h.doi ? Math.abs(chenh) : phaiThu)}</b>
         </div>
         {nutTra}

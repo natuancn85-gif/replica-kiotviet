@@ -2,6 +2,39 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.4.0 (23/12/2026)
+
+Bản này sửa những chỗ tìm được khi dùng thử từng tính năng 50 lần, trên máy tính và điện thoại.
+
+**Bán hàng**
+
+- Quét mã liên tiếp thật nhanh không còn mất hàng. Mở nhiều hóa đơn cùng lúc trên điện thoại không còn đẩy nút ra ngoài màn.
+- Trên điện thoại, số tiền phải trả và nút **Thanh toán** luôn nằm ở đáy màn. Danh sách hàng, hóa đơn, khách hiện thành thẻ, không phải vuốt ngang. Bộ lọc gập lại.
+- Ô số lượng nhận cả dấu chấm lẫn dấu phẩy. Câu báo có nút tắt và không che nút.
+- Quầy ghi rõ voucher giảm bao nhiêu tiền.
+
+**Hàng hóa, kho**
+
+- Phiếu nhập lưu tạm nhớ cách trả và tài khoản trả. Nhập một đơn đặt làm nhiều lần thì giảm giá chia theo số lượng thật nhận, trước đây lần nào cũng trừ đủ.
+- Mã hàng chỉ khác chữ hoa, chữ thường không còn tạo được hai hàng. Xuất hàng ra Excel rồi nhập lại không bị từ chối vì giá vốn lẻ.
+- Lọc và sắp theo tồn tính cả combo. Đổi ảnh thì mọi nơi hiện ảnh mới. Trả hàng lần hai chỉ còn lô, serial chưa trả.
+- Xuất file lấy đủ mọi dòng, trước đây dừng ở 5.000.
+- Phiếu tạm có nút **Làm tiếp** ở đầu. Nút lưu bị mờ thì ghi rõ còn thiếu gì.
+
+**Khách, tiền, báo cáo**
+
+- Hủy phiếu thu nợ, trả nợ thì phần chiết khấu trên phiếu cũng được hoàn, kể cả phiếu lập từ trước.
+- Chi phí ở Phân tích kinh doanh không tính phiếu chi đã hủy. Phân tích hàng hóa đếm đủ, trước đây dừng ở 200.
+- Dán tin chuyển khoản thì báo ngay khớp hóa đơn nào hoặc vì sao chưa khớp. Sổ quỹ tìm được theo nội dung, gõ không dấu.
+- Kết ca: ô tiền đếm được để trống, kết xong có bản tóm tắt. Đổi kỳ báo cáo khi mạng chậm thì số cũ mờ đi cho tới khi có số mới.
+
+**Nhân viên, lương**
+
+- Một ngày chấm chung hoặc chấm theo ca, không cộng cả hai. Chấm hàng loạt bỏ qua ngày đã chấm và ghi rõ của ai. Ngày bị chấm trùng từ trước phải mở ra bấm thay.
+- Người đã nghỉ việc còn lương chưa trả vẫn hiện trong bảng lương. Chốt cả bảng không hỏng vì một người.
+- Ứng lương, trả lương làm quỹ âm thì app hỏi lại như phiếu chi.
+- Phân quyền: thanh Lưu bám đáy màn, rời trang khi chưa lưu thì app hỏi. Lịch sử thao tác ghi tên tiếng Việt và ghi rõ quyền nào được thêm, bớt.
+
 ## 1.3.3 (22/12/2026)
 
 - Tiền chuyển khoản: đọc tin ngân hàng chặt hơn. App chỉ lấy số tiền ở phần ngân hàng viết, và bỏ qua tin không chắc chắn thay vì đoán.

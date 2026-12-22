@@ -1,7 +1,7 @@
 import { Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { lay, soLe, useTai } from '../api.ts';
-import { bao, baoLoi, Cuon, type HangTim, Hop, OSo } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, OSo } from '../ui.tsx';
 
 /** Lô của một dòng phiếu; số lượng luôn tính theo đơn vị cơ bản. Serial là lô có đúng một cái. */
 export interface LoDong {
@@ -20,8 +20,6 @@ export interface LoCuaHang {
   ton: string;
   het_han: boolean | null;
 }
-/** Kết quả tìm hàng kèm tên đơn vị cơ bản, để hộp lô ghi đúng đơn vị khi dòng tính theo bao, thùng. */
-export type HangCoGoc = HangTim & { don_vi_goc: string };
 export const ngayLo = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 export const tongLo = (ds?: LoDong[] | null) => Math.round((ds ?? []).reduce((a, l) => a + l.so_luong, 0) * 1000) / 1000;
 export const guiChon = (ds?: LoDong[] | null) => (ds?.length ? ds.map((l) => ({ id: l.id, so_luong: l.so_luong })) : null);

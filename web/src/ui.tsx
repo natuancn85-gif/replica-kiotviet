@@ -403,6 +403,7 @@ export interface HangTim {
   ten: string;
   loai: string;
   don_vi: string;
+  don_vi_goc: string;
   quy_doi: string;
   gia_ban: number;
   ton: string;
@@ -478,10 +479,19 @@ export function Bang<T = Dong>({
   const [co, datCo] = useState(() => Number(localStorage.getItem('sq.co')) || 15);
   const [sap, datSap] = useState('');
   const [mo, datMo] = useState<string | null>(null);
+  const lucMo = useRef(0);
+  const batTat = (r: T) => {
+    lucMo.current = Date.now();
+    datMo(mo === maDong(r) ? null : maDong(r));
+  };
   const maDong = (r: T) => String((r as Record<string, unknown>)[khoa]);
   const l = thamSo(loc);
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
-  useEffect(() => (datTrang(1), datMo(null)), [l]);
+  useEffect(() => {
+    datTrang(1);
+    // Vừa gõ tìm xong bấm luôn vào dòng: bộ lọc trễ một nhịp mới đổi, đừng đóng mất phiếu người dùng vừa mở.
+    if (Date.now() - lucMo.current > 1000) datMo(null);
+  }, [l]);
   const { data, loi, dang, cu, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
@@ -563,8 +573,8 @@ export function Bang<T = Dong>({
                   className={`${chiTiet ? 'bam' : ''} ${mo === maDong(r) ? 'mo-ra' : ''}`}
                   tabIndex={chiTiet ? 0 : undefined}
                   aria-expanded={chiTiet ? mo === maDong(r) : undefined}
-                  onClick={() => chiTiet && datMo(mo === maDong(r) ? null : maDong(r))}
-                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && datMo(mo === maDong(r) ? null : maDong(r))}
+                  onClick={() => chiTiet && batTat(r)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && batTat(r)}
                 >
                   {cot.map((c) => (
                     <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
@@ -623,7 +633,18 @@ export function Bang<T = Dong>({
               type="button"
               className="nut day"
               disabled={l2.dang}
-              onClick={() => l2.chay(async () => taiBang(file, cot, (await lay<{ dong: T[] }>(`${url}?${l}&co=5000&sap=${sap}`)).dong))}
+              onClick={() =>
+                l2.chay(async () => {
+                  // Máy chủ đưa mỗi lần tối đa 5.000 dòng: lấy đủ mọi phần rồi mới ghi ra một file.
+                  const het: T[] = [];
+                  for (let p = 1; p === 1 || het.length < data.tong_so; p++) {
+                    const { dong } = await lay<{ dong: T[] }>(`${url}?${l}&co=5000&trang=${p}&sap=${sap}`);
+                    het.push(...dong);
+                    if (dong.length < 5000) break;
+                  }
+                  taiBang(file, cot, het);
+                })
+              }
             >
               <Download size={16} />
               Xuất file

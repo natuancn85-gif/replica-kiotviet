@@ -14,6 +14,7 @@ import {
   type Cot,
   Cuon,
   GoiY,
+  type HangTim,
   Hop,
   O,
   OSo,
@@ -28,7 +29,7 @@ import {
 } from '../ui.tsx';
 import { ChiTietPhieu, LA_KHO, Lech, LOAI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { guiChon, guiNhap, type HangCoGoc, type LoDong, NutLo } from './Lo.tsx';
+import { guiChon, guiNhap, type LoDong, NutLo } from './Lo.tsx';
 import { useTraBang } from './TraBang.tsx';
 
 type DongDs = AnTien<PhieuTrongDanhSach>;
@@ -227,7 +228,7 @@ interface KhoDoi {
   truoc: number;
   nay: number;
 }
-const tuHang = (h: HangCoGoc, sl: number | null = 1): DongPhieu => ({
+const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
   dv: h.don_vi_id,
   hang: h.hang_hoa_id,
   ma: h.ma,
@@ -321,7 +322,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
         </button>
       }
     >
-      <GoiY<HangCoGoc>
+      <GoiY<HangTim>
         goiY="Tìm hàng khách trả hoặc quét mã"
         nhanh
         url={(q) => `/api/hang-hoa/tim?${thamSo({ q, co: 12 })}`}
@@ -589,7 +590,7 @@ function Lap({
     return () => window.removeEventListener('beforeunload', f);
   }, [ds.length > 0]);
 
-  const them = (h: HangCoGoc) => {
+  const them = (h: HangTim) => {
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
     dat((x) => {
       const i = x.findIndex((d) => (kiem ? d.hang === h.hang_hoa_id : d.dv === h.don_vi_id));
@@ -719,7 +720,7 @@ function Lap({
       </div>
       <div className="phieu">
         <section className="khoi cot">
-          <GoiY<HangCoGoc>
+          <GoiY<HangTim>
             goiY="Tìm hàng hoặc quét mã vạch"
             o={o}
             nhanh

@@ -22,6 +22,8 @@ export interface DongGio {
   ghiChu: string;
   theoDoi?: string;
   quyDoi?: number;
+  /** Tên đơn vị nhỏ nhất, để hộp chọn lô ghi đúng "kg" khi hàng bán theo bao. */
+  goc?: string;
   lo?: LoDong[] | null;
   dongDat?: { id: string; sl: number; giam: number };
 }
