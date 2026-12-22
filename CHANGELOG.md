@@ -6,6 +6,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 - Đổi số điện thoại của khách thì app hỏi lại khách có nhận tin Zalo không, không tự nhắn vào số mới.
 - Chọn mẫu tin Zalo: mẫu chừa quá ít chỗ cho mã xem điểm thì app không nhận và nói rõ cách tạo lại, để khách không nhận đường dẫn hỏng.
+- App từ chối địa chỉ viết kiểu đi lùi, như `/diem/../api`, để phần mở riêng ra internet không bị lách.
 
 ## 1.3.1 (22/12/2026)
 
