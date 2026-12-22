@@ -1,12 +1,12 @@
 import { Download, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { gio, KY, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
+import { gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd, type Dong } from '../api.ts';
 import { Bang, ChonKy, O, Tab, taiBang, baoLoi, useCo, type Cot } from '../ui.tsx';
 import { NoiPhieu } from './Phieu.tsx';
 
 const ngayNgan = (s: string) => s.split('-').reverse().slice(0, s.length > 7 ? 2 : 3).join('/');
-function CotDung({ ds }: { ds: { nhan: string; gt: number }[] }) {
+export function CotDung({ ds }: { ds: { nhan: string; gt: number }[] }) {
   if (!ds.length) return <div className="trong-rong">Chưa có doanh thu trong kỳ này</div>;
   const max = Math.max(...ds.map((d) => Math.abs(d.gt)), 1);
   const nac = Math.ceil(ds.length / 8);
@@ -19,7 +19,7 @@ function CotDung({ ds }: { ds: { nhan: string; gt: number }[] }) {
   );
 }
 /** Lấp các ngày không bán để trục thời gian đều. */
-function lapMoc(bd: Dong[], tu: string, den: string) {
+export function lapMoc(bd: Dong[], tu: string, den: string) {
   const m = new Map(bd.map((b) => [String(b.moc), b.doanh_thu as number]));
   if (tu === den) {
     const g = bd.map((b) => b.moc as number);
@@ -62,6 +62,7 @@ export function TongQuan() {
           <div className="cot">
             {cb && <section className="khoi"><h2>Cần để ý</h2><ul className="xep">
               <li><Link to="/hang-hoa?ton=duoi_min">Hàng sắp hết</Link><b className={cb.sap_het ? 'am' : ''}>{cb.sap_het}</b></li>{co('kho.chuyen') && <li><Link to="/phieu/CH?tt=dang_chuyen">Phiếu chuyển chờ nhận</Link><b className={cb.cho_nhan ? 'am' : ''}>{cb.cho_nhan}</b></li>}
+              {!!cb.sap_het_han && <li><Link to="/lo?han=sap">Lô hết hạn hoặc sắp hết hạn</Link><b className="am">{cb.sap_het_han}</b></li>}{!!cb.dang_giao && co('giao_hang.sua') && <li><Link to="/giao-hang">Đơn đang chờ giao</Link><b>{cb.dang_giao}</b></li>}{!!cb.dang_sua && co('bao_hanh.sua') && <li><Link to="/bao-hanh/sua-chua">Máy đang sửa cho khách</Link><b>{cb.dang_sua}</b></li>}
               <li><Link to="/doi-tac/khach">Khách đang nợ</Link><b>{vnd(cb.phai_thu)} đ</b></li><li><Link to="/doi-tac/nha-cung-cap">Nợ nhà cung cấp</Link><b>{vnd(cb.phai_tra)} đ</b></li></ul></section>}
             <section className="khoi"><h2>Hoạt động gần đây</h2>{d.gan_day.length ? <ul className="xep">{d.gan_day.map((n: Dong, i: number) => <li key={i}><span><b>{n.nguoi}</b><br />{n.mo_ta}</span><span className="mo nho so">{gio(n.thoi_gian).split(' ').map((x) => <div key={x}>{x}</div>)}</span></li>)}</ul> : <p className="mo">Chưa có gì</p>}</section>
           </div>
@@ -70,7 +71,7 @@ export function TongQuan() {
     </main>
   );
 }
-const Top = ({ ten, ds }: { ten: string; ds: string[][] }) => <section className="khoi"><h2>{ten}</h2>{ds.length ? <ul className="xep">{ds.map(([t, n, p], i) => <li key={i}><span>{t}{p && <span className="mo nho"> · SL {p}</span>}</span><b style={{ whiteSpace: 'nowrap' }}>{n}</b></li>)}</ul> : <p className="mo">Chưa có số liệu trong kỳ</p>}</section>;
+export const Top = ({ ten, ds }: { ten: string; ds: string[][] }) => <section className="khoi"><h2>{ten}</h2>{ds.length ? <ul className="xep">{ds.map(([t, n, p], i) => <li key={i}><span>{t}{p && <span className="mo nho"> · SL {p}</span>}</span><b style={{ whiteSpace: 'nowrap' }}>{n}</b></li>)}</ul> : <p className="mo">Chưa có số liệu trong kỳ</p>}</section>;
 
 const TRANG: [string, string][] = [['cuoi-ngay', 'Cuối ngày'], ['ban-hang', 'Bán hàng'], ['kho', 'Xuất nhập tồn'], ['cong-no', 'Công nợ'], ['tai-chinh', 'Kết quả kinh doanh']];
 export default function BaoCao() {
@@ -105,14 +106,13 @@ function CuoiNgay({ ky }: PKy) {
   if (!d) return <p className="mo">Đang tải</p>;
   const thu = d.quy.reduce((a: number, q: Dong) => a + q.thu, 0);
   const chi = d.quy.reduce((a: number, q: Dong) => a + q.chi, 0);
-  const VIEC: Record<string, string> = { ban_hang: 'Tiền bán hàng', tra_hang: 'Hoàn tiền trả hàng', nhap_hang: 'Trả tiền nhập hàng', tra_nhap: 'Nhà cung cấp hoàn tiền', thu_no: 'Thu nợ khách', tra_no: 'Trả nợ nhà cung cấp', dat_coc: 'Đặt cọc', tam_ung: 'Tạm ứng lương', luong: 'Trả lương', khac: 'Thu chi khác' };
   return (
     <>
       {d.chi_cua_minh && <p className="mo">Báo cáo này chỉ tính phần của riêng bạn.</p>}
       <div className="the-so">{[['Tiền bán hàng', d.ban.tien_ban], ['Tiền hàng trả lại', d.ban.tien_tra], ['Doanh thu thuần', d.ban.doanh_thu], ['Số hóa đơn', d.ban.so_hoa_don], ['Thực thu trừ thực chi', thu - chi]].map(([t, n]) => <div key={t} className="khoi"><span className="mo">{t}</span><b>{vnd(n)}</b></div>)}</div>
       <div className="luoi2">
         <section className="khoi"><h2>Tiền theo phương thức</h2><table><thead><tr><th>Phương thức</th><th className="so">Thu</th><th className="so">Chi</th><th className="so">Còn</th></tr></thead><tbody>{d.quy.map((q: Dong) => <tr key={q.phuong_thuc}><td>{PHUONG_THUC[q.phuong_thuc]}</td><td className="so">{vnd(q.thu)}</td><td className="so">{vnd(q.chi)}</td><td className="so">{vnd(q.thu - q.chi)}</td></tr>)}<tr className="tong"><td>Tổng</td><td className="so">{vnd(thu)}</td><td className="so">{vnd(chi)}</td><td className="so">{vnd(thu - chi)}</td></tr></tbody></table></section>
-        <section className="khoi"><h2>Tiền theo việc</h2>{d.theo_loai.length ? <ul className="xep">{d.theo_loai.map((l: Dong) => <li key={l.loai}><span>{VIEC[l.loai]}</span><b className={l.so_tien < 0 ? 'am' : ''}>{vnd(l.so_tien)}</b></li>)}</ul> : <p className="mo">Chưa có thu chi</p>}</section>
+        <section className="khoi"><h2>Tiền theo việc</h2>{d.theo_loai.length ? <ul className="xep">{d.theo_loai.map((l: Dong) => <li key={l.loai}><span>{LOAI_QUY[l.loai]}</span><b className={l.so_tien < 0 ? 'am' : ''}>{vnd(l.so_tien)}</b></li>)}</ul> : <p className="mo">Chưa có thu chi</p>}</section>
       </div>
       <section className="khoi"><h2>Hóa đơn và phiếu trả</h2>{!d.phieu.length ? <p className="mo">Chưa có phiếu nào</p> : <div className="cuon"><table><thead><tr><th>Mã</th><th>Thời gian</th><th>Khách</th><th className="so">Tổng tiền</th><th className="so">Đã thanh toán</th></tr></thead><tbody>{d.phieu.map((p: Dong) => <tr key={p.id}><td><NoiPhieu id={p.id} ma={p.ma} />{p.trang_thai === 'huy' && <span className="the do"> Đã hủy</span>}</td><td>{gio(p.thoi_gian)}</td><td>{p.doi_tac ?? 'Khách lẻ'}</td><td className="so">{p.loai === 'TH' && '−'}{vnd(p.tong)}</td><td className="so">{p.loai === 'TH' && '−'}{vnd(p.da_tra)}</td></tr>)}</tbody></table></div>}</section>
       <section className="khoi"><h2>Hàng đã bán</h2>{!d.hang.length ? <p className="mo">Chưa bán hàng nào</p> : <div className="cuon"><table><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="so">Số lượng</th><th className="so">Doanh thu</th></tr></thead><tbody>{d.hang.map((h: Dong) => <tr key={h.ma}><td>{h.ma}</td><td>{h.ten}</td><td className="so">{soLe(h.so_luong)}</td><td className="so">{vnd(h.doanh_thu)}</td></tr>)}</tbody></table></div>}</section>
@@ -122,7 +122,7 @@ function CuoiNgay({ ky }: PKy) {
 function BanHang({ ky }: PKy) {
   const [theo, dat] = useState('ngay');
   const { data: d, loi, url } = useTai<{ dong: Dong[]; tong: Dong }>(`/api/bao-cao/ban-hang?${thamSo({ tu: ky[0], den: ky[1], theo })}`);
-  const TEN: Record<string, string> = { ngay: 'Ngày', thang: 'Tháng', hang: 'Hàng hóa', nhom: 'Nhóm hàng', nhan_vien: 'Nhân viên', khach: 'Khách hàng', chi_nhanh: 'Chi nhánh' };
+  const TEN: Record<string, string> = { ngay: 'Ngày', thang: 'Tháng', hang: 'Hàng hóa', nhom: 'Nhóm hàng', nhan_vien: 'Nhân viên', khach: 'Khách hàng', kenh: 'Kênh bán', chi_nhanh: 'Chi nhánh' };
   const thoi = theo === 'ngay' || theo === 'thang';
   const cot: Cot[] = [
     ...(theo === 'hang' ? [{ ten: 'Mã hàng', ve: (r: Dong) => r.ma }] : []), { ten: TEN[theo]!, ve: (r) => (thoi && r.ten ? r.ten.split('-').reverse().join('/') : r.ten) }, ...(theo === 'hang' || theo === 'nhom' ? [luong('Số lượng', 'so_luong')] : []), { ten: 'Hóa đơn', so: true, ve: (r) => r.so_hoa_don },
@@ -141,12 +141,12 @@ function Kho({ ky }: PKy) {
 function CongNo({ ky }: PKy) {
   const [loai, dat] = useState('khach');
   const { data, loi } = useTai<{ dong: Dong[]; tong: Dong }>(`/api/bao-cao/cong-no?${thamSo({ tu: ky[0], den: ky[1], loai })}`);
-  return <><div className="khong-in" style={{ maxWidth: 260 }}><O ten="Công nợ của"><select value={loai} onChange={(e) => dat(e.target.value)}><option value="khach">Khách hàng</option><option value="ncc">Nhà cung cấp</option></select></O></div><BangTinh d={data} loi={loi} file={`cong-no-${loai}`} cot={[{ ten: 'Mã', ve: (r) => r.ma }, { ten: 'Tên', ve: (r) => r.ten }, tien('Nợ đầu kỳ', 'dau'), tien('Nợ tăng', 'tang'), tien('Nợ giảm', 'giam'), tien('Nợ cuối kỳ', 'cuoi')]} /></>;
+  return <><div className="khong-in" style={{ maxWidth: 260 }}><O ten="Công nợ của"><select value={loai} onChange={(e) => dat(e.target.value)}><option value="khach">Khách hàng</option><option value="ncc">Nhà cung cấp</option><option value="giao_hang">Bên giao hàng</option></select></O></div><BangTinh d={data} loi={loi} file={`cong-no-${loai}`} cot={[{ ten: 'Mã', ve: (r) => r.ma }, { ten: 'Tên', ve: (r) => r.ten }, tien('Nợ đầu kỳ', 'dau'), tien('Nợ tăng', 'tang'), tien('Nợ giảm', 'giam'), tien('Nợ cuối kỳ', 'cuoi')]} /></>;
 }
 function TaiChinh({ ky }: PKy) {
   const { data: d, loi } = useTai<Dong>(`/api/bao-cao/tai-chinh?${thamSo({ tu: ky[0], den: ky[1] })}`);
   if (loi) return <p className="loi">{loi}</p>;
   if (!d) return <p className="mo">Đang tải</p>;
   const h = (t: string, n: number, dam = false): ReactNode => <tr className={dam ? 'tong' : ''}><td>{t}</td><td className={`so ${n < 0 ? 'am' : ''}`}>{vnd(n)}</td></tr>;
-  return <section className="khoi" style={{ maxWidth: 680 }}><table><tbody>{h('Tiền bán hàng', d.tien_ban)}{h('Trừ tiền hàng trả lại', -d.tien_tra)}{h('Doanh thu thuần', d.doanh_thu, true)}{h('Trừ giá vốn hàng bán', -d.gia_von)}{h('Lợi nhuận gộp', d.lai_gop, true)}{h('Trừ hàng xuất hủy', -d.xuat_huy)}{h('Cộng, trừ chênh lệch kiểm kho', -d.lech_kiem_kho)}{h('Trừ chiết khấu cho khách trả nợ', -d.chiet_khau_cho_khach)}{h('Cộng chiết khấu nhà cung cấp cho', d.chiet_khau_duoc_huong)}{h('Trừ chi phí trong sổ quỹ', -d.chi_phi)}{h('Cộng thu nhập khác', d.thu_khac)}{h('Lợi nhuận', d.loi_nhuan, true)}</tbody></table></section>;
+  return <section className="khoi" style={{ maxWidth: 680 }}><table><tbody>{h('Tiền bán hàng', d.tien_ban)}{h('Trừ tiền hàng trả lại', -d.tien_tra)}{h('Doanh thu thuần', d.doanh_thu, true)}{h('Trừ giá vốn hàng bán', -d.gia_von)}{h('Lợi nhuận gộp', d.lai_gop, true)}{h('Trừ hàng xuất hủy', -d.xuat_huy)}{h('Cộng, trừ chênh lệch kiểm kho', -d.lech_kiem_kho)}{h('Trừ chiết khấu cho khách trả nợ', -d.chiet_khau_cho_khach)}{h('Cộng chiết khấu nhà cung cấp cho', d.chiet_khau_duoc_huong)}{!!d.phi_giao && h('Trừ phí trả bên giao hàng', -d.phi_giao)}{h('Trừ chi phí trong sổ quỹ', -d.chi_phi)}{h('Cộng thu nhập khác', d.thu_khac)}{h('Lợi nhuận', d.loi_nhuan, true)}</tbody></table></section>;
 }

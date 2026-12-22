@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ThietLap } from '../../server/ngu-canh.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { nho, traLoiKhiMatMang } from './mat-mang.ts';
 
@@ -39,6 +40,7 @@ export async function goi<T = any>(method: string, url: string, body?: unknown):
 }
 export const lay = <T = any>(url: string) => goi<T>('GET', url);
 export const gui = <T = any>(url: string, b: unknown = {}) => goi<T>('POST', url, b);
+export const bo = <T = any>(url: string) => goi<T>('DELETE', url);
 export const sua = <T = any>(url: string, b: unknown) => goi<T>('PUT', url, b);
 
 /** Tải dữ liệu theo địa chỉ; đổi địa chỉ thì bỏ kết quả cũ về muộn. */
@@ -71,7 +73,7 @@ export interface Toi {
   vai_tro: string;
   quyen: Quyen[];
   chi_nhanh: { id: string; ten: string }[];
-  thiet_lap: { ten_cua_hang: string; dia_chi: string; sdt: string; loi_cam_on: string; kho_in: 'K80' | 'A5'; in_tu_dong: boolean; cho_ban_am: boolean; bat_ca: boolean; diem_muc: number };
+  thiet_lap: ThietLap;
 }
 
 export const vnd = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN'));
@@ -83,6 +85,7 @@ export const KY: Record<string, [string, () => [string, string]]> = {
   hom_qua: ['Hôm qua', () => [ngayVN(1), ngayVN(1)]],
   bay_ngay: ['7 ngày qua', () => [ngayVN(6), ngayVN()]],
   thang_nay: ['Tháng này', () => [ngayVN().slice(0, 8) + '01', ngayVN()]],
+  nam_nay: ['Năm nay', () => [ngayVN().slice(0, 4) + '-01-01', ngayVN()]],
   thang_truoc: ['Tháng trước', () => {
     const [y, m] = ngayVN().split('-').map(Number) as [number, number];
     return [new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)];
@@ -93,3 +96,9 @@ export const PHUONG_THUC: Record<string, string> = { tien_mat: 'Tiền mặt', c
 export const TRANG_THAI: Record<string, [string, string]> = {
   tam: ['Phiếu tạm', 'vang'], hoan_thanh: ['Hoàn thành', 'xanh'], dang_chuyen: ['Đang chuyển', 'vang'], da_nhan: ['Đã nhận', 'xanh'], huy: ['Đã hủy', 'do'], cho: ['Chờ giao', 'vang'], mot_phan: ['Giao một phần', 'vang'],
 };
+/** Loại phiếu thu chi, dùng chung cho sổ quỹ và báo cáo cuối ngày. */
+export const LOAI_QUY: Record<string, string> = {
+  ban_hang: 'Tiền bán hàng', tra_hang: 'Hoàn tiền trả hàng', nhap_hang: 'Trả tiền nhập hàng', tra_nhap: 'Nhà cung cấp hoàn tiền', chi_phi_nhap: 'Chi phí nhập trả bên khác', thu_no: 'Thu nợ khách', tra_no: 'Trả nợ nhà cung cấp', dat_coc: 'Đặt cọc',
+  thu_ho: 'Bên giao hàng nộp tiền thu hộ', phi_giao: 'Trả phí giao hàng', sua_chua: 'Tiền sửa chữa', tam_ung: 'Tạm ứng lương', luong: 'Trả lương', khac: 'Thu chi khác',
+};
+export const TT_GIAO: Record<string, [string, string]> = { cho_giao: ['Chờ giao', 'vang'], dang_giao: ['Đang giao', 'vang'], da_giao: ['Đã giao', 'xanh'], dang_hoan: ['Đang chuyển hoàn', 'do'], da_hoan: ['Đã hoàn', 'do'], huy: ['Đã hủy', 'do'] };

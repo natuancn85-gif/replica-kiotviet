@@ -1,0 +1,57 @@
+import { useState } from 'react';
+import { gio, gui, sua, TT_GIAO, useTai, vnd, type Dong } from '../api.ts';
+import { Bang, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { NoiPhieu } from './Phieu.tsx';
+
+const KE: Record<string, [string, string][]> = {
+  cho_giao: [['dang_giao', 'Bắt đầu giao'], ['da_giao', 'Đã giao xong']], dang_giao: [['da_giao', 'Đã giao xong'], ['dang_hoan', 'Khách không nhận']], dang_hoan: [['da_hoan', 'Đã nhận lại hàng'], ['dang_giao', 'Giao lại']], da_giao: [['dang_giao', 'Đổi lại thành đang giao']], da_hoan: [], huy: [],
+};
+const ngay = (s?: string) => (s ? s.split('-').reverse().join('/') : '');
+
+export function GiaoHang() {
+  const [q, datQ] = useState('');
+  const [tt, datTt] = useState('');
+  const [ky, datKy] = useState<[string, string]>(['', '']);
+  const [ben, datBen] = useState('');
+  const { data } = useTai<{ dong: Dong[] }>('/api/doi-tac?loai=giao_hang&co=200&trang_thai=tat_ca');
+  return (
+    <main className="trang">
+      <div className="tua"><h1>Giao hàng</h1><OTim gt={q} doi={datQ} goiY="Mã hóa đơn, vận đơn, khách, điện thoại" /></div>
+      <div className="co-loc">
+        <aside className="khoi loc">
+          <O ten="Tình trạng"><select value={tt} onChange={(e) => datTt(e.target.value)}><option value="">Tất cả</option><option value="cho_giao,dang_giao,dang_hoan">Chưa xong</option>{Object.entries(TT_GIAO).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></O>
+          <O ten="Bên giao"><select value={ben} onChange={(e) => datBen(e.target.value)}><option value="">Tất cả</option>{data?.dong.map((d) => <option key={d.id} value={d.id}>{d.ten}</option>)}</select></O><ChonKy ky={ky} doi={datKy} />
+        </aside>
+        <Bang url="/api/giao-hang" loc={{ q: useCho(q), trang_thai: tt, doi_tac: ben, tu: ky[0], den: ky[1] }} file="giao-hang" rong="Chưa có đơn giao nào. Lúc bán hàng, bấm Giao hàng tận nơi để tạo" toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined} cot={[
+          { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma }, { ten: 'Người nhận', ve: (r) => <>{r.nguoi_nhan}<div className="mo nho">{r.sdt}</div></>, csv: (r) => `${r.nguoi_nhan} ${r.sdt}` }, { ten: 'Địa chỉ', ve: (r) => r.dia_chi }, { ten: 'Bên giao', ve: (r) => r.doi_tac ?? 'Tự giao' },
+          { ten: 'Hẹn giao', ve: (r) => ngay(r.hen_giao) }, { ten: 'Tình trạng', ve: (r) => the(TT_GIAO[r.trang_thai]!), csv: (r) => TT_GIAO[r.trang_thai]![0] },
+          { ten: 'Thu hộ', so: true, ve: (r) => vnd(r.thu_ho), csv: (r) => r.thu_ho, tong: (t) => vnd(t.thu_ho) }, { ten: 'Phí', so: true, ve: (r) => vnd(r.phi), csv: (r) => r.phi, tong: (t) => vnd(t.phi) }]}
+          chiTiet={(r, lai) => <ChiTiet key={r.trang_thai} r={r} lai={lai} ben={data?.dong ?? []} />} />
+      </div>
+    </main>
+  );
+}
+
+function ChiTiet({ r, lai, ben }: { r: Dong; lai: () => void; ben: Dong[] }) {
+  const co = useCo();
+  const l = useLenh();
+  const [hoi, datHoi] = useState<[string, string] | null>(null);
+  const [b, dat] = useState<Dong | null>(null);
+  const doi = async (tt: string) => (await gui(`/api/giao-hang/${r.id}/trang-thai`, { trang_thai: tt }), bao(`${r.ma}: ${TT_GIAO[tt]![0].toLowerCase()}`), lai());
+  const o = (k: string, ten: string) => <O ten={ten}><input value={b![k]} onChange={(e) => dat({ ...b!, [k]: e.target.value })} /></O>;
+  return (
+    <>
+      <div className="luoi2">{[['Lập lúc', gio(r.thoi_gian)], ['Khách hàng', r.khach ?? 'Khách lẻ'], ['Tổng hóa đơn', `${vnd(r.tong)} đ`], ['Mã vận đơn', r.ma_van_don], ['Ghi chú', r.ghi_chu]].map(([t, v]) => <div key={t}><span className="mo nho">{t}</span><br />{v || 'Không có'}</div>)}</div>
+      {r.trang_thai === 'da_hoan' && <p className="the vang" style={{ whiteSpace: 'normal', marginTop: 10 }}>Hàng đã về cửa hàng. Mở {r.ma} rồi bấm Trả hàng hoặc Hủy để cộng lại kho và trừ nợ cho khách.</p>}
+      <div className="hang-nut" style={{ marginTop: 12 }}>
+        {KE[r.trang_thai]!.filter(() => r.trang_thai !== 'da_giao' || co('chung_tu.huy')).map(([k, t], i) => <button key={k} className={`nut ${i ? '' : 'chinh'}`} disabled={l.dang} onClick={() => (k === 'da_giao' && r.doi_tac_id && (r.thu_ho || r.phi) ? datHoi([k, t]) : void l.chay(() => doi(k)))}>{t}</button>)}
+        {['cho_giao', 'dang_giao'].includes(r.trang_thai) && <button className="nut" onClick={() => dat({ ...r, doi_tac_id: r.doi_tac_id ?? '', hen_giao: r.hen_giao ?? '' })}>Sửa thông tin giao</button>}
+      </div>
+      {hoi && <XacNhan cau={`${r.doi_tac} đã giao xong ${r.ma}?${r.thu_ho ? ` Khách hết nợ ${vnd(r.thu_ho)} đ, bên giao phải nộp lại số này.` : ''}${r.phi ? ` Ghi phí giao ${vnd(r.phi)} đ phải trả bên giao.` : ''}`} nut="Đã giao xong" dong={() => datHoi(null)} lam={() => doi(hoi[0])} />}
+      {b && <Hop ten={`Sửa giao hàng ${r.ma}`} dong={() => dat(null)} duoi={<button className="nut chinh" disabled={l.dang || !b.nguoi_nhan.trim() || !b.dia_chi.trim()} onClick={() => l.chay(async () => (await sua(`/api/giao-hang/${r.id}`, { doi_tac_id: b.doi_tac_id || null, nguoi_nhan: b.nguoi_nhan, sdt: b.sdt, dia_chi: b.dia_chi, phi: b.phi, thu_ho: b.thu_ho, hen_giao: b.hen_giao || null, ma_van_don: b.ma_van_don, ghi_chu: b.ghi_chu }), bao('Đã lưu'), dat(null), lai()))}>Lưu</button>}>
+        <div className="luoi2">{o('nguoi_nhan', 'Người nhận')}{o('sdt', 'Điện thoại')}</div>{o('dia_chi', 'Địa chỉ giao')}
+        <div className="luoi2"><O ten="Bên giao hàng"><select value={b.doi_tac_id} onChange={(e) => dat({ ...b, doi_tac_id: e.target.value, ...(e.target.value ? {} : { phi: 0, thu_ho: 0 }) })}><option value="">Cửa hàng tự giao</option>{ben.filter((d) => d.hoat_dong || d.id === b.doi_tac_id).map((d) => <option key={d.id} value={d.id}>{d.ten}</option>)}</select></O>
+          {b.doi_tac_id && <><O ten="Phí trả bên giao"><OSo gt={b.phi} toiDa={1e9} doi={(phi) => dat((x) => ({ ...x!, phi }))} /></O><O ten="Nhờ thu hộ"><OSo gt={b.thu_ho} toiDa={1e12} doi={(thu_ho) => dat((x) => ({ ...x!, thu_ho }))} /></O>{o('ma_van_don', 'Mã vận đơn')}</>}<O ten="Hẹn giao ngày"><input type="date" value={b.hen_giao} onChange={(e) => dat({ ...b, hen_giao: e.target.value })} /></O></div>{o('ghi_chu', 'Ghi chú')}</Hop>}
+    </>
+  );
+}

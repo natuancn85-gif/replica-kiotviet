@@ -68,31 +68,36 @@ export function Voucher() {
   const loc = { q: useCho(q), trang_thai: tt };
   return (
     <main className="trang">
-      <div className="tua"><h1>Voucher</h1><OTim gt={q} doi={datQ} goiY="Tìm mã hoặc tên đợt" /><select aria-label="Tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}><option value="">Tất cả</option><option value="con">Còn dùng được</option><option value="da_dung">Đã dùng</option></select><button className="nut chinh day" onClick={() => datHop('tao')}><Plus size={16} />Tạo voucher</button></div>
+      <div className="tua"><h1>Voucher, coupon</h1><OTim gt={q} doi={datQ} goiY="Tìm mã hoặc tên đợt" /><select aria-label="Tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}><option value="">Tất cả</option><option value="con">Còn dùng được</option><option value="da_dung">Đã dùng</option></select><button className="nut chinh day" onClick={() => datHop('tao')}><Plus size={16} />Tạo voucher</button></div>
       <Bang url="/api/voucher" loc={loc} lamMoi={lan} rong="Chưa có voucher nào" file="voucher" cot={[
-        { ten: 'Mã', ve: (v) => <b>{v.ma}</b>, csv: (v) => v.ma }, { ten: 'Đợt', ve: (v) => v.dot }, { ten: 'Giảm', so: true, ve: (v) => vnd(v.giam), csv: (v) => v.giam }, { ten: 'Hóa đơn từ', so: true, ve: (v) => vnd(v.don_tu), csv: (v) => v.don_tu }, { ten: 'Hạn dùng', ve: (v) => ngay(v.den_ngay) },
-        { ten: 'Tình trạng', ve: (v) => the(TT_V(v)), csv: (v) => TT_V(v)[0] }, { ten: 'Dùng ở', ve: (v) => (v.chung_tu_id ? <NoiPhieu id={v.chung_tu_id} ma={v.ma_hoa_don} /> : v.hoat_dong && <button className="nut trong" onClick={() => datHop(v)}>Hủy mã</button>), csv: (v) => v.ma_hoa_don }]} />
+        { ten: 'Mã', ve: (v) => <b>{v.ma}</b>, csv: (v) => v.ma }, { ten: 'Đợt', ve: (v) => v.dot }, { ten: 'Giảm', so: true, ve: (v) => giamV(v), csv: (v) => (v.kieu === 'tien' ? v.giam : giamV(v)) }, { ten: 'Hóa đơn từ', so: true, ve: (v) => vnd(v.don_tu), csv: (v) => v.don_tu }, { ten: 'Hạn dùng', ve: (v) => ngay(v.den_ngay) },
+        { ten: 'Tình trạng', ve: (v) => the(TT_V(v)), csv: (v) => TT_V(v)[0] }, { ten: 'Đã dùng', so: true, ve: (v) => (v.so_lan === 1 ? (v.chung_tu_id ? '1/1' : '0/1') : `${v.da_dung}/${v.so_lan || 'không giới hạn'}`) }, { ten: 'Dùng ở', ve: (v) => (v.chung_tu_id ? <NoiPhieu id={v.chung_tu_id} ma={v.ma_hoa_don} /> : v.hoat_dong && <button className="nut trong" onClick={() => datHop(v)}>Hủy mã</button>), csv: (v) => v.ma_hoa_don }]} />
       {hop === 'tao' ? <TaoVoucher dong={() => datHop(null)} xong={() => (datHop(null), datLan((n) => n + 1))} /> : hop && <XacNhan cau={`Hủy voucher ${hop.ma}? Khách cầm mã này sẽ không dùng được nữa.`} nut="Hủy mã" dong={() => datHop(null)} lam={async () => (await gui(`/api/voucher/${hop.id}/huy`), datLan((n) => n + 1))} />}
     </main>
   );
 }
 
+const giamV = (v: Dong) => (v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`);
+
 function TaoVoucher({ dong, xong }: { dong: () => void; xong: () => void }) {
-  const [b, dat] = useState({ dot: '', so_luong: 10, dau: '', giam: 0, don_tu: 0, den_ngay: ngayVN(-30) });
+  const [b, dat] = useState({ ma: '', nhieuLan: false, so_lan: 100, kieu: 'tien', giam_toi_da: 0, dot: '', so_luong: 10, dau: '', giam: 0, don_tu: 0, den_ngay: ngayVN(-30) });
   const l = useLenh();
   return (
-    <Hop ten="Tạo voucher" dong={dong} duoi={<button className="nut chinh" disabled={l.dang || !b.so_luong || !b.giam || !b.den_ngay} onClick={() => l.chay(async () => {
-      const r = await gui<{ ma: string[] }>('/api/voucher', b);
+    <Hop ten="Tạo voucher" dong={dong} duoi={<button className="nut chinh" disabled={l.dang || (b.nhieuLan ? !b.ma : !b.so_luong) || !b.giam || !b.den_ngay} onClick={() => l.chay(async () => {
+      const r = await gui<{ ma: string[] }>('/api/voucher', { ...b, nhieuLan: undefined, so_lan: b.nhieuLan ? b.so_lan : 1, ma: b.nhieuLan ? b.ma : '', so_luong: b.nhieuLan ? 1 : b.so_luong, giam_toi_da: b.kieu === 'phan_tram' ? b.giam_toi_da : 0 });
+      if (b.nhieuLan) return (bao(`Đã tạo mã ${r.ma[0]}`), xong());
       bao(`Đã tạo ${r.ma.length} voucher, danh sách mã nằm trong file vừa tải về`);
-      await taiExcel('voucher-moi', ['Mã', 'Giảm', 'Hóa đơn từ', 'Hạn dùng'], r.ma.map((m) => [m, b.giam, b.don_tu, ngay(b.den_ngay)]));
+      await taiExcel('voucher-moi', ['Mã', 'Giảm', 'Hóa đơn từ', 'Hạn dùng'], r.ma.map((m) => [m, b.kieu === 'tien' ? b.giam : `${b.giam}%`, b.don_tu, ngay(b.den_ngay)]));
       xong();
-    })}>Tạo và tải danh sách mã</button>}>
+    })}>{b.nhieuLan ? 'Tạo mã' : 'Tạo và tải danh sách mã'}</button>}>
+      <O ten="Kiểu mã"><select value={b.nhieuLan ? '1' : ''} onChange={(e) => dat({ ...b, nhieuLan: !!e.target.value })}><option value="">Voucher: nhiều mã, mỗi mã dùng một lần</option><option value="1">Coupon: một mã, nhiều khách cùng dùng</option></select></O>
       <div className="luoi2">
-        <O ten="Tên đợt phát"><input value={b.dot} onChange={(e) => dat({ ...b, dot: e.target.value })} /></O><O ten="Số lượng mã"><OSo gt={b.so_luong} toiDa={500} doi={(so_luong) => dat((x) => ({ ...x, so_luong }))} /></O>
-        <O ten="Chữ đứng đầu mã"><input value={b.dau} maxLength={10} onChange={(e) => dat({ ...b, dau: e.target.value.toUpperCase() })} /></O><O ten="Giảm bao nhiêu tiền" bat><OSo gt={b.giam} toiDa={1e11} doi={(giam) => dat((x) => ({ ...x, giam }))} /></O>
+        <O ten="Tên đợt phát"><input value={b.dot} onChange={(e) => dat({ ...b, dot: e.target.value })} /></O>{b.nhieuLan ? <><O ten="Mã, chữ không dấu và số" bat><input value={b.ma} maxLength={30} placeholder="Ví dụ: TET2027" onChange={(e) => dat({ ...b, ma: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></O><O ten="Dùng được mấy lần, 0 là không giới hạn"><OSo gt={b.so_lan} toiDa={1e6} doi={(so_lan) => dat((x) => ({ ...x, so_lan }))} /></O></> : <O ten="Số lượng mã"><OSo gt={b.so_luong} toiDa={500} doi={(so_luong) => dat((x) => ({ ...x, so_luong }))} /></O>}
+        {!b.nhieuLan && <O ten="Chữ đứng đầu mã"><input value={b.dau} maxLength={10} onChange={(e) => dat({ ...b, dau: e.target.value.toUpperCase() })} /></O>}<O ten="Giảm theo"><select value={b.kieu} onChange={(e) => dat({ ...b, kieu: e.target.value, giam: 0 })}><option value="tien">Số tiền</option><option value="phan_tram">Phần trăm</option></select></O>
+        {b.kieu === 'phan_tram' && <O ten="Giảm tối đa, 0 là không giới hạn"><OSo gt={b.giam_toi_da} toiDa={1e11} doi={(giam_toi_da) => dat((x) => ({ ...x, giam_toi_da }))} /></O>}<O ten={b.kieu === 'tien' ? 'Giảm bao nhiêu tiền' : 'Giảm bao nhiêu phần trăm'} bat><OSo gt={b.giam} toiDa={b.kieu === 'tien' ? 1e11 : 100} doi={(giam) => dat((x) => ({ ...x, giam }))} /></O>
         <O ten="Dùng cho hóa đơn từ"><OSo gt={b.don_tu} toiDa={1e11} doi={(don_tu) => dat((x) => ({ ...x, don_tu }))} /></O><O ten="Hạn dùng đến hết ngày"><input type="date" value={b.den_ngay} min={ngayVN()} onChange={(e) => dat({ ...b, den_ngay: e.target.value })} /></O>
       </div>
-      <p className="mo">Mỗi mã chỉ dùng được một lần. Hủy hóa đơn thì mã dùng lại được.</p>
+      <p className="mo">{b.nhieuLan ? 'Khách nào biết mã cũng dùng được, cho tới khi hết lượt hoặc hết hạn.' : 'Mỗi mã chỉ dùng được một lần.'} Hủy hóa đơn thì mã dùng lại được.</p>
     </Hop>
   );
 }

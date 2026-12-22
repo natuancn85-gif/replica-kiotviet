@@ -69,6 +69,8 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
   const [h] = await t.q<{ id: string }>(
     'insert into hang_hoa (ma, ten, ten_tim, loai, nhom_id, thuong_hieu, vi_tri, mo_ta, ton_min, ton_max, theo_doi, san_xuat, bao_hanh, bao_tri, anh, cung_loai) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id',
     [ma, b.ten, boDau(`${b.ten} ${ma}`), b.loai, b.nhom_id ?? null, b.thuong_hieu, b.vi_tri, b.mo_ta, b.ton_min, b.ton_max, ...themCot(b)]);
+  // Hàng gốc của mẫu cũng mang mã mẫu, để mở hàng nào cũng thấy đủ các màu, cỡ còn lại.
+  if (b.cung_loai) await t.q('update hang_hoa set cung_loai = id where id = $1 and cung_loai is null', [b.cung_loai]);
   await ghiDonVi(t, h!.id, b);
   await ghiThanhPhan(t, h!.id, b);
   if (b.ton_dau > 0 && b.theo_doi === 'serial') throw vuong('Hàng theo serial không nhập tồn đầu ở đây được. Hãy lập phiếu nhập để ghi từng serial');
@@ -84,7 +86,7 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
 // Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
 const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
 const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
-const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh, h.cung_loai,
+const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh <> '' as co_anh, h.cung_loai,
   d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
@@ -111,7 +113,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     if (c.req.query('kho')) l.them(`h.loai = 'hang'`);
     if (c.req.query('san_xuat')) l.them('h.san_xuat');
     const r = await x.db.q(
-      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.san_xuat, h.bao_hanh, h.anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
+      `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.san_xuat, h.bao_hanh, h.anh <> '' as co_anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach,
               ${TON} as ton, ${VON} as gia_von,
               (select json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung) from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = $1 where h.theo_doi <> 'khong' and o.hang_hoa_id = h.id and lower(o.so_lo) = $2 order by o.han_dung limit 1) as lo,
               (lower(d.ma_vach) = $2 or lower(h.ma) = $2) is true as trung_ma, count(*) over ()::int as tong_so
@@ -170,7 +172,16 @@ export function routeHangHoa(app: Hono<Bien>) {
         left join ton_kho k on k.chi_nhanh_id = c.id and k.hang_hoa_id = $1 where c.hoat_dong order by c.tao_luc, c.ten`, [id]);
     const tp = await x.db.q(`select p.thanh_phan_id as hang_hoa_id, p.so_luong, g.ma, g.ten, u.ten as don_vi, coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von from thanh_phan p join hang_hoa g on g.id = p.thanh_phan_id join don_vi_tinh u on u.hang_hoa_id = g.id and u.la_goc left join ton_kho k on k.hang_hoa_id = g.id and k.chi_nhanh_id = $1 where p.hang_hoa_id = $2 order by g.ten_tim`, [x.cn, id]);
     const cl = h.cung_loai ? await x.db.q('select id, ma, ten from hang_hoa where cung_loai = $1 and id <> $2 order by ten_tim limit 200', [h.cung_loai, id]) : [];
-    return c.json({ ...anVon(x, h), thanh_phan: tp.map((k) => anVon(x, k)), hang_cung_loai: cl, don_vi_phu: phu, theo_chi_nhanh: cn.map((k) => anVon(x, k)) });
+    const [a] = await x.db.q('select anh from hang_hoa where id = $1', [id]);
+    return c.json({ ...anVon(x, h), anh: a!.anh, thanh_phan: tp.map((k) => anVon(x, k)), hang_cung_loai: cl, don_vi_phu: phu, theo_chi_nhanh: cn.map((k) => anVon(x, k)) });
+  });
+
+  // Ảnh tải riêng để danh sách hàng luôn nhẹ, kể cả bản lưu trên máy lúc mất mạng.
+  app.get('/api/hang-hoa/:id/anh', async (c) => {
+    const [a] = await c.get('ctx').db.q('select anh from hang_hoa where id = $1', [zId.parse(c.req.param('id'))]);
+    const m = /^data:(image\/\w+);base64,(.+)$/.exec(a?.anh ?? '');
+    if (!m) throw new Loi(404, 'Hàng này chưa có ảnh');
+    return c.body(Uint8Array.from(Buffer.from(m[2]!, 'base64')), 200, { 'content-type': m[1]!, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff' });
   });
 
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {
@@ -202,7 +213,8 @@ export function routeHangHoa(app: Hono<Bien>) {
   app.get('/api/lo', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.xem');
-    const l = new Loc().them(`k.chi_nhanh_id = ? and k.so_luong > 0 and h.theo_doi = 'lo'`, x.cn);
+    const serial = c.req.query('loai') === 'serial';
+    const l = new Loc().them('k.chi_nhanh_id = ? and h.theo_doi = ?', x.cn, serial ? 'serial' : 'lo').them(c.req.query('da_xuat') ? 'k.so_luong <= 0' : 'k.so_luong > 0');
     const q = boDau(c.req.query('q') ?? '');
     if (q) l.them('h.ten_tim like all (?::text[]) or lower(o.so_lo) like all (?::text[])', tuTim(q), tuTim(q));
     const han = c.req.query('han');

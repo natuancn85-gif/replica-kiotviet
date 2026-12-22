@@ -1,0 +1,114 @@
+import { Copy, Pencil, Plus } from 'lucide-react';
+import { useContext, useState } from 'react';
+import { QUYEN, type Quyen } from '../../../shared/quyen.ts';
+import { bo, gio, goi, gui, sua, useTai, type Dong } from '../api.ts';
+import { bao, Hop, O, OTim, the, Tich, ToiCtx, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+
+const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const NHOM_QUYEN = [...new Set(Object.values(QUYEN).map(([n]) => n))];
+const cua = (n: string) => (Object.entries(QUYEN) as [Quyen, readonly [string, string]][]).filter(([, [g]]) => g === n);
+type Cn = { id: string; vai_tro: string | null };
+
+export function NguoiDung() {
+  const toi = useToi();
+  const { data, loi, lai } = useTai<Dong[]>('/api/nguoi-dung');
+  const vt = useTai<Dong[]>('/api/vai-tro').data;
+  const cn = useTai<Dong[]>('/api/chi-nhanh').data;
+  const [sua1, dat] = useState<Dong | null>(null);
+  const [xoa, datXoa] = useState<Dong | null>(null);
+  const [q, datQ] = useState('');
+  const [loc, datLoc] = useState('');
+  if (loi) return <p className="loi">{loi}</p>;
+  const tenVt = (ma: string) => vt?.find((v) => v.ma === ma)?.ten;
+  const ds = data?.filter((n) => (!q || `${n.ten} ${n.ten_dang_nhap} ${n.sdt}`.toLowerCase().includes(q.toLowerCase())) && (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k: Cn) => k.vai_tro === loc))));
+  return (
+    <section className="khoi cot">
+      <h2 style={{ margin: 0 }}>Người dùng</h2>
+      <p className="mo" style={{ margin: 0 }}>Mỗi nhân viên nên có tài khoản riêng để biết ai đã làm gì. Một người có thể giữ vai trò khác nhau ở từng chi nhánh.</p>
+      <div className="hang-nut"><OTim gt={q} doi={datQ} goiY="Tìm theo tên, số điện thoại" /><select aria-label="Lọc theo vai trò" style={{ width: 'auto' }} value={loc} onChange={(e) => datLoc(e.target.value)}><option value="">Mọi vai trò</option>{vt?.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}<option value="khoa">Đã khóa</option></select>
+        <button className="nut chinh day" onClick={() => dat({ vai_tro: 'thu_ngan', chi_nhanh: cn?.[0] ? [{ id: cn[0].id, vai_tro: null }] : [], quyen_them: [], quyen_bot: [], hoat_dong: true })}><Plus size={16} />Thêm người dùng</button></div>
+      <div className="cuon"><table><thead><tr><th>Tên</th><th>Tên đăng nhập</th><th>Vai trò chung</th><th>Chi nhánh</th><th>Dùng gần nhất</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>{ds?.map((n) => <tr key={n.id}><td><b>{n.ten}</b>{n.sdt && <div className="mo nho">{n.sdt}</div>}</td><td>{n.ten_dang_nhap}</td><td>{n.ten_vai_tro}{(n.quyen_them.length > 0 || n.quyen_bot.length > 0) && <div className="mo nho">Thêm {n.quyen_them.length}, bớt {n.quyen_bot.length} quyền riêng</div>}</td>
+          <td>{n.vai_tro === 'chu' ? 'Tất cả' : n.chi_nhanh.map((k: Cn) => <div key={k.id}>{cn?.find((c) => c.id === k.id)?.ten}{k.vai_tro && <span className="mo nho"> ({tenVt(k.vai_tro)})</span>}</div>)}</td><td>{gio(n.lan_cuoi) || <span className="mo">Chưa dùng</span>}</td><td>{the(n.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã khóa', 'do'])}{n.gio_vao && <div className="mo nho">Giới hạn giờ vào</div>}</td>
+          <td><span className="hang-nut" style={{ flexWrap: 'nowrap' }}><button className="nut" onClick={() => dat(n)}><Pencil size={16} />Sửa</button><button className="nut" aria-label={`Sao chép ${n.ten}`} onClick={() => dat({ ...n, id: undefined, ten: '', ten_dang_nhap: '', sdt: '', email: '', hoat_dong: true })}><Copy size={16} /></button>{n.id !== toi.id && <button className="nut nguy" onClick={() => datXoa(n)}>Xóa</button>}</span></td></tr>)}</tbody></table>
+        {ds?.length === 0 && <div className="trong-rong">Không có người dùng nào khớp</div>}</div>
+      {sua1 && vt && cn && <FormNguoi cu={sua1} vt={vt} cn={cn.filter((c) => c.hoat_dong)} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
+      {xoa && <XacNhan cau={`Xóa người dùng ${xoa.ten}? Người đã dùng phần mềm thì không xóa được, chỉ khóa đăng nhập được.`} nut="Xóa người dùng" dong={() => datXoa(null)} lam={async () => (await bo(`/api/nguoi-dung/${xoa.id}`), bao('Đã xóa người dùng'), lai())} />}
+    </section>
+  );
+}
+
+function FormNguoi({ cu, vt, cn, dong, xong }: { cu: Dong; vt: Dong[]; cn: Dong[]; dong: () => void; xong: () => void }) {
+  const toi = useToi();
+  const co = useCo();
+  const { lai: napToi } = useContext(ToiCtx);
+  const [b, dat] = useState({ ten: cu.ten ?? '', ten_dang_nhap: cu.ten_dang_nhap ?? '', vai_tro: cu.vai_tro as string, chi_nhanh: cu.chi_nhanh as Cn[], hoat_dong: cu.hoat_dong as boolean, mat_khau: '', sdt: cu.sdt ?? '', email: cu.email ?? '', quyen_them: cu.quyen_them as Quyen[], quyen_bot: cu.quyen_bot as Quyen[], gio_vao: (cu.gio_vao ?? null) as Record<string, [string, string]> | null, tao_nhan_vien: !cu.id });
+  const l = useLenh();
+  const laChu = b.vai_tro === 'chu';
+  const san = (vt.find((v) => v.ma === b.vai_tro)?.quyen ?? []) as Quyen[];
+  const coQ = (q: Quyen) => !b.quyen_bot.includes(q) && (san.includes(q) || b.quyen_them.includes(q));
+  const doiQ = (q: Quyen, v: boolean) => dat({ ...b, quyen_them: v && !san.includes(q) ? [...b.quyen_them, q] : b.quyen_them.filter((x) => x !== q), quyen_bot: !v && san.includes(q) ? [...b.quyen_bot, q] : b.quyen_bot.filter((x) => x !== q) });
+  const chu = (k: 'ten' | 'ten_dang_nhap' | 'sdt' | 'email', ten: string, bat = false) => <O ten={ten} bat={bat}><input value={b[k]} autoComplete="off" onChange={(e) => dat({ ...b, [k]: e.target.value })} /></O>;
+  const suaCn = (id: string, o: Partial<Cn>) => dat({ ...b, chi_nhanh: b.chi_nhanh.map((k) => (k.id === id ? { ...k, ...o } : k)) });
+  return (
+    <Hop rong ten={cu.id ? `Sửa ${cu.ten}` : 'Thêm người dùng'} dong={dong} duoi={<button className="nut chinh" disabled={l.dang || !b.ten.trim() || !b.ten_dang_nhap.trim() || (!cu.id && b.mat_khau.length < 8) || (!laChu && !b.chi_nhanh.length)} onClick={() => l.chay(async () => {
+      await goi(cu.id ? 'PUT' : 'POST', `/api/nguoi-dung${cu.id ? `/${cu.id}` : ''}`, { ...b, mat_khau: b.mat_khau || null });
+      if (cu.id === toi.id) await napToi();
+      bao('Đã lưu người dùng');
+      xong();
+    })}>Lưu</button>}>
+      <div className="luoi2">
+        {chu('ten', 'Tên người dùng', true)}{chu('ten_dang_nhap', 'Tên đăng nhập', true)}
+        <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 8 ký tự'} bat={!cu.id}><input type="password" autoComplete="new-password" value={b.mat_khau} onChange={(e) => dat({ ...b, mat_khau: e.target.value })} /></O>
+        <O ten="Vai trò chung"><select value={b.vai_tro} disabled={cu.id === toi.id} onChange={(e) => dat({ ...b, vai_tro: e.target.value, quyen_them: [], quyen_bot: [] })}>{vt.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select></O>
+        {chu('sdt', 'Điện thoại')}{chu('email', 'Email')}
+      </div>
+      {!laChu && <>
+        <fieldset className="o-nhom"><legend>Chi nhánh làm việc</legend>
+          <div className="cot" style={{ gap: 8 }}>{cn.map((c) => {
+            const k = b.chi_nhanh.find((x) => x.id === c.id);
+            return <div key={c.id} className="hang-nut"><span style={{ flex: '1 1 180px' }}><Tich ten={c.ten} co={!!k} doi={(v) => dat({ ...b, chi_nhanh: v ? [...b.chi_nhanh, { id: c.id, vai_tro: null }] : b.chi_nhanh.filter((x) => x.id !== c.id) })} /></span>
+              {k && <select aria-label={`Vai trò ở ${c.ten}`} style={{ flex: '1 1 180px', width: 'auto' }} value={k.vai_tro ?? ''} onChange={(e) => suaCn(c.id, { vai_tro: e.target.value || null })}><option value="">Theo vai trò chung</option>{vt.filter((v) => v.ma !== 'chu').map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select>}</div>;
+          })}</div></fieldset>
+        <details className="o-nhom"><summary>Quyền riêng của người này{(b.quyen_them.length > 0 || b.quyen_bot.length > 0) && `: thêm ${b.quyen_them.length}, bớt ${b.quyen_bot.length}`}</summary>
+          <p className="mo">Dấu tích có sẵn là quyền của vai trò chung. Đổi dấu nào thì chỉ người này thay đổi, ở mọi chi nhánh.</p>
+          <div className="luoi2">{NHOM_QUYEN.map((n) => <div key={n} className="cot" style={{ gap: 6, alignContent: 'start' }}><b>{n}</b>{cua(n).map(([q, [, ten]]) => <Tich key={q} ten={<>{ten}{b.quyen_them.includes(q) && <span className="the xanh"> thêm</span>}{b.quyen_bot.includes(q) && <span className="the do"> bớt</span>}</>} co={coQ(q)} khoa={!co(q) && !coQ(q)} doi={(v) => doiQ(q, v)} />)}</div>)}</div></details>
+        <fieldset className="o-nhom"><legend>Giờ được đăng nhập</legend>
+          <Tich ten="Chỉ cho vào phần mềm trong khung giờ đặt trước" co={!!b.gio_vao} doi={(v) => dat({ ...b, gio_vao: v ? Object.fromEntries([1, 2, 3, 4, 5, 6].map((t) => [t, ['07:00', '18:00']])) : null })} />
+          {b.gio_vao && <div className="cot" style={{ gap: 8, marginTop: 8 }}>{[1, 2, 3, 4, 5, 6, 0].map((t) => {
+            const g = b.gio_vao![t];
+            const dat1 = (v: [string, string] | undefined) => dat({ ...b, gio_vao: Object.fromEntries(Object.entries({ ...b.gio_vao, [t]: v }).filter(([, x]) => x)) as Record<string, [string, string]> });
+            return <div key={t} className="hang-nut"><span style={{ width: 130 }}><Tich ten={THU[t]} co={!!g} doi={(v) => dat1(v ? ['07:00', '18:00'] : undefined)} /></span>{g ? <><input type="time" style={{ width: 'auto' }} aria-label={`${THU[t]} từ`} value={g[0]} onChange={(e) => dat1([e.target.value, g[1]])} /> đến <input type="time" style={{ width: 'auto' }} aria-label={`${THU[t]} đến`} value={g[1]} onChange={(e) => dat1([g[0], e.target.value])} /></> : <span className="mo">Không cho vào</span>}</div>;
+          })}</div>}</fieldset>
+      </>}
+      {cu.id ? <Tich ten="Được đăng nhập" co={b.hoat_dong} khoa={cu.id === toi.id} doi={(v) => dat({ ...b, hoat_dong: v })} /> : <Tich ten="Tạo luôn hồ sơ nhân viên để chấm công và tính lương" co={b.tao_nhan_vien} doi={(v) => dat({ ...b, tao_nhan_vien: v })} />}
+    </Hop>
+  );
+}
+
+export function VaiTro() {
+  const toi = useToi();
+  const { data, loi, lai } = useTai<Dong[]>('/api/vai-tro');
+  const [doi, datDoi] = useState<Record<string, string[]>>({});
+  const [hop, datHop] = useState<{ ma?: string; ten: string; tu: string } | null>(null);
+  const [xoa, datXoa] = useState<Dong | null>(null);
+  const l = useLenh();
+  if (loi) return <p className="loi">{loi}</p>;
+  const q = (v: Dong) => doi[v.ma] ?? v.quyen;
+  const khoa = toi.vai_tro !== 'chu';
+  const san = ['chu', 'quan_ly', 'thu_ngan', 'kho'];
+  return (
+    <section className="khoi cot">
+      <h2 style={{ margin: 0 }}>Vai trò và phân quyền</h2>
+      <div className="hang-nut"><p className="mo" style={{ margin: 0, flex: '1 1 260px' }}>{khoa ? 'Chỉ chủ cửa hàng sửa được phần này.' : 'Đánh dấu việc mỗi vai trò được làm, rồi bấm Lưu quyền.'}</p>{!khoa && <button className="nut chinh day" onClick={() => datHop({ ten: '', tu: 'thu_ngan' })}><Plus size={16} />Thêm vai trò</button>}</div>
+      {!khoa && <div className="cuon"><table><thead><tr><th>Vai trò</th><th className="so">Số người</th><th>Thao tác</th></tr></thead><tbody>{data?.map((v) => <tr key={v.ma}><td><b>{v.ten}</b></td><td className="so">{v.so_nguoi}</td><td><span className="hang-nut"><button className="nut" onClick={() => datHop({ ma: v.ma, ten: v.ten, tu: '' })}>Đổi tên</button>{v.ma !== 'chu' && <button className="nut" onClick={() => datHop({ ten: `${v.ten} (bản sao)`, tu: v.ma })}>Sao chép</button>}{!san.includes(v.ma) && <button className="nut nguy" onClick={() => datXoa(v)}>Xóa</button>}</span></td></tr>)}</tbody></table></div>}
+      <div className="cuon"><table><thead><tr><th>Việc được làm</th>{data?.map((v) => <th key={v.ma} style={{ textAlign: 'center' }}>{v.ten}</th>)}</tr></thead>
+        <tbody>{NHOM_QUYEN.flatMap((n) => [<tr key={n} className="tong"><td colSpan={1 + (data?.length ?? 0)}>{n}</td></tr>, ...cua(n).map(([k, [, ten]]) => <tr key={k}><td>{ten}</td>{data?.map((v) => <td key={v.ma} style={{ textAlign: 'center' }}><input type="checkbox" aria-label={`${v.ten}: ${ten}`} disabled={khoa || v.ma === 'chu'} checked={v.ma === 'chu' || q(v).includes(k)} onChange={(e) => datDoi({ ...doi, [v.ma]: e.target.checked ? [...q(v), k] : q(v).filter((x: string) => x !== k) })} /></td>)}</tr>)])}</tbody></table></div>
+      {!khoa && <div><button className="nut chinh" disabled={l.dang || !Object.keys(doi).length} onClick={() => l.chay(async () => { for (const [ma, quyen] of Object.entries(doi)) await sua(`/api/vai-tro/${ma}`, { quyen }); datDoi({}); lai(); bao('Đã lưu quyền'); })}>Lưu quyền</button></div>}
+      {hop && <Hop ten={hop.ma ? 'Đổi tên vai trò' : 'Thêm vai trò'} dong={() => datHop(null)} duoi={<button className="nut chinh" disabled={l.dang || !hop.ten.trim()} onClick={() => l.chay(async () => (await (hop.ma ? sua(`/api/vai-tro/${hop.ma}`, { ten: hop.ten }) : gui('/api/vai-tro', { ten: hop.ten, tu: hop.tu || null })), datHop(null), lai(), bao('Đã lưu vai trò')))}>Lưu</button>}>
+        <O ten="Tên vai trò" bat><input value={hop.ten} onChange={(e) => datHop({ ...hop, ten: e.target.value })} /></O>
+        {!hop.ma && <O ten="Lấy sẵn quyền từ"><select value={hop.tu} onChange={(e) => datHop({ ...hop, tu: e.target.value })}><option value="">Không, tự đánh dấu từ đầu</option>{data?.filter((v) => v.ma !== 'chu').map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select></O>}</Hop>}
+      {xoa && <XacNhan cau={`Xóa vai trò ${xoa.ten}?`} nut="Xóa vai trò" dong={() => datXoa(null)} lam={async () => (await bo(`/api/vai-tro/${xoa.ma}`), bao('Đã xóa vai trò'), lai())} />}
+    </section>
+  );
+}

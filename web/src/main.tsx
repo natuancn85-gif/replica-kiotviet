@@ -17,24 +17,31 @@ import { xoaNho } from './mat-mang.ts';
 import { baoLoi, KhungBao, O, Tich, ToiCtx, useCo, useToi } from './ui.tsx';
 import BanHang from './trang/BanHang.tsx';
 import BaoCao, { TongQuan } from './trang/BaoCao.tsx';
-import DoiTac, { SoQuy } from './trang/DoiTac.tsx';
+import { BaoHanh } from './trang/BaoHanh.tsx';
+import DoiTac, { NhomKhach, SoQuy } from './trang/DoiTac.tsx';
+import { GiaoHang } from './trang/GiaoHang.tsx';
 import HangHoa, { BangGia } from './trang/HangHoa.tsx';
 import { InTem } from './trang/InTem.tsx';
 import { KhuyenMai, Voucher } from './trang/KhuyenMai.tsx';
+import { TrangLo } from './trang/Lo.tsx';
 import { NhanVien } from './trang/NhanVien.tsx';
+import { PhanTich } from './trang/PhanTich.tsx';
 import DanhSachPhieu, { LapPhieu, LOAI } from './trang/Phieu.tsx';
 import ThietLap, { DoiMatKhau } from './trang/ThietLap.tsx';
 
-type Muc = [string, string, Quyen[]];
-const phieu = (l: string): Muc => [LOAI[l]!.ten, `/phieu/${l}`, LOAI[l]!.quyen];
+const NV: Quyen[] = ['cham_cong.sua', 'luong.xem'];
+type Co = 'dung_dat_hang' | 'dung_giao_hang' | 'dung_khuyen_mai' | 'dung_lo' | 'dung_serial' | 'dung_san_xuat' | 'dung_bao_hanh' | 'dung_nhan_vien';
+/** Tên, đường dẫn, quyền (có một là được), tính năng phải bật trong Thiết lập. */
+type Muc = [string, string, Quyen[], ...Co[]];
+const phieu = (l: string, ...bat: Co[]): Muc => [LOAI[l]!.ten, `/phieu/${l}`, LOAI[l]!.quyen, ...bat];
 const MENU: [string, Muc[]][] = [
-  ['Hàng hóa', [['Danh sách hàng', '/hang-hoa', ['hang.xem']], ['Bảng giá', '/bang-gia', ['gia.sua']], ['In tem mã vạch', '/in-tem', ['hang.xem']], phieu('KK'), phieu('CH'), phieu('XH')]],
-  ['Đơn hàng', [phieu('HD'), phieu('DH'), phieu('TH')]],
+  ['Hàng hóa', [['Danh sách hàng', '/hang-hoa', ['hang.xem']], ['Bảng giá', '/bang-gia', ['gia.sua']], ['Lô, hạn dùng, serial', '/lo', ['hang.xem'], 'dung_lo', 'dung_serial'], ['In tem mã vạch', '/in-tem', ['hang.xem']], phieu('KK'), phieu('CH'), phieu('XH'), phieu('SX', 'dung_san_xuat')]],
+  ['Đơn hàng', [phieu('HD'), phieu('DH', 'dung_dat_hang'), phieu('TH'), ['Giao hàng', '/giao-hang', ['giao_hang.sua'], 'dung_giao_hang'], ['Bên giao hàng', '/doi-tac/giao-hang', ['giao_hang.sua'], 'dung_giao_hang'], ['Bảo hành, sửa chữa', '/bao-hanh', ['bao_hanh.sua'], 'dung_bao_hanh']]],
   ['Mua hàng', [phieu('DN'), phieu('PN'), phieu('TN'), ['Nhà cung cấp', '/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']]]],
-  ['Khách hàng', [['Danh sách khách', '/doi-tac/khach', ['khach.sua', 'khach.no', 'ban.tao']], ['Khuyến mại', '/khuyen-mai', ['khuyen_mai.sua']], ['Voucher', '/voucher', ['khuyen_mai.sua']]]],
+  ['Khách hàng', [['Danh sách khách', '/doi-tac/khach', ['khach.sua', 'khach.no', 'ban.tao']], ['Nhóm khách', '/nhom-khach', ['khuyen_mai.sua']], ['Khuyến mại', '/khuyen-mai', ['khuyen_mai.sua'], 'dung_khuyen_mai'], ['Voucher, coupon', '/voucher', ['khuyen_mai.sua'], 'dung_khuyen_mai']]],
   ['Sổ quỹ', [['Sổ quỹ', '/so-quy', ['quy.xem']]]],
-  ['Nhân viên', [['Chấm công', '/nhan-vien/cham-cong', ['luong.xem']], ['Bảng lương', '/nhan-vien/luong', ['luong.xem']]]],
-  ['Báo cáo', [['Cuối ngày', '/bao-cao/cuoi-ngay', ['bao_cao.xem', 'ban.tao']], ['Bán hàng', '/bao-cao/ban-hang', ['bao_cao.xem']], ['Xuất nhập tồn', '/bao-cao/kho', ['bao_cao.xem']], ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']], ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']]]],
+  ['Nhân viên', [['Hồ sơ nhân viên', '/nhan-vien/ho-so', NV, 'dung_nhan_vien'], ['Lịch làm việc', '/nhan-vien/lich', NV, 'dung_nhan_vien'], ['Bảng công tháng', '/nhan-vien/cham-cong', NV, 'dung_nhan_vien'], ['Ca làm việc', '/nhan-vien/ca', NV, 'dung_nhan_vien'], ['Hoa hồng', '/nhan-vien/hoa-hong', ['luong.xem'], 'dung_nhan_vien'], ['Bảng lương', '/nhan-vien/luong', ['luong.xem'], 'dung_nhan_vien']]],
+  ['Báo cáo', [['Cuối ngày', '/bao-cao/cuoi-ngay', ['bao_cao.xem', 'ban.tao']], ['Bán hàng', '/bao-cao/ban-hang', ['bao_cao.xem']], ['Xuất nhập tồn', '/bao-cao/kho', ['bao_cao.xem']], ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']], ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']], ['Phân tích', '/phan-tich/kinh-doanh', ['gia_von.xem']]]],
   ['Thiết lập', [['Thiết lập', '/thiet-lap', ['thiet_lap.sua']]]],
 ];
 
@@ -60,7 +67,7 @@ function Khung() {
         <Link to="/" className="ten">Sổ Quầy</Link>
         <nav className={`menu-ngang ${ngang ? 'mo' : ''}`} aria-label="Menu chính" style={ngang ? undefined : { gap: 2 }}>
           {MENU.map(([ten, ds]) => {
-            const duoc = ds.filter(([, , q]) => co(...q));
+            const duoc = ds.filter(([, , q, ...bat]) => co(...q) && (!bat.length || bat.some((b) => toi.thiet_lap[b])));
             if (!duoc.length) return null;
             const dang = duoc.some(([, d]) => laDang(d));
             return ds.length === 1 ? <div className="muc" key={ten}><Link to={duoc[0]![1]} className={dang ? 'dang' : ''}>{ten}</Link></div> : (
@@ -164,7 +171,12 @@ function App() {
           <Route path="in-tem" element={<CanQuyen q={['hang.xem']}><InTem /></CanQuyen>} />
           <Route path="khuyen-mai" element={<CanQuyen q={['khuyen_mai.sua']}><KhuyenMai /></CanQuyen>} />
           <Route path="voucher" element={<CanQuyen q={['khuyen_mai.sua']}><Voucher /></CanQuyen>} />
-          <Route path="nhan-vien/:tab" element={<CanQuyen q={['luong.xem']}><NhanVien /></CanQuyen>} />
+          <Route path="nhom-khach" element={<CanQuyen q={['khuyen_mai.sua']}><NhomKhach /></CanQuyen>} />
+          <Route path="lo" element={<CanQuyen q={['hang.xem']}><TrangLo /></CanQuyen>} />
+          <Route path="giao-hang" element={<CanQuyen q={['giao_hang.sua']}><GiaoHang /></CanQuyen>} />
+          <Route path="bao-hanh/:tab?" element={<CanQuyen q={['bao_hanh.sua']}><BaoHanh /></CanQuyen>} />
+          <Route path="phan-tich/:ten" element={<CanQuyen q={['gia_von.xem']}><PhanTich /></CanQuyen>} />
+          <Route path="nhan-vien/:tab" element={<CanQuyen q={NV}><NhanVien /></CanQuyen>} />
           <Route path="phieu/:loai" element={<DanhSachPhieu />} />
           <Route path="phieu/:loai/lap" element={<LapPhieu />} />
           <Route path="doi-tac/:loai" element={<DoiTac />} />

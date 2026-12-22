@@ -50,7 +50,7 @@ export function taoApp(db: Db, o: { dist?: string } = {}) {
   app.use('/api/*', bodyLimit({ maxSize: 4 * 1024 * 1024 }), async (c, next) => {
     if (c.req.method !== 'GET' && c.req.header('x-ung-dung') !== '1') throw new Loi(403, 'Yêu cầu không hợp lệ');
     await next();
-    c.header('cache-control', 'no-store');
+    if (!c.res.headers.has('cache-control')) c.header('cache-control', 'no-store');
   });
   app.get('/api/song', (c) => c.json({ ok: true }));
   routeDangNhap(app, db);

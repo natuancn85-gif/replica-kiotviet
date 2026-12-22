@@ -44,6 +44,10 @@ textarea { min-height: 64px; resize: vertical; }
 
 .trang { max-width: 1500px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .tua { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* Trang có mục con bên trái; màn hẹp thì thành một ô chọn. */
+.co-muc { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; } .co-muc > .cot, .co-muc > section { min-width: 0; }
+.muc-con { display: grid; gap: 2px; padding: 8px; } .muc-con b { font-size: 12px; color: var(--text-muted); padding: 10px 10px 4px; font-weight: 600; } .muc-con a { padding: 8px 10px; border-radius: 4px; color: var(--text); text-decoration: none; } .muc-con a:hover { background: var(--surface); } .muc-con a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.muc-chon { display: none; }
 .co-loc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
 .khoi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
 .loc { display: grid; gap: 12px; }
@@ -117,7 +121,7 @@ dialog .duoi { display: flex; gap: 8px; justify-content: flex-end; padding: 12px
   .mo-menu { display: inline-flex !important; }
   .menu-ngang { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--nav); padding: 8px; max-height: calc(100dvh - 52px); overflow: auto; } .menu-ngang.mo { display: grid; }
   .menu-ngang .tha { position: static; box-shadow: none; margin: 0 0 6px 12px; }
-  .co-loc, .hai, .phieu, .dn { grid-template-columns: minmax(0, 1fr); }
+  .co-loc, .co-muc, .hai, .phieu, .dn { grid-template-columns: minmax(0, 1fr); } .muc-con { display: none; } .muc-chon { display: block; }
   .co-loc > .loc { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .dn { grid-template-rows: auto 1fr; } .dn .trai { padding: 24px; gap: 12px; } .dn form { align-content: start; padding: 24px; }
   .quay { height: auto; min-height: 100dvh; } .quay .dau { flex-wrap: wrap; padding: 8px; } .quay .dau .tim { flex: 1 1 100%; order: 5; width: auto; } .tab-hd { order: 6; flex: 1 1 100%; padding: 0; }
@@ -129,3 +133,8 @@ dialog .duoi { display: flex; gap: 8px; justify-content: flex-end; padding: 12px
 @media print { .dau, .khong-in { display: none !important; } body { background: #fff; } .trang { padding: 0; } .khoi { border: 0; padding: 0; } }
 .cham th, .cham td { padding: 4px 3px; text-align: center; } .cham th:first-child, .cham td:first-child { position: sticky; left: 0; background: var(--bg); text-align: left; padding: 4px 10px; white-space: nowrap; z-index: 1; } .cham th:first-child { background: var(--surface-2); } .cham .cuoi-tuan { color: var(--danger); }
 .cham td button { width: 32px; height: 36px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); cursor: pointer; } .cham td button.du { background: var(--accent); color: var(--on-accent); } .cham td button.nua { background: var(--warning-soft); color: var(--warning); } .cham td button:disabled { opacity: .4; cursor: default; }
+.o-nhom { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 0; min-width: 0; } .o-nhom legend, .o-nhom summary { font-weight: 600; padding: 0 4px; } .o-nhom summary { cursor: pointer; }
+.cham td button.theo-ca { border: 2px solid var(--nav); opacity: 1 !important; }
+.lich td { vertical-align: top; min-width: 96px; padding: 6px; } .lich td:first-child { min-width: 130px; } .lich .hom-nay { color: var(--accent); }
+.buoi { display: grid; width: 100%; text-align: left; border: 1px solid var(--border-input); border-radius: 4px; background: var(--bg); padding: 4px 8px; margin-bottom: 4px; cursor: pointer; font-size: 12px; line-height: 1.35; } .buoi:hover:not(:disabled) { background: var(--surface-2); } .buoi:disabled { cursor: default; }
+.buoi.xanh { background: var(--accent-soft); border-color: var(--accent); } .buoi.vang { background: var(--warning-soft); border-color: var(--warning); } .buoi.do { background: var(--danger-soft); border-color: var(--danger); } .buoi.them { justify-content: center; border-style: dashed; color: var(--text-muted); min-height: 28px; align-items: center; }

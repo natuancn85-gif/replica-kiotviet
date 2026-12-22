@@ -8,7 +8,7 @@ import { bao, Hop, O, the, Tich, useLenh, useToi, XacNhan } from '../ui.tsx';
 const CO: Record<string, string> = { K80: 'Giấy cuộn 80 mm', K58: 'Giấy cuộn 58 mm', A5: 'Giấy A5', A4: 'Giấy A4' };
 /** Phiếu ví dụ để xem trước, không lấy từ sổ thật. */
 const viDu = (loai: string): Dong => ({
-  loai, ma: `${loai}000123`, trang_thai: 'hoan_thanh', thoi_gian: '2026-01-15T02:30:00Z', nguoi_tao: 'Người bán hàng', doi_tac: ['PN', 'TN', 'DN'].includes(loai) ? 'Nhà cung cấp ví dụ' : ['KK', 'CH', 'XH'].includes(loai) ? null : 'Khách ví dụ', doi_tac_dia_chi: 'Xã Ví Dụ', doi_tac_no: 250000, doi_tac_diem: 36, chi_nhanh: 'Chi nhánh 1', chi_nhanh_den: loai === 'CH' ? 'Chi nhánh 2' : null,
+  loai, ma: `${loai}000123`, trang_thai: 'hoan_thanh', thoi_gian: '2026-01-15T02:30:00Z', nguoi_tao: 'Người bán hàng', doi_tac: ['PN', 'TN', 'DN'].includes(loai) ? 'Nhà cung cấp ví dụ' : ['KK', 'CH', 'XH', 'SX'].includes(loai) ? null : 'Khách ví dụ', doi_tac_dia_chi: 'Xã Ví Dụ', doi_tac_no: 250000, doi_tac_diem: 36, chi_nhanh: 'Chi nhánh 1', chi_nhanh_den: loai === 'CH' ? 'Chi nhánh 2' : null,
   tien_hang: 420000, giam_gia: 20000, phu_phi: 0, tong: 400000, khach_dua: 500000, da_tra: loai === 'DH' ? 100000 : 400000, tru_no: 0, tru_coc: 0, ghi_chu: 'Giao buổi sáng', quy: [],
   dong: [{ ma: 'SP001', ten: 'Mặt hàng thứ nhất', ten_don_vi: 'bao', so_luong: 1, quy_doi: 1, don_gia: 300000, giam_gia: 0, thanh_tien: 300000, ghi_chu: 'Hàng dễ vỡ', ton_luc_dem: loai === 'KK' ? 2 : null }, { ma: 'SP002', ten: 'Mặt hàng thứ hai', ten_don_vi: 'chai', so_luong: 2, quy_doi: 1, don_gia: 65000, giam_gia: 10000, thanh_tien: 120000, ghi_chu: '', ton_luc_dem: loai === 'KK' ? 2 : null }],
 });

@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Download, Search, X } from 'lucide-react';
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
 import { taiExcel } from './excel.ts';
 import { KY, lay, soLe, thamSo, useTai, vnd, type Dong, type Toi } from './api.ts';
@@ -191,9 +192,9 @@ export function GoiY<T>({ goiY, url, ve, chon, o, them: nutThem, tuXoa = true, n
   );
 }
 
-export interface HangTim { don_vi_id: string; hang_hoa_id: string; ma: string; ten: string; loai: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; gia_von?: string; trung_ma: boolean }
+export interface HangTim { don_vi_id: string; hang_hoa_id: string; ma: string; ten: string; loai: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; gia_von?: string; trung_ma: boolean; theo_doi: string; san_xuat: boolean; bao_hanh: number; co_anh: boolean; lo: { id: string; so_lo: string; han_dung: string | null } | null }
 export const veHang = (h: HangTim) => (
-  <><span><b>{h.ten}</b> <span className="the">{h.don_vi}</span><br /><span className="mo nho">{h.ma}{h.loai === 'hang' && ` · Tồn ${soLe(Number(h.ton) / Number(h.quy_doi))}`}</span></span><b>{vnd(h.gia_ban)}</b></>
+  <><span><b>{h.ten}</b> <span className="the">{h.don_vi}</span><br /><span className="mo nho">{h.ma}{h.lo && ` · ${h.theo_doi === 'serial' ? 'Serial' : 'Lô'} ${h.lo.so_lo}`}{h.loai !== 'dich_vu' && ` · Tồn ${soLe(Number(h.ton) / Number(h.quy_doi))}`}</span></span><b>{vnd(h.gia_ban)}</b></>
 );
 
 // ---------------------------------------------------------------- bảng
@@ -261,3 +262,15 @@ export function Bang({ url, loc, cot, chiTiet, khoa = 'id', rong = 'Chưa có d�
 
 export const the = ([chu, mau]: [string, string]) => <span className={`the ${mau}`}>{chu}</span>;
 export const Tab = ({ ds, dang, doi }: { ds: [string, string][]; dang: string; doi: (k: string) => void }) => <div className="tab" role="tablist">{ds.map(([k, t]) => <button key={k} role="tab" aria-selected={k === dang} onClick={() => doi(k)}>{t}</button>)}</div>;
+
+/** Khung trang nhiều mục con: danh sách mục bên trái, nội dung bên phải. */
+export function MucCon({ goc, ds, dang, children }: { goc: string; ds: [string, [string, string][]][]; dang: string; children: ReactNode }) {
+  const di = useNavigate();
+  return (
+    <div className="co-muc">
+      <nav className="khoi muc-con" aria-label="Các mục">{ds.map(([nhom, muc]) => <Fragment key={nhom}><b>{nhom}</b>{muc.map(([k, t]) => <Link key={k} to={`${goc}/${k}`} aria-current={k === dang ? 'page' : undefined}>{t}</Link>)}</Fragment>)}</nav>
+      <div className="muc-chon"><select aria-label="Chọn mục" value={dang} onChange={(e) => di(`${goc}/${e.target.value}`)}>{ds.map(([nhom, muc]) => <optgroup key={nhom} label={nhom}>{muc.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</optgroup>)}</select></div>
+      <div className="cot" style={{ minWidth: 0 }}>{children}</div>
+    </div>
+  );
+}
