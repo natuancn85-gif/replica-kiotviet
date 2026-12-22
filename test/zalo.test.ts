@@ -79,6 +79,16 @@ const ban = (khach: string | null, tien = 100_000, o: object = {}) => chu.post('
 const lui = (phut = 5) =>
   luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - make_interval(mins => $1), tao_luc = tao_luc - make_interval(mins => $1)`, [phut]);
 const tin = async (ma: string) => (await m.db.q<any>('select * from tin_zalo where so_goc = $1', [ma.split('.')[0]]))[0];
+/** Dòng kết nối lúc mới cài và lúc vừa nối xong, để mỗi bài bắt đầu như nhau dù chạy theo thứ tự nào. */
+let moiCai: Record<string, unknown>;
+let daNoi: Record<string, unknown>;
+let vaoDau: string;
+const datKetNoi = async (k: Record<string, unknown>) => {
+  await m.db.q('delete from zalo_ket_noi');
+  await m.db.q('insert into zalo_ket_noi select * from jsonb_populate_record(null::zalo_ket_noi, $1::jsonb)', [JSON.stringify(k)]);
+  z.vaoDung = vaoDau;
+};
+const docDong = async () => (await m.db.q<any>('select to_jsonb(k) as k from zalo_ket_noi k'))[0].k;
 const batLai = () => m.db.q(`update zalo_ket_noi set bat = true, bat_tu = now() - interval '10 days', loi = '', nghi_den = null, moi_ngay = 5000`);
 
 beforeAll(async () => {
@@ -87,6 +97,12 @@ beforeAll(async () => {
   thuNgan = await m.vao('thungan');
   hang = await taoHang(chu, 'Bút', { gia_ban: 100_000, ton_dau: 10_000 });
   await chu.put('/api/thiet-lap', { ten_cua_hang: 'Tiệm Thử', diem_muc: 10_000, diem_gia: 1000 });
+  z.mau = MAU;
+  moiCai = await docDong();
+  await chu.put('/api/zalo/ket-noi', NOI);
+  await chu.put('/api/zalo/mau-tin', { mau_tin: '555' });
+  daNoi = await docDong();
+  vaoDau = z.vaoDung;
 });
 beforeEach(async () => {
   z.tin = [];
@@ -94,6 +110,7 @@ beforeEach(async () => {
   z.hongDoiMa = null;
   z.mau = MAU;
   await m.db.q('delete from tin_zalo');
+  await datKetNoi(daNoi);
   // Hóa đơn của bài trước không được lẫn vào bài sau.
   await luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - interval '3 days', tao_luc = tao_luc - interval '3 days'`, []);
 });
@@ -104,6 +121,7 @@ afterAll(async () => {
 
 describe('nối với Zalo', () => {
   it('mặc định tắt; chưa nối thì không bật được, chưa có mẫu tin cũng không', async () => {
+    await datKetNoi(moiCai);
     expect(await chu.get('/api/zalo')).toMatchObject({ bat: false, da_noi: false, mau_tin: '' });
     const k = await khachMoi();
     await ban(k);
@@ -114,6 +132,7 @@ describe('nối với Zalo', () => {
     expect((await chu.thu('PUT', '/api/zalo/mau-tin', { mau_tin: '1' })).body.loi).toBe('Chưa nối với Zalo');
   });
   it('khóa sai thì báo ngay và không lưu gì; khóa đúng thì cất mã hóa, không đường nào trả lại', async () => {
+    await datKetNoi(moiCai);
     z.hongDoiMa = () => Response.json({ error: -14014, error_name: 'Invalid refresh token' });
     const sai = await chu.thu('PUT', '/api/zalo/ket-noi', NOI);
     expect(sai.status).toBe(409);
@@ -390,7 +409,7 @@ describe('Z5 trang khách tự xem điểm', () => {
     return { ma: r.status, chu: await r.text(), dau: r.headers };
   };
   it('hiện đúng điểm; không lộ số điện thoại, công nợ, tên đầy đủ, số hóa đơn', async () => {
-    const k = await khachMoi('Trần Văn Bảy');
+    const k = await khachMoi('Trần Văn Bảy', true, '0987654777');
     const [d] = await m.db.q<any>('select ma, sdt from doi_tac where id = $1', [k]);
     const h = await ban(k, 1_234_000, { thanh_toan: tm(1_000_000) });
     const { duong_dan } = await thuNgan.post(`/api/zalo/khach/${k}/duong-dan`);
