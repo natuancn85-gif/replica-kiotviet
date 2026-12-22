@@ -13,7 +13,7 @@ Mọi tiêu chí sửa được bằng mã đã đủ 2 điểm. Không có tiê
 - Bộ kiểm trên GitHub: [xanh cả 9 việc](https://github.com/natuancn85-gif/replica-kiotviet/actions/runs/51054201135).
 - Bản này nên dùng để **chạy thử**, chưa thay sổ đang dùng, cho tới khi xong mục 6.
 
-**Bổ sung sau khi chấm (22/12/2026, bản 1.0.1).** Một đợt soát độc lập sau vòng 3 tìm thêm 24 lỗi mà bản được 96,62 điểm vẫn sót: 6 nặng, 9 vừa, 9 thấp. Vì vậy điểm vòng 3 cao hơn chất lượng thật của mã lúc đó. 15 lỗi nặng và vừa đã sửa ở bản 1.0.1, mỗi lỗi có bài thử riêng. 9 lỗi thấp chưa sửa. Chưa chấm lại điểm trên bản 1.0.1.
+**Bổ sung sau khi chấm (22/12/2026, bản 1.0.1).** Một đợt soát độc lập sau vòng 3 tìm thêm 24 lỗi mà bản được 96,62 điểm vẫn sót: 6 nặng, 9 vừa, 9 thấp. Vì vậy điểm vòng 3 cao hơn chất lượng thật của mã lúc đó. 15 lỗi nặng và vừa đã sửa ở bản 1.0.1, mỗi lỗi có bài thử riêng. 9 lỗi thấp đã sửa ở bản 1.0.2. Chưa chấm lại điểm trên các bản này.
 
 Bản 1.0.1 đã cài trên máy chủ thật. Đã sao lưu và phục hồi thử một lần trên máy đó, khớp đủ 54 bảng. Lúc thử, dữ liệu còn trống và bản sao lưu còn nằm cùng ổ cứng, nên 3.2 và 3.19 vẫn chờ nhật ký đủ 7 ngày.
 
