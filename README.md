@@ -168,6 +168,18 @@ Chép tệp `khoa-phuc-hoi.txt` trong thư mục `so-quay` ra USB, cất nơi an
 2. Đăng nhập bằng `chu`.
 3. Hôm sau gõ `tail -10 sao-luu/nhat-ky.txt`. Thấy chữ `tot` và `ngoai: co` là sao lưu đang chạy đúng.
 
+### Bước 6. Mở ra mạng bằng Cloudflare Tunnel (không bắt buộc)
+
+Làm khi muốn vào app từ ngoài tiệm. Cần tên miền đang nằm trong tài khoản Cloudflare và máy này đã chạy sẵn Cloudflare Tunnel.
+
+1. Mở app ở máy này trước, đăng nhập `chu` và cài xong mã hai bước. Chưa xong thì đừng mở ra mạng.
+2. Vào **https://one.dash.cloudflare.com**, mở **Networks**, rồi **Tunnels** (có bản ghi là **Connectors**). Bấm vào tên đường hầm của máy này, bấm **Edit**.
+3. Mở thẻ **Public Hostname** (có bản ghi là **Published application routes**), bấm **Add a public hostname**.
+4. Điền: **Subdomain** là phần đầu của địa chỉ, **Domain** chọn tên miền, **Type** chọn `HTTP`, **URL** gõ `localhost:3300`. Bấm **Save**.
+5. Dùng điện thoại tắt Wi-Fi, mở địa chỉ vừa tạo. Hiện màn đăng nhập là được.
+
+Muốn tắt: xóa đúng dòng vừa thêm ở bước 4. App trong tiệm vẫn chạy.
+
 ### Cập nhật bản mới
 
 ```

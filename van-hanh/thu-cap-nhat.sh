@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LAM="$(mktemp -d)"
-export TEN_BO="thu-cap-nhat" CONG_HTTP=18080 CONG_HTTPS=18443 TEN_MIEN=localhost
+export TEN_BO="thu-cap-nhat" CONG_HTTP=18080 CONG_HTTPS=18443 CONG_DUONG_HAM=13300 TEN_MIEN=localhost
 git clone -q . "$LAM/ma"
 cd "$LAM/ma"
 git config user.email thu@example.com && git config user.name Thu
@@ -27,6 +27,12 @@ buoc "1.15 Chỉ có HTTPS ra ngoài, cơ sở dữ liệu không mở cổng n�
 [[ "$(docker network inspect "${TEN_BO}_trong" -f '{{.Internal}}')" == true ]] || sai "mạng trong ra được internet"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/)" == 308 ]] || sai "http không bị chuyển sang https"
 grep -qi '^strict-transport-security' <<<"$(goi -D - -o /dev/null "$API/song")" || sai "thiếu HSTS"
+
+[[ "$(docker compose port app 3000)" == 127.0.0.1:13300 ]] || sai "cổng dành cho Cloudflare Tunnel mở ra ngoài máy"
+# Giả làm Cloudflare Tunnel: tên miền thật, khách ở ngoài tự khai thêm một địa chỉ giả ở đầu danh sách.
+[[ "$(curl -s -D /tmp/qua-ham -o /dev/null -w '%{http_code}' -H 'Host: tiem.example.vn' -H 'x-forwarded-proto: https' -H 'x-forwarded-for: 9.9.9.9, 203.0.113.7' -H 'x-ung-dung: 1' -H 'content-type: application/json' -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$MK\"}" http://127.0.0.1:13300/api/dang-nhap)" == 200 ]] || sai "không đăng nhập được qua đường hầm"
+if grep -qvi '; secure' <<<"$(grep -i '^set-cookie' /tmp/qua-ham)"; then sai "cookie qua đường hầm thiếu Secure"; fi
+[[ "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c "select count(*) from phien where ip = '203.0.113.7'" </dev/null)" == 1 ]] || sai "không ghi đúng địa chỉ mạng của khách qua đường hầm"
 
 buoc "6.7 Không chạy bằng quyền cao nhất, ổ chỉ đọc, có kiểm sức khỏe"
 [[ "$(docker compose exec -T app id -u)" != 0 && "$(docker compose exec -T csdl id -u)" != 0 && "$(docker compose exec -T saoluu id -u)" != 0 ]] || sai "chạy bằng root"

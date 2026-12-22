@@ -23,6 +23,8 @@ services:
     depends_on:
       csdl: { condition: service_healthy }
     networks: [trong, ngoai]
+    # Chỉ chương trình trên chính máy chủ gọi được, dùng cho Cloudflare Tunnel. Máy khác trong tiệm đi qua cổng HTTPS.
+    ports: ["127.0.0.1:${CONG_DUONG_HAM:-3300}:3000"]
     stop_grace_period: 30s
 
   # Cơ sở dữ liệu: không có mục "ports", chỉ nằm ở mạng trong không có đường ra internet.
