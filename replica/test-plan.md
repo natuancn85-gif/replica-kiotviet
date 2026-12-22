@@ -22,10 +22,11 @@ Chạy: `npm test` (máy chủ), `npm run e2e` (trình duyệt). Mọi bài trì
 | N-1 | không phiên, sai chi nhánh, trang lạ gọi vào | api |
 | N-2 | sai mật khẩu 5 lần | api |
 | Số liệu | sau mỗi bài: tồn = thẻ kho, nợ = sổ nợ, quỹ = phiếu, cọc và điểm khớp sổ | `test/giup.ts`, kiểm sau từng bài |
-| Màn hình | 30 trang ở 390 và 1440 px không tràn ngang, không lỗi | e2e T025 |
-| Dễ dùng | quét axe-core WCAG A và AA trên 28 trạng thái màn hình | 0 lỗi, chạy tay 22/12 |
+| T046, T051 đến T072 | combo, lô, serial, đổi hàng, giao hàng, bảo hành, điểm, QR, lương | `test/day-du.test.ts`, `e2e/day-du.spec.ts` |
+| Màn hình | 54 trang ở 390 và 1440 px không tràn ngang, không lỗi | e2e T025 |
+| Dễ dùng | quét axe-core WCAG A và AA trên 53 trạng thái màn hình | 0 lỗi, chạy tay 22/12 |
 
-Kết quả 22/12/2026: 55/55 bài máy chủ trên PostgreSQL 16, 20/20 bài trình duyệt trên Chromium.
+Kết quả 22/12/2026: 87/87 bài máy chủ trên PostgreSQL 16, 28/28 bài trình duyệt trên Chromium. Nâng dữ liệu bản cũ (20 tính năng đầu) lên bản mới: mở được, số khớp.
 
 ## Cần làm bằng tay (chưa làm)
 

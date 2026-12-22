@@ -46,9 +46,9 @@ export function HopChonHD({ dong, chon }: { dong: () => void; chon: (id: string)
   return <Hop ten="Đổi hàng" dong={dong}><p className="mo">Tìm hóa đơn khách đã mua, theo mã hóa đơn, tên hoặc số điện thoại khách.</p><GoiY<Dong> goiY="Mã hóa đơn, tên khách" url={(q) => `/api/chung-tu?${thamSo({ loai: 'HD', trang_thai: 'hoan_thanh', q, co: 10 })}`} chon={(p) => chon(p.id)} ve={(p) => <span><b>{p.ma}</b> {p.doi_tac ?? 'Khách lẻ'}<br /><span className="mo nho">{gio(p.thoi_gian)} · {vnd(p.tong)} đ</span></span>} /></Hop>;
 }
 
-export function HopGiao({ cu, san, coKhach, dong, luu }: { cu?: Giao; san: Partial<Giao>; coKhach: boolean; dong: () => void; luu: (g: Giao | undefined) => void }) {
+export function HopGiao({ cu, san, coKhach, dong, luu }: { cu?: Giao; san: { nguoi_nhan?: string; sdt?: string; dia_chi?: string }; coKhach: boolean; dong: () => void; luu: (g: Giao | undefined) => void }) {
   const co = useCo();
-  const [b, dat] = useState<Giao>(cu ?? { doi_tac_id: '', ten: '', nguoi_nhan: '', sdt: '', dia_chi: '', phi: 0, thu_ho: false, hen_giao: '', ma_van_don: '', ghi_chu: '', ...san });
+  const [b, dat] = useState<Giao>(cu ?? { doi_tac_id: '', ten: '', nguoi_nhan: san.nguoi_nhan ?? '', sdt: san.sdt ?? '', dia_chi: san.dia_chi ?? '', phi: 0, thu_ho: false, hen_giao: '', ma_van_don: '', ghi_chu: '' });
   const { data } = useTai<{ dong: Dong[] }>('/api/doi-tac?loai=giao_hang&co=200');
   const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string, bat = false) => <O ten={ten} bat={bat}><input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} /></O>;
   return (

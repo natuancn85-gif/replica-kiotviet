@@ -80,3 +80,52 @@ Tác động: mau_in
 Ví dụ: 2 mẫu cho hóa đơn, chọn mẫu 2 khi in -> in mẫu 2
 Bằng chứng: OBSERVED sổ xem tài khoản của chủ dự án, mục KV-072
 
+### T051 Vai trò tự đặt, phân quyền từng việc
+Ưu tiên: should · mục RT38 RL30
+Kích hoạt: S39 nút Thêm vai trò
+Đường đi: /api/vai-tro -> vai_tro
+Quy tắc: vai trò đang có người giữ thì không xóa; chủ cửa hàng luôn đủ quyền; không ai cấp được quyền mình không có
+Trạng thái: danh sách · đang sửa · đã lưu
+Tác động: vai_tro, nhật ký
+Ví dụ: sao vai trò thu ngân 7 quyền, thêm 1 quyền hủy -> 8 quyền, người giữ vai trò này hủy được phiếu
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-thiet-lap/quan-ly-nguoi-dung/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T052 Người dùng có vai trò khác nhau ở từng chi nhánh, giờ được vào
+Ưu tiên: should · mục RT39 TB31
+Kích hoạt: S39 nút Thêm người dùng
+Đường đi: /api/nguoi-dung -> nguoi_dung, nguoi_dung_chi_nhanh
+Quy tắc: vai trò ở chi nhánh thắng vai trò chung; ngoài giờ được vào thì chặn; người đã có phiếu thì ngừng, không xóa
+Trạng thái: đang dùng · đã ngừng
+Tác động: phiên đăng nhập bị thu hồi khi ngừng
+Ví dụ: 1 người giữ 2 vai trò: thu ngân ở chi nhánh 1, thủ kho ở chi nhánh 2 -> ở chi nhánh 2 không bán được
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-thiet-lap/quan-ly-chi-nhanh/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T053 Khóa sổ theo chi nhánh
+Ưu tiên: should · mục RT40 RL31
+Kích hoạt: S40 nút Khóa
+Đường đi: PUT /api/chi-nhanh/:id/khoa-so -> chi_nhanh
+Quy tắc: chỉ chủ cửa hàng khóa và mở; chỉ khóa các ngày trước hôm nay
+Trạng thái: chưa khóa · đang khóa
+Tác động: chặn hủy chứng từ, phiếu quỹ, chấm công trong kỳ đã khóa
+Ví dụ: khóa đến 21/12 -> hủy hóa đơn ngày 20/12 bị chặn
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-thiet-lap/thiet-lap-cua-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T054 Cách bán: hạn trả hàng, xác nhận trước khi bán, hạn mức nợ
+Ưu tiên: should · mục ST05 RL32
+Kích hoạt: S41 nút Lưu thiết lập
+Đường đi: PUT /api/thiet-lap -> thiet_lap
+Quy tắc: quá hạn trả thì cần người có quyền hủy chứng từ; nợ cũ + nợ mới không vượt hạn mức
+Trạng thái: đang sửa · đã lưu
+Tác động: chặn bán nợ, chặn trả hàng
+Ví dụ: hạn mức 100.000, đang nợ 80.000, mua nợ thêm 30.000 -> bị chặn
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-khach-hang/nhom-khach-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T055 Bật, tắt từng tính năng để màn hình gọn
+Ưu tiên: could · mục RT41
+Kích hoạt: S41 ô đánh dấu
+Đường đi: PUT /api/thiet-lap -> thiet_lap
+Quy tắc: tắt chỉ ẩn menu, số liệu cũ còn nguyên
+Trạng thái: bật · tắt
+Tác động: menu
+Ví dụ: tắt Giao hàng -> menu Đơn hàng không còn mục Giao hàng
+Bằng chứng: INFERRED(m) phần thiết lập cửa hàng của app gốc có bật tắt tính năng

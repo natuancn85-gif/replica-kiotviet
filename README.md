@@ -1,6 +1,6 @@
 # Sổ Quầy: phần mềm bán hàng nhiều chi nhánh
 
-Bán tại quầy, kho, mua hàng, công nợ, sổ quỹ, báo cáo, khuyến mại, nhân viên. Dùng được trên máy tính và điện thoại.
+Bán tại quầy, đổi trả, giao hàng, bảo hành, kho theo lô và serial, combo, sản xuất, mua hàng, công nợ, sổ quỹ, báo cáo, phân tích, khuyến mại, nhân viên và lương. Dùng được trên máy tính và điện thoại.
 
 **Đây là bản chạy thử.** Hàng hóa và khách trong app là dữ liệu mẫu. Đừng nhập số liệu thật khi chưa chuyển lên máy chủ thật.
 
@@ -78,6 +78,21 @@ Bấm **Vào quản lý** để xem hàng hóa, báo cáo. Bấm **Vào bán hà
 
 ---
 
+## Cập nhật khi đã cài bản cũ
+
+Làm theo cách này thì số liệu bạn đã nhập thử vẫn còn.
+
+1. Tắt app đang chạy: bấm vào cửa sổ chữ, giữ **Control**, nhấn **C**.
+2. Tải file ZIP mới như Bước 2, giải nén ra một thư mục mới. **Đừng xóa thư mục cũ.**
+3. Mở thư mục cũ, tìm thư mục con tên `du-lieu`. Bấm chuột phải vào nó, chọn **Sao chép** (Copy).
+4. Mở thư mục mới, bấm chuột phải vào chỗ trống, chọn **Dán** (Paste).
+5. Trong thư mục mới, làm lại Bước 3 và Bước 4 ở trên (`npm install` rồi `npm start`). App tự nâng dữ liệu cũ lên bản mới ở lần chạy đầu.
+6. Mở app, xem lại vài hóa đơn cũ. Thấy đủ rồi mới xóa thư mục cũ.
+
+Muốn bắt đầu lại với dữ liệu mẫu mới, có sẵn hàng theo lô, serial và combo, thì bỏ qua bước 3 và 4.
+
+---
+
 ## Gặp trục trặc
 
 | Thấy gì | Làm gì |
@@ -95,13 +110,19 @@ Mọi dữ liệu nằm trong thư mục con tên `du-lieu`.
 - **Khôi phục:** tắt app, đổi tên thư mục `du-lieu` hiện tại thành `du-lieu-cu`, chép bản sao lưu vào và đặt tên là `du-lieu`, rồi chạy `npm start`.
 - **Làm lại từ đầu với dữ liệu mẫu:** tắt app, đổi tên thư mục `du-lieu` thành `du-lieu-cu`, rồi chạy `npm start`.
 
-## Thử nhanh 5 việc
+## Thử nhanh các việc chính
 
-1. **Bán hàng:** vào bán hàng, gõ `phan ure`, nhấn Enter, nhấn **F9**.
-2. **Đặt hàng có cọc:** chọn khách, thêm hàng, bấm **Đặt hàng, nhận cọc**. Khi giao: mở **Đơn hàng, Đặt hàng**, bấm **Giao hàng**.
-3. **Bán khi mất mạng:** tắt cửa sổ chữ (Control C), vẫn bán ở màn hình quầy, hóa đơn báo "chờ gửi". Chạy lại `npm start`, hóa đơn tự gửi.
-4. **Nhập hàng từ Excel:** mở **Hàng hóa**, bấm **Nhập từ Excel**, tải file mẫu, điền rồi chọn lại file.
-5. **In tem mã vạch:** mở **Hàng hóa, In tem mã vạch**.
+1. **Bán hàng:** bấm nút vàng **Bán hàng**, gõ `phan ure`, nhấn Enter, nhấn **F9**.
+2. **Bán hàng có serial:** ở màn hình bán, gõ `SN1001`, nhấn Enter. App tự hiện máy phun thuốc kèm số serial.
+3. **Đổi hàng:** mở **Đơn hàng, Hóa đơn**, bấm vào một hóa đơn, bấm **Đổi hàng**. Gõ số lượng khách trả, tìm món khách lấy mới, bấm **Đổi hàng (F9)**. App chỉ thu hoặc trả phần chênh.
+4. **Giao hàng có thu hộ:** ở màn hình bán, chọn khách, thêm hàng, bấm **Giao hàng tận nơi**, chọn bên giao, đánh dấu ô thu hộ. Theo dõi ở **Đơn hàng, Giao hàng**.
+5. **Mã QR chuyển khoản:** mở **Thiết lập, Tài khoản ngân hàng**, thêm số tài khoản. Lúc bán, chọn **Chuyển khoản** rồi bấm **Hiện mã QR**. Lần đầu hãy tự quét thử, xem đúng tên người nhận chưa rồi mới cho khách dùng.
+6. **Combo:** mở **Hàng hóa, Thêm hàng**, ở ô Loại chọn **Combo**, tìm và thêm từng món.
+7. **Nhập hàng theo lô:** mở **Mua hàng, Nhập hàng**, thêm `thuoc tru benh theo lo`, bấm **Nhập lô**, gõ số lô và hạn dùng.
+8. **Phân quyền:** mở **Thiết lập, Phân quyền**, bấm **Thêm vai trò**. Gán vai trò cho từng chi nhánh ở mục **Người dùng**.
+9. **Chấm công, tính lương:** mở **Nhân viên, Hồ sơ nhân viên**, bấm **Mức lương**. Chấm ở **Bảng công tháng**, chốt ở **Bảng lương**.
+10. **Phân tích:** mở **Báo cáo, Phân tích**.
+11. **Bán khi mất mạng:** tắt cửa sổ chữ (Control C), vẫn bán được hàng thường ở màn hình bán, hóa đơn báo "chờ gửi". Chạy lại `npm start`, hóa đơn tự gửi.
 
 ---
 

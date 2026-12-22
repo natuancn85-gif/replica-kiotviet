@@ -6,7 +6,7 @@ goal: dựng lại theo app khác, viết mới từ đầu
 stack: chưa có -> TypeScript, Hono, PostgreSQL, React + Vite
 size: L
 phase: diff
-coverage: 191 mục · gắn 191 · dead 0 · open 0
+coverage: 241 mục · gắn 241 · dead 0 · open 0
 
 Thẻ mục tiêu: TRONG: bán tại quầy, hàng hóa, kho, mua hàng, đối tác, sổ quỹ, báo cáo, thiết lập, phân quyền · NGOÀI: sàn
 thương mại điện tử, dịch vụ trả phí · Giữ: quyết định nghiệp vụ QĐ-01 đến QĐ-18 của chủ dự án · KHÔNG dùng mã app cũ ·
@@ -27,6 +27,14 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D11: mẫu in là lựa chọn và chữ thường, không cho gõ mã HTML, nên không thể chèn mã lệnh vào phiếu
 - D12: đổi điểm lấy quà bằng cách trừ điểm có ghi lý do; chưa quy điểm ra tiền ngay trên hóa đơn
 - D13: sửa hóa đơn, giao đơn đặt, dùng voucher phải có mạng; bán thường thì không cần
+- D14: 22/12 chủ dự án yêu cầu rà lại toàn bộ và viết nốt các phần chưa có -> thêm T051 đến T072, làm nốt T046, T048; D12 thay bằng T070
+- D15 ASSUMED: serial là lô có đúng một cái, dùng chung sổ lô; tổng lô được nhỏ hơn tồn, phần chênh là hàng chưa ghi lô
+- D16 ASSUMED: không chọn lô thì lấy lô gần hết hạn, bỏ qua lô đã hết hạn
+- D17 ASSUMED: đổi hàng dùng một phương thức tiền cho cả phiếu trả và hóa đơn mới
+- D18 ASSUMED: thu hộ chuyển từ nợ khách sang bên giao khi đơn thành Đã giao; đổi trạng thái bằng tay
+- D19 ASSUMED: khóa sổ chặn hủy và sửa chứng từ, phiếu quỹ, chấm công đến hết ngày khóa
+- D20 ASSUMED: nhân viên tách khỏi tài khoản; mỗi người một chi nhánh trả lương; ứng dư chuyển sang tháng sau
+- D21 ASSUMED: ảnh hàng thu nhỏ trên máy người dùng, lưu trong cơ sở dữ liệu, tải bằng địa chỉ riêng
 
 ## open
 
@@ -35,9 +43,11 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 ## gaps
 
 - Lần này chưa xem lại được tài khoản app gốc trên Chrome: đang ở màn hình đăng nhập; chủ dự án bảo làm phần đăng nhập sau (22/12). Vì vậy CHƯA so màn hình và CHƯA so số liệu với app gốc
-- Chưa có đổi hàng một bước: làm trả hàng rồi bán hóa đơn mới
 - Chưa in thử trên máy in hóa đơn, máy in tem thật
-- Để sau: combo, lô, hạn dùng, serial (T046); hóa đơn điện tử (T047, cần hợp đồng); phân tích (T048)
+- Mã QR chuyển khoản: máy giải mã lại đã khớp, chưa quét bằng app ngân hàng thật
+- Cần bên ngoài: hóa đơn điện tử, thuế (T047, cần hợp đồng và chữ ký số); hãng vận chuyển, xác nhận tiền về tự động, tin nhắn Zalo và SMS
+- Trang hướng dẫn công khai về lô, hạn dùng và coupon bị lỗi máy chủ lúc xem, nên hai phần này suy ra (T062, T069)
+- Không làm: chấm công bằng vân tay hoặc Zalo, xác thực hai lớp, nhiều loại tiền, ghi phiếu lùi ngày, phân quyền theo nhóm hàng, thuế thu nhập và bảo hiểm trong lương
 
 ## log
 
@@ -49,3 +59,5 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-22 backend: danh sách bảo mật xong, còn mục cần chủ dự án khi lên máy chủ
 - 2026-12-22 test: 55 bài máy chủ, 20 bài trình duyệt; bugs.md không còn S1, S2 mở
 - 2026-12-22 brand: quét sạch · diff: audit QUA, phần so với app gốc chờ đăng nhập
+- 2026-12-22 rà lại toàn bộ (D14): recon QUA 241 mục, spec QUA 67 thẻ, architect QUA, build lát 10 đến 15, 69/72 tính năng
+- 2026-12-22 test: 87 bài máy chủ trên PostgreSQL, 28 bài trình duyệt, axe 0 lỗi; bấm từng nút trên mọi trang tìm ra và sửa BUG-008; dữ liệu bản cũ nâng lên bản mới được

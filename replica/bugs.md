@@ -29,3 +29,8 @@
 ### BUG-007: Ô chọn chi nhánh nhận hàng bị gắn nhầm nhãn "Trả bằng" khi sửa BUG-006
 - Mức độ: S3
 - Trạng thái: đã sửa; bài e2e T018 bắt được trước khi giao
+
+### BUG-008: Bấm Giao hàng tận nơi khi chưa chọn khách thì màn hình bán trắng xóa
+- Mức độ: S1
+- Luồng: T066
+- Trạng thái: đã sửa; thêm lớp chặn trắng màn hình cho cả app (`web/src/main.tsx`), bài e2e "giao tận nơi cho khách lẻ", và cho máy bấm từng nút trên mọi trang: không còn lỗi

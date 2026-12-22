@@ -11,7 +11,7 @@
 
 ## Schema
 
-Migration: `server/migrations/`. 20 bảng, 1 view.
+Migration: `server/migrations/`. 42 bảng, 1 view.
 
 - `chung_tu` + `chung_tu_dong` là khung chung cho mọi loại phiếu, nên hủy, in, danh sách chỉ viết một lần
 - Ba sổ chỉ thêm, không sửa: `the_kho`, `so_no`, `phieu_quy`. Số tồn, giá trị tồn, nợ hiện tại được cập nhật trong cùng giao dịch
@@ -65,3 +65,9 @@ Lát 6  T025 T026 T027 T028 T037 · báo cáo
 Lát 7  T031 T032 T036 T038 T042 · phân quyền, bảng giá, ca, thiết lập, lịch sử
 Lát 8  T033 T034 T035 T039 · file Excel, tem, đặt hàng, offline
 Lát 9  T040 T041 T043 T044 T045 · khuyến mại, điểm, nhân viên, đặt nhập, mẫu in
+Lát 10 T051 T052 T053 T054 T055 · vai_tro, nguoi_dung_chi_nhanh, chi_nhanh.khoa_so · thiết lập
+Lát 11 T046 T056 T062 T063 T064 · thanh_phan, chung_tu_tp, lo_hang, the_lo · hàng hóa
+Lát 12 T065 T066 T067 · giao_hang, sua_chua · đổi hàng, giao hàng, bảo hành
+Lát 13 T068 T069 T070 T071 T072 · nhom_khach, voucher · bán hàng
+Lát 14 T057 T058 T059 T060 T061 · nhan_vien, ca_truc, lich_lam, bang_hoa_hong · nhân viên
+Lát 15 T048 · chỉ đọc · phân tích

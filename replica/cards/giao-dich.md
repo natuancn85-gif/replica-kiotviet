@@ -40,3 +40,12 @@ Tác động: chung_tu
 Ví dụ: đặt 10, đã nhập 6 -> phiếu nhập mới gợi ý 4
 Bằng chứng: OBSERVED sổ xem tài khoản của chủ dự án, mục KV-038, KV-052
 
+### T066 Giao hàng, thu hộ, đối tác giao hàng
+Ưu tiên: should · mục RT49 RT50 TB35 RL41
+Kích hoạt: S02 nút Giao hàng tận nơi | S48
+Đường đi: /api/giao-hang -> giao_hang, so_no
+Quy tắc: giao xong thì nợ khách chuyển sang bên giao, phí ghi là khoản phải trả
+Trạng thái: chờ giao · đang giao · đã giao · đang hoàn · đã hoàn
+Tác động: so_no hai bên, phiếu thu khi quyết toán
+Ví dụ: thu hộ 200.000, phí 30.000 -> bên giao nợ cửa hàng 170.000
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-giao-van/quan-ly-doi-tac-giao-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế

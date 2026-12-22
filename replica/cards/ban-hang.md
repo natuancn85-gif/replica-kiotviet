@@ -130,3 +130,42 @@ Tác động: chung_tu, voucher
 Ví dụ: hóa đơn từ 200.000 giảm 5%: 200.000 -> 10.000; 199.999 -> 0
 Bằng chứng: OBSERVED sổ xem tài khoản của chủ dự án, mục KV-014 · ASSUMED(D8) không cộng dồn
 
+### T065 Đổi hàng một bước
+Ưu tiên: should · mục AC80 RL40
+Kích hoạt: S03 nút Đổi hàng | S02 menu Đổi hàng
+Đường đi: POST /api/doi-hang -> phiếu trả và hóa đơn mới trong một giao dịch
+Quy tắc: một phương thức tiền cho cả hai phiếu; gửi lại không ghi hai lần
+Trạng thái: khách trả thêm · trả lại khách · bằng nhau
+Tác động: kho, quỹ, nợ, điểm
+Ví dụ: trả áo 100.000, lấy áo 150.000 -> khách trả thêm 50.000
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-tra-hang/tra-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T067 Bảo hành, bảo trì, phiếu sửa chữa
+Ưu tiên: should · mục RT51 RT52 TB36
+Kích hoạt: S49 nút Nhận sửa
+Đường đi: /api/bao-hanh, /api/sua-chua -> sua_chua, phieu_quy
+Quy tắc: hạn bảo hành tính từ ngày bán theo số tháng ghi trên hóa đơn; trả máy có phí thì tự lập phiếu thu
+Trạng thái: mới nhận · đang sửa · sửa xong · đã trả · hủy
+Tác động: phieu_quy
+Ví dụ: bán 22/12/2026, bảo hành 12 tháng -> hết 22/12/2027
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-hang-hoa/bao-hanh-bao-tri/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T070 Trả bằng điểm
+Ưu tiên: should · mục AC82 RL44
+Kích hoạt: S02 ô Trả bằng điểm
+Đường đi: POST /api/ban-hang -> so_diem
+Quy tắc: không dùng quá số điểm khách có, không quá tiền còn lại; hủy hóa đơn thì trả lại điểm
+Trạng thái: chưa bật · khách không có điểm · đang dùng
+Tác động: so_diem, giảm giá hóa đơn
+Ví dụ: 10 điểm × 1.000 = 10.000
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-tich-diem/tich-diem/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T071 Mã QR chuyển khoản đúng số tiền
+Ưu tiên: should · mục AC83 IO11
+Kích hoạt: S02 nút Hiện mã QR
+Đường đi: shared/viet-qr.ts, không gọi dịch vụ ngoài
+Quy tắc: số tiền bằng phần khách chuyển khoản; bản in dùng phần khách còn thiếu
+Trạng thái: chưa khai tài khoản · đang hiện
+Tác động: không ghi sổ
+Ví dụ: khách còn thiếu 357.000 -> mã QR mang số 357.000
+Bằng chứng: INFERRED(m) · chuẩn EMVCo và VietQR công khai · giải mã lại ảnh QR đã khớp

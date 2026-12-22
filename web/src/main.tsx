@@ -8,7 +8,7 @@ import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import './app.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
@@ -191,5 +191,26 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('goc')!).render(<BrowserRouter><App /><KhungBao /></BrowserRouter>);
+/** Một trang bị lỗi thì báo rõ và cho đường ra, không để màn hình trắng. */
+class ChanLoi extends Component<{ children: ReactNode }, { loi: boolean }> {
+  override state = { loi: false };
+  static getDerivedStateFromError() {
+    return { loi: true };
+  }
+  override render() {
+    if (!this.state.loi) return this.props.children;
+    return (
+      <main style={{ maxWidth: 520, margin: '12vh auto', padding: 16 }}>
+        <h1>Trang này vừa gặp lỗi</h1>
+        <p>Hóa đơn đã ghi và hàng đang bán dở vẫn được giữ. Bấm Tải lại để làm tiếp.</p>
+        <div className="hang-nut">
+          <button className="nut chinh" onClick={() => location.reload()}>Tải lại</button>
+          <a className="nut" href="/">Về trang quản lý</a>
+        </div>
+      </main>
+    );
+  }
+}
+
+createRoot(document.getElementById('goc')!).render(<ChanLoi><BrowserRouter><App /><KhungBao /></BrowserRouter></ChanLoi>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js');

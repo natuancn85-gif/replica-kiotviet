@@ -40,3 +40,22 @@ Tác động: so_diem
 Ví dụ: mức 10.000 đ một điểm: 42.560 -> 4 điểm; trả còn 9.999 -> 0 điểm
 Bằng chứng: INFERRED(m) tài liệu công khai và quyết định cũ
 
+### T068 Nhóm khách: giảm giá, bảng giá, tự lên nhóm
+Ưu tiên: should · mục RT53 RL42
+Kích hoạt: S50 nút Thêm nhóm | tự áp ở S02
+Đường đi: /api/nhom-khach -> nhom_khach
+Quy tắc: thu ngân áp được đúng mức nhóm, giảm hơn thì cần quyền; mua đủ mức thì tự vào nhóm
+Trạng thái: trống · có nhóm
+Tác động: giảm giá hóa đơn
+Ví dụ: nhóm giảm 10%, hóa đơn 420.000 -> 378.000
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-khach-hang/nhom-khach-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T069 Coupon dùng nhiều lần, giảm theo phần trăm
+Ưu tiên: could · mục AC81 RL43
+Kích hoạt: S28 kiểu mã Coupon
+Đường đi: /api/voucher -> voucher
+Quy tắc: không quá mức tối đa, không quá số lượt; hủy hóa đơn thì trả lại lượt
+Trạng thái: còn lượt · hết lượt · hết hạn
+Tác động: giảm giá hóa đơn
+Ví dụ: 10% của 200.000, tối đa 15.000 -> giảm 15.000
+Bằng chứng: INFERRED(m) trang hướng dẫn coupon của app gốc lúc xem bị lỗi máy chủ, không đọc được · cách tính tự thiết kế

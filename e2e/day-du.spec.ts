@@ -130,6 +130,21 @@ test('T065 đổi hàng một bước: trả món cũ, lấy món mới, thu ph�
   await expect(page.getByText('Đổi hàng cùng')).toBeVisible();
 });
 
+test('T066 giao tận nơi cho khách lẻ, chưa chọn khách vẫn mở được', async ({ page }) => {
+  await vao(page);
+  await page.goto('/ban-hang');
+  await them(page, 'gang tay');
+  await page.getByRole('button', { name: 'Giao hàng tận nơi' }).click();
+  await expect(page.getByRole('button', { name: 'Dùng thông tin này' })).toBeDisabled();
+  await page.getByLabel('Người nhận', { exact: true }).fill('Khách mẫu');
+  await page.getByLabel('Địa chỉ giao').fill('Thôn Mẫu, xã Mẫu');
+  await page.getByRole('button', { name: 'Dùng thông tin này' }).click();
+  await page.keyboard.press('F9');
+  await expect(page.getByText(/Đã bán HD\d+/)).toBeVisible();
+  await page.goto('/giao-hang');
+  await expect(dong1(page)).toContainText('Khách mẫu');
+});
+
 test('T066 bán giao tận nơi có thu hộ, giao xong thì bên giao nợ tiền, rồi quyết toán', async ({ page }) => {
   await vao(page);
   await page.goto('/ban-hang');

@@ -50,3 +50,22 @@ Tác động: chỉ đọc
 Ví dụ: lãi gộp 12.560 − hủy 2.000 − chi 5.000 = 5.560
 Bằng chứng: OBSERVED sổ xem tài khoản của chủ dự án, mục KV-067, KV-068
 
+### T072 Kênh bán và chi phí nhập trả bên khác
+Ưu tiên: should · mục RT54 RL45
+Kích hoạt: S51 | S02 ô Kênh bán | S09 ô chi phí
+Đường đi: POST /api/ban-hang, /api/nhap-hang -> chung_tu
+Quy tắc: chi phí trả bên khác chia vào giá vốn, chi từ quỹ, không cộng vào nợ nhà cung cấp
+Trạng thái: một kênh · nhiều kênh
+Tác động: báo cáo theo kênh, giá vốn
+Ví dụ: nhập 10 cái 10.000, tiền xe 20.000 -> giá vốn 12.000
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-giao-dich/chi-phi-nhap-hang/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T048 Phân tích kinh doanh, hàng hóa, khách hàng
+Ưu tiên: should · mục RT37
+Kích hoạt: S37 ba tab
+Đường đi: /api/phan-tich/* chỉ đọc
+Quy tắc: kỳ trước dài bằng kỳ đang xem; tốc độ bán lấy 30 ngày gần nhất; xếp loại theo mức giữa của cửa hàng
+Trạng thái: chưa có số liệu · có số liệu · không có quyền xem giá vốn
+Tác động: không ghi gì
+Ví dụ: tồn 100, 30 ngày bán 50 -> đủ bán 60 ngày
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-phan-tich/phan-tich/ · bố cục và con số cụ thể ASSUMED, tự thiết kế

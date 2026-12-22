@@ -4,7 +4,7 @@ Mỗi mục một dòng: `MÃ loại tên màn hình`. Nguồn: tài khoản c�
 
 ## original
 
-RT (37)
+RT (54)
 - RT01 route trang đăng nhập S01
 - RT02 route trang bán hàng S02
 - RT03 route danh sách trả hàng S04
@@ -42,8 +42,25 @@ RT (37)
 - RT35 route đặt hàng nhập S34
 - RT36 route mẫu in S35
 - RT37 route phân tích S37
+- RT38 route vai trò và phân quyền S39
+- RT39 route người dùng S39
+- RT40 route khóa sổ S40
+- RT41 route bật tắt tính năng S41
+- RT42 route hồ sơ nhân viên S42
+- RT43 route lịch làm S43
+- RT44 route ca làm S43
+- RT45 route bảng hoa hồng S44
+- RT46 route lô, hạn dùng S46
+- RT47 route serial S46
+- RT48 route phiếu sản xuất S47
+- RT49 route giao hàng S48
+- RT50 route bên giao hàng S48
+- RT51 route tra cứu bảo hành S49
+- RT52 route phiếu sửa chữa S49
+- RT53 route nhóm khách S50
+- RT54 route kênh bán S51
 
-AC (76)
+AC (83)
 - AC01 action bấm Quản lý hoặc Bán hàng S01
 - AC02 action duy trì đăng nhập S01
 - AC03 action đăng xuất S02
@@ -120,8 +137,15 @@ AC (76)
 - AC74 action xử lý đơn thành hóa đơn S25
 - AC75 action mở ca, kết ca S02
 - AC76 action báo trạng thái mạng S02
+- AC77 action thêm ảnh hàng S06
+- AC78 action chấm công một buổi S43
+- AC79 action quét serial để bán S02
+- AC80 action đổi hàng từ hóa đơn S02
+- AC81 action tạo coupon S28
+- AC82 action trả bằng điểm S02
+- AC83 action hiện mã QR S02
 
-TB (30)
+TB (36)
 - TB01 table người dùng (tên đăng nhập, tên, vai trò, chi nhánh) S30
 - TB02 table gợi ý (tên, đơn vị, giá, mã, tồn) S02
 - TB03 table khách (tên, SĐT, nợ hiện tại) S02
@@ -152,8 +176,14 @@ TB (30)
 - TB28 table nhật ký (người, việc, câu mô tả) S32
 - TB29 table nhân viên S33
 - TB30 table phiếu đặt nhập S34
+- TB31 table vai trò theo chi nhánh S39
+- TB32 table nhân viên S42
+- TB33 table ca trực, lịch làm S43
+- TB34 table lô hàng, thẻ lô S46
+- TB35 table giao hàng S48
+- TB36 table sửa chữa S49
 
-RL (29)
+RL (45)
 - RL01 rule tìm không dấu, nhiều từ S02
 - RL02 rule thành tiền dòng, làm tròn S02
 - RL03 rule đơn vị quy đổi S02
@@ -183,6 +213,22 @@ RL (29)
 - RL27 rule điểm theo hóa đơn S02
 - RL28 rule combo trừ thành phần S06
 - RL29 rule serial, lô S06
+- RL30 rule người được giao thiết lập không cấp quyền mình không có S39
+- RL31 rule không hủy, sửa chứng từ trước ngày khóa S40
+- RL32 rule hạn mức nợ từng khách S41
+- RL33 rule hàng cùng mẫu S06
+- RL34 rule muộn, sớm, làm thêm S43
+- RL35 rule hàng trước, nhóm sau, rồi mức chung S44
+- RL36 rule lương ngày lễ và làm thêm S45
+- RL37 rule bán lô gần hết hạn trước S46
+- RL38 rule mỗi serial bán một lần S46
+- RL39 rule giá vốn thành phẩm S47
+- RL40 rule chỉ thu hoặc trả phần chênh S02
+- RL41 rule thu hộ chuyển nợ S48
+- RL42 rule giảm theo nhóm S50
+- RL43 rule coupon có trần và số lượt S28
+- RL44 rule quy điểm ra tiền S02
+- RL45 rule chi phí nhập khác vào giá vốn, không vào nợ S09
 
 RO (3)
 - RO01 role mọi trang cần đăng nhập S01
@@ -192,7 +238,7 @@ RO (3)
 JB (1)
 - JB01 job hàng đợi hóa đơn chờ gửi S02
 
-IO (8)
+IO (11)
 - IO01 io nháp nhớ trên máy S02
 - IO02 io mẫu in hóa đơn S02
 - IO03 io xuất file hóa đơn S03
@@ -201,12 +247,16 @@ IO (8)
 - IO06 io xuất hàng hóa S05
 - IO07 io tem 2 nhãn, 3 nhãn, A4 S24
 - IO08 io mẫu nhập hàng, trả hàng, chuyển hàng S35
+- IO09 io nhập nhân viên từ Excel S42
+- IO10 io phiếu lương S45
+- IO11 io mã QR trên hóa đơn S02
 
-ST (4)
+ST (5)
 - ST01 setting cho bán khi hết tồn S29
 - ST02 setting khổ in, thông tin cửa hàng S29
 - ST03 setting in tự động, bật ca S29
 - ST04 setting tỉ lệ tích điểm S29
+- ST05 setting hạn trả hàng, xác nhận bán S41
 
 IN (3)
 - IN01 integration nhà cung cấp hóa đơn điện tử S36
@@ -229,10 +279,10 @@ IN (3)
 
 | loại | gốc | bản dựng | giải thích |
 | --- | --- | --- | --- |
-| route màn hình | 37 | 27 địa chỉ + 6 tab thiết lập | màn hóa đơn điện tử, phân tích, kết nối sàn chưa làm (T047, T048, T049, T050); chi tiết phiếu mở ngay trong danh sách nên không có địa chỉ riêng |
-| điểm gọi máy chủ | không quan sát (app người khác) | 90 | tự thiết kế |
-| bảng dữ liệu | 30 | 28 bảng | gộp chứng từ vào một bảng `chung_tu` và một bảng dòng, tách sổ kho, sổ nợ, sổ quỹ, sổ điểm |
-| quy tắc | 29 | 27 có kiểm thử | RL28 combo, RL29 lô và hạn dùng: T046 để sau |
-| vai trò | 3 mục | 4 vai trò mẫu, 24 việc bật tắt được | thêm thủ kho |
-| nhập, xuất, in | 8 | 8 | |
+| route màn hình | 54 | 27 địa chỉ + 10 loại phiếu + 14 mục thiết lập + 6 mục nhân viên | màn hóa đơn điện tử, kết nối sàn không làm (T047, T049, T050); chi tiết phiếu mở ngay trong danh sách |
+| điểm gọi máy chủ | không quan sát (app người khác) | 139 | tự thiết kế |
+| bảng dữ liệu | 36 | 42 bảng | gộp chứng từ vào `chung_tu`; tách sổ kho, sổ lô, sổ nợ, sổ quỹ, sổ điểm |
+| quy tắc | 45 | 45 có kiểm thử | |
+| vai trò | 3 mục | 4 vai trò mẫu, tự thêm được, 28 việc bật tắt | |
+| nhập, xuất, in | 11 | 11 | |
 | tích hợp | 3 | 0 | cần hợp đồng của chủ dự án |

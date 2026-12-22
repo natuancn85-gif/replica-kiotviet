@@ -90,3 +90,52 @@ Tác động: không đổi dữ liệu
 Ví dụ: 3 hàng × 4 tem khổ 3 nhãn -> 12 tem, 4 hàng giấy
 Bằng chứng: OBSERVED sổ xem tài khoản của chủ dự án, mục KV-056
 
+### T056 Ảnh hàng hóa và hàng cùng mẫu khác màu, cỡ
+Ưu tiên: should · mục AC77 RL33
+Kích hoạt: S06 nút Thêm ảnh hàng
+Đường đi: PUT /api/hang-hoa/:id -> hang_hoa
+Quy tắc: ảnh thu nhỏ còn cạnh dài tối đa 480 điểm trước khi gửi; chỉ nhận jpg, png, webp
+Trạng thái: chưa có ảnh · có ảnh
+Tác động: ảnh hiện ở danh sách và lưới bán
+Ví dụ: ảnh 4000 điểm -> lưu bản 480 điểm
+Bằng chứng: INFERRED(h) màn hình hàng hóa có ảnh và hàng cùng loại · cách lưu ảnh tự thiết kế
+
+### T062 Lô và hạn dùng
+Ưu tiên: should · mục RT46 TB34 RL37
+Kích hoạt: S09 nút Nhập lô | S02 nút lô ở dòng hàng
+Đường đi: nhập, bán, trả, chuyển, kiểm, hủy -> the_lo
+Quy tắc: không chọn lô thì tự lấy lô gần hết hạn, bỏ qua lô đã hết hạn; trả hàng về đúng lô đã bán
+Trạng thái: còn hạn · sắp hết · hết hạn · chưa ghi lô
+Tác động: the_lo, cảnh báo ở tổng quan
+Ví dụ: lô hạn 01/2027 còn 10, lô hạn 10/2027 còn 20, bán 12 -> lấy 10 và 2
+Bằng chứng: INFERRED(m) trang hướng dẫn lô, hạn dùng lúc xem bị lỗi máy chủ, không đọc được · cách tính tự thiết kế
+
+### T063 Serial, IMEI từng chiếc
+Ưu tiên: should · mục RT47 AC79 RL38
+Kích hoạt: S02 quét serial
+Đường đi: như bán hàng, kèm lo -> the_lo
+Quy tắc: serial là lô có đúng một cái; bán phải chọn đủ; trả về rồi mới bán lại được
+Trạng thái: trong kho · đã bán
+Tác động: the_lo, bảo hành
+Ví dụ: quét SN1001 -> dòng hàng số lượng 1, ghi SN1001
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-hang-hoa/hang-hoa-serial-imei/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T064 Sản xuất, đóng gói từ nguyên liệu
+Ưu tiên: should · mục RT48 RL39
+Kích hoạt: S47 nút Sản xuất
+Đường đi: POST /api/san-xuat -> chung_tu, the_kho
+Quy tắc: giá vốn thành phẩm bằng tổng vốn nguyên liệu đã dùng; hủy phiếu thì trả lại nguyên liệu
+Trạng thái: phiếu tạm · hoàn thành · đã hủy
+Tác động: kho −nguyên liệu, +thành phẩm
+Ví dụ: làm 4 cái, mỗi cái 2 A và 0,5 B -> trừ 8 A, 2 B
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-hang-hoa/hang-san-xuat/ · bố cục và con số cụ thể ASSUMED, tự thiết kế
+
+### T046 Combo bán nhiều hàng một giá
+Ưu tiên: should · mục RL28 RL29
+Kích hoạt: S06 loại Combo
+Đường đi: POST /api/hang-hoa, bán -> chung_tu_tp, the_kho
+Quy tắc: combo không có tồn riêng, bán được bao nhiêu tùy hàng ít nhất; giá vốn bằng tổng thành phần; trả hàng nhận lại đúng thành phần lúc bán
+Trạng thái: đủ hàng · thiếu một thành phần
+Tác động: kho −từng thành phần
+Ví dụ: combo 2 găng 1 phân, bán 3 -> trừ 6 găng, 3 phân
+Bằng chứng: OBSERVED trang hướng dẫn công khai https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-hang-hoa/hang-combo-dong-goi/ · bố cục và con số cụ thể ASSUMED, tự thiết kế

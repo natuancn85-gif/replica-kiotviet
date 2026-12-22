@@ -120,7 +120,7 @@ Quan hệ: ChiNhanh 1-n ChungTu, ChungTu 1-n Dong, HangHoa 1-n DonViTinh, DoiTac
 
 ## Ma trận tính năng
 
-Xem `features.csv`. must: 30, should: 15, could: 3, skip: 2.
+Xem `features.csv`. must: 30, should: 37, could: 3, skip: 2.
 
 ## Ngoài phạm vi (không thể hoặc không nên dựng lại)
 
@@ -129,4 +129,4 @@ Xem `features.csv`. must: 30, should: 15, could: 3, skip: 2.
 
 ## Ước lượng
 
-Màn hình 38, luồng 7, thực thể 6 nhóm. Phần khó: giá vốn bình quân, hủy và sửa chứng từ, nhiều máy bán cùng lúc. Cỡ: L.
+Màn hình 51, luồng 7, thực thể 6 nhóm. Phần khó: giá vốn bình quân, hủy và sửa chứng từ, nhiều máy bán cùng lúc. Cỡ: L.
