@@ -376,7 +376,7 @@ describe('cảnh báo và quyền', () => {
     const x = await dung();
     try {
       const c = await x.vao('chu');
-      expect(await c.get('/api/tien-ve/dem')).toEqual({ canh_bao: 0, mat_tin: false });
+      expect(await c.get('/api/tien-ve/dem')).toEqual({ bat: false, canh_bao: 0, mat_tin: false });
       expect((await c.thu('POST', '/api/tien-ve/dan', { tin: tin(1000, 'x') })).status).toBe(409);
       expect((await c.thu('PUT', '/api/tien-ve/cau-hinh', MO)).status).toBe(409); // chưa tạo khóa
       expect((await c.thu('PUT', '/api/tien-ve/cau-hinh', { ...MO, nguoi_gui: [] })).status).toBe(400);

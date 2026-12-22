@@ -952,6 +952,20 @@ dialog .duoi {
   vertical-align: middle;
 }
 
+/* Máy tính xách tay 1280 và 1366: thu khoảng cách để thanh menu vẫn nằm một hàng. */
+@media (min-width: 1001px) and (max-width: 1400px) {
+  .dau .muc > a,
+  .dau .muc > button {
+    padding: 8px 6px;
+    gap: 3px;
+  }
+  .dau .ten {
+    padding-right: 6px;
+  }
+  .dau select {
+    max-width: 140px;
+  }
+}
 @media (max-width: 1000px) {
   .dau .mo-menu.mo-menu {
     display: inline-flex;

@@ -68,7 +68,7 @@ export function routeTienVe(app: Hono<Bien>, ch: CauHinh) {
     can(x, 'quy.xem');
     const h = await docCauHinhTienVe(x.db);
     const im = h.kenh === 'sms' && (!!h.loi_doc || !h.goi_cuoi || Date.now() - h.goi_cuoi.getTime() > IM_LANG * 60_000);
-    return c.json({ canh_bao: h.kenh === 'tat' ? 0 : await demCanhBao(x.db, x.cn), mat_tin: im });
+    return c.json({ bat: h.kenh !== 'tat', canh_bao: h.kenh === 'tat' ? 0 : await demCanhBao(x.db, x.cn), mat_tin: im });
   });
 
   app.get('/api/tien-ve', async (c) => {

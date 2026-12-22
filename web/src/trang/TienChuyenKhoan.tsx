@@ -51,8 +51,16 @@ function CanhBao() {
   const [lan, datLan] = useState(0);
   const nap = () => (datLan((n) => n + 1), daDoi());
   const l = useLenh();
+  // Chưa bật thì danh sách luôn trống. Nói rõ, kẻo người xem tưởng tiền đã về đủ.
+  const bat = useTai<{ bat: boolean }>('/api/tien-ve/dem').data?.bat;
   return (
     <>
+      {bat === false && (
+        <p className="dai-bao thu">
+          Chưa bật theo dõi nên app chưa kiểm tra được khoản nào.{' '}
+          {co('thiet_lap.sua') ? <Link to="/tien-chuyen-khoan/cai-dat">Mở Cài đặt để bật</Link> : 'Nhờ chủ cửa hàng bật ở mục Cài đặt.'}
+        </p>
+      )}
       <p className="mo">
         Các khoản đã ghi là khách chuyển khoản mà ngân hàng chưa báo tiền về. Hãy mở app ngân hàng xem lại. Nếu tiền không về, gọi hỏi khách hoặc
         người lập phiếu.
@@ -72,7 +80,7 @@ function CanhBao() {
           url="/api/tien-ve/canh-bao"
           loc={{ tt, tu: ky[0], den: ky[1], q: useCho(q) }}
           lamMoi={lan}
-          rong={tt ? 'Chưa có khoản nào' : 'Mọi khoản chuyển khoản đều đã thấy tiền về'}
+          rong={tt || !bat ? 'Chưa có khoản nào' : 'Mọi khoản chuyển khoản đều đã thấy tiền về'}
           cot={[
             { ten: 'Hóa đơn', ve: (r) => r.ma_chung_tu ?? r.ma },
             { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
