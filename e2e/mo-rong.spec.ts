@@ -1,12 +1,4 @@
-import type { Page } from '@playwright/test';
-import { batIn, expect, test, them, vao } from './giup.ts';
-
-const chonKhach = async (page: Page, ten: string) => {
-  await page.getByRole('combobox', { name: /^Khách lẻ/ }).fill(ten);
-  await page.locator('.goi-y [role=option]').first().click();
-  await expect(page.getByRole('button', { name: 'Bỏ chọn khách' })).toBeVisible();
-};
-const daIn = (page: Page) => page.evaluate(() => (window as any).daIn as string[]);
+import { batIn, chonKhach, daIn, expect, test, them, vao } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
   await vao(page);
@@ -120,7 +112,7 @@ test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có 
 
 test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm rồi đổi điểm', async ({ page }) => {
   await vao(page);
-  await page.goto('/thiet-lap');
+  await page.goto('/thiet-lap/ban-hang');
   await page.getByLabel(/Mỗi bao nhiêu đồng được 1 điểm/).fill('10000');
   await page.getByRole('button', { name: 'Lưu thiết lập', exact: true }).click();
   await expect(page.getByText(/Đã lưu/)).toBeVisible();
@@ -167,22 +159,26 @@ test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm r�
 
 test('T043 chấm công, đặt mức lương, ứng tiền, chốt rồi trả lương vào sổ quỹ', async ({ page }) => {
   await vao(page);
+  await page.goto('/nhan-vien/ho-so');
+  await page.locator('tbody tr').filter({ hasText: 'Thu ngân mẫu' }).getByRole('button', { name: 'Mức lương' }).click();
+  await page.getByLabel('Cách tính lương chính').selectOption('cong');
+  await page.getByLabel('Tiền lương một công').fill('300000');
+  await page.locator('dialog').getByRole('button', { name: 'Lưu mức lương' }).click();
+  await expect(page.getByText('Đã lưu mức lương')).toBeVisible();
+  const nguoi = 'Thu ngân mẫu';
   await page.goto('/nhan-vien/cham-cong');
-  await page.getByRole('button', { name: /ngày 1, nghỉ/ }).first().click();
-  const nguoi = await page.locator('.cham tbody tr td').first().innerText();
-  await expect(page.locator('.cham tbody tr').first().locator('td').nth(1)).toHaveText('1');
+  const cong = page.locator('.cham tbody tr').filter({ hasText: nguoi });
+  await cong.getByRole('button', { name: /ngày 1, nghỉ/ }).click();
+  await expect(cong.locator('td').nth(1)).toHaveText('1');
   await page.goto('/nhan-vien/luong');
   const dong = page.locator('tbody tr').filter({ hasText: nguoi });
-  await dong.getByRole('button', { name: 'Mức lương' }).click();
-  await page.getByLabel('Lương một công').fill('300000');
-  await page.locator('dialog').getByRole('button', { name: 'Mức lương' }).click();
   await expect(dong.locator('td').nth(2)).toHaveText('300.000');
   await dong.getByRole('button', { name: 'Ứng tiền' }).click();
   await page.getByLabel('Số tiền ứng').fill('100000');
   await page.locator('dialog').getByRole('button', { name: 'Ứng tiền' }).click();
-  await expect(dong.locator('td').nth(7)).toHaveText('100.000');
+  await expect(dong.locator('td').nth(8)).toHaveText('100.000');
   await dong.getByRole('button', { name: 'Chốt' }).click();
-  await page.getByLabel('Thưởng').fill('50000');
+  await page.getByLabel('Thưởng thêm').fill('50000');
   await page.locator('dialog').getByRole('button', { name: 'Chốt lương' }).click();
   await dong.getByRole('button', { name: 'Trả lương' }).click();
   await page.locator('dialog').getByRole('button', { name: 'Trả lương' }).click();
@@ -195,7 +191,7 @@ test('T045 tạo mẫu in A4 có chữ ký, in hóa đơn theo mẫu mới', asy
   await batIn(page);
   await vao(page);
   await page.goto('/thiet-lap');
-  await page.getByRole('tab', { name: 'Mẫu in' }).click();
+  await page.getByRole('navigation', { name: 'Các mục' }).getByRole('link', { name: 'Mẫu in' }).click();
   await page.getByRole('button', { name: 'Thêm mẫu in' }).click();
   await page.getByLabel('Tên mẫu').fill('Hóa đơn giao xa');
   await page.getByLabel('Khổ giấy').selectOption('A4');

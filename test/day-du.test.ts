@@ -423,6 +423,27 @@ describe('T057 đến T061 nhân viên', () => {
   });
 });
 
+describe('T056 ảnh hàng, hàng cùng mẫu; T063 danh sách serial', () => {
+  it('ảnh trả riêng theo địa chỉ, danh sách chỉ báo có ảnh; bản sao cùng mẫu nối được với hàng gốc', async () => {
+    const anh = `data:image/png;base64,${'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='}`;
+    const goc = await chu.post('/api/hang-hoa', { ten: 'Áo mẫu đỏ', don_vi: 'cái', gia_ban: 1000, anh });
+    const xanh = await chu.post('/api/hang-hoa', { ten: 'Áo mẫu xanh', don_vi: 'cái', gia_ban: 1000, cung_loai: goc.id });
+    const [t] = await mang(chu, `/api/hang-hoa/tim?q=${encodeURIComponent('áo mẫu đỏ')}`);
+    expect([t.co_anh, t.anh]).toEqual([true, undefined]);
+    expect((await chu.thu('GET', `/api/hang-hoa/${goc.id}/anh`)).status).toBe(200);
+    expect((await chu.thu('GET', `/api/hang-hoa/${xanh.id}/anh`)).status).toBe(404);
+    expect((await chu.get(`/api/hang-hoa/${goc.id}`)).hang_cung_loai.map((h: any) => h.ten)).toEqual(['Áo mẫu xanh']);
+    expect((await loi(chu, 'POST', '/api/hang-hoa', { ten: 'Ảnh lạ', don_vi: 'cái', gia_ban: 1, anh: 'data:text/html;base64,PHNjcmlwdD4=' }))[0]).toBe(400);
+  });
+  it('lọc serial còn trong kho và đã xuất', async () => {
+    const con = (await chu.get('/api/lo?loai=serial&co=200')).dong;
+    const xuat = (await chu.get('/api/lo?loai=serial&da_xuat=1&co=200')).dong;
+    expect(con.every((l: any) => Number(l.ton) > 0)).toBe(true);
+    expect(xuat.length).toBeGreaterThan(0);
+    expect(xuat.every((l: any) => Number(l.ton) === 0)).toBe(true);
+  });
+});
+
 describe('T048 phân tích', () => {
   it('ba trang trả số, tổng theo kênh bằng doanh thu', async () => {
     const ky = `tu=${homNay()}&den=${homNay()}`;

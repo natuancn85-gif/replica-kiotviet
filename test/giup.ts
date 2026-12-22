@@ -52,7 +52,7 @@ export async function dung() {
     const ck = r.headers.get('set-cookie')!.split(';')[0]!;
     const thu = async (m: string, u: string, b?: unknown) => {
       const x = await app.request(u, { method: m, headers: { cookie: ck, 'x-ung-dung': '1', 'x-chi-nhanh': cn, 'content-type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });
-      return { status: x.status, body: (await x.json()) as any };
+      return { status: x.status, body: (x.headers.get('content-type')?.startsWith('image') ? null : await x.json()) as any };
     };
     const ok = async (m: string, u: string, b?: unknown) => {
       const x = await thu(m, u, b);

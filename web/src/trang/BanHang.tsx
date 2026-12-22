@@ -467,7 +467,7 @@ export default function BanHang() {
           <button className="nut day" onClick={() => (datDs((a) => [...a.filter((x) => x.dong.length || x.khach), c.hd as HoaDon]), datDang(c.khoa), boCho(khoCho, c.khoa), datHop(null))}>Mở lại để sửa</button></div>)}
         {!cho.length && <p>Không có hóa đơn nào chờ gửi.</p>}</Hop>}
       {hop === 'ca' && <HopCa dong={() => datHop(null)} />}
-      {hop === 'khach' && <FormDoiTac loai="khach" tenSan={tenKhach} dong={() => datHop(null)} xong={(k) => (chonKhach({ no: 0, ...k }), datHop(null))} />}
+      {hop === 'khach' && <FormDoiTac loai="khach" tenSan={tenKhach} dong={() => datHop(null)} xong={(k) => (datHop(null), chonKhach({ no: 0, ...k }), k.nhom && void lay<{ dong: Dong[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: k.ma, co: 20 })}`).then((r) => r.dong.filter((d) => d.id === k.id).forEach(chonKhach), baoLoi))} />}
       {dongDang && typeof hop === 'object' && hop!.loai === 'gia' && <HopGia d={dongDang} dong={() => datHop(null)} luu={(gia, giam) => (suaDong(dongDang.k, { gia, giam, suaGia: true, giamTay: true }), datHop(null))} />}
       {dongDang && typeof hop === 'object' && hop!.loai === 'ghi' && <HopGhi chu={dongDang.ghiChu} dong={() => datHop(null)} luu={(ghiChu) => (suaDong(dongDang.k, { ghiChu }), datHop(null))} themDong={() => (doi((x) => ({ ...x, dong: [...x.dong, { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: '', lo: null, dongDat: undefined }] })), datHop(null))} />}
       {typeof hop === 'object' && hop?.loai === 'dong' && <XacNhan cau="Hóa đơn này đang có hàng. Đóng lại thì mất phần đang nhập." nut="Đóng hóa đơn" dong={() => datHop(null)} lam={async () => dongTab((hop as { khoa: string }).khoa)} />}

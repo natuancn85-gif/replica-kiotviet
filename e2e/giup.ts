@@ -30,3 +30,9 @@ export const batIn = (page: Page) => page.addInitScript(() => {
   (window as any).daIn = [];
   if (window.top !== window) window.print = () => (window.parent as any).daIn.push(document.body.innerText);
 });
+export const chonKhach = async (page: Page, ten: string) => {
+  await page.getByRole('combobox', { name: /^Khách lẻ/ }).fill(ten);
+  await page.locator('.goi-y [role=option]').first().click();
+  await expect(page.getByRole('button', { name: 'Bỏ chọn khách' })).toBeVisible();
+};
+export const daIn = (page: Page) => page.evaluate(() => (window as any).daIn as string[]);
