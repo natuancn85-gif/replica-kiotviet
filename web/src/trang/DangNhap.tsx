@@ -2,13 +2,20 @@ import { ChartNoAxesCombined, Eye, EyeOff, ShoppingCart } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { gui, lay } from '../api.ts';
+import { gui, type LoiApi, lay } from '../api.ts';
 import { O, Tich } from '../ui.tsx';
 
-type Buoc = 'mat_khau' | 'ma2' | 'pin' | 'quen' | 'dat_lai';
+type Buoc = 'mat_khau' | 'ma2' | 'may' | 'pin' | 'quen' | 'dat_lai';
+interface TraVao {
+  can_ma2?: boolean;
+  cho_ma_may?: boolean;
+  nguoi_dung_id?: string;
+  da_gui_zalo?: boolean;
+}
 const TEN: Record<Buoc, string> = {
   mat_khau: 'Đăng nhập',
   ma2: 'Xác thực hai bước',
+  may: 'Máy này chưa được duyệt',
   pin: 'Chọn người bán',
   quen: 'Quên mật khẩu',
   dat_lai: 'Đặt lại mật khẩu',
@@ -40,6 +47,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   const [dang, datDang] = useState(false);
   const [dich, datDich] = useState('/');
   const [nguoi, datNguoi] = useState<MaTen[]>([]);
+  const [xin, datXin] = useState<TraVao>({});
   const [chon, datChon] = useState<MaTen | null>(null);
   useEffect(() => {
     lay<MaTen[]>('/api/may-nay').then(
@@ -63,7 +71,8 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
       await viec();
     } catch (x) {
       datLoi((x as Error).message);
-      datMa('');
+      // Mất mạng, hay chờ chủ gỡ máy cũ: mã vẫn đúng, để nguyên cho bấm lại.
+      if (![0, 409].includes((x as LoiApi).ma)) datMa('');
     } finally {
       datDang(false);
     }
@@ -71,6 +80,15 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   const vao = async (toi: string) => {
     await xong();
     di(toi, { replace: true });
+  };
+  const vaoMatKhau = async (toi: string) => {
+    datDich(toi);
+    const r = await gui<TraVao>('/api/dang-nhap', { ten_dang_nhap: ten, mat_khau: mk, duy_tri: nho, ma2: ma || null });
+    if (r.can_ma2) return doi('ma2');
+    if (!r.cho_ma_may) return vao(toi);
+    datXin(r);
+    datMk('');
+    doi('may');
   };
   const nop = (toi: string) =>
     chay(async () => {
@@ -84,10 +102,10 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
         await gui('/api/dang-nhap-pin', { nguoi_dung_id: chon.id, pin, ma2: ma });
         await vao(toi);
       } else if (buoc === 'mat_khau' || buoc === 'ma2') {
-        datDich(toi);
-        const r = await gui<{ can_ma2?: boolean }>('/api/dang-nhap', { ten_dang_nhap: ten, mat_khau: mk, duy_tri: nho, ma2: ma || null });
-        if (r.can_ma2) doi('ma2');
-        else await vao(toi);
+        await vaoMatKhau(toi);
+      } else if (buoc === 'may') {
+        await gui('/api/may-moi/ma', { nguoi_dung_id: xin.nguoi_dung_id, ma, duy_tri: nho });
+        await vao(toi);
       } else if (buoc === 'quen') {
         const r = await gui<{ cau: string }>('/api/quen-mat-khau', { ten_dang_nhap: ten });
         doi('dat_lai', r.cau);
@@ -119,7 +137,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
         key={buoc}
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          void nop(buoc === 'ma2' ? dich : '/');
+          void nop(buoc === 'ma2' || buoc === 'may' ? dich : '/');
         }}
       >
         <div className="than">
@@ -148,6 +166,27 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
             <O ten="Mã 6 số trong ứng dụng xác thực, hoặc một mã dự phòng">
               <input autoFocus autoComplete="one-time-code" value={ma} maxLength={20} onChange={(e) => datMa(e.target.value)} required />
             </O>
+          )}
+          {buoc === 'may' && (
+            <>
+              <p>
+                {xin.da_gui_zalo
+                  ? 'Mã 6 số vừa được gửi về Zalo của chủ cửa hàng.'
+                  : 'Mã 6 số đang hiện trong app của chủ cửa hàng, ở đầu trang sau khi đăng nhập.'}{' '}
+                Hãy gọi chủ cửa hàng đọc mã rồi gõ vào đây. Lần sau vào máy này không phải hỏi lại.
+              </p>
+              <O ten="Mã chủ cửa hàng đọc cho">
+                <input
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={6}
+                  value={ma}
+                  onChange={(e) => datMa(e.target.value.replace(/\D/g, ''))}
+                  required
+                />
+              </O>
+            </>
           )}
           {buoc === 'pin' && !chon && (
             <div className="cot">
@@ -202,6 +241,23 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
               Chọn người khác
             </button>
           )}
+          {buoc === 'may' && (
+            <button
+              type="button"
+              className="noi"
+              disabled={dang}
+              onClick={() =>
+                chay(async () => {
+                  const r = await gui<TraVao>('/api/may-moi/gui-lai', { nguoi_dung_id: xin.nguoi_dung_id });
+                  datXin({ ...xin, da_gui_zalo: r.da_gui_zalo || xin.da_gui_zalo });
+                  datMa('');
+                  datTin('Đã xin lại mã. Hãy hỏi chủ cửa hàng mã mới nhất');
+                })
+              }
+            >
+              Lấy mã mới
+            </button>
+          )}
           {buoc === 'quen' && (
             <button type="button" className="noi" onClick={() => doi('dat_lai')}>
               Tôi đã có mã
@@ -227,7 +283,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
           (buoc !== 'pin' || chon) && (
             <div className="hai-nut">
               <button type="submit" className="quan-ly" disabled={dang}>
-                {{ ma2: 'Xác nhận', pin: 'Vào bán hàng', quen: 'Báo chủ cửa hàng', dat_lai: 'Đổi mật khẩu' }[buoc]}
+                {{ ma2: 'Xác nhận', may: 'Vào máy này', pin: 'Vào bán hàng', quen: 'Báo chủ cửa hàng', dat_lai: 'Đổi mật khẩu' }[buoc]}
               </button>
             </div>
           )

@@ -35,6 +35,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D19 ASSUMED: khóa sổ chặn hủy và sửa chứng từ, phiếu quỹ, chấm công đến hết ngày khóa
 - D20 ASSUMED: nhân viên tách khỏi tài khoản; mỗi người một chi nhánh trả lương; ứng dư chuyển sang tháng sau
 - D21 ASSUMED: ảnh hàng thu nhỏ trên máy người dùng, lưu trong cơ sở dữ liệu, tải bằng địa chỉ riêng
+- D22: 22/12 chủ dự án yêu cầu mỗi tài khoản 2 máy cố định, máy lạ phải có mã chủ đọc cho -> bản 1.1.0, xem docs/quyet-dinh/06-hai-may.md
 
 ## open
 

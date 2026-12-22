@@ -146,8 +146,9 @@ export async function donDep(db: Db) {
     dat_lai: await xoa(`delete from dat_lai_mk where het_han < now() - interval '1 day'`),
     lenh: await xoa(`delete from lenh_da_ghi where luc < now() - interval '7 days'`),
     may: await xoa(
-      `delete from thiet_bi m where dung_luc < now() - interval '180 days' and not exists (select 1 from phien p where p.thiet_bi_id = m.id)`,
+      `delete from thiet_bi m where dung_luc < now() - interval '180 days' and not exists (select 1 from phien p where p.thiet_bi_id = m.id) and not exists (select 1 from thiet_bi_nguoi k where k.thiet_bi_id = m.id and k.o_may is not null)`,
     ),
+    may_cho: await xoa(`delete from thiet_bi_nguoi where o_may is null and xin_luc < now() - interval '1 day'`),
     su_kien: await xoa(`delete from su_kien where thoi_gian < now() - interval '2 years'`),
   };
 }
