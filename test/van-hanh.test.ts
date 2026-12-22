@@ -16,6 +16,11 @@ import { PHIEN_BAN } from '../server/phien-ban.ts';
 import { tatEm } from '../server/tat-em.ts';
 import { CAU_HINH, dung, khoa, type May, tm } from './giup.ts';
 
+const CAU_HINH_THAT = {
+  MOI_TRUONG: 'that',
+  DATABASE_URL: 'postgres://so_quay:mat-khau-dai-cua-bai-thu@localhost/x',
+  KHOA_MA_HOA: Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString('hex'),
+};
 const GOC = new URL('..', import.meta.url).pathname;
 const cho = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -180,6 +185,8 @@ describe('đo và báo', () => {
   it('4.5 6.1 máy thử và máy thật tách nhau: máy thật không nhận dữ liệu nhúng, máy thử báo rõ trên màn hình', async () => {
     expect(() => docCauHinh({ MOI_TRUONG: 'that' })).toThrow(/DATABASE_URL/);
     expect((await (await m.vao('chu')).get('/api/toi')).chay_thu).toBe(true);
+    // Mật khẩu mẫu ai cũng biết: bản chạy thử chỉ mở trên chính máy đó.
+    expect([docCauHinh({}).nghe, docCauHinh(CAU_HINH_THAT).nghe]).toEqual(['127.0.0.1', undefined]);
     // Mọi biến môi trường máy chủ đọc đều có trong .env.example, và ngược lại.
     const ma = readFileSync(join(GOC, 'server/cau-hinh.ts'), 'utf8');
     const doc = [...new Set([...ma.matchAll(/env\.([A-Z_]+)/g)].map((x) => x[1]))].sort();

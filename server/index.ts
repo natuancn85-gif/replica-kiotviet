@@ -43,7 +43,7 @@ datGuiCanhBao(
 let dangTat = false;
 const dem = new DoLuong();
 const app = taoApp(db, { dist: existsSync('dist') ? 'dist' : undefined, cauHinh: ch, dangTat: () => dangTat, do: dem });
-const may = serve({ fetch: app.fetch, port: ch.cong }, () => {
+const may = serve({ fetch: app.fetch, port: ch.cong, hostname: ch.nghe }, () => {
   ghiMay('tin', 'khoi_dong', { ban: PHIEN_BAN, moi_truong: ch.moiTruong, cong: ch.cong });
   console.log(`App đã chạy. Mở trình duyệt vào địa chỉ: http://localhost:${ch.cong}`);
 }) as Server;

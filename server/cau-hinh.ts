@@ -6,6 +6,8 @@ import { join } from 'node:path';
 export interface CauHinh {
   moiTruong: 'thu' | 'that';
   cong: number;
+  /** Địa chỉ mạng được vào; bỏ trống là mọi máy. */
+  nghe?: string;
   url?: string;
   thuMuc: string;
   /** Khóa mã hóa bí mật xác thực hai bước, 32 byte. */
@@ -54,6 +56,8 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
   return {
     moiTruong: mt as 'thu' | 'that',
     cong,
+    // Bản chạy thử dùng mật khẩu mẫu ai cũng biết nên chỉ mở được ngay trên máy đó, máy khác cùng mạng không vào được.
+    nghe: mt === 'thu' ? '127.0.0.1' : undefined,
     url,
     thuMuc,
     khoaMaHoa,
