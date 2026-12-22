@@ -1,6 +1,8 @@
 # HTTPS cho Sổ Quầy. TEN_MIEN là tên miền thật thì tự xin chứng chỉ; là localhost hay địa chỉ trong tiệm thì dùng chứng chỉ tự ký.
 {
 	admin off
+	persist_config off
+	skip_install_trust
 }
 {$TEN_MIEN:localhost} {
 	tls {$HTTPS_KIEU:internal}

@@ -80,7 +80,7 @@
 3.16 | 2 | test/quet-hai-lan.test.ts: hỏng ở từng câu lệnh
 3.17 | 2 | van-hanh/thu-van-hanh.sh: phục hồi đủ từng dòng, hỏng 1 byte thì báo
 3.18 | 2 | test/co-so-du-lieu.test.ts 3.18
-3.19 | C | Lịch và lệnh kiểm 7 ngày đã có, chạy đúng trên nhật ký giả; chưa có nhật ký thật | Cao | Sót bản sao mà không ai biết | Chủ để máy chạy 7 ngày rồi chạy van-hanh/kiem-lich.sh
+3.19 | C | Lịch và lệnh kiểm 7 ngày đã có, chạy đúng trên nhật ký giả; chưa có nhật ký thật | Cao | Sót bản sao mà không ai biết | Chủ để máy chạy 7 ngày rồi chạy docker compose exec saoluu /van-hanh/kiem-lich.sh
 4.1 | 2 | test/cau-truc.test.ts 4.1
 4.2 | 2 | test/van-hanh.test.ts 4.2
 4.3 | 2 | test/du-lieu-lon.test.ts: chia trang, chỉ mục, tìm hàng dưới 0,5 giây, báo cáo không làm treo quầy
