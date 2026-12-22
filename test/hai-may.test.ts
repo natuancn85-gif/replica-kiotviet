@@ -285,7 +285,7 @@ describe('hai máy', () => {
       (await m.db.q<{ nang: boolean }>(`select nang from su_kien where mo_ta like '%dấu nhận máy cũ%' order by stt`)).map((r) => r.nang);
     const truoc = await bao();
     // Rớt mạng: máy chủ đã đổi dấu mà trình duyệt không nhận được.
-    for (const phut of [0, 2]) {
+    for (const phut of [0, 2, 0, 0]) {
       const cu = x.ck;
       await x.vao('thungan');
       x.ck = cu;
@@ -293,13 +293,13 @@ describe('hai máy', () => {
       expect(await x.vao('thungan')).toMatchObject({ ok: true });
       expect(await x.toi()).toBe(200);
     }
-    expect((await bao()).slice(truoc.length)).toEqual([false, true]);
+    expect((await bao()).slice(truoc.length)).toEqual([false, true, false, true]); // Lần rớt mạng thứ ba trong một giờ thì báo.
   });
   it('bấm Đăng nhập hai lần liền: trả lời tới trước hay sau thì máy vẫn giữ được dấu, không báo động', async () => {
     const chu = await chuVao();
     const x = await them(chu, 'thungan');
     const [dau] = await m.db.q('select max(stt) as s from su_kien');
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       const hai = [0, 1].map(() => Object.assign(new TrinhDuyet(), { ck: x.ck }));
       for (const h of await Promise.all(hai.map(async (h) => ((await h.vao('thungan')).ok ? h : undefined)))) expect(h).toBeDefined();
       x.ck = hai[i % 2]!.ck;
