@@ -343,16 +343,16 @@ describe('T043 nhân viên', () => {
       thanh_toan: tm(10_000_000),
     });
     const truoc = await tonQuy();
-    const ung = await chu.post(`/api/nhan-vien/${nv.id}/tam-ung`, { khoa_lap: khoa(), so_tien: 1_000_000 });
+    const ung = await chu.post(`/api/nhan-vien/${nv.id}/tam-ung`, { khoa_lap: khoa(), so_tien: 1_000_000, cho_quy_am: true });
     expect(await luong()).toMatchObject({ hoa_hong: 300000, tam_ung: 1_000_000, thuc_nhan: 5_800_000, trang_thai: 'tam_tinh' });
-    expect((await chu.thu('POST', `/api/nhan-vien/${nv.id}/tra-luong`, { thang })).status).toBe(409);
+    expect((await chu.thu('POST', `/api/nhan-vien/${nv.id}/tra-luong`, { thang, cho_quy_am: true })).status).toBe(409);
     await chu.post(`/api/nhan-vien/${nv.id}/chot-luong`, { thang });
     expect((await chu.thu('PUT', '/api/nhan-vien/cham-cong', { nhan_vien_id: nv.id, ngay: `${thang}-01`, cong: 2 })).status).toBe(409);
     expect((await chu.thu('POST', `/api/so-quy/${ung.id}/huy`)).status).toBe(409);
-    await chu.post(`/api/nhan-vien/${nv.id}/tra-luong`, { thang });
+    await chu.post(`/api/nhan-vien/${nv.id}/tra-luong`, { thang, cho_quy_am: true });
     expect((await luong()).trang_thai).toBe('da_tra');
     expect((await tonQuy()) - truoc).toBe(-6_800_000);
-    expect((await chu.thu('POST', `/api/nhan-vien/${nv.id}/tra-luong`, { thang })).status).toBe(409);
+    expect((await chu.thu('POST', `/api/nhan-vien/${nv.id}/tra-luong`, { thang, cho_quy_am: true })).status).toBe(409);
     expect((await thuNgan.thu('GET', `/api/nhan-vien/luong?thang=${thang}`)).status).toBe(403);
   });
 });

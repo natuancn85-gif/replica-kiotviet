@@ -1156,7 +1156,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
     const k = `${n}|${d}`;
     const cu = soCong(k);
     const moi = goc.get(k)?.theo_ca ? 1 : MUC[(MUC.indexOf(cu) + 1) % MUC.length]!;
-    const gui1 = (thay_the: boolean) => sua('/api/nhan-vien/cham-cong', { nhan_vien_id: n, ngay: d, cong: moi, thay_the });
+    const gui1 = (thay_the: boolean, cong = moi) => sua('/api/nhan-vien/cham-cong', { nhan_vien_id: n, ngay: d, cong, thay_the });
     const quayLai = () => datSua(({ [k]: _, ...con }) => (sua1[k] === undefined ? con : { ...con, [k]: cu }));
     datSua((x) => ({ ...x, [k]: moi }));
     // Gửi lần lượt theo đúng thứ tự bấm, để lần bấm sau cùng là số được lưu.
@@ -1167,11 +1167,14 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
         () => datLuuTot(true),
         (e) => {
           quayLai();
-          if (!(e instanceof LoiApi) || !e.kem?.trung_cong) return (datLuuTot(false), baoLoi(e));
+          const kem = e instanceof LoiApi ? e.kem : undefined;
+          // Đã chấm nửa công ở chi nhánh khác thì ở đây chỉ còn chấm được nửa công.
+          const con = moi === 1 && Number(kem?.con_cong) >= 0.5 ? 0.5 : 0;
+          if (!kem?.trung_cong && !con) return (datLuuTot(false), baoLoi(e));
           datHoi({
             cau: e.message,
-            nut: `Thay bằng ${soLe(moi)} công cả ngày`,
-            lam: async () => (await gui1(true), datLuuTot(true), datSua(({ [k]: _, ...con }) => con), lai()),
+            nut: con ? 'Chấm 0,5 công ở đây' : `Thay bằng ${soLe(moi)} công cả ngày`,
+            lam: async () => (await (con ? gui1(false, con) : gui1(true)), datLuuTot(true), datSua(({ [k]: _, ...x }) => x), lai()),
           });
         },
       )

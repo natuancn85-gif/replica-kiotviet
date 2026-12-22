@@ -254,7 +254,7 @@ describe('đúng tài khoản ngân hàng', () => {
     expect([await so(chon), await so(dau)]).toEqual([300_000, -300_000]);
     const nv = await uid('thukho');
     await chu.put(`/api/nhan-vien/${nv}/muc`, { loai_luong: 'thang', muc_luong: 1_000_000 });
-    await chu.post(`/api/nhan-vien/${nv}/tam-ung`, { khoa_lap: khoa(), so_tien: 100_000, ...ck });
+    await chu.post(`/api/nhan-vien/${nv}/tam-ung`, { khoa_lap: khoa(), so_tien: 100_000, cho_quy_am: true, ...ck });
     expect(await so(chon)).toBe(200_000);
     const thang = homNay().slice(0, 7);
     await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: nv, ngay: homNay(), loai: 'lam', cong: 1 });

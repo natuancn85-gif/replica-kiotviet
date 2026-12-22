@@ -114,8 +114,8 @@ describe('tìm trong sổ quỹ', () => {
   const tim = async (q: string) =>
     ((await chu.get(`/api/so-quy?q=${encodeURIComponent(q)}`)).dong as { dien_giai: string }[]).map((x) => x.dien_giai).sort();
   it('tìm theo nội dung và người nộp, có dấu hay không dấu đều ra', async () => {
-    const p = await chi('Sửa mái tôn kho', 30_000, { nguoi: 'Thợ Đức' });
-    await chi('Mua chổi 50% giá', 5_000, { nguoi: 'Bà Tám' });
+    const p = await chi('Sửa mái tôn kho', 30_000, { nguoi: 'Thợ Đức', hach_toan: false });
+    await chi('Mua chổi 50% giá', 5_000, { nguoi: 'Bà Tám', hach_toan: false });
     for (const q of ['sua mai ton', 'Sửa mái', 'tho duc', 'THỢ ĐỨC', 'duc ton', p.ma.toLowerCase()])
       expect(await tim(q), q).toEqual(['Sửa mái tôn kho']);
     expect(await tim('50%')).toEqual(['Mua chổi 50% giá']);

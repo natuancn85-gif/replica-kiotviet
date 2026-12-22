@@ -244,6 +244,8 @@ interface LuongThang {
   thuong_muc: number;
   giam_tru: number;
   chi_tiet: { ten: string; so: number }[];
+  /** Người đã nghỉ cần xem lại trước khi chốt. */
+  xem_lai?: string;
   thuong: number;
   phat: number;
   tam_ung: number;
@@ -537,6 +539,7 @@ function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'
       {viec === 'chot' && (
         <>
           {nhac && <p className="nhac">{nhac}</p>}
+          {n.xem_lai && <p className="nhac">{n.xem_lai}. Muốn trả theo số ngày đã làm thì gõ phần bớt vào ô Phạt.</p>}
           <div className="luoi2">
             <O ten="Thưởng thêm">
               <OSo gt={a} toiDa={1e11} doi={datA} />

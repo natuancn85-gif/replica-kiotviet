@@ -94,6 +94,8 @@ interface TamTinh extends Omit<BangNhanVien, 'hoa_hong' | 'phu_cap' | 'giam_tru'
   hoa_hong: number;
   gop: number;
   no_ung: number;
+  /** Người đã nghỉ mà không nên chốt tự động: lý do để chủ xem lại. */
+  xem_lai: string;
 }
 /** Bảng lương đã chốt, kèm tên và số đã trả. */
 interface LuongChot {
@@ -107,6 +109,7 @@ interface LuongChot {
 /**
  * Lương tạm tính của mọi người làm ở chi nhánh trong tháng: công, doanh thu, tạm ứng lấy từ sổ.
  * Người đã nghỉ vẫn có mặt ở tháng mà họ có công, tiền ứng hoặc hoa hồng, để còn chốt và trả nốt.
+ * Tháng chỉ còn tiền ứng thì họ không làm ngày nào, nên không có lương tháng, phụ cấp tháng, giảm trừ tháng.
  */
 async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: string) {
   const tl = await docThietLap(t);
@@ -139,8 +142,13 @@ async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: strin
     const doanh_thu = cua.reduce((a, b) => a + b.doanh_thu, 0);
     const cong = cham.filter((c) => c.nhan_vien_id === n.id);
     const hoa_hong = tinhHoaHong(cua, bang.find((b) => b.id === n.bang_hoa_hong_id) ?? null, Number(n.hoa_hong));
-    if (!n.hoat_dong && !hoa_hong && !ung.has(n.id) && !cong.some((c) => c.cong > 0 || c.phut_them > 0)) continue;
-    const l = tinhLuong(n, cong, doanh_thu, { ...tl, noi_tra: n.chi_nhanh_id === x.cn });
+    const coLam = n.hoat_dong || !!hoa_hong || cong.some((c) => c.cong > 0 || c.phut_them > 0);
+    if (!coLam && !ung.has(n.id)) continue;
+    const noi_tra = coLam && n.chi_nhanh_id === x.cn;
+    const l = tinhLuong(n, cong, doanh_thu, { ...tl, noi_tra });
+    // Nghỉ giữa tháng: khoản khoán theo tháng vẫn ra đủ tháng, phải để chủ quyết trả bao nhiêu.
+    const khoan =
+      noi_tra && ((n.loai_luong === 'thang' && !tl.cong_chuan && n.muc_luong > 0) || n.phu_cap.some((p) => p.kieu === 'thang' && p.so > 0));
     const gop = l.luong_chinh + l.lam_them + hoa_hong + l.phu_cap + l.thuong_muc - l.giam_tru;
     // Ứng nhiều hơn lương thì phần dư để tháng sau trừ tiếp.
     const no_ung = Math.max(0, await conUng(t, n.id, x.cn, thang));
@@ -155,6 +163,13 @@ async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: strin
       hoa_hong,
       gop,
       no_ung,
+      xem_lai: n.hoat_dong
+        ? ''
+        : !coLam
+          ? 'Đã nghỉ việc, tháng này không có công, chỉ còn tiền ứng'
+          : khoan
+            ? 'Đã nghỉ việc mà lương hoặc phụ cấp đang tính đủ cả tháng. Hãy xem lại rồi chốt riêng'
+            : '',
     });
   }
   return kq;
@@ -581,7 +596,7 @@ export function routeNhanVien(app: Hono<Bien>) {
   const TRUNG_CONG = `k.nhan_vien_id = l.nhan_vien_id and k.ngay = l.ngay and ((k.ca_id is null) <> (l.ca_id is null)
       or (k.chi_nhanh_id <> l.chi_nhanh_id and k.ca_id = l.ca_id)) and (k.chi_nhanh_id = l.chi_nhanh_id or k.loai <> 'nghi')`;
   /** Một người một ngày hoặc chấm chung cả ngày, hoặc chấm theo ca, không cộng cả hai. Trả về phần đã chấm phải bỏ đi. */
-  const boChamTrung = async (t: Tx, x: NguCanh, n: BangNhanVien, b: z.infer<typeof zCham>) => {
+  const boChamTrung = async (t: Tx, x: NguCanh, n: BangNhanVien, b: z.infer<typeof zCham>, cong: number) => {
     const ds = await t.q<{ id: string; cn: string; chi_nhanh: string; ca: string | null; cong: number; loai: keyof typeof TEN_CONG }>(
       `select k.id, k.chi_nhanh_id as cn, c.ten as chi_nhanh, a.ten as ca, k.cong::float8 as cong, k.loai
          from (select $1::uuid as chi_nhanh_id, $2::uuid as nhan_vien_id, $3::date as ngay, $4::uuid as ca_id) l join cham_cong k on ${TRUNG_CONG}
@@ -597,6 +612,22 @@ export function routeNhanVien(app: Hono<Bien>) {
       throw vuong(
         `Ngày ${ngayVN(b.ngay)} ${n.ten} đã được chấm ${mo(noi)} ở ${noi[0]!.chi_nhanh}. Chấm thêm ở đây thì một ngày tính công hai lần. Hãy xóa bên kia trước`,
       );
+    // Nửa ngày mỗi chi nhánh là bình thường, nhưng cộng lại quá một công thì là chấm hai lần.
+    const [k] = b.ca_id
+      ? []
+      : await t.q<{ cong: number; o: string }>(
+          `select sum(k.cong)::float8 as cong, string_agg(c.ten, ', ' order by c.ten) as o from cham_cong k join chi_nhanh c on c.id = k.chi_nhanh_id
+            where k.nhan_vien_id = $1 and k.ngay = $2 and k.ca_id is null and k.chi_nhanh_id <> $3 and k.cong > 0`,
+          [n.id, b.ngay, x.cn],
+        );
+    if (k?.cong && cong > 0 && k.cong + cong > 1) {
+      const so = (v: number) => v.toLocaleString('vi-VN');
+      throw new Loi(
+        409,
+        `Ngày ${ngayVN(b.ngay)} ${n.ten} đã được chấm chung cả ngày, ${so(k.cong)} công ở ${k.o}. Chấm thêm ${so(cong)} công ở đây thì một ngày quá 1 công`,
+        { con_cong: Math.max(0, Math.round((1 - k.cong) * 1000) / 1000) },
+      );
+    }
     const day = ds.filter((k) => k.cn === x.cn);
     if (!day.length) return '';
     if (!b.thay_the)
@@ -628,11 +659,11 @@ export function routeNhanVien(app: Hono<Bien>) {
       b.ca_id ?? null,
     ]);
     if (b.xoa || (!b.ca_id && b.loai === 'lam' && b.cong === 0)) return { ten: n.ten, bo: '' };
-    const bo = await boChamTrung(t, x, n, b);
     const [ca] = b.ca_id ? await t.q<CaTruc>('select * from ca_truc where id = $1', [b.ca_id]) : [];
     if (b.ca_id && !ca) throw new Loi(404, 'Không thấy ca này');
     const r = tinhCong(b.loai, ca ?? null, b.vao, b.ra, await docThietLap(t));
     const cong = b.loai === 'nghi' ? 0 : (b.cong ?? r.cong);
+    const bo = await boChamTrung(t, x, n, b, cong);
     // Chấm theo ngày bằng số công: giờ làm đi theo số công, để người lãnh lương giờ cũng đúng.
     const lam = !ca && !(b.vao && b.ra) ? Math.round(r.phut_lam * cong) : r.phut_lam;
     await t.q(
@@ -819,9 +850,13 @@ export function routeNhanVien(app: Hono<Bien>) {
         );
         const ds = (await tamTinh(t, x, b.thang)).filter((n) => !roi.has(n.id));
         // Một người bị trừ quá lương không được làm hỏng việc chốt của những người khác.
-        const am = ds.filter((n) => n.gop < 0);
-        for (const n of ds) if (n.gop >= 0) await chotMot(t, x, n, { thang: b.thang, thuong: 0, phat: 0 });
-        return { chot: ds.length - am.length, bo_qua: am.map((n) => ({ ten: n.ten, ly_do: `Giảm trừ lớn hơn lương ${tien(-n.gop)}` })) };
+        const bo_qua: { ten: string; ly_do: string }[] = [];
+        for (const n of ds) {
+          const ly_do = n.gop < 0 ? `Giảm trừ lớn hơn lương ${tien(-n.gop)}` : n.xem_lai;
+          if (ly_do) bo_qua.push({ ten: n.ten, ly_do });
+          else await chotMot(t, x, n, { thang: b.thang, thuong: 0, phat: 0 });
+        }
+        return { chot: ds.length - bo_qua.length, bo_qua };
       }),
     );
   });

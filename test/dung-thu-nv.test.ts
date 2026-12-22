@@ -1,5 +1,5 @@
 // Lỗi tìm được khi dùng thử mỗi tính năng 50 lần, nhóm nhân viên và thiết lập. Số mong đợi tính tay ở chú thích.
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { THIET_LAP_MAC_DINH } from '../server/ngu-canh.ts';
 import { nhatKyThayDoi } from '../server/phien-ban.ts';
 import { mauIn } from '../web/src/in.ts';
@@ -44,6 +44,8 @@ const luong = async (id: string, t = thang) => (await chu.get(`/api/nhan-vien/lu
 const nhatKy = async () => (await chu.get('/api/nhat-ky?co=1')).dong[0].mo_ta as string;
 
 describe('một ngày không tính công hai lần', () => {
+  // Chấm hàng loạt đi qua lịch của mọi người, nên mỗi bài bắt đầu với lịch trống.
+  beforeEach(() => m.db.q('delete from lich_lam'));
   it('chấm 1 công cả ngày rồi chấm hàng loạt theo lịch: vẫn 1 công, báo đã bỏ qua ai', async () => {
     const [n, k, c] = [await nv(), await nv(), await ca()];
     expect((await cham(n.id, { cong: 1 })).status).toBe(200);
@@ -95,6 +97,17 @@ describe('một ngày không tính công hai lần', () => {
     expect((await cham(n.id, { ca_id: c.id })).status).toBe(200);
   });
 
+  it('chấm chung cả ngày ở hai chi nhánh: nửa ngày mỗi nơi được, quá 1 công thì chặn', async () => {
+    const n = await nv();
+    expect((await cham(n.id, { cong: 0.5 }, chuHai)).status).toBe(200);
+    const r = await cham(n.id, { cong: 1 });
+    expect([r.status, r.body.con_cong]).toEqual([409, 0.5]);
+    expect(r.body.loi).toContain('0,5 công ở Hai');
+    expect((await cham(n.id, { cong: 0.5 })).status).toBe(200);
+    expect((await cham(n.id, { cong: 1 }, chuHai)).status).toBe(409);
+    expect((await luong(n.id)).cong).toBe(0.5);
+  });
+
   it('chấm tay và chấm hàng loạt cùng lúc: mỗi ngày đúng 1 công', async () => {
     const [ds, c] = [[await nv(), await nv(), await nv()], await ca()];
     const ngay = [0, 1, 2, 3].map(lui).filter((d) => d.startsWith(thang));
@@ -126,7 +139,7 @@ describe('nhân viên đã nghỉ mà còn lương', () => {
     await nghi(n, { hoat_dong: true });
     // Đã chốt mà chưa trả thì vẫn nhắc.
     expect((await nghi(n)).status).toBe(409);
-    await chu.post(`/api/nhan-vien/${n.id}/tra-luong`, { thang });
+    await chu.post(`/api/nhan-vien/${n.id}/tra-luong`, { thang, cho_quy_am: true });
     expect((await nghi(n)).status).toBe(200);
     expect(await luong(n.id)).toMatchObject({ hoat_dong: false, da_tra: 200_000, trang_thai: 'da_tra' });
   });
@@ -134,22 +147,33 @@ describe('nhân viên đã nghỉ mà còn lương', () => {
   it('chốt cả bảng gồm cả người đã nghỉ còn công, còn tiền ứng; người nghỉ không còn gì thì không hiện', async () => {
     const [coCong, coUng, sach] = [await nv(), await nv(), await nv()];
     await cham(coCong.id, { cong: 1 });
-    await chu.post(`/api/nhan-vien/${coUng.id}/tam-ung`, { khoa_lap: khoa(), so_tien: 50_000 });
+    await chu.post(`/api/nhan-vien/${coUng.id}/tam-ung`, { khoa_lap: khoa(), so_tien: 50_000, cho_quy_am: true });
     for (const n of [coCong, coUng, sach]) await nghi(n, { van_nghi: true });
     expect(await luong(sach.id)).toBeUndefined();
     expect((await luong(coUng.id)).no_ung).toBe(50_000);
     expect((await chu.thu('POST', `/api/nhan-vien/${sach.id}/chot-luong`, { thang })).status).toBe(409);
-    await chu.post('/api/nhan-vien/chot-het', { thang });
+    const het = await chu.post('/api/nhan-vien/chot-het', { thang });
+    expect(het.bo_qua).toContainEqual({ ten: coUng.ten, ly_do: 'Đã nghỉ việc, tháng này không có công, chỉ còn tiền ứng' });
     const s = await m.db.q('select nhan_vien_id as id, thuc_nhan from bang_luong where nhan_vien_id = any($1::uuid[])', [
       [coCong.id, coUng.id, sach.id],
     ]);
-    expect(new Map(s.map((k) => [k.id, k.thuc_nhan]))).toEqual(
-      new Map([
-        [coCong.id, 200_000],
-        [coUng.id, 0],
-      ]),
-    );
-    for (const n of s) await chu.post(`/api/nhan-vien/${n.id}/bo-chot`, { thang });
+    expect(s).toEqual([{ id: coCong.id, thuc_nhan: 200_000 }]);
+    await chu.post(`/api/nhan-vien/${coCong.id}/bo-chot`, { thang });
+  });
+
+  it('người nghỉ hưởng lương, phụ cấp theo tháng: chỉ ứng thì không có lương; có công thì để chủ chốt riêng', async () => {
+    const [ung, lam] = [await nv(), await nv()];
+    const muc = { loai_luong: 'thang', muc_luong: 6_000_000, phu_cap: [{ ten: 'Ăn trưa', kieu: 'thang', so: 500_000 }] };
+    for (const n of [ung, lam]) await chu.put(`/api/nhan-vien/${n.id}/muc`, muc);
+    await chu.post(`/api/nhan-vien/${ung.id}/tam-ung`, { khoa_lap: khoa(), so_tien: 300_000, cho_quy_am: true });
+    await cham(lam.id, { cong: 1 });
+    for (const n of [ung, lam]) await nghi(n, { van_nghi: true });
+    expect(await luong(ung.id)).toMatchObject({ gop: 0, thuc_nhan: 0, no_ung: 300_000 });
+    const { bo_qua } = await chu.post('/api/nhan-vien/chot-het', { thang });
+    expect(bo_qua.map((n: { ten: string }) => n.ten)).toEqual(expect.arrayContaining([ung.ten, lam.ten]));
+    expect((await luong(lam.id)).trang_thai).toBe('tam_tinh');
+    // Chủ tự chốt: 6.500.000 trừ 6.250.000 chủ gõ.
+    expect(await chu.post(`/api/nhan-vien/${lam.id}/chot-luong`, { thang, phat: 6_250_000 })).toEqual({ thuc_nhan: 250_000 });
   });
 });
 
@@ -159,7 +183,7 @@ describe('bảng lương và quỹ', () => {
     await cham(a.id, { cong: 1 });
     await chu.put(`/api/nhan-vien/${am.id}/muc`, { muc_luong: 200_000, giam_tru: [{ ten: 'Bảo hiểm', kieu: 'thang', so: 150_000 }] });
     const r = await chu.post('/api/nhan-vien/chot-het', { thang });
-    expect(r.bo_qua).toEqual([{ ten: am.ten, ly_do: 'Giảm trừ lớn hơn lương 150.000 đ' }]);
+    expect(r.bo_qua).toContainEqual({ ten: am.ten, ly_do: 'Giảm trừ lớn hơn lương 150.000 đ' });
     expect(r.chot).toBeGreaterThan(0);
     expect((await luong(a.id)).trang_thai).toBe('da_chot');
     expect((await luong(am.id)).trang_thai).toBe('tam_tinh');
@@ -229,6 +253,8 @@ describe('lịch sử thao tác viết cho người đọc', () => {
   });
 
   it('gõ không dấu cũng tìm ra, kể cả chữ Đ hoa', async () => {
+    for (const ngay_le of [[{ ngay: '2026-05-01', ten: 'Lao động', he_so: 3 }], THIET_LAP_MAC_DINH.ngay_le])
+      await chu.put('/api/thiet-lap', { ngay_le });
     await chu.put(`/api/chi-nhanh/${m.b}/khoa-so`, { den_ngay: lui(40) });
     await chu.put(`/api/chi-nhanh/${m.b}/khoa-so`, { den_ngay: null });
     const q = async (s: string) => (await chu.get(`/api/nhat-ky?q=${encodeURIComponent(s)}`)).dong[0]?.mo_ta;

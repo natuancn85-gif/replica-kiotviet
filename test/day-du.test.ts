@@ -677,11 +677,11 @@ describe('T057 đến T061 nhân viên', () => {
     });
     expect((await loi(chu, 'DELETE', `/api/ca-truc/${c1.id}`))[1]).toMatch(/dữ liệu liên quan/);
     const luong = async () => (await mang(chu, `/api/nhan-vien/luong?thang=${thang}`)).find((n) => n.id === id);
-    await chu.post(`/api/nhan-vien/${id}/tam-ung`, { khoa_lap: khoa(), so_tien: 130_000 });
+    await chu.post(`/api/nhan-vien/${id}/tam-ung`, { khoa_lap: khoa(), so_tien: 130_000, cho_quy_am: true });
     expect(await luong()).toMatchObject({ luong_chinh: 100_000, no_ung: 130_000, tam_ung: 100_000, thuc_nhan: 0 });
     await chu.post(`/api/nhan-vien/${id}/chot-luong`, { thang, thuong: 80_000 });
     expect(await luong()).toMatchObject({ tam_ung: 130_000, thuc_nhan: 50_000, trang_thai: 'da_chot' });
-    const tra = (so_tien?: number) => chu.thu('POST', `/api/nhan-vien/${id}/tra-luong`, { thang, so_tien });
+    const tra = (so_tien?: number) => chu.thu('POST', `/api/nhan-vien/${id}/tra-luong`, { thang, so_tien, cho_quy_am: true });
     expect((await tra(20_000)).status).toBe(200);
     expect(await luong()).toMatchObject({ da_tra: 20_000, trang_thai: 'tra_mot_phan' });
     expect((await tra(40_000)).status).toBe(409);

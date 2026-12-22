@@ -31,7 +31,8 @@ Bản này sửa những chỗ tìm được khi dùng thử từng tính năng 
 **Nhân viên, lương**
 
 - Một ngày chấm chung hoặc chấm theo ca, không cộng cả hai. Chấm hàng loạt bỏ qua ngày đã chấm và ghi rõ của ai. Ngày bị chấm trùng từ trước phải mở ra bấm thay.
-- Người đã nghỉ việc còn lương chưa trả vẫn hiện trong bảng lương. Chốt cả bảng không hỏng vì một người.
+- Người đã nghỉ việc còn lương chưa trả vẫn hiện trong bảng lương. Chốt cả bảng không hỏng vì một người, và để riêng người đã nghỉ đang hưởng lương tháng cho chủ xem lại.
+- Chấm chung cả ngày ở hai chi nhánh: nửa ngày mỗi nơi được, quá 1 công thì app chặn.
 - Ứng lương, trả lương làm quỹ âm thì app hỏi lại như phiếu chi.
 - Phân quyền: thanh Lưu bám đáy màn, rời trang khi chưa lưu thì app hỏi. Lịch sử thao tác ghi tên tiếng Việt và ghi rõ quyền nào được thêm, bớt.
 
