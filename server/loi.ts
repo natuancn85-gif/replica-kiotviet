@@ -1,6 +1,6 @@
 export class Loi extends Error {
   constructor(
-    public trangThai: 400 | 401 | 403 | 404 | 409,
+    public trangThai: 400 | 401 | 403 | 404 | 409 | 429,
     cau: string,
   ) {
     super(cau);

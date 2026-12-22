@@ -5,8 +5,16 @@ export async function taiExcel(ten: string, dau: string[], dong: OExcel[][]) {
   const { default: ghi } = await import('write-excel-file/universal-single-thread');
   const rong = dau.map((d, i) => ({ width: Math.min(50, Math.max(d.length, ...dong.slice(0, 200).map((r) => String(r[i] ?? '').length)) + 3) }));
   // Ghi rõ kiểu chữ cho ô chữ, nên chữ bắt đầu bằng dấu = không thành công thức.
-  const o = (v: OExcel) => (v === null || v === '' ? null : typeof v === 'number' ? { value: v, type: Number, ...(Number.isInteger(v) ? { format: '#,##0' } : {}) } : { value: v, type: String });
-  const blob = await ghi([dau.map((d) => ({ value: d, type: String, fontWeight: 'bold' as const })), ...dong.map((r) => r.map(o))], { columns: rong, stickyRowsCount: 1 }).toBlob();
+  const o = (v: OExcel) =>
+    v === null || v === ''
+      ? null
+      : typeof v === 'number'
+        ? { value: v, type: Number, ...(Number.isInteger(v) ? { format: '#,##0' } : {}) }
+        : { value: v, type: String };
+  const blob = await ghi([dau.map((d) => ({ value: d, type: String, fontWeight: 'bold' as const })), ...dong.map((r) => r.map(o))], {
+    columns: rong,
+    stickyRowsCount: 1,
+  }).toBlob();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob as Blob);
   a.download = `${ten}.xlsx`;

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dung, homNay, khoa, kiemSo, MK, taoHang, tm, ton, type May, type Nguoi } from './giup.ts';
+import { dung, HUY, homNay, khoa, kiemSo, luiNgay, type May, MK, type Nguoi, taoHang, tm, ton } from './giup.ts';
 
 let m: May;
 let chu: Nguoi;
@@ -25,7 +25,12 @@ describe('T001 T031 đăng nhập và quyền', () => {
     expect((await m.app.request('/api/dang-nhap', { method: 'POST', body: '{}' })).status).toBe(403);
   });
   it('sai mật khẩu 5 lần thì khóa tạm', async () => {
-    const vao = (mk: string) => m.app.request('/api/dang-nhap', { method: 'POST', headers: { 'x-ung-dung': '1' }, body: JSON.stringify({ ten_dang_nhap: 'thungan2', mat_khau: mk }) });
+    const vao = (mk: string) =>
+      m.app.request('/api/dang-nhap', {
+        method: 'POST',
+        headers: { 'x-ung-dung': '1' },
+        body: JSON.stringify({ ten_dang_nhap: 'thungan2', mat_khau: mk }),
+      });
     for (let i = 0; i < 5; i++) expect((await vao('sai')).status).toBe(401);
     expect((await vao(MK)).status).toBe(403);
     await m.db.q(`update nguoi_dung set khoa_den = now() - interval '1 second' where ten_dang_nhap = 'thungan2'`);
@@ -33,7 +38,8 @@ describe('T001 T031 đăng nhập và quyền', () => {
   });
   it('thu ngân không thấy giá vốn, không vào báo cáo, không sửa hàng', async () => {
     const h = await taoHang(chu, 'Hàng giấu giá', { gia_ban: 1000, ton_dau: 1, gia_von_dau: 700 });
-    for (const u of [`/api/hang-hoa/${h.id}`, '/api/hang-hoa?q=giau', '/api/hang-hoa/tim?q=giau', `/api/hang-hoa/${h.id}/the-kho`]) expect(JSON.stringify(await thuNgan.get(u))).not.toMatch(/gia_von|gia_tri|"gia_gd":700/);
+    for (const u of [`/api/hang-hoa/${h.id}`, '/api/hang-hoa?q=giau', '/api/hang-hoa/tim?q=giau', `/api/hang-hoa/${h.id}/the-kho`])
+      expect(JSON.stringify(await thuNgan.get(u))).not.toMatch(/gia_von|gia_tri|"gia_gd":700/);
     expect((await thuNgan.thu('GET', `/api/bao-cao/ban-hang?${nay()}`)).status).toBe(403);
     expect((await thuNgan.thu('POST', '/api/hang-hoa', {})).status).toBe(403);
     expect((await thuNgan.thu('GET', '/api/chung-tu?loai=PN')).status).toBe(403);
@@ -41,11 +47,14 @@ describe('T001 T031 đăng nhập và quyền', () => {
   it('người dùng: mật khẩu ngắn, trùng tên, tự khóa mình', async () => {
     const b = { ten_dang_nhap: 'moi', ten: 'Mới', vai_tro: 'thu_ngan', chi_nhanh: [m.a], mat_khau: '1234567' };
     expect((await chu.thu('POST', '/api/nguoi-dung', b)).status).toBe(400);
-    const { id } = await chu.post('/api/nguoi-dung', { ...b, mat_khau: '12345678' });
-    expect((await chu.thu('POST', '/api/nguoi-dung', { ...b, mat_khau: '12345678' })).status).toBe(409);
+    const { id } = await chu.post('/api/nguoi-dung', { ...b, mat_khau: 'mat-khau-nhan-vien-1' });
+    expect((await chu.thu('POST', '/api/nguoi-dung', { ...b, mat_khau: 'mat-khau-nhan-vien-1' })).status).toBe(409);
     await chu.put(`/api/nguoi-dung/${id}`, { ...b, mat_khau: null, hoat_dong: false });
     const toi = await chu.get('/api/toi');
-    expect((await chu.thu('PUT', `/api/nguoi-dung/${toi.id}`, { ten_dang_nhap: 'chu', ten: 'chu', vai_tro: 'chu', chi_nhanh: [], hoat_dong: false })).status).toBe(409);
+    expect(
+      (await chu.thu('PUT', `/api/nguoi-dung/${toi.id}`, { ten_dang_nhap: 'chu', ten: 'chu', vai_tro: 'chu', chi_nhanh: [], hoat_dong: false }))
+        .status,
+    ).toBe(409);
   });
 });
 
@@ -55,7 +64,15 @@ describe('T003 T006 T007 bán hàng', () => {
     const b = await taoHang(chu, 'Bán B', { gia_ban: 7300, ton_dau: 5, gia_von_dau: 5000 });
     const truoc = await tonQuy();
     const k = khoa();
-    const phieu = { khoa_lap: k, giam_gia: 2240, thanh_toan: tm(50000), dong: [{ don_vi_id: a.dv, so_luong: 3, don_gia: 12500 }, { don_vi_id: b.dv, so_luong: 1, don_gia: 7300 }] };
+    const phieu = {
+      khoa_lap: k,
+      giam_gia: 2240,
+      thanh_toan: tm(50000),
+      dong: [
+        { don_vi_id: a.dv, so_luong: 3, don_gia: 12500 },
+        { don_vi_id: b.dv, so_luong: 1, don_gia: 7300 },
+      ],
+    };
     const { id } = await chu.post('/api/ban-hang', phieu);
     const hd = await chu.get(`/api/chung-tu/${id}`);
     expect([hd.tong, hd.khach_dua, hd.da_tra]).toEqual([42560, 50000, 42560]);
@@ -67,8 +84,20 @@ describe('T003 T006 T007 bán hàng', () => {
     expect((await ton(chu, a.id))[0]).toBe(7);
   });
   it('G-R05 khách lẻ không nợ, G-R06 không bán quá tồn, G-R11 quy đổi', async () => {
-    const h = await taoHang(chu, 'Nước thùng', { don_vi: 'chai', gia_ban: 5000, ton_dau: 50, gia_von_dau: 3000, don_vi_phu: [{ ten: 'Thùng', quy_doi: 24, gia_ban: 110000 }] });
-    const ban = (sl: number, tra: number, them = {}) => chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.phu[0]!.id, so_luong: sl, don_gia: 110000 }], thanh_toan: tm(tra), ...them });
+    const h = await taoHang(chu, 'Nước thùng', {
+      don_vi: 'chai',
+      gia_ban: 5000,
+      ton_dau: 50,
+      gia_von_dau: 3000,
+      don_vi_phu: [{ ten: 'Thùng', quy_doi: 24, gia_ban: 110000 }],
+    });
+    const ban = (sl: number, tra: number, them = {}) =>
+      chu.thu('POST', '/api/ban-hang', {
+        khoa_lap: khoa(),
+        dong: [{ don_vi_id: h.phu[0]!.id, so_luong: sl, don_gia: 110000 }],
+        thanh_toan: tm(tra),
+        ...them,
+      });
     expect((await ban(1, 100000)).status).toBe(409);
     expect((await ban(3, 330000)).body.loi).toMatch(/chỉ còn 50/);
     expect((await ban(2, 220000)).status).toBe(200);
@@ -81,7 +110,13 @@ describe('T003 T006 T007 bán hàng', () => {
   it('quyền giảm giá, sửa giá và cho nợ kiểm ở máy chủ', async () => {
     const h = await taoHang(chu, 'Hàng quyền', { gia_ban: 10000, ton_dau: 10 });
     const k = await khachMoi('Khách quyền');
-    const ban = (o: object, d: object = {}) => thuNgan.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 10000, ...d }], thanh_toan: tm(10000), ...o });
+    const ban = (o: object, d: object = {}) =>
+      thuNgan.thu('POST', '/api/ban-hang', {
+        khoa_lap: khoa(),
+        dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 10000, ...d }],
+        thanh_toan: tm(10000),
+        ...o,
+      });
     expect((await ban({ giam_gia: 1, thanh_toan: tm(9999) })).status).toBe(403);
     expect((await ban({}, { don_gia: 9000 })).status).toBe(403);
     expect((await ban({ khach_id: k.id, thanh_toan: [] })).status).toBe(403);
@@ -99,10 +134,20 @@ describe('T003 T006 T007 bán hàng', () => {
   it('dữ liệu xấu bị chặn', async () => {
     const h = await taoHang(chu, 'Hàng xấu', { gia_ban: 100, ton_dau: 1 });
     const d = { don_vi_id: h.dv, so_luong: 1, don_gia: 100 };
-    for (const dong of [[], [{ ...d, so_luong: 0 }], [{ ...d, so_luong: -1 }], [{ ...d, so_luong: 0.0001 }], [{ ...d, don_gia: 1.5 }], [{ ...d, giam_gia: 101 }], [{ ...d, don_vi_id: khoa() }]]) {
+    for (const dong of [
+      [],
+      [{ ...d, so_luong: 0 }],
+      [{ ...d, so_luong: -1 }],
+      [{ ...d, so_luong: 0.0001 }],
+      [{ ...d, don_gia: 1.5 }],
+      [{ ...d, giam_gia: 101 }],
+      [{ ...d, don_vi_id: khoa() }],
+    ]) {
       expect((await chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong, thanh_toan: tm(100) })).status).toBe(400);
     }
-    expect((await chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [d], thanh_toan: [{ phuong_thuc: 'the', so_tien: 200 }] })).status).toBe(400);
+    expect((await chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [d], thanh_toan: [{ phuong_thuc: 'the', so_tien: 200 }] })).status).toBe(
+      400,
+    );
   });
 });
 
@@ -111,7 +156,13 @@ describe('T010 T011 hủy, sửa, trả hàng', () => {
     const h = await taoHang(chu, 'Trả A', { gia_ban: 12500, ton_dau: 10, gia_von_dau: 9000 });
     const k = await khachMoi('Khách trả');
     // 3 × 12.500 giảm 5% = 35.625; trả trước 29.625, nợ 6.000
-    const { id } = await chu.post('/api/ban-hang', { khoa_lap: khoa(), khach_id: k.id, giam_gia: 1875, dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 12500 }], thanh_toan: tm(29625) });
+    const { id } = await chu.post('/api/ban-hang', {
+      khoa_lap: khoa(),
+      khach_id: k.id,
+      giam_gia: 1875,
+      dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 12500 }],
+      thanh_toan: tm(29625),
+    });
     expect(await no(k.id)).toBe(6000);
     const g = (await chu.get(`/api/chung-tu/${id}`)).dong[0].id;
     const q0 = await tonQuy();
@@ -123,24 +174,39 @@ describe('T010 T011 hủy, sửa, trả hàng', () => {
     expect(await ton(chu, h.id)).toEqual([8, 9000, 72000]);
     expect((await chu.thu('POST', '/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: id, dong: [{ dong_goc_id: g, so_luong: 3 }] })).status).toBe(409);
     // R08: có phiếu trả thì không hủy hóa đơn
-    expect((await chu.thu('POST', `/api/chung-tu/${id}/huy`)).status).toBe(409);
-    await chu.post(`/api/chung-tu/${t1.id}/huy`);
+    expect((await chu.thu('POST', `/api/chung-tu/${id}/huy`, HUY)).status).toBe(409);
+    await chu.post(`/api/chung-tu/${t1.id}/huy`, HUY);
     expect([await no(k.id), await tonQuy()]).toEqual([6000, q0]);
-    await chu.post(`/api/chung-tu/${id}/huy`);
+    await chu.post(`/api/chung-tu/${id}/huy`, HUY);
     expect(await no(k.id)).toBe(0);
     expect(await ton(chu, h.id)).toEqual([10, 9000, 90000]);
   });
   it('trả nhiều lần: tổng tiền hoàn bằng đúng tiền đã mua', async () => {
     const h = await taoHang(chu, 'Trả lẻ', { gia_ban: 10000, ton_dau: 3 });
-    const { id } = await chu.post('/api/ban-hang', { khoa_lap: khoa(), giam_gia: 10000, dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 10000 }], thanh_toan: tm(20000) });
+    const { id } = await chu.post('/api/ban-hang', {
+      khoa_lap: khoa(),
+      giam_gia: 10000,
+      dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 10000 }],
+      thanh_toan: tm(20000),
+    });
     const g = (await chu.get(`/api/chung-tu/${id}`)).dong[0].id;
     let cong = 0;
-    for (let i = 0; i < 3; i++) cong += (await chu.get(`/api/chung-tu/${(await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: id, dong: [{ dong_goc_id: g, so_luong: 1 }] })).id}`)).tong;
+    for (let i = 0; i < 3; i++)
+      cong += (
+        await chu.get(
+          `/api/chung-tu/${(await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: id, dong: [{ dong_goc_id: g, so_luong: 1 }] })).id}`,
+        )
+      ).tong;
     expect(cong).toBe(20000);
   });
   it('R23 sửa hóa đơn: bản cũ hủy, bản mới mã .01; thu ngân không sửa được', async () => {
     const h = await taoHang(chu, 'Sửa A', { gia_ban: 1000, ton_dau: 10 });
-    const b = (sl: number, o = {}) => ({ khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 1000 }], thanh_toan: tm(sl * 1000), ...o });
+    const b = (sl: number, o = {}) => ({
+      khoa_lap: khoa(),
+      dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 1000 }],
+      thanh_toan: tm(sl * 1000),
+      ...o,
+    });
     const cu = await thuNgan.post('/api/ban-hang', b(10));
     expect((await thuNgan.thu('POST', '/api/ban-hang', b(8, { thay_cho_id: cu.id }))).status).toBe(403);
     const moi = await chu.post('/api/ban-hang', b(8, { thay_cho_id: cu.id }));
@@ -152,12 +218,16 @@ describe('T010 T011 hủy, sửa, trả hàng', () => {
   });
   it('T025 T026 doanh thu: hủy hóa đơn hôm qua ghi âm vào hôm nay', async () => {
     const h = await taoHang(chu, 'Hủy khác ngày', { gia_ban: 100000, ton_dau: 1, gia_von_dau: 60000 });
-    const { id } = await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100000 }], thanh_toan: tm(100000) });
-    await m.db.q(`update chung_tu set thoi_gian = thoi_gian - interval '1 day' where id = $1`, [id]);
+    const { id } = await chu.post('/api/ban-hang', {
+      khoa_lap: khoa(),
+      dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100000 }],
+      thanh_toan: tm(100000),
+    });
+    await luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - interval '1 day' where id = $1`, [id]);
     const qua = new Date(Date.now() - 17 * 3600_000).toISOString().slice(0, 10);
     const thu = async (n: string) => (await chu.get(`/api/bao-cao/ban-hang?theo=ngay&tu=${n}&den=${n}`)).tong.doanh_thu;
     const [q0, n0] = [await thu(qua), await thu(homNay())];
-    await chu.post(`/api/chung-tu/${id}/huy`);
+    await chu.post(`/api/chung-tu/${id}/huy`, HUY);
     expect([await thu(qua), (await thu(homNay())) - n0]).toEqual([q0, -100000]);
     expect(q0).toBe(100000);
   });
@@ -167,7 +237,13 @@ describe('T015 T016 T022 mua hàng', () => {
   it('G-R07 G-R17 ví dụ thẻ: giá vốn 10.000, nợ NCC, trả nhập, hủy', async () => {
     const h = await taoHang(chu, 'Nhập A', { ton_dau: 10, gia_von_dau: 9000 });
     const n = await khachMoi('NCC A', 'ncc');
-    const pn = await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: n.id, da_tra: 40000, dong: [{ don_vi_id: h.dv, so_luong: 5, don_gia: 12000 }] });
+    const pn = await chu.post('/api/nhap-hang', {
+      khoa_lap: khoa(),
+      hoan_thanh: true,
+      ncc_id: n.id,
+      da_tra: 40000,
+      dong: [{ don_vi_id: h.dv, so_luong: 5, don_gia: 12000 }],
+    });
     expect(await ton(chu, h.id)).toEqual([15, 10000, 150000]);
     expect(await no(n.id)).toBe(20000);
     const g = (await chu.get(`/api/chung-tu/${pn.id}`)).dong[0].id;
@@ -175,9 +251,9 @@ describe('T015 T016 T022 mua hàng', () => {
     const tn = await chu.post('/api/tra-nhap', { khoa_lap: khoa(), phieu_nhap_id: pn.id, dong: [{ dong_goc_id: g, so_luong: 2 }] });
     expect([await no(n.id), (await tonQuy()) - q0]).toEqual([0, 4000]);
     expect((await ton(chu, h.id))[0]).toBe(13);
-    expect((await chu.thu('POST', `/api/chung-tu/${pn.id}/huy`)).status).toBe(409);
-    await chu.post(`/api/chung-tu/${tn.id}/huy`);
-    await chu.post(`/api/chung-tu/${pn.id}/huy`);
+    expect((await chu.thu('POST', `/api/chung-tu/${pn.id}/huy`, HUY)).status).toBe(409);
+    await chu.post(`/api/chung-tu/${tn.id}/huy`, HUY);
+    await chu.post(`/api/chung-tu/${pn.id}/huy`, HUY);
     expect(await ton(chu, h.id)).toEqual([10, 9000, 90000]);
     expect(await no(n.id)).toBe(0);
   });
@@ -194,9 +270,14 @@ describe('T015 T016 T022 mua hàng', () => {
   });
   it('hủy phiếu nhập khi hàng đã bán: chặn', async () => {
     const h = await taoHang(chu, 'Nhập bán rồi', { gia_ban: 2000 });
-    const pn = await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, da_tra: 2000, dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 1000 }] });
+    const pn = await chu.post('/api/nhap-hang', {
+      khoa_lap: khoa(),
+      hoan_thanh: true,
+      da_tra: 2000,
+      dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 1000 }],
+    });
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 2000 }], thanh_toan: tm(2000) });
-    expect((await chu.thu('POST', `/api/chung-tu/${pn.id}/huy`)).status).toBe(409);
+    expect((await chu.thu('POST', `/api/chung-tu/${pn.id}/huy`, HUY)).status).toBe(409);
     expect((await ton(chu, h.id))[0]).toBe(1);
   });
 });
@@ -220,9 +301,9 @@ describe('T017 T018 T019 kho', () => {
     await hai.post(`/api/chuyen-hang/${c1.id}/nhan`);
     await hai.post(`/api/chuyen-hang/${c1.id}/nhan`);
     expect(await ton(hai, h.id)).toEqual([8, 11000, 88000]);
-    expect((await chu.thu('POST', `/api/chung-tu/${c1.id}/huy`)).status).toBe(409);
+    expect((await chu.thu('POST', `/api/chung-tu/${c1.id}/huy`, HUY)).status).toBe(409);
     const c2 = await chu.post('/api/chuyen-hang', b());
-    await chu.post(`/api/chung-tu/${c2.id}/huy`);
+    await chu.post(`/api/chung-tu/${c2.id}/huy`, HUY);
     expect(await ton(chu, h.id)).toEqual([6, 10000, 60000]);
     expect((await hai.thu('POST', `/api/chuyen-hang/${c2.id}/nhan`)).status).toBe(409);
   });
@@ -289,9 +370,11 @@ describe('T012 T013 T014 hàng hóa', () => {
   it('sửa hàng: giữ đơn vị phụ, không đổi quy đổi khi đã bán; ngừng bán thì không bán được', async () => {
     const goc = { ten: 'Sửa đơn vị', don_vi: 'kg', gia_ban: 10, ton_dau: 100 };
     const h = await taoHang(chu, goc.ten, { ...goc, don_vi_phu: [{ ten: 'Bao', quy_doi: 50, gia_ban: 450 }] });
-    const ban = () => chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.phu[0]!.id, so_luong: 1, don_gia: 450 }], thanh_toan: tm(450) });
+    const ban = () =>
+      chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.phu[0]!.id, so_luong: 1, don_gia: 450 }], thanh_toan: tm(450) });
     expect((await ban()).status).toBe(200);
-    const sua = (quy_doi: number) => chu.thu('PUT', `/api/hang-hoa/${h.id}`, { ...goc, ton_dau: 0, don_vi_phu: [{ id: h.phu[0]!.id, ten: 'Bao', quy_doi, gia_ban: 450 }] });
+    const sua = (quy_doi: number) =>
+      chu.thu('PUT', `/api/hang-hoa/${h.id}`, { ...goc, ton_dau: 0, don_vi_phu: [{ id: h.phu[0]!.id, ten: 'Bao', quy_doi, gia_ban: 450 }] });
     expect((await sua(50)).status).toBe(200);
     expect((await sua(25)).status).toBe(409);
     await chu.post(`/api/hang-hoa/${h.id}/trang-thai`, { hoat_dong: false });
@@ -323,7 +406,7 @@ describe('T036 T038 T042 ca, thiết lập, lịch sử', () => {
 
 describe('T027 T028 T037 báo cáo khớp sổ', () => {
   it('tổng theo mọi chiều bằng nhau; kho cuối kỳ bằng tồn; tổng quan chạy được', async () => {
-    const lay = async (theo: string) => (await chu.get(`/api/bao-cao/ban-hang?theo=${theo}&${nay()}`));
+    const lay = async (theo: string) => await chu.get(`/api/bao-cao/ban-hang?theo=${theo}&${nay()}`);
     const ngay = await lay('ngay');
     for (const t of ['ngay', 'thang', 'nhan_vien', 'khach']) {
       const r = await lay(t);

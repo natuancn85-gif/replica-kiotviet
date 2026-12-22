@@ -1,23 +1,59 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { HIEN, LOAI_MAU, type Hien, type MauIn } from '../../shared/mau-in.ts';
+import { HIEN, type Hien, LOAI_MAU, type MauIn } from '../../shared/mau-in.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import { Loi, vuong } from '../loi.ts';
-import { can, co, docThietLap, nhatKy, tien, type Bien } from '../ngu-canh.ts';
+import { type Bien, can, co, docThietLap, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { body, Loc, locNgay, trang, zId } from './chung.ts';
 
 const chu = z.string().trim().max(300);
-const zThietLap = z.object({
-  ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'), dia_chi: chu, sdt: chu, loi_cam_on: chu, kho_in: z.enum(['K80', 'A5']), in_tu_dong: z.boolean(), cho_ban_am: z.boolean(), bat_ca: z.boolean(), diem_muc: zTien,
-  diem_gia: zTien, xac_nhan_ban: z.boolean(), han_tra_ngay: z.number().int().min(0).max(3650), nhac_han_ngay: z.number().int().min(0).max(3650), in_qr: z.boolean(),
-  kenh_ban: z.array(z.string().trim().min(1, 'Tên kênh bán đang trống').max(40)).min(1, 'Cần ít nhất một kênh bán').max(30).refine((x) => new Set(x.map((k) => k.toLowerCase())).size === x.length, 'Tên kênh bán bị trùng'),
-  dung_dat_hang: z.boolean(), dung_giao_hang: z.boolean(), dung_khuyen_mai: z.boolean(), dung_lo: z.boolean(), dung_serial: z.boolean(), dung_san_xuat: z.boolean(), dung_bao_hanh: z.boolean(), dung_nhan_vien: z.boolean(),
-  muon_tu: z.number().int().min(0).max(240), som_tu: z.number().int().min(0).max(240), them_tu: z.number().int().min(0).max(240), gio_chuan: z.number().min(1).max(24), cong_chuan: z.number().min(0).max(31),
-  ngay_le: z.array(z.object({ ngay: z.iso.date(), ten: chu.min(1, 'Chưa nhập tên ngày lễ'), he_so: z.number().min(1).max(5) })).max(100),
-}).partial().strict();
+const zThietLap = z
+  .object({
+    ten_cua_hang: chu.min(1, 'Chưa nhập tên cửa hàng'),
+    dia_chi: chu,
+    sdt: chu,
+    loi_cam_on: chu,
+    kho_in: z.enum(['K80', 'A5']),
+    in_tu_dong: z.boolean(),
+    cho_ban_am: z.boolean(),
+    bat_ca: z.boolean(),
+    diem_muc: zTien,
+    diem_gia: zTien,
+    xac_nhan_ban: z.boolean(),
+    han_tra_ngay: z.number().int().min(0).max(3650),
+    nhac_han_ngay: z.number().int().min(0).max(3650),
+    in_qr: z.boolean(),
+    kenh_ban: z
+      .array(z.string().trim().min(1, 'Tên kênh bán đang trống').max(40))
+      .min(1, 'Cần ít nhất một kênh bán')
+      .max(30)
+      .refine((x) => new Set(x.map((k) => k.toLowerCase())).size === x.length, 'Tên kênh bán bị trùng'),
+    dung_dat_hang: z.boolean(),
+    dung_giao_hang: z.boolean(),
+    dung_khuyen_mai: z.boolean(),
+    dung_lo: z.boolean(),
+    dung_serial: z.boolean(),
+    dung_san_xuat: z.boolean(),
+    dung_bao_hanh: z.boolean(),
+    dung_nhan_vien: z.boolean(),
+    dung_thue: z.boolean(),
+    muon_tu: z.number().int().min(0).max(240),
+    som_tu: z.number().int().min(0).max(240),
+    them_tu: z.number().int().min(0).max(240),
+    gio_chuan: z.number().min(1).max(24),
+    cong_chuan: z.number().min(0).max(31),
+    ngay_le: z.array(z.object({ ngay: z.iso.date(), ten: chu.min(1, 'Chưa nhập tên ngày lễ'), he_so: z.number().min(1).max(5) })).max(100),
+  })
+  .partial()
+  .strict();
 const zMauIn: z.ZodType<MauIn> = z.object({
-  kho: z.enum(['K80', 'K58', 'A5', 'A4']), co_chu: z.number().int().min(9).max(18), tieu_de: z.string().trim().max(100), dau: z.string().trim().max(600), cuoi: z.string().trim().max(600), hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]])),
+  kho: z.enum(['K80', 'K58', 'A5', 'A4']),
+  co_chu: z.number().int().min(9).max(18),
+  tieu_de: z.string().trim().max(100),
+  dau: z.string().trim().max(600),
+  cuoi: z.string().trim().max(600),
+  hien: z.array(z.enum(Object.keys(HIEN) as [Hien, ...Hien[]])),
 });
 const chuGon = (v: unknown) => (typeof v === 'object' ? JSON.stringify(v) : String(v));
 
@@ -26,24 +62,41 @@ export function routeThietLap(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     const b = await body(c, zThietLap);
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       const cu = await docThietLap(t);
-      for (const [k, v] of Object.entries(b)) await t.q('insert into thiet_lap (khoa, gia_tri) values ($1, $2::jsonb) on conflict (khoa) do update set gia_tri = excluded.gia_tri', [k, JSON.stringify(v)]);
-      const doi = Object.entries(b).filter(([k, v]) => JSON.stringify(cu[k as keyof typeof cu]) !== JSON.stringify(v)).map(([k, v]) => `${k}: ${chuGon(cu[k as keyof typeof cu])} thành ${chuGon(v)}`);
+      for (const [k, v] of Object.entries(b))
+        await t.q('insert into thiet_lap (khoa, gia_tri) values ($1, $2::jsonb) on conflict (khoa) do update set gia_tri = excluded.gia_tri', [
+          k,
+          JSON.stringify(v),
+        ]);
+      const doi = Object.entries(b)
+        .filter(([k, v]) => JSON.stringify(cu[k as keyof typeof cu]) !== JSON.stringify(v))
+        .map(([k, v]) => `${k}: ${chuGon(cu[k as keyof typeof cu])} thành ${chuGon(v)}`);
       if (doi.length) await nhatKy(t, x, 'thiet_lap', `Đổi thiết lập ${doi.join('; ')}`);
     });
     return c.json(await docThietLap(x.db));
   });
 
-  app.get('/api/chi-nhanh', async (c) => c.json(await c.get('ctx').db.q('select id, ten, dia_chi, sdt, hoat_dong, khoa_so::text from chi_nhanh order by tao_luc, ten')));
-  const zCn = z.object({ ten: chu.min(1, 'Chưa nhập tên chi nhánh'), dia_chi: chu.default(''), sdt: chu.default(''), hoat_dong: z.boolean().default(true) });
+  app.get('/api/chi-nhanh', async (c) =>
+    c.json(await c.get('ctx').db.q('select id, ten, dia_chi, sdt, hoat_dong, khoa_so::text from chi_nhanh order by tao_luc, ten')),
+  );
+  const zCn = z.object({
+    ten: chu.min(1, 'Chưa nhập tên chi nhánh'),
+    dia_chi: chu.default(''),
+    sdt: chu.default(''),
+    hoat_dong: z.boolean().default(true),
+  });
   app.post('/api/chi-nhanh', async (c) => {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     const b = await body(c, zCn);
-    const [r] = await x.db.q('insert into chi_nhanh (ten, dia_chi, sdt) values ($1,$2,$3) returning id', [b.ten, b.dia_chi, b.sdt]);
-    await nhatKy(x.db, x, 'thiet_lap', `Thêm chi nhánh ${b.ten}`);
-    return c.json(r);
+    return c.json(
+      await motLan(x, async (t) => {
+        const [r] = await t.q('insert into chi_nhanh (ten, dia_chi, sdt) values ($1,$2,$3) returning id', [b.ten, b.dia_chi, b.sdt]);
+        await nhatKy(t, x, 'thiet_lap', `Thêm chi nhánh ${b.ten}`);
+        return r;
+      }),
+    );
   });
   app.put('/api/chi-nhanh/:id', async (c) => {
     const x = c.get('ctx');
@@ -51,9 +104,13 @@ export function routeThietLap(app: Hono<Bien>) {
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, zCn);
     if (!b.hoat_dong && id === x.cn) throw vuong('Đang làm việc ở chi nhánh này nên không ngừng được');
-    await x.db.q('update chi_nhanh set ten=$2, dia_chi=$3, sdt=$4, hoat_dong=$5 where id=$1', [id, b.ten, b.dia_chi, b.sdt, b.hoat_dong]);
-    await nhatKy(x.db, x, 'thiet_lap', `Sửa chi nhánh ${b.ten}`);
-    return c.json({ ok: true });
+    return c.json(
+      await motLan(x, async (t) => {
+        await t.q('update chi_nhanh set ten=$2, dia_chi=$3, sdt=$4, hoat_dong=$5 where id=$1', [id, b.ten, b.dia_chi, b.sdt, b.hoat_dong]);
+        await nhatKy(t, x, 'thiet_lap', `Sửa chi nhánh ${b.ten}`);
+        return { ok: true };
+      }),
+    );
   });
 
   app.delete('/api/chi-nhanh/:id', async (c) => {
@@ -61,7 +118,7 @@ export function routeThietLap(app: Hono<Bien>) {
     if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng xóa được chi nhánh');
     const id = zId.parse(c.req.param('id'));
     if (id === x.cn) throw vuong('Đang làm việc ở chi nhánh này nên không xóa được');
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       const [r] = await t.q('delete from chi_nhanh where id = $1 returning ten', [id]);
       if (!r) throw new Loi(404, 'Không thấy chi nhánh');
       await nhatKy(t, x, 'thiet_lap', `Xóa chi nhánh ${r.ten}`);
@@ -74,29 +131,46 @@ export function routeThietLap(app: Hono<Bien>) {
     const x = c.get('ctx');
     if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng khóa và mở sổ được');
     const b = await body(c, z.object({ den_ngay: z.iso.date().nullable() }));
-    return c.json(await x.db.tx(async (t) => {
-      if (b.den_ngay && !(await t.q(`select 1 where $1::date < (now() at time zone 'Asia/Ho_Chi_Minh')::date`, [b.den_ngay])).length) throw vuong('Chỉ khóa được các ngày trước hôm nay');
-      const [cu] = await t.q(`select ten, to_char(khoa_so, 'DD/MM/YYYY') as khoa from chi_nhanh where id = $1 for update`, [zId.parse(c.req.param('id'))]);
-      if (!cu) throw new Loi(404, 'Không thấy chi nhánh');
-      await t.q('update chi_nhanh set khoa_so = $2 where id = $1', [c.req.param('id'), b.den_ngay]);
-      await nhatKy(t, x, 'khoa_so', `${b.den_ngay ? `Khóa sổ ${cu.ten} đến hết ${b.den_ngay.split('-').reverse().join('/')}` : `Mở khóa sổ ${cu.ten}`}${cu.khoa ? `, trước đó khóa đến ${cu.khoa}` : ''}`);
-      return { ok: true };
-    }));
+    return c.json(
+      await motLan(x, async (t) => {
+        if (b.den_ngay && !(await t.q(`select 1 where $1::date < (now() at time zone 'Asia/Ho_Chi_Minh')::date`, [b.den_ngay])).length)
+          throw vuong('Chỉ khóa được các ngày trước hôm nay');
+        const [cu] = await t.q(`select ten, to_char(khoa_so, 'DD/MM/YYYY') as khoa from chi_nhanh where id = $1 for update`, [
+          zId.parse(c.req.param('id')),
+        ]);
+        if (!cu) throw new Loi(404, 'Không thấy chi nhánh');
+        await t.q('update chi_nhanh set khoa_so = $2 where id = $1', [c.req.param('id'), b.den_ngay]);
+        await nhatKy(
+          t,
+          x,
+          'khoa_so',
+          `${b.den_ngay ? `Khóa sổ ${cu.ten} đến hết ${b.den_ngay.split('-').reverse().join('/')}` : `Mở khóa sổ ${cu.ten}`}${cu.khoa ? `, trước đó khóa đến ${cu.khoa}` : ''}`,
+        );
+        return { ok: true };
+      }),
+    );
   });
 
   app.get('/api/nhat-ky', async (c) => {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     const l = new Loc();
-    if (c.req.query('tat_ca')) l.them('k.chi_nhanh_id = any(?::uuid[]) or k.chi_nhanh_id is null', x.nd.chiNhanh.filter((n) => n.quyen?.includes('thiet_lap.sua')).map((n) => n.id));
+    if (c.req.query('tat_ca'))
+      l.them(
+        'k.chi_nhanh_id = any(?::uuid[]) or k.chi_nhanh_id is null',
+        x.nd.chiNhanh.filter((n) => n.quyen?.includes('thiet_lap.sua')).map((n) => n.id),
+      );
     else l.them('k.chi_nhanh_id = ? or k.chi_nhanh_id is null', x.cn);
     if (c.req.query('viec')) l.them('k.viec = any(?::text[])', c.req.query('viec')!.split(','));
     locNgay(l, c, 'k.thoi_gian');
     const q = boDau(c.req.query('q') ?? '');
-    if (c.req.query('nguoi')) l.them('k.nguoi_dung_id = ?', c.req.query('nguoi'));
+    if (c.req.query('nguoi')) l.them('k.nguoi_dung_id = ?', zId.parse(c.req.query('nguoi')));
     if (q) l.them('lower(k.mo_ta) like ?', `%${(c.req.query('q') ?? '').toLowerCase().trim()}%`);
     const tu = 'from nhat_ky k left join nguoi_dung n on n.id = k.nguoi_dung_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id';
-    const dong = await x.db.q(`select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh ${tu} ${l.sql} order by k.stt desc ${trang(c)}`, l.ts);
+    const dong = await x.db.q(
+      `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh ${tu} ${l.sql} order by k.stt desc ${trang(c)}`,
+      l.ts,
+    );
     const [s] = await x.db.q(`select count(*)::int as n ${tu} ${l.sql}`, l.ts);
     return c.json({ dong, tong_so: s!.n });
   });
@@ -107,10 +181,22 @@ export function routeThietLap(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     const b = await body(c, z.object({ loai: z.enum(LOAI_MAU), ten: chu.min(1, 'Chưa nhập tên mẫu'), mac_dinh: z.boolean(), cau_hinh: zMauIn }));
-    return x.db.tx(async (t) => {
+    return motLan(x, async (t) => {
       if (b.mac_dinh) await t.q('update mau_in set mac_dinh = false where loai = $1 and id is distinct from $2::uuid', [b.loai, id]);
-      const [r] = id ? await t.q('update mau_in set ten = $2, mac_dinh = $3, cau_hinh = $4::jsonb where id = $1 and loai = $5 returning id', [id, b.ten, b.mac_dinh, JSON.stringify(b.cau_hinh), b.loai])
-        : await t.q('insert into mau_in (loai, ten, mac_dinh, cau_hinh) values ($1,$2,$3,$4::jsonb) returning id', [b.loai, b.ten, b.mac_dinh, JSON.stringify(b.cau_hinh)]);
+      const [r] = id
+        ? await t.q('update mau_in set ten = $2, mac_dinh = $3, cau_hinh = $4::jsonb where id = $1 and loai = $5 returning id', [
+            id,
+            b.ten,
+            b.mac_dinh,
+            JSON.stringify(b.cau_hinh),
+            b.loai,
+          ])
+        : await t.q('insert into mau_in (loai, ten, mac_dinh, cau_hinh) values ($1,$2,$3,$4::jsonb) returning id', [
+            b.loai,
+            b.ten,
+            b.mac_dinh,
+            JSON.stringify(b.cau_hinh),
+          ]);
       if (!r) throw new Loi(404, 'Không thấy mẫu in');
       await nhatKy(t, x, 'mau_in', `${id ? 'Sửa' : 'Thêm'} mẫu in ${b.ten}`);
       return r;
@@ -121,10 +207,14 @@ export function routeThietLap(app: Hono<Bien>) {
   app.delete('/api/mau-in/:id', async (c) => {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
-    const [r] = await x.db.q('delete from mau_in where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
-    if (!r) throw new Loi(404, 'Không thấy mẫu in');
-    await nhatKy(x.db, x, 'mau_in', `Xóa mẫu in ${r.ten}`);
-    return c.json({ ok: true });
+    return c.json(
+      await motLan(x, async (t) => {
+        const [r] = await t.q('delete from mau_in where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
+        if (!r) throw new Loi(404, 'Không thấy mẫu in');
+        await nhatKy(t, x, 'mau_in', `Xóa mẫu in ${r.ten}`);
+        return { ok: true };
+      }),
+    );
   });
 
   // ---------------------------------------------------------------- ca làm việc
@@ -133,31 +223,55 @@ export function routeThietLap(app: Hono<Bien>) {
   app.get('/api/ca', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
-    const [dang] = await x.db.q(`select a.*, ${PHAI_CO} as tien_phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null`, [x.cn, x.nd.id]);
-    const dong = await x.db.q(`select a.*, n.ten as nguoi from ca_lam a join nguoi_dung n on n.id = a.nguoi_dung_id where a.chi_nhanh_id = $1 and a.ket_luc is not null and ($2 or a.nguoi_dung_id = $3) order by a.mo_luc desc limit 200`, [x.cn, co(x, 'bao_cao.xem'), x.nd.id]);
+    const [dang] = await x.db.q(
+      `select a.*, ${PHAI_CO} as tien_phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null`,
+      [x.cn, x.nd.id],
+    );
+    const dong = await x.db.q(
+      `select a.*, n.ten as nguoi from ca_lam a join nguoi_dung n on n.id = a.nguoi_dung_id where a.chi_nhanh_id = $1 and a.ket_luc is not null and ($2 or a.nguoi_dung_id = $3) order by a.mo_luc desc limit 200`,
+      [x.cn, co(x, 'bao_cao.xem'), x.nd.id],
+    );
     return c.json({ dang: dang ?? null, dong });
   });
   app.post('/api/ca', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
     const b = await body(c, z.object({ tien_dau_ca: zTien }));
-    const [r] = await x.db.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) values ($1,$2,$3) on conflict do nothing returning id', [x.cn, x.nd.id, b.tien_dau_ca]);
-    if (!r) throw vuong('Bạn đang có ca chưa kết');
-    await nhatKy(x.db, x, 'ca', `Mở ca, tiền đầu ca ${tien(b.tien_dau_ca)}`);
-    return c.json(r);
+    return c.json(
+      await motLan(x, async (t) => {
+        const [r] = await t.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) values ($1,$2,$3) on conflict do nothing returning id', [
+          x.cn,
+          x.nd.id,
+          b.tien_dau_ca,
+        ]);
+        if (!r) throw vuong('Bạn đang có ca chưa kết');
+        await nhatKy(t, x, 'ca', `Mở ca, tiền đầu ca ${tien(b.tien_dau_ca)}`);
+        return r;
+      }),
+    );
   });
   app.post('/api/ca/ket', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
     const b = await body(c, z.object({ tien_dem: zTien, ly_do: chu.default('') }));
-    return c.json(await x.db.tx(async (t) => {
-      const [a] = await t.q(`select a.*, ${PHAI_CO} as phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null for update`, [x.cn, x.nd.id]);
-      if (!a) throw vuong('Bạn chưa mở ca');
-      const lech = b.tien_dem - a.phai_co;
-      if (lech && !b.ly_do) throw vuong(`Lệch ${tien(lech)}. Hãy ghi lý do rồi kết ca`);
-      await t.q('update ca_lam set ket_luc = now(), tien_phai_co = $2, tien_dem = $3, ly_do = $4 where id = $1', [a.id, a.phai_co, b.tien_dem, b.ly_do]);
-      await nhatKy(t, x, 'ca', `Kết ca, đếm ${tien(b.tien_dem)}${lech ? `, lệch ${tien(lech)}: ${b.ly_do}` : ''}`);
-      return { lech };
-    }));
+    return c.json(
+      await motLan(x, async (t) => {
+        const [a] = await t.q(
+          `select a.*, ${PHAI_CO} as phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null for update`,
+          [x.cn, x.nd.id],
+        );
+        if (!a) throw vuong('Bạn chưa mở ca');
+        const lech = b.tien_dem - a.phai_co;
+        if (lech && !b.ly_do) throw vuong(`Lệch ${tien(lech)}. Hãy ghi lý do rồi kết ca`);
+        await t.q('update ca_lam set ket_luc = now(), tien_phai_co = $2, tien_dem = $3, ly_do = $4 where id = $1', [
+          a.id,
+          a.phai_co,
+          b.tien_dem,
+          b.ly_do,
+        ]);
+        await nhatKy(t, x, 'ca', `Kết ca, đếm ${tien(b.tien_dem)}${lech ? `, lệch ${tien(lech)}: ${b.ly_do}` : ''}`);
+        return { lech };
+      }),
+    );
   });
 }

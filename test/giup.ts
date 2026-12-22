@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { expect } from 'vitest';
 import pg from 'pg';
+import { expect } from 'vitest';
 import { khoiTao, taoApp } from '../server/app.ts';
-import { moDb, type Db } from '../server/db.ts';
-import { taoMatKhau } from '../server/routes/dang-nhap.ts';
+import type { CauHinh } from '../server/cau-hinh.ts';
+import { type Db, moDb } from '../server/db.ts';
+import { taoMatKhau } from '../server/mat-khau.ts';
 
 export const MK = 'matkhau-thu-1';
 export const khoa = () => randomUUID();
@@ -29,29 +30,56 @@ async function moCsdl(): Promise<{ db: Db; don: () => Promise<void> }> {
   return { db, don: async () => (await db.dong(), await q(`drop database ${ten}`)) };
 }
 
-export async function dung() {
+export const CAU_HINH: CauHinh = {
+  moiTruong: 'thu',
+  cong: 0,
+  thuMuc: '',
+  khoaMaHoa: Buffer.alloc(32, 'khoa-thu-cua-bai-kiem'),
+  tinProxy: false,
+  gioiHanPhut: 1_000_000,
+};
+export async function dung(ch: Partial<CauHinh> = {}) {
   const { db, don } = await moCsdl();
   await khoiTao(db);
   const [a] = await db.q(`insert into chi_nhanh (ten) values ('Một') returning id`);
   const [b] = await db.q(`insert into chi_nhanh (ten, tao_luc) values ('Hai', now() + interval '1 second') returning id`);
   const mk = await taoMatKhau(MK);
-  for (const [ten, vt] of [['chu', 'chu'], ['quanly', 'quan_ly'], ['thungan', 'thu_ngan'], ['thungan2', 'thu_ngan'], ['thukho', 'kho']]) {
+  for (const [ten, vt] of [
+    ['chu', 'chu'],
+    ['quanly', 'quan_ly'],
+    ['thungan', 'thu_ngan'],
+    ['thungan2', 'thu_ngan'],
+    ['thukho', 'kho'],
+    ['ketoan', 'ke_toan'],
+  ]) {
     const [n] = await db.q('insert into nguoi_dung (ten_dang_nhap, ten, vai_tro, mat_khau) values ($1,$1,$2,$3) returning id', [ten, vt, mk]);
     await db.q('insert into nguoi_dung_chi_nhanh values ($1,$2)', [n!.id, a!.id]);
     await db.q('insert into nhan_vien (id, ma, ten, nguoi_dung_id, chi_nhanh_id) values ($1,$2,$2,$1,$3)', [n!.id, ten, a!.id]);
     await db.q('insert into nhan_vien_chi_nhanh values ($1,$2)', [n!.id, a!.id]);
   }
-  const app = taoApp(db);
+  const app = taoApp(db, { cauHinh: { ...CAU_HINH, ...ch } });
   const goi = async (cookie: string, cn: string | undefined, method: string, url: string, body?: unknown) => {
-    const r = await app.request(url, { method, headers: { cookie, 'x-ung-dung': '1', ...(cn ? { 'x-chi-nhanh': cn } : {}), 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const r = await app.request(url, {
+      method,
+      headers: { cookie, 'x-ung-dung': '1', ...(cn ? { 'x-chi-nhanh': cn } : {}), 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
     return { ma: r.status, ...((await r.json()) as any), r };
   };
   const vao = async (ten: string, cn = a!.id as string) => {
-    const r = await app.request('/api/dang-nhap', { method: 'POST', headers: { 'x-ung-dung': '1', 'content-type': 'application/json' }, body: JSON.stringify({ ten_dang_nhap: ten, mat_khau: MK }) });
+    const r = await app.request('/api/dang-nhap', {
+      method: 'POST',
+      headers: { 'x-ung-dung': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ ten_dang_nhap: ten, mat_khau: MK }),
+    });
     expect(r.status).toBe(200);
-    const ck = r.headers.get('set-cookie')!.split(';')[0]!;
+    const ck = cookie(r);
     const thu = async (m: string, u: string, b?: unknown) => {
-      const x = await app.request(u, { method: m, headers: { cookie: ck, 'x-ung-dung': '1', 'x-chi-nhanh': cn, 'content-type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });
+      const x = await app.request(u, {
+        method: m,
+        headers: { cookie: ck, 'x-ung-dung': '1', 'x-chi-nhanh': cn, 'content-type': 'application/json' },
+        body: b === undefined ? undefined : JSON.stringify(b),
+      });
       return { status: x.status, body: (x.headers.get('content-type')?.startsWith('image') ? null : await x.json()) as any };
     };
     const ok = async (m: string, u: string, b?: unknown) => {
@@ -59,10 +87,30 @@ export async function dung() {
       if (x.status !== 200) throw new Error(`${m} ${u}: ${x.status} ${x.body.loi}`);
       return x.body;
     };
-    return { thu, get: (u: string) => ok('GET', u), post: (u: string, b: unknown = {}) => ok('POST', u, b), put: (u: string, b: unknown) => ok('PUT', u, b) };
+    return {
+      thu,
+      get: (u: string) => ok('GET', u),
+      post: (u: string, b: unknown = {}) => ok('POST', u, b),
+      put: (u: string, b: unknown) => ok('PUT', u, b),
+    };
   };
   return { db, app, don, goi, vao, a: a!.id as string, b: b!.id as string };
 }
+/** Gộp các cookie máy chủ vừa đặt, như trình duyệt. */
+export const cookie = (r: Response, cu = '') => {
+  const m = new Map(
+    cu
+      .split('; ')
+      .filter(Boolean)
+      .map((x) => x.split('=') as [string, string]),
+  );
+  for (const x of r.headers.getSetCookie()) {
+    const [k, v] = x.split(';')[0]!.split('=') as [string, string];
+    if (v) m.set(k, v);
+    else m.delete(k);
+  }
+  return [...m].map((x) => x.join('=')).join('; ');
+};
 export type May = Awaited<ReturnType<typeof dung>>;
 export type Nguoi = Awaited<ReturnType<May['vao']>>;
 
@@ -83,16 +131,41 @@ export async function kiemSo(db: Db) {
   const rong = async (sql: string) => expect(await db.q(sql)).toEqual([]);
   await rong(`select k.* from ton_kho k left join (select chi_nhanh_id, hang_hoa_id, sum(so_luong) sl, sum(gia_tri + dieu_chinh) gt from the_kho group by 1,2) s using (chi_nhanh_id, hang_hoa_id)
               where k.so_luong <> coalesce(s.sl,0) or k.gia_tri <> coalesce(s.gt,0)`);
-  await rong(`select * from (select so_luong, ton_cuoi, lag(ton_cuoi,1,0::numeric) over (partition by chi_nhanh_id, hang_hoa_id order by stt) truoc from the_kho) x where truoc + so_luong <> ton_cuoi`);
-  await rong(`select d.ten, d.no, s.t from doi_tac d left join (select doi_tac_id, sum(so_tien) t from so_no group by 1) s on s.doi_tac_id = d.id where d.no <> coalesce(s.t,0)`);
-  await rong(`select * from (select so_tien, du_cuoi, lag(du_cuoi,1,0::bigint) over (partition by doi_tac_id order by stt) truoc from so_no) x where truoc + so_tien <> du_cuoi`);
-  await rong(`select c.ma from chung_tu c join chung_tu_dong d on d.chung_tu_id = c.id where c.loai in ('HD','PN') group by c.id having sum(d.giam_phan_bo) <> c.giam_gia or sum(d.thanh_tien) - c.giam_gia + c.phu_phi <> c.tong`);
+  await rong(
+    `select * from (select so_luong, ton_cuoi, lag(ton_cuoi,1,0::numeric) over (partition by chi_nhanh_id, hang_hoa_id order by stt) truoc from the_kho) x where truoc + so_luong <> ton_cuoi`,
+  );
+  await rong(
+    `select d.ten, d.no, s.t from doi_tac d left join (select doi_tac_id, sum(so_tien) t from so_no group by 1) s on s.doi_tac_id = d.id where d.no <> coalesce(s.t,0)`,
+  );
+  await rong(
+    `select * from (select so_tien, du_cuoi, lag(du_cuoi,1,0::bigint) over (partition by doi_tac_id order by stt) truoc from so_no) x where truoc + so_tien <> du_cuoi`,
+  );
+  await rong(
+    `select c.ma from chung_tu c join chung_tu_dong d on d.chung_tu_id = c.id where c.loai in ('HD','PN') group by c.id having sum(d.giam_phan_bo) <> c.giam_gia or sum(d.thanh_tien) - c.giam_gia + c.phu_phi <> c.tong`,
+  );
   await rong(`select g.id from chung_tu_dong g left join (select d.dong_goc_id, sum(d.so_luong) sl, sum(d.thanh_tien) t from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id and c.trang_thai not in ('huy','tam') where d.dong_goc_id is not null group by 1) x on x.dong_goc_id = g.id join chung_tu cha on cha.id = g.chung_tu_id
               where g.so_da_tra <> coalesce(x.sl,0) or g.tien_da_tra <> (case when cha.loai in ('DH','DN') then 0 else coalesce(x.t,0) end)`);
   await rong(`select c.ma from chung_tu c left join phieu_quy p on p.chung_tu_id = c.id and p.loai <> 'chi_phi_nhap' where c.trang_thai <> 'tam' and c.loai in ('HD','TH','PN','TN') group by c.id
               having abs(coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0)) <> case when c.trang_thai = 'huy' then 0 else c.da_tra - c.tru_coc end`);
-  await rong(`select c.ma from chung_tu c where c.loai = 'DH' and c.coc_con <> (select coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where p.chung_tu_id = c.id) - (select coalesce(sum(h.tru_coc),0) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy')`);
-  await rong(`select d.ten from doi_tac d left join (select doi_tac_id, sum(diem) t from so_diem group by 1) s on s.doi_tac_id = d.id where d.diem <> coalesce(s.t,0)`);
-  await rong(`select * from ton_lo k left join (select chi_nhanh_id, lo_id, sum(so_luong) t from the_lo group by 1, 2) s using (chi_nhanh_id, lo_id) where k.so_luong <> coalesce(s.t,0)`);
-  await rong(`select l.hang_hoa_id from ton_lo k join lo_hang l on l.id = k.lo_id join ton_kho t on t.hang_hoa_id = l.hang_hoa_id and t.chi_nhanh_id = k.chi_nhanh_id group by l.hang_hoa_id, k.chi_nhanh_id, t.so_luong having sum(k.so_luong) > greatest(t.so_luong, 0)`);
+  await rong(
+    `select c.ma from chung_tu c where c.loai = 'DH' and c.coc_con <> (select coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where p.chung_tu_id = c.id) - (select coalesce(sum(h.tru_coc),0) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy')`,
+  );
+  await rong(
+    `select d.ten from doi_tac d left join (select doi_tac_id, sum(diem) t from so_diem group by 1) s on s.doi_tac_id = d.id where d.diem <> coalesce(s.t,0)`,
+  );
+  await rong(
+    `select * from ton_lo k left join (select chi_nhanh_id, lo_id, sum(so_luong) t from the_lo group by 1, 2) s using (chi_nhanh_id, lo_id) where k.so_luong <> coalesce(s.t,0)`,
+  );
+  await rong(
+    `select l.hang_hoa_id from ton_lo k join lo_hang l on l.id = k.lo_id join ton_kho t on t.hang_hoa_id = l.hang_hoa_id and t.chi_nhanh_id = k.chi_nhanh_id group by l.hang_hoa_id, k.chi_nhanh_id, t.so_luong having sum(k.so_luong) > greatest(t.so_luong, 0)`,
+  );
 }
+
+/** Hủy chứng từ phải ghi lý do. */
+export const HUY = { ly_do: 'Bài thử hủy' };
+/** Sổ là chỉ ghi thêm, nên muốn giả làm chứng từ cũ phải tắt chốt của cơ sở dữ liệu trong đúng giao dịch này. */
+export const luiNgay = (db: Db, sql: string, ts: unknown[]) =>
+  db.tx(async (t) => {
+    await t.q(`set local session_replication_role = 'replica'`);
+    await t.q(sql, ts);
+  });

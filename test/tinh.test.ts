@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boDau, buocKho, docThapPhan, ghiThapPhan, phanBo, phanTram, tienDong, tinhHoaDon, tinhThanhToan, type Ton } from '../shared/tinh.ts';
+import { boDau, buocKho, docThapPhan, ghiThapPhan, phanBo, phanTram, type Ton, tienDong, tinhHoaDon, tinhThanhToan } from '../shared/tinh.ts';
 
 const ton = (sl: number, gv: number): Ton => ({ sl: BigInt(sl * 1000), giaTri: BigInt(sl * gv) * 10000n, giaVon: BigInt(gv) * 10000n });
 
@@ -12,7 +12,13 @@ describe('golden: phép tính trong thẻ (from-spec)', () => {
     expect(tienDong('0.001', 499)).toBe(0);
   });
   it('G-R02 tổng hóa đơn', () => {
-    const kq = tinhHoaDon([{ soLuong: 3, donGia: 12500 }, { soLuong: 1, donGia: 7300 }], phanTram(44800, 5));
+    const kq = tinhHoaDon(
+      [
+        { soLuong: 3, donGia: 12500 },
+        { soLuong: 1, donGia: 7300 },
+      ],
+      phanTram(44800, 5),
+    );
     expect(kq.tienHang).toBe(44800);
     expect(kq.tong).toBe(42560);
     expect(() => tinhHoaDon([{ soLuong: 1, donGia: 100, giamGia: 101 }])).toThrow();
@@ -36,7 +42,10 @@ describe('golden: phép tính trong thẻ (from-spec)', () => {
   });
   it('G-R04 tiền thừa chỉ từ tiền mặt', () => {
     expect(tinhThanhToan(42560, [{ phuongThuc: 'tien_mat', soTien: 50000 }])).toMatchObject({ thua: 7440, daTra: 42560 });
-    const chia = tinhThanhToan(42560, [{ phuongThuc: 'chuyen_khoan', soTien: 40000 }, { phuongThuc: 'tien_mat', soTien: 5000 }]);
+    const chia = tinhThanhToan(42560, [
+      { phuongThuc: 'chuyen_khoan', soTien: 40000 },
+      { phuongThuc: 'tien_mat', soTien: 5000 },
+    ]);
     expect(chia.thuc.map((t) => t.soTien)).toEqual([40000, 2560]);
     expect(() => tinhThanhToan(42560, [{ phuongThuc: 'the', soTien: 50000 }])).toThrow();
     expect(tinhThanhToan(42560, []).daTra).toBe(0);

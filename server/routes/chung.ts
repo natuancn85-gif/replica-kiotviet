@@ -1,6 +1,6 @@
-import type { Context } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
-import type { Bien } from '../ngu-canh.ts';
+import { type Bien, can, nhatKy } from '../ngu-canh.ts';
 
 export type C = Context<Bien>;
 export const body = async <T extends z.ZodType>(c: C, s: T): Promise<z.infer<T>> => s.parse(await c.req.json());
@@ -21,6 +21,8 @@ export class Loc {
   }
 }
 
+/** Xem trên màn hình tối đa 200 dòng một trang. Hơn nữa là xuất dữ liệu: cần quyền riêng, được ghi nhật ký (xem ghiXuat). */
+export const TRANG_MAX = 200;
 export function trang(c: C) {
   const co = Math.min(Math.max(Number(c.req.query('co')) || 15, 1), 5000);
   const so = Math.max(Number(c.req.query('trang')) || 1, 1);
@@ -42,4 +44,19 @@ export function sapXep(c: C, cho: Record<string, string>, macDinh: string) {
 }
 
 /** Tìm không dấu, mọi từ đều phải có mặt. */
-export const tuTim = (s: string) => s.split(' ').filter(Boolean).map((x) => '%' + x.replace(/[\\%_]/g, '\\$&') + '%');
+export const tuTim = (s: string) =>
+  s
+    .split(' ')
+    .filter(Boolean)
+    .map((x) => '%' + x.replace(/[\\%_]/g, '\\$&') + '%');
+
+/** Chặn và ghi nhật ký mọi lần lấy dữ liệu hàng loạt, ở mọi đường dẫn có phân trang. */
+export const ghiXuat: MiddlewareHandler<Bien> = async (c, next) => {
+  const co = Number(c.req.query('co') ?? 0);
+  if (c.req.method === 'GET' && co > TRANG_MAX) {
+    const x = c.get('ctx');
+    can(x, 'du_lieu.xuat', 'Bạn không có quyền xuất dữ liệu ra file. Hãy nhờ chủ cửa hàng cấp quyền');
+    await nhatKy(x.db, x, 'xuat_du_lieu', `Xuất dữ liệu ${c.req.path}, tối đa ${Math.min(co, 5000)} dòng`);
+  }
+  await next();
+};

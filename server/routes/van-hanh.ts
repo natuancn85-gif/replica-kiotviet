@@ -1,0 +1,106 @@
+// Việc của chủ cửa hàng: an ninh, đối soát, số đo của máy chủ, phiên bản. Kèm bản danh mục lưu trên máy quầy để bán khi mất mạng.
+import type { Hono } from 'hono';
+import { z } from 'zod';
+import type { DoLuong } from '../chan.ts';
+import { caLech, doiSoat, kiemNhatKy } from '../doi-soat.ts';
+import { Loi, vuong } from '../loi.ts';
+import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
+import { nhatKyThayDoi, PHIEN_BAN } from '../phien-ban.ts';
+import { trang, zId } from './chung.ts';
+
+const chiChu = (x: NguCanh) => {
+  if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng xem được mục này');
+};
+
+export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
+  app.get('/api/phien-ban', (c) => c.json({ ban: PHIEN_BAN, thay_doi: nhatKyThayDoi() }));
+
+  app.get('/api/an-ninh', async (c) => {
+    const x = c.get('ctx');
+    chiChu(x);
+    const dong = await x.db.q(
+      `select s.*, n.ten as nguoi from su_kien s left join nguoi_dung n on n.id = s.nguoi_dung_id order by s.stt desc ${trang(c)}`,
+    );
+    return c.json({ dong, tong_so: (await x.db.q<{ n: number }>('select count(*)::int as n from su_kien'))[0]?.n ?? 0 });
+  });
+  app.post('/api/an-ninh/da-xem', async (c) => {
+    const x = c.get('ctx');
+    chiChu(x);
+    await x.db.q('update su_kien set da_xem = true where not da_xem');
+    return c.json({ ok: true });
+  });
+  app.get('/api/nhat-ky/kiem', async (c) => {
+    chiChu(c.get('ctx'));
+    return c.json(await kiemNhatKy(c.get('ctx').db));
+  });
+  app.get('/api/do-luong', (c) => {
+    chiChu(c.get('ctx'));
+    return c.json({ tu: dem.tu, canh_bao: dem.canhBao(), duong: dem.bang().sort((a, b) => b.p95_ms - a.p95_ms) });
+  });
+
+  /** Đối chiếu sổ với chứng từ gốc của chi nhánh, xuất ra file được. */
+  app.get('/api/doi-soat', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'bao_cao.xem');
+    can(x, 'gia_von.xem', 'Bạn không có quyền xem giá vốn, lợi nhuận');
+    const ngay = z.iso.date();
+    const quy = await x.db.q(
+      `select k.ten, coalesce(sum(case p.chieu when 'thu' then p.so_tien end), 0)::bigint as thu, coalesce(sum(case p.chieu when 'chi' then p.so_tien end), 0)::bigint as chi, coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end), 0)::bigint as ton
+        from tai_khoan_quy k left join phieu_quy p on p.tai_khoan_id = k.id and p.chi_nhanh_id = $1 group by k.id order by k.loai = 'tien_mat' desc, k.ten`,
+      [x.cn],
+    );
+    return c.json({
+      muc: await doiSoat(x.db, x.cn),
+      quy,
+      ca: await caLech(x.db, x.cn, ngay.parse(c.req.query('tu')), ngay.parse(c.req.query('den'))),
+    });
+  });
+
+  /** Khách yêu cầu xóa dữ liệu cá nhân: bỏ tên, số điện thoại, địa chỉ ở mọi nơi; giữ chứng từ vì luật kế toán buộc giữ. */
+  app.post('/api/doi-tac/:id/xoa-du-lieu', async (c) => {
+    const x = c.get('ctx');
+    chiChu(x);
+    const id = zId.parse(c.req.param('id'));
+    await motLan(x, async (t) => {
+      const [d] = await t.q('select * from doi_tac where id = $1 for update', [id]);
+      if (!d || d.chi_nhanh_id !== x.cn || d.loai !== 'khach') throw new Loi(404, 'Không thấy khách ở chi nhánh này');
+      if (d.no) throw vuong('Khách còn công nợ nên chưa xóa được. Hãy thu hoặc điều chỉnh nợ về 0 trước');
+      await t.q(
+        `update doi_tac set ten = 'Khách đã xóa', ten_tim = lower(ma), sdt = '', dia_chi = '', email = '', ma_so_thue = '', nhom = '', ghi_chu = '', hoat_dong = false where id = $1`,
+        [id],
+      );
+      await t.q(
+        `update giao_hang set nguoi_nhan = 'Khách đã xóa', sdt = '', dia_chi = '', ghi_chu = '' where chung_tu_id in (select id from chung_tu where doi_tac_id = $1)`,
+        [id],
+      );
+      await t.q(`update phieu_quy set nguoi = 'Khách đã xóa' where doi_tac_id = $1 and nguoi <> 'Khách đã xóa'`, [id]);
+      await nhatKy(t, x, 'doi_tac', `Xóa dữ liệu cá nhân của ${d.ma} theo yêu cầu của khách`);
+    });
+    return c.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------- bản lưu trên máy quầy, chỉ những ô cần để bán
+  app.get('/api/ban-luu/hang', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'ban.tao');
+    const bg = c.req.query('bang_gia');
+    return c.json(
+      await x.db.q(
+        `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.bao_hanh, h.thue, h.anh <> '' as co_anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach, coalesce(k.so_luong, 0) as ton
+          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $2::uuid
+         where h.hoat_dong and d.hoat_dong order by h.ten_tim, h.id, d.quy_doi limit 20000`,
+        [x.cn, bg ? zId.parse(bg) : null],
+      ),
+    );
+  });
+  app.get('/api/ban-luu/khach', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'ban.tao');
+    const ds = await x.db.q(
+      `select d.id, d.ma, d.ten, d.sdt, d.no, d.diem, d.nhom, d.no_toi_da, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia from doi_tac d left join nhom_khach n on n.ten = d.nhom where d.loai = 'khach' and d.hoat_dong and d.chi_nhanh_id = $1 order by d.tao_luc desc limit 5000`,
+      [x.cn],
+    );
+    // Bản lưu nằm trên máy quầy nên luôn che số, dù người dùng có quyền xem đủ.
+    return c.json({ dong: ds.map((d) => ({ ...d, sdt: cheSdt({ ...x, nd: { ...x.nd, quyen: new Set() } }, d.sdt) })) });
+  });
+}

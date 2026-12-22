@@ -5,7 +5,10 @@ import { nho, traLoiKhiMatMang } from './mat-mang.ts';
 
 export type Dong = Record<string, any>;
 export class LoiApi extends Error {
-  constructor(public ma: number, cau: string) {
+  constructor(
+    public ma: number,
+    cau: string,
+  ) {
     super(cau);
   }
 }
@@ -22,7 +25,11 @@ export async function goi<T = any>(method: string, url: string, body?: unknown):
   try {
     r = await fetch(url, {
       method,
-      headers: { 'x-ung-dung': '1', ...(chiNhanh ? { 'x-chi-nhanh': chiNhanh } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      headers: {
+        'x-ung-dung': '1',
+        ...(chiNhanh ? { 'x-chi-nhanh': chiNhanh } : {}),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -51,7 +58,10 @@ export function useTai<T = any>(url: string | null) {
     if (!url) return;
     const n = ++lan.current;
     dat((x) => ({ ...x, dang: true, loi: undefined }));
-    lay<T>(url).then((data) => n === lan.current && dat({ url, data, dang: false }), (e) => n === lan.current && dat({ url, loi: e.message, dang: false }));
+    lay<T>(url).then(
+      (data) => n === lan.current && dat({ url, data, dang: false }),
+      (e) => n === lan.current && dat({ url, loi: e.message, dang: false }),
+    );
   }, [url]);
   useEffect(() => {
     lai();
@@ -76,9 +86,21 @@ export interface Toi {
   thiet_lap: ThietLap;
 }
 
-export const vnd = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN'));
-export const soLe = (n: number | string | null | undefined) => (n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
-export const gio = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+export const vnd = (n: number | string | null | undefined) =>
+  n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN');
+export const soLe = (n: number | string | null | undefined) =>
+  n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+export const gio = (s: string | null | undefined) =>
+  s
+    ? new Date(s).toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
 export const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);
 export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
@@ -86,19 +108,47 @@ export const KY: Record<string, [string, () => [string, string]]> = {
   bay_ngay: ['7 ngày qua', () => [ngayVN(6), ngayVN()]],
   thang_nay: ['Tháng này', () => [ngayVN().slice(0, 8) + '01', ngayVN()]],
   nam_nay: ['Năm nay', () => [ngayVN().slice(0, 4) + '-01-01', ngayVN()]],
-  thang_truoc: ['Tháng trước', () => {
-    const [y, m] = ngayVN().split('-').map(Number) as [number, number];
-    return [new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)];
-  }],
+  thang_truoc: [
+    'Tháng trước',
+    () => {
+      const [y, m] = ngayVN().split('-').map(Number) as [number, number];
+      return [new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)];
+    },
+  ],
   tat_ca: ['Toàn thời gian', () => ['', '']],
 };
 export const PHUONG_THUC: Record<string, string> = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', the: 'Thẻ', vi: 'Ví' };
 export const TRANG_THAI: Record<string, [string, string]> = {
-  tam: ['Phiếu tạm', 'vang'], hoan_thanh: ['Hoàn thành', 'xanh'], dang_chuyen: ['Đang chuyển', 'vang'], da_nhan: ['Đã nhận', 'xanh'], huy: ['Đã hủy', 'do'], cho: ['Chờ giao', 'vang'], mot_phan: ['Giao một phần', 'vang'],
+  tam: ['Phiếu tạm', 'vang'],
+  hoan_thanh: ['Hoàn thành', 'xanh'],
+  dang_chuyen: ['Đang chuyển', 'vang'],
+  da_nhan: ['Đã nhận', 'xanh'],
+  huy: ['Đã hủy', 'do'],
+  cho: ['Chờ giao', 'vang'],
+  mot_phan: ['Giao một phần', 'vang'],
 };
 /** Loại phiếu thu chi, dùng chung cho sổ quỹ và báo cáo cuối ngày. */
 export const LOAI_QUY: Record<string, string> = {
-  ban_hang: 'Tiền bán hàng', tra_hang: 'Hoàn tiền trả hàng', nhap_hang: 'Trả tiền nhập hàng', tra_nhap: 'Nhà cung cấp hoàn tiền', chi_phi_nhap: 'Chi phí nhập trả bên khác', thu_no: 'Thu nợ khách', tra_no: 'Trả nợ nhà cung cấp', dat_coc: 'Đặt cọc',
-  thu_ho: 'Bên giao hàng nộp tiền thu hộ', phi_giao: 'Trả phí giao hàng', sua_chua: 'Tiền sửa chữa', tam_ung: 'Tạm ứng lương', luong: 'Trả lương', khac: 'Thu chi khác',
+  ban_hang: 'Tiền bán hàng',
+  tra_hang: 'Hoàn tiền trả hàng',
+  nhap_hang: 'Trả tiền nhập hàng',
+  tra_nhap: 'Nhà cung cấp hoàn tiền',
+  chi_phi_nhap: 'Chi phí nhập trả bên khác',
+  thu_no: 'Thu nợ khách',
+  tra_no: 'Trả nợ nhà cung cấp',
+  dat_coc: 'Đặt cọc',
+  thu_ho: 'Bên giao hàng nộp tiền thu hộ',
+  phi_giao: 'Trả phí giao hàng',
+  sua_chua: 'Tiền sửa chữa',
+  tam_ung: 'Tạm ứng lương',
+  luong: 'Trả lương',
+  khac: 'Thu chi khác',
 };
-export const TT_GIAO: Record<string, [string, string]> = { cho_giao: ['Chờ giao', 'vang'], dang_giao: ['Đang giao', 'vang'], da_giao: ['Đã giao', 'xanh'], dang_hoan: ['Đang chuyển hoàn', 'do'], da_hoan: ['Đã hoàn', 'do'], huy: ['Đã hủy', 'do'] };
+export const TT_GIAO: Record<string, [string, string]> = {
+  cho_giao: ['Chờ giao', 'vang'],
+  dang_giao: ['Đang giao', 'vang'],
+  da_giao: ['Đã giao', 'xanh'],
+  dang_hoan: ['Đang chuyển hoàn', 'do'],
+  da_hoan: ['Đã hoàn', 'do'],
+  huy: ['Đã hủy', 'do'],
+};

@@ -1,14 +1,16 @@
 // Nơi DUY NHẤT ghi ba sổ: thẻ kho, sổ nợ, sổ quỹ. Mọi hàm chạy trong giao dịch của người gọi.
 import { randomUUID } from 'node:crypto';
-import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
 import { diemCua } from '../shared/khuyen-mai.ts';
+import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { daoLo } from './lo.ts';
 import { vuong } from './loi.ts';
 
 export async function layMa(t: Tx, loai: string): Promise<string> {
   const [r] = await t.q<{ so: number }>(
-    'insert into bo_dem (loai, so) values ($1, 1) on conflict (loai) do update set so = bo_dem.so + 1 returning so', [loai]);
+    'insert into bo_dem (loai, so) values ($1, 1) on conflict (loai) do update set so = bo_dem.so + 1 returning so',
+    [loai],
+  );
   return loai + String(r!.so).padStart(6, '0');
 }
 
@@ -18,11 +20,24 @@ export type BangTon = Map<string, Ton>;
 export async function khoaTon(t: Tx, chiNhanh: string, hang: string[]): Promise<BangTon> {
   const ids = [...new Set(hang)].sort();
   if (!ids.length) return new Map();
-  await t.q(`insert into ton_kho (chi_nhanh_id, hang_hoa_id) select $1, x from unnest($2::uuid[]) x order by x on conflict do nothing`, [chiNhanh, ids]);
-  const r = await t.q('select * from ton_kho where chi_nhanh_id = $1 and hang_hoa_id = any($2::uuid[]) order by hang_hoa_id for update', [chiNhanh, ids]);
-  return new Map(r.map((x) => [x.hang_hoa_id, {
-    sl: docThapPhan(x.so_luong, 3), giaTri: docThapPhan(x.gia_tri, 4), giaVon: docThapPhan(x.gia_von, 4),
-  }]));
+  await t.q(`insert into ton_kho (chi_nhanh_id, hang_hoa_id) select $1, x from unnest($2::uuid[]) x order by x on conflict do nothing`, [
+    chiNhanh,
+    ids,
+  ]);
+  const r = await t.q('select * from ton_kho where chi_nhanh_id = $1 and hang_hoa_id = any($2::uuid[]) order by hang_hoa_id for update', [
+    chiNhanh,
+    ids,
+  ]);
+  return new Map(
+    r.map((x) => [
+      x.hang_hoa_id,
+      {
+        sl: docThapPhan(x.so_luong, 3),
+        giaTri: docThapPhan(x.gia_tri, 4),
+        giaVon: docThapPhan(x.gia_von, 4),
+      },
+    ]),
+  );
 }
 
 export interface DongKho {
@@ -46,22 +61,51 @@ export async function ghiKho(t: Tx, bang: BangTon, d: DongKho): Promise<bigint> 
     throw vuong(`Không đủ hàng: ${d.ten} chỉ còn ${gonSo(ghiThapPhan(ton.sl, 3))}`);
   }
   bang.set(d.hang, b.moi);
-  await t.q('update ton_kho set so_luong = $3, gia_tri = $4, gia_von = $5 where chi_nhanh_id = $1 and hang_hoa_id = $2',
-    [d.chiNhanh, d.hang, ghiThapPhan(b.moi.sl, 3), ghiThapPhan(b.moi.giaTri, 4), ghiThapPhan(b.moi.giaVon, 4)]);
-  await t.q(`insert into the_kho (chi_nhanh_id, hang_hoa_id, loai, chung_tu_id, ma_chung_tu, so_luong, gia_gd, gia_von, gia_tri, dieu_chinh, ton_cuoi)
+  await t.q('update ton_kho set so_luong = $3, gia_tri = $4, gia_von = $5 where chi_nhanh_id = $1 and hang_hoa_id = $2', [
+    d.chiNhanh,
+    d.hang,
+    ghiThapPhan(b.moi.sl, 3),
+    ghiThapPhan(b.moi.giaTri, 4),
+    ghiThapPhan(b.moi.giaVon, 4),
+  ]);
+  await t.q(
+    `insert into the_kho (chi_nhanh_id, hang_hoa_id, loai, chung_tu_id, ma_chung_tu, so_luong, gia_gd, gia_von, gia_tri, dieu_chinh, ton_cuoi)
              values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [d.chiNhanh, d.hang, d.loai, d.chungTu ?? null, d.ma ?? '', ghiThapPhan(d.sl, 3), d.giaGd ?? 0, ghiThapPhan(b.giaVon, 4),
-      ghiThapPhan(d.sl < 0n ? -b.giaTri : b.giaTri, 4), ghiThapPhan(b.dieuChinh, 4), ghiThapPhan(b.moi.sl, 3)]);
+    [
+      d.chiNhanh,
+      d.hang,
+      d.loai,
+      d.chungTu ?? null,
+      d.ma ?? '',
+      ghiThapPhan(d.sl, 3),
+      d.giaGd ?? 0,
+      ghiThapPhan(b.giaVon, 4),
+      ghiThapPhan(d.sl < 0n ? -b.giaTri : b.giaTri, 4),
+      ghiThapPhan(b.dieuChinh, 4),
+      ghiThapPhan(b.moi.sl, 3),
+    ],
+  );
   return b.giaTri;
 }
 
 export const gonSo = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s).replace('.', ',');
 
-export async function ghiNo(t: Tx, d: { doiTac: string; loai: string; soTien: number; chungTu?: string; phieu?: string; ma?: string; ghiChu?: string }) {
+export async function ghiNo(
+  t: Tx,
+  d: { doiTac: string; loai: string; soTien: number; chungTu?: string; phieu?: string; ma?: string; ghiChu?: string },
+) {
   if (!d.soTien) return;
   const [r] = await t.q<{ no: number }>('update doi_tac set no = no + $2 where id = $1 returning no', [d.doiTac, d.soTien]);
-  await t.q('insert into so_no (doi_tac_id, loai, chung_tu_id, phieu_id, ma, so_tien, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8)',
-    [d.doiTac, d.loai, d.chungTu ?? null, d.phieu ?? null, d.ma ?? '', d.soTien, r!.no, d.ghiChu ?? '']);
+  await t.q('insert into so_no (doi_tac_id, loai, chung_tu_id, phieu_id, ma, so_tien, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8)', [
+    d.doiTac,
+    d.loai,
+    d.chungTu ?? null,
+    d.phieu ?? null,
+    d.ma ?? '',
+    d.soTien,
+    r!.no,
+    d.ghiChu ?? '',
+  ]);
 }
 
 export interface PhieuMoi {
@@ -100,8 +144,26 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
   const [r] = await t.q<{ id: string }>(
     `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
-    [p.khoaLap ?? randomUUID(), ma, p.chiNhanh, tk, p.chieu, p.soTien, p.loai, pt, p.dienGiai ?? '', p.doiTac ?? null, p.nguoi ?? '',
-      p.chungTu ?? null, p.daoCua ?? null, p.hachToan ?? false, p.nguoiTao, p.nhanVien ?? null, p.bangLuong ?? null]);
+    [
+      p.khoaLap ?? randomUUID(),
+      ma,
+      p.chiNhanh,
+      tk,
+      p.chieu,
+      p.soTien,
+      p.loai,
+      pt,
+      p.dienGiai ?? '',
+      p.doiTac ?? null,
+      p.nguoi ?? '',
+      p.chungTu ?? null,
+      p.daoCua ?? null,
+      p.hachToan ?? false,
+      p.nguoiTao,
+      p.nhanVien ?? null,
+      p.bangLuong ?? null,
+    ],
+  );
   return { id: r!.id, ma };
 }
 
@@ -110,9 +172,20 @@ export async function daoQuy(t: Tx, p: Record<string, any>, nguoiTao: string) {
   const [r] = await t.q('update phieu_quy set da_huy = true where id = $1 and not da_huy returning id', [p.id]);
   if (!r) throw vuong(`Phiếu ${p.ma} đã hủy rồi`);
   return ghiQuy(t, {
-    chiNhanh: p.chi_nhanh_id, chieu: p.chieu === 'thu' ? 'chi' : 'thu', soTien: p.so_tien, loai: p.loai, phuongThuc: p.phuong_thuc,
-    taiKhoan: p.tai_khoan_id, dienGiai: `Hủy ${p.ma}`, doiTac: p.doi_tac_id, nguoi: p.nguoi, chungTu: p.chung_tu_id ?? undefined,
-    daoCua: p.id, hachToan: p.hach_toan, nhanVien: p.nhan_vien_id, nguoiTao,
+    chiNhanh: p.chi_nhanh_id,
+    chieu: p.chieu === 'thu' ? 'chi' : 'thu',
+    soTien: p.so_tien,
+    loai: p.loai,
+    phuongThuc: p.phuong_thuc,
+    taiKhoan: p.tai_khoan_id,
+    dienGiai: `Hủy ${p.ma}`,
+    doiTac: p.doi_tac_id,
+    nguoi: p.nguoi,
+    chungTu: p.chung_tu_id ?? undefined,
+    daoCua: p.id,
+    hachToan: p.hach_toan,
+    nhanVien: p.nhan_vien_id,
+    nguoiTao,
   });
 }
 
@@ -121,18 +194,32 @@ export async function daoChungTu(t: Tx, ct: Record<string, any>, nguoiTao: strin
   const kho = await t.q(`select k.*, h.ten from the_kho k join hang_hoa h on h.id = k.hang_hoa_id where k.chung_tu_id = $1 order by k.stt`, [ct.id]);
   for (const cn of [...new Set(kho.map((k) => k.chi_nhanh_id as string))].sort()) {
     const cua = kho.filter((k) => k.chi_nhanh_id === cn);
-    const bang = await khoaTon(t, cn, cua.map((k) => k.hang_hoa_id));
+    const bang = await khoaTon(
+      t,
+      cn,
+      cua.map((k) => k.hang_hoa_id),
+    );
     for (const k of cua) {
       const gt = docThapPhan(k.gia_tri, 4);
       await ghiKho(t, bang, {
-        chiNhanh: cn, hang: k.hang_hoa_id, ten: k.ten, loai: 'huy', chungTu: ct.id, ma: ct.ma, sl: -docThapPhan(k.so_luong, 3),
-        giaTri: gt < 0n ? -gt : gt, giaGd: k.gia_gd, choAm,
+        chiNhanh: cn,
+        hang: k.hang_hoa_id,
+        ten: k.ten,
+        loai: 'huy',
+        chungTu: ct.id,
+        ma: ct.ma,
+        sl: -docThapPhan(k.so_luong, 3),
+        giaTri: gt < 0n ? -gt : gt,
+        giaGd: k.gia_gd,
+        choAm,
       });
     }
   }
   await daoLo(t, ct);
   const [no] = await t.q<{ doi_tac_id: string; tong: number }>(
-    'select doi_tac_id, sum(so_tien)::bigint as tong from so_no where chung_tu_id = $1 group by doi_tac_id', [ct.id]);
+    'select doi_tac_id, sum(so_tien)::bigint as tong from so_no where chung_tu_id = $1 group by doi_tac_id',
+    [ct.id],
+  );
   if (no) await ghiNo(t, { doiTac: no.doi_tac_id, loai: 'huy', soTien: -no.tong, chungTu: ct.id, ma: ct.ma });
   for (const p of await t.q('select * from phieu_quy where chung_tu_id = $1 and dao_cua_id is null and not da_huy order by ma', [ct.id])) {
     await daoQuy(t, p, nguoiTao);
@@ -142,13 +229,23 @@ export async function daoChungTu(t: Tx, ct: Record<string, any>, nguoiTao: strin
 export async function ghiDiem(t: Tx, d: { khach: string; diem: number; chungTu?: string; ghiChu: string; dung?: boolean }) {
   if (!d.diem) return;
   const [r] = await t.q<{ diem: number }>('update doi_tac set diem = diem + $2 where id = $1 returning diem', [d.khach, d.diem]);
-  await t.q('insert into so_diem (doi_tac_id, chung_tu_id, diem, du_cuoi, ghi_chu, dung) values ($1,$2,$3,$4,$5,$6)', [d.khach, d.chungTu ?? null, d.diem, r!.diem, d.ghiChu, d.dung ?? false]);
+  await t.q('insert into so_diem (doi_tac_id, chung_tu_id, diem, du_cuoi, ghi_chu, dung) values ($1,$2,$3,$4,$5,$6)', [
+    d.khach,
+    d.chungTu ?? null,
+    d.diem,
+    r!.diem,
+    d.ghiChu,
+    d.dung ?? false,
+  ]);
 }
 
 /** Điểm của một hóa đơn = phần nguyên (tiền còn lại sau khi trả hàng / mức). Gọi lại sau mỗi lần bán, trả, hủy; chỉ ghi phần chênh. */
 export async function tinhLaiDiem(t: Tx, hd: string, ghiChu: string) {
-  const [h] = await t.q(`select c.doi_tac_id, c.diem_muc, c.trang_thai, c.tong - coalesce((select sum(r.tong + r.phu_phi) from chung_tu r where r.goc_id = c.id and r.loai = 'TH' and r.trang_thai <> 'huy'), 0)::bigint as con,
-      coalesce((select sum(d.diem) from so_diem d where d.chung_tu_id = c.id and not d.dung), 0)::bigint as da_co from chung_tu c where c.id = $1`, [hd]);
+  const [h] = await t.q(
+    `select c.doi_tac_id, c.diem_muc, c.trang_thai, c.tong - coalesce((select sum(r.tong + r.phu_phi) from chung_tu r where r.goc_id = c.id and r.loai = 'TH' and r.trang_thai <> 'huy'), 0)::bigint as con,
+      coalesce((select sum(d.diem) from so_diem d where d.chung_tu_id = c.id and not d.dung), 0)::bigint as da_co from chung_tu c where c.id = $1`,
+    [hd],
+  );
   if (!h?.doi_tac_id || !h.diem_muc) return;
   await ghiDiem(t, { khach: h.doi_tac_id, diem: (h.trang_thai === 'huy' ? 0 : diemCua(h.con, h.diem_muc)) - h.da_co, chungTu: hd, ghiChu });
 }

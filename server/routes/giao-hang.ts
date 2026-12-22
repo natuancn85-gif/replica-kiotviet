@@ -3,11 +3,18 @@ import { z } from 'zod';
 import { boDau } from '../../shared/tinh.ts';
 import { zGiao } from '../chung-tu.ts';
 import { Loi, vuong } from '../loi.ts';
-import { can, nhatKy, tien, type Bien } from '../ngu-canh.ts';
+import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiNo } from '../so-cai.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
-const TRANG_THAI = { cho_giao: 'Chờ giao', dang_giao: 'Đang giao', da_giao: 'Đã giao', dang_hoan: 'Đang chuyển hoàn', da_hoan: 'Đã hoàn', huy: 'Đã hủy' } as const;
+const TRANG_THAI = {
+  cho_giao: 'Chờ giao',
+  dang_giao: 'Đang giao',
+  da_giao: 'Đã giao',
+  dang_hoan: 'Đang chuyển hoàn',
+  da_hoan: 'Đã hoàn',
+  huy: 'Đã hủy',
+} as const;
 const zTt = z.enum(['cho_giao', 'dang_giao', 'da_giao', 'dang_hoan', 'da_hoan']);
 
 export function routeGiaoHang(app: Hono<Bien>) {
@@ -19,10 +26,23 @@ export function routeGiaoHang(app: Hono<Bien>) {
     if (c.req.query('trang_thai')) l.them('g.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
     if (c.req.query('doi_tac')) l.them('g.doi_tac_id = ?', zId.parse(c.req.query('doi_tac')));
     const q = boDau(c.req.query('q') ?? '');
-    if (q) l.them('lower(c.ma) like all (?::text[]) or lower(g.ma_van_don) like all (?::text[]) or g.sdt like all (?::text[]) or k.ten_tim like all (?::text[])', tuTim(q), tuTim(q), tuTim(q), tuTim(q));
+    if (q)
+      l.them(
+        'lower(c.ma) like all (?::text[]) or lower(g.ma_van_don) like all (?::text[]) or g.sdt like all (?::text[]) or k.ten_tim like all (?::text[])',
+        tuTim(q),
+        tuTim(q),
+        tuTim(q),
+        tuTim(q),
+      );
     const tu = `from giao_hang g join chung_tu c on c.id = g.chung_tu_id left join doi_tac d on d.id = g.doi_tac_id left join doi_tac k on k.id = c.doi_tac_id ${l.sql}`;
-    const dong = await x.db.q(`select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, d.ten as doi_tac, k.ten as khach ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`, l.ts);
-    const [s] = await x.db.q(`select count(*)::int as n, coalesce(sum(g.phi) filter (where g.trang_thai <> 'huy'),0)::bigint as phi, coalesce(sum(g.thu_ho) filter (where g.trang_thai <> 'huy'),0)::bigint as thu_ho ${tu}`, l.ts);
+    const dong = await x.db.q(
+      `select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, d.ten as doi_tac, k.ten as khach ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`,
+      l.ts,
+    );
+    const [s] = await x.db.q(
+      `select count(*)::int as n, coalesce(sum(g.phi) filter (where g.trang_thai <> 'huy'),0)::bigint as phi, coalesce(sum(g.thu_ho) filter (where g.trang_thai <> 'huy'),0)::bigint as thu_ho ${tu}`,
+      l.ts,
+    );
     return c.json({ dong, tong_so: s!.n, tong: { phi: s!.phi, thu_ho: s!.thu_ho } });
   });
 
@@ -32,14 +52,25 @@ export function routeGiaoHang(app: Hono<Bien>) {
     can(x, 'giao_hang.sua');
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, zGiao.omit({ thu_ho: true }).extend({ thu_ho: z.number().int().min(0).max(1e12) }));
-    await x.db.tx(async (t) => {
-      const [g] = await t.q('select g.*, c.ma, c.chi_nhanh_id, c.tong - c.da_tra as con_no from giao_hang g join chung_tu c on c.id = g.chung_tu_id where g.chung_tu_id = $1 for update of g', [id]);
+    await motLan(x, async (t) => {
+      const [g] = await t.q(
+        'select g.*, c.ma, c.chi_nhanh_id, c.tong - c.da_tra as con_no from giao_hang g join chung_tu c on c.id = g.chung_tu_id where g.chung_tu_id = $1 for update of g',
+        [id],
+      );
       if (!g || g.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đơn giao này');
-      if (!['cho_giao', 'dang_giao'].includes(g.trang_thai)) throw vuong(`Đơn đang ở trạng thái ${TRANG_THAI[g.trang_thai as keyof typeof TRANG_THAI]} nên không sửa được`);
-      if (b.doi_tac_id && !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'giao_hang' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length) throw new Loi(400, 'Bên giao hàng không thuộc chi nhánh này');
+      if (!['cho_giao', 'dang_giao'].includes(g.trang_thai))
+        throw vuong(`Đơn đang ở trạng thái ${TRANG_THAI[g.trang_thai as keyof typeof TRANG_THAI]} nên không sửa được`);
+      if (
+        b.doi_tac_id &&
+        !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'giao_hang' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length
+      )
+        throw new Loi(400, 'Bên giao hàng không thuộc chi nhánh này');
       if (!b.doi_tac_id && (b.phi || b.thu_ho)) throw new Loi(400, 'Chọn bên giao hàng để ghi phí hoặc nhờ thu hộ');
       if (b.thu_ho > g.con_no) throw vuong(`Khách chỉ còn thiếu ${tien(g.con_no)} của hóa đơn này`);
-      await t.q('update giao_hang set doi_tac_id=$2, nguoi_nhan=$3, sdt=$4, dia_chi=$5, ma_van_don=$6, phi=$7, thu_ho=$8, hen_giao=$9, ghi_chu=$10, sua_luc=now() where chung_tu_id=$1', [id, b.doi_tac_id ?? null, b.nguoi_nhan, b.sdt, b.dia_chi, b.ma_van_don, b.phi, b.thu_ho, b.hen_giao ?? null, b.ghi_chu]);
+      await t.q(
+        'update giao_hang set doi_tac_id=$2, nguoi_nhan=$3, sdt=$4, dia_chi=$5, ma_van_don=$6, phi=$7, thu_ho=$8, hen_giao=$9, ghi_chu=$10, sua_luc=now() where chung_tu_id=$1',
+        [id, b.doi_tac_id ?? null, b.nguoi_nhan, b.sdt, b.dia_chi, b.ma_van_don, b.phi, b.thu_ho, b.hen_giao ?? null, b.ghi_chu],
+      );
       await nhatKy(t, x, 'giao_hang', `Sửa giao hàng của ${g.ma}`, id);
     });
     return c.json({ ok: true });
@@ -54,7 +85,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
     can(x, 'giao_hang.sua');
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, z.object({ trang_thai: zTt }));
-    await x.db.tx(async (t) => {
+    await motLan(x, async (t) => {
       const [ct] = await t.q('select * from chung_tu where id = $1 for update', [id]);
       const [g] = await t.q('select * from giao_hang where chung_tu_id = $1 for update', [id]);
       if (!ct || !g || ct.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đơn giao này');
@@ -67,13 +98,31 @@ export function routeGiaoHang(app: Hono<Bien>) {
         const dau = vao ? 1 : -1;
         await t.q('select 1 from doi_tac where id = any($1::uuid[]) order by id for update', [[g.doi_tac_id, ct.doi_tac_id].filter(Boolean)]);
         if (g.thu_ho) {
-          await ghiNo(t, { doiTac: ct.doi_tac_id, loai: 'thu_ho', soTien: -dau * g.thu_ho, ma: ct.ma, ghiChu: vao ? 'Bên giao hàng đã thu hộ' : 'Đổi lại trạng thái giao' });
-          await ghiNo(t, { doiTac: g.doi_tac_id, loai: 'thu_ho', soTien: -dau * g.thu_ho, ma: ct.ma, ghiChu: vao ? 'Thu hộ, phải nộp lại' : 'Đổi lại trạng thái giao' });
+          await ghiNo(t, {
+            doiTac: ct.doi_tac_id,
+            loai: 'thu_ho',
+            soTien: -dau * g.thu_ho,
+            ma: ct.ma,
+            ghiChu: vao ? 'Bên giao hàng đã thu hộ' : 'Đổi lại trạng thái giao',
+          });
+          await ghiNo(t, {
+            doiTac: g.doi_tac_id,
+            loai: 'thu_ho',
+            soTien: -dau * g.thu_ho,
+            ma: ct.ma,
+            ghiChu: vao ? 'Thu hộ, phải nộp lại' : 'Đổi lại trạng thái giao',
+          });
         }
         await ghiNo(t, { doiTac: g.doi_tac_id, loai: 'phi_giao', soTien: dau * g.phi, ma: ct.ma, ghiChu: 'Phí giao hàng' });
       }
       await t.q('update giao_hang set trang_thai = $2, sua_luc = now() where chung_tu_id = $1', [id, b.trang_thai]);
-      await nhatKy(t, x, 'giao_hang', `Giao hàng ${ct.ma}: ${TRANG_THAI[g.trang_thai as keyof typeof TRANG_THAI]} thành ${TRANG_THAI[b.trang_thai]}`, id);
+      await nhatKy(
+        t,
+        x,
+        'giao_hang',
+        `Giao hàng ${ct.ma}: ${TRANG_THAI[g.trang_thai as keyof typeof TRANG_THAI]} thành ${TRANG_THAI[b.trang_thai]}`,
+        id,
+      );
     });
     return c.json({ ok: true });
   });

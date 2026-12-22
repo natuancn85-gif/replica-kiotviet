@@ -62,7 +62,9 @@ test('T062 T063 T067 nhập hàng theo lô và serial, quét serial để bán, 
   await dong1(page).click();
   await page.getByRole('button', { name: 'Sửa xong' }).click();
   await expect(page.getByText('Sửa xong, chờ lấy').last()).toBeVisible();
-  await dong1(page).click().catch(() => undefined);
+  await dong1(page)
+    .click()
+    .catch(() => undefined);
   if (!(await page.getByRole('button', { name: /Trả khách, thu/ }).isVisible())) await dong1(page).click();
   await page.getByRole('button', { name: /Trả khách, thu 80\.000/ }).click();
   await page.getByRole('button', { name: 'Thu 80.000 đ và trả hàng' }).click();
@@ -200,9 +202,14 @@ test('T068 T069 T070 T071 mã QR chuyển khoản, nhóm khách giảm giá, cou
   await page.goto('/thiet-lap/tai-khoan');
   await page.getByRole('button', { name: 'Thêm tài khoản' }).click();
   await page.getByLabel('Tên hiển thị').fill('VCB chạy thử');
-  await page.getByLabel(/^Ngân hàng/).last().selectOption({ label: 'Vietcombank' });
+  await page
+    .getByLabel(/^Ngân hàng/)
+    .last()
+    .selectOption({ label: 'Vietcombank' });
   await page.getByLabel(/^Số tài khoản/).fill('0123456789');
-  await hop(page).getByRole('button', { name: /Lưu|Thêm/ }).click();
+  await hop(page)
+    .getByRole('button', { name: /Lưu|Thêm/ })
+    .click();
   await expect(page.getByText('0123456789')).toBeVisible();
 
   await page.goto('/ban-hang');
@@ -242,14 +249,19 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
   await page.getByRole('button', { name: 'Thêm vai trò' }).click();
   await page.getByLabel(/^Tên vai trò/).fill('Phụ kho');
   await page.getByLabel(/^Lấy sẵn quyền từ/).selectOption('');
-  await hop(page).getByRole('button', { name: /Lưu|Thêm/ }).click();
+  await hop(page)
+    .getByRole('button', { name: /Lưu|Thêm/ })
+    .click();
   await expect(page.locator('tbody b', { hasText: 'Phụ kho' })).toBeVisible();
   await page.getByLabel('Phụ kho: Xem danh sách hàng').check();
   await page.getByRole('button', { name: 'Lưu quyền' }).click();
   await expect(page.getByText(/Đã lưu quyền/)).toBeVisible();
   await page.goto('/thiet-lap/nguoi-dung');
   await page.getByRole('button', { name: 'Thêm người dùng' }).click();
-  await page.getByLabel(/^Tên người dùng|^Họ tên|^Tên hiển thị|^Tên \*?$|^Tên$/).first().fill('Người phụ kho');
+  await page
+    .getByLabel(/^Tên người dùng|^Họ tên|^Tên hiển thị|^Tên \*?$|^Tên$/)
+    .first()
+    .fill('Người phụ kho');
   await page.getByLabel(/^Tên đăng nhập/).fill('phukho');
   await page.getByLabel(/^Mật khẩu/).fill('chaythu123');
   await page.getByLabel('Vai trò chung').selectOption({ label: 'Phụ kho' });
@@ -292,7 +304,14 @@ test('T056 thêm ảnh hàng, ảnh hiện ở danh sách và lưới bán', asy
   await expect(hop(page).getByRole('img', { name: /Ảnh Găng tay/ })).toBeVisible();
   await hop(page).getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(hop(page)).toHaveCount(0);
-  await expect.poll(() => page.locator('tr.bam img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('tr.bam img')
+        .first()
+        .evaluate((i: HTMLImageElement) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await page.goto('/ban-hang');
   await page.getByRole('button', { name: 'Lưới hàng' }).click();
   await expect.poll(() => page.locator('.o-hang img').count()).toBeGreaterThan(0);

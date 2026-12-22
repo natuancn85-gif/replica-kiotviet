@@ -13,8 +13,15 @@ const KHO: Record<string, { ten: string; trang: string; cot: number; rong: numbe
   c1: { ten: 'Giấy cuộn, 1 tem một hàng (50 × 30 mm)', trang: '50mm 30mm', cot: 1, rong: 50, cao: 30, le: '0', ho: 0 },
   a4: { ten: 'Giấy A4 đề can, 65 tem (38 × 21 mm)', trang: 'A4', cot: 5, rong: 38, cao: 21.2, le: '10.7mm 5mm', ho: 2.5 },
 };
-interface Tem { h: HangTim & { ma_vach?: string | null }; so: number }
-interface Hien { ten: boolean; gia: boolean; cua_hang: boolean }
+interface Tem {
+  h: HangTim & { ma_vach?: string | null };
+  so: number;
+}
+interface Hien {
+  ten: boolean;
+  gia: boolean;
+  cua_hang: boolean;
+}
 
 function trangTem(ds: Tem[], k: string, hien: Hien, cuaHang: string) {
   const g = KHO[k]!;
@@ -36,7 +43,12 @@ export function InTem() {
   const [ds, dat] = useState<Tem[]>([]);
   const [kho, datKho] = useState(() => (KHO[localStorage.getItem('sq.tem') ?? ''] ? localStorage.getItem('sq.tem')! : 'c2'));
   const [hien, datHien] = useState<Hien>({ ten: true, gia: true, cua_hang: false });
-  const them = (h: HangTim) => dat((x) => (x.some((t) => t.h.don_vi_id === h.don_vi_id) ? x.map((t) => (t.h.don_vi_id === h.don_vi_id ? { ...t, so: t.so + 1 } : t)) : [...x, { h, so: 1 }]));
+  const them = (h: HangTim) =>
+    dat((x) =>
+      x.some((t) => t.h.don_vi_id === h.don_vi_id)
+        ? x.map((t) => (t.h.don_vi_id === h.don_vi_id ? { ...t, so: t.so + 1 } : t))
+        : [...x, { h, so: 1 }],
+    );
   const san = ts.get('hang');
   useEffect(() => {
     if (san) lay<HangTim[]>(`/api/hang-hoa/tim?${thamSo({ q: san })}`).then((r) => r[0] && dat([{ h: r[0], so: 1 }]), baoLoi);
@@ -45,19 +57,86 @@ export function InTem() {
   const g = KHO[kho]!;
   return (
     <main className="trang">
-      <div className="tua"><h1>In tem mã vạch</h1></div>
+      <div className="tua">
+        <h1>In tem mã vạch</h1>
+      </div>
       <div className="phieu">
         <div className="khoi">
           <GoiY<HangTim> goiY="Tìm hàng để in tem" url={(q) => `/api/hang-hoa/tim?${thamSo({ q })}`} ve={veHang} chon={them} nhanh />
-          {ds.length > 0 && <div className="cuon" style={{ marginTop: 12 }}><table><thead><tr><th>Mã in trên tem</th><th>Tên hàng</th><th>Đơn vị</th><th className="so">Giá</th><th className="so">Số tem</th><th /></tr></thead>
-            <tbody>{ds.map((t) => <tr key={t.h.don_vi_id}><td>{t.h.ma_vach || t.h.ma}</td><td>{t.h.ten}</td><td>{t.h.don_vi}</td><td className="so">{vnd(t.h.gia_ban)}</td><td className="so"><OSo aria-label={`Số tem ${t.h.ten}`} style={{ width: 90 }} gt={t.so} toiDa={1000} doi={(so) => dat((x) => x.map((y) => (y === t ? { ...y, so } : y)))} /></td><td><button className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}><Trash2 size={16} /></button></td></tr>)}</tbody></table></div>}
+          {ds.length > 0 && (
+            <div className="cuon" style={{ marginTop: 12 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã in trên tem</th>
+                    <th>Tên hàng</th>
+                    <th>Đơn vị</th>
+                    <th className="so">Giá</th>
+                    <th className="so">Số tem</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {ds.map((t) => (
+                    <tr key={t.h.don_vi_id}>
+                      <td>{t.h.ma_vach || t.h.ma}</td>
+                      <td>{t.h.ten}</td>
+                      <td>{t.h.don_vi}</td>
+                      <td className="so">{vnd(t.h.gia_ban)}</td>
+                      <td className="so">
+                        <OSo
+                          aria-label={`Số tem ${t.h.ten}`}
+                          style={{ width: 90 }}
+                          gt={t.so}
+                          toiDa={1000}
+                          doi={(so) => dat((x) => x.map((y) => (y === t ? { ...y, so } : y)))}
+                        />
+                      </td>
+                      <td>
+                        <button className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}>
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {!ds.length && <div className="trong-rong">Chưa chọn hàng nào. Hàng chưa có mã vạch thì tem in mã hàng, máy quét vẫn đọc được.</div>}
         </div>
         <div className="khoi cot">
-          <O ten="Khổ tem"><select value={kho} onChange={(e) => (datKho(e.target.value), localStorage.setItem('sq.tem', e.target.value))}>{Object.entries(KHO).map(([k, x]) => <option key={k} value={k}>{x.ten}</option>)}</select></O>
-          <Tich ten="In tên hàng" co={hien.ten} doi={(ten) => datHien({ ...hien, ten })} /><Tich ten="In giá bán" co={hien.gia} doi={(gia) => datHien({ ...hien, gia })} /><Tich ten="In tên cửa hàng" co={hien.cua_hang} doi={(cua_hang) => datHien({ ...hien, cua_hang })} />
-          {ds[0] && <div><p className="mo">Tem mẫu, đúng tỉ lệ</p><iframe title="Xem trước tem" sandbox="" style={{ border: '1px solid var(--border)', width: `${g.rong}mm`, height: `${g.cao}mm`, background: '#fff', display: 'block' }} srcDoc={trangTem([{ h: ds[0].h, so: 1 }], kho, hien, toi.thiet_lap.ten_cua_hang).replace(`padding: ${g.le}`, 'padding: 0')} /></div>}
-          <button className="nut chinh" disabled={!tong || tong > 5000} onClick={() => void inPhieu(trangTem(ds, kho, hien, toi.thiet_lap.ten_cua_hang)).catch(baoLoi)}><Printer size={16} />In {vnd(tong)} tem</button>
+          <O ten="Khổ tem">
+            <select value={kho} onChange={(e) => (datKho(e.target.value), localStorage.setItem('sq.tem', e.target.value))}>
+              {Object.entries(KHO).map(([k, x]) => (
+                <option key={k} value={k}>
+                  {x.ten}
+                </option>
+              ))}
+            </select>
+          </O>
+          <Tich ten="In tên hàng" co={hien.ten} doi={(ten) => datHien({ ...hien, ten })} />
+          <Tich ten="In giá bán" co={hien.gia} doi={(gia) => datHien({ ...hien, gia })} />
+          <Tich ten="In tên cửa hàng" co={hien.cua_hang} doi={(cua_hang) => datHien({ ...hien, cua_hang })} />
+          {ds[0] && (
+            <div>
+              <p className="mo">Tem mẫu, đúng tỉ lệ</p>
+              <iframe
+                title="Xem trước tem"
+                sandbox=""
+                style={{ border: '1px solid var(--border)', width: `${g.rong}mm`, height: `${g.cao}mm`, background: '#fff', display: 'block' }}
+                srcDoc={trangTem([{ h: ds[0].h, so: 1 }], kho, hien, toi.thiet_lap.ten_cua_hang).replace(`padding: ${g.le}`, 'padding: 0')}
+              />
+            </div>
+          )}
+          <button
+            className="nut chinh"
+            disabled={!tong || tong > 5000}
+            onClick={() => void inPhieu(trangTem(ds, kho, hien, toi.thiet_lap.ten_cua_hang)).catch(baoLoi)}
+          >
+            <Printer size={16} />
+            In {vnd(tong)} tem
+          </button>
           <p className="mo nho">Trong hộp in của trình duyệt, chọn đúng máy in tem, đặt Lề là Không có và Tỷ lệ là 100.</p>
         </div>
       </div>

@@ -5,10 +5,25 @@ import { docThapPhan, ghiThapPhan } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { sai, vuong } from './loi.ts';
 
-export interface HangLo { hang_hoa_id: string; ten_hang: string; theo_doi: string }
-export interface LoXuat { id: string; so_luong: number }
-export interface LoNhap { so_lo: string; han_dung?: string | null; so_luong: number }
-interface Cho { cn: string; chungTu: string; dong: string }
+export interface HangLo {
+  hang_hoa_id: string;
+  ten_hang: string;
+  theo_doi: string;
+}
+export interface LoXuat {
+  id: string;
+  so_luong: number;
+}
+export interface LoNhap {
+  so_lo: string;
+  han_dung?: string | null;
+  so_luong: number;
+}
+interface Cho {
+  cn: string;
+  chungTu: string;
+  dong: string;
+}
 
 const nghin = (n: number) => docThapPhan(n.toFixed(3), 3);
 const so = (n: bigint) => (Number(n) / 1000).toLocaleString('vi-VN');
@@ -17,17 +32,27 @@ const goiTen = (h: HangLo) => (h.theo_doi === 'serial' ? 'serial' : 'lô');
 export async function congLo(t: Tx, o: Cho, lo: string, sl: bigint) {
   if (!sl) return;
   await t.q('insert into ton_lo (chi_nhanh_id, lo_id) values ($1,$2) on conflict do nothing', [o.cn, lo]);
-  const [r] = await t.q('update ton_lo set so_luong = so_luong + $3 where chi_nhanh_id = $1 and lo_id = $2 and so_luong + $3 >= 0 returning so_luong', [o.cn, lo, ghiThapPhan(sl, 3)]);
+  const [r] = await t.q(
+    'update ton_lo set so_luong = so_luong + $3 where chi_nhanh_id = $1 and lo_id = $2 and so_luong + $3 >= 0 returning so_luong',
+    [o.cn, lo, ghiThapPhan(sl, 3)],
+  );
   if (!r) {
     const [l] = await t.q('select l.so_lo, h.ten, h.theo_doi from lo_hang l join hang_hoa h on h.id = l.hang_hoa_id where l.id = $1', [lo]);
     throw vuong(`${l?.ten}: ${l?.theo_doi === 'serial' ? 'serial' : 'lô'} ${l?.so_lo} không còn đủ hàng ở chi nhánh này`);
   }
-  await t.q('insert into the_lo (chi_nhanh_id, lo_id, chung_tu_id, dong_id, so_luong) values ($1,$2,$3,$4,$5)', [o.cn, lo, o.chungTu, o.dong, ghiThapPhan(sl, 3)]);
+  await t.q('insert into the_lo (chi_nhanh_id, lo_id, chung_tu_id, dong_id, so_luong) values ($1,$2,$3,$4,$5)', [
+    o.cn,
+    lo,
+    o.chungTu,
+    o.dong,
+    ghiThapPhan(sl, 3),
+  ]);
 }
 
 const kiemTong = (h: HangLo, sl: bigint, ds: { so_luong: number }[]) => {
   if (h.theo_doi === 'serial' && ds.some((d) => d.so_luong !== 1)) throw sai(`${h.ten_hang}: mỗi serial là một cái`);
-  if (ds.reduce((a, d) => a + nghin(d.so_luong), 0n) !== sl) throw sai(`${h.ten_hang}: số lượng theo ${goiTen(h)} chưa bằng số lượng của dòng (${so(sl)})`);
+  if (ds.reduce((a, d) => a + nghin(d.so_luong), 0n) !== sl)
+    throw sai(`${h.ten_hang}: số lượng theo ${goiTen(h)} chưa bằng số lượng của dòng (${so(sl)})`);
 };
 
 /**
@@ -38,7 +63,9 @@ export async function xuatLo(t: Tx, o: Cho, h: HangLo, sl: bigint, chon: LoXuat[
   if (h.theo_doi === 'khong' || sl <= 0n) return;
   if (chon?.length) {
     kiemTong(h, sl, chon);
-    const cua = new Set((await t.q('select id from lo_hang where hang_hoa_id = $1 and id = any($2::uuid[])', [h.hang_hoa_id, chon.map((c) => c.id)])).map((r) => r.id));
+    const cua = new Set(
+      (await t.q('select id from lo_hang where hang_hoa_id = $1 and id = any($2::uuid[])', [h.hang_hoa_id, chon.map((c) => c.id)])).map((r) => r.id),
+    );
     if (cua.size !== chon.length) throw sai(`${h.ten_hang}: ${goiTen(h)} đã chọn không đúng hàng này`);
     for (const c of chon) await congLo(t, o, c.id, -nghin(c.so_luong));
     return;
@@ -49,7 +76,9 @@ export async function xuatLo(t: Tx, o: Cho, h: HangLo, sl: bigint, chon: LoXuat[
   }
   const lo = await t.q(
     `select l.id, l.so_lo, k.so_luong, l.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from ton_lo k join lo_hang l on l.id = k.lo_id
-      where k.chi_nhanh_id = $1 and l.hang_hoa_id = $2 and k.so_luong > 0 order by l.han_dung nulls last, l.tao_luc, l.id`, [o.cn, h.hang_hoa_id]);
+      where k.chi_nhanh_id = $1 and l.hang_hoa_id = $2 and k.so_luong > 0 order by l.han_dung nulls last, l.tao_luc, l.id`,
+    [o.cn, h.hang_hoa_id],
+  );
   const [k] = await t.q('select so_luong from ton_kho where chi_nhanh_id = $1 and hang_hoa_id = $2', [o.cn, h.hang_hoa_id]);
   let con = sl;
   const lay = async (ds: typeof lo) => {
@@ -79,23 +108,34 @@ export async function nhapLo(t: Tx, o: Cho, h: HangLo, sl: bigint, ds: LoNhap[] 
     return;
   }
   kiemTong(h, sl, ds);
-  if (new Set(ds.map((d) => `${d.so_lo.toLowerCase()}|${d.han_dung ?? ''}`)).size !== ds.length) throw sai(`${h.ten_hang}: có ${goiTen(h)} bị nhập hai lần`);
+  if (new Set(ds.map((d) => `${d.so_lo.toLowerCase()}|${d.han_dung ?? ''}`)).size !== ds.length)
+    throw sai(`${h.ten_hang}: có ${goiTen(h)} bị nhập hai lần`);
   for (const d of ds) {
     const han = h.theo_doi === 'serial' ? null : (d.han_dung ?? null);
     if (h.theo_doi === 'serial') {
-      const [co] = await t.q('select c.ten from lo_hang l join ton_lo k on k.lo_id = l.id and k.so_luong > 0 join chi_nhanh c on c.id = k.chi_nhanh_id where l.hang_hoa_id = $1 and lower(l.so_lo) = lower($2)', [h.hang_hoa_id, d.so_lo]);
+      const [co] = await t.q(
+        'select c.ten from lo_hang l join ton_lo k on k.lo_id = l.id and k.so_luong > 0 join chi_nhanh c on c.id = k.chi_nhanh_id where l.hang_hoa_id = $1 and lower(l.so_lo) = lower($2)',
+        [h.hang_hoa_id, d.so_lo],
+      );
       if (co) throw vuong(`Serial ${d.so_lo} đang có trong kho ${co.ten}`);
     }
     await t.q('insert into lo_hang (hang_hoa_id, so_lo, han_dung) values ($1,$2,$3) on conflict do nothing', [h.hang_hoa_id, d.so_lo, han]);
-    const [l] = await t.q('select id from lo_hang where hang_hoa_id = $1 and lower(so_lo) = lower($2) and han_dung is not distinct from $3::date', [h.hang_hoa_id, d.so_lo, han]);
+    const [l] = await t.q('select id from lo_hang where hang_hoa_id = $1 and lower(so_lo) = lower($2) and han_dung is not distinct from $3::date', [
+      h.hang_hoa_id,
+      d.so_lo,
+      han,
+    ]);
     await congLo(t, o, l!.id, nghin(d.so_luong));
   }
 }
 
 /** Các lô của một dòng phiếu gốc còn chưa trả lại. dau = -1: dòng bán; 1: dòng nhập. */
-const loCuaDong = (t: Tx, goc: string, hang: string, dau: 1 | -1) => t.q<{ lo_id: string; con: string }>(
-  `select k.lo_id, ($3 * sum(k.so_luong))::numeric(14,3) as con from the_lo k join lo_hang l on l.id = k.lo_id and l.hang_hoa_id = $2
-    where k.dong_id = $1 or k.dong_id in (select id from chung_tu_dong where dong_goc_id = $1) group by k.lo_id having $3 * sum(k.so_luong) > 0 order by min(k.stt)`, [goc, hang, dau]);
+const loCuaDong = (t: Tx, goc: string, hang: string, dau: 1 | -1) =>
+  t.q<{ lo_id: string; con: string }>(
+    `select k.lo_id, ($3 * sum(k.so_luong))::numeric(14,3) as con from the_lo k join lo_hang l on l.id = k.lo_id and l.hang_hoa_id = $2
+    where k.dong_id = $1 or k.dong_id in (select id from chung_tu_dong where dong_goc_id = $1) group by k.lo_id having $3 * sum(k.so_luong) > 0 order by min(k.stt)`,
+    [goc, hang, dau],
+  );
 
 /** Trả lại theo phiếu gốc: khách trả thì vào đúng lô đã bán, trả nhà cung cấp thì lấy đúng lô đã nhập. */
 export async function traLo(t: Tx, o: Cho, h: HangLo, goc: string, sl: bigint, chon: LoXuat[] | null | undefined, dau: 1 | -1) {
@@ -133,7 +173,10 @@ export async function demLo(t: Tx, o: Cho, h: HangLo, dem: bigint, lech: bigint,
     return lech < 0n ? xuatLo(t, o, h, -lech, null, 'xuat') : undefined;
   }
   kiemTong(h, dem, ds);
-  const dang = await t.q('select l.id, lower(l.so_lo) as so_lo, l.han_dung::text, k.so_luong from ton_lo k join lo_hang l on l.id = k.lo_id where k.chi_nhanh_id = $1 and l.hang_hoa_id = $2 and k.so_luong > 0', [o.cn, h.hang_hoa_id]);
+  const dang = await t.q(
+    'select l.id, lower(l.so_lo) as so_lo, l.han_dung::text, k.so_luong from ton_lo k join lo_hang l on l.id = k.lo_id where k.chi_nhanh_id = $1 and l.hang_hoa_id = $2 and k.so_luong > 0',
+    [o.cn, h.hang_hoa_id],
+  );
   const khoa = (l: { so_lo: string; han_dung?: string | null }) => `${l.so_lo.toLowerCase()}|${h.theo_doi === 'serial' ? '' : (l.han_dung ?? '')}`;
   const moi = new Map(ds.map((d) => [khoa(d), d]));
   if (moi.size !== ds.length) throw sai(`${h.ten_hang}: có ${goiTen(h)} bị nhập hai lần`);
@@ -143,19 +186,32 @@ export async function demLo(t: Tx, o: Cho, h: HangLo, dem: bigint, lech: bigint,
     await congLo(t, o, l.id, (m ? nghin(m.so_luong) : 0n) - docThapPhan(l.so_luong, 3));
   }
   const them = [...moi.values()].filter((d) => d.so_luong > 0);
-  if (them.length) await nhapLo(t, o, h, them.reduce((a, d) => a + nghin(d.so_luong), 0n), them);
+  if (them.length)
+    await nhapLo(
+      t,
+      o,
+      h,
+      them.reduce((a, d) => a + nghin(d.so_luong), 0n),
+      them,
+    );
 }
 
 /** Chi nhánh nhận hàng chuyển: vào đúng các lô đã gửi. */
 export async function nhanLo(t: Tx, ct: Record<string, any>, cn: string) {
-  for (const l of await t.q('select lo_id, dong_id, -sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by lo_id, dong_id having sum(so_luong) < 0', [ct.id])) {
+  for (const l of await t.q(
+    'select lo_id, dong_id, -sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by lo_id, dong_id having sum(so_luong) < 0',
+    [ct.id],
+  )) {
     await congLo(t, { cn, chungTu: ct.id, dong: l.dong_id }, l.lo_id, docThapPhan(l.sl, 3));
   }
 }
 
 /** Hủy chứng từ: trả mọi lô về như trước. */
 export async function daoLo(t: Tx, ct: Record<string, any>) {
-  for (const l of await t.q('select chi_nhanh_id, lo_id, dong_id, sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by 1, 2, 3 having sum(so_luong) <> 0 order by 4 desc', [ct.id])) {
+  for (const l of await t.q(
+    'select chi_nhanh_id, lo_id, dong_id, sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by 1, 2, 3 having sum(so_luong) <> 0 order by 4 desc',
+    [ct.id],
+  )) {
     await congLo(t, { cn: l.chi_nhanh_id, chungTu: ct.id, dong: l.dong_id }, l.lo_id, -docThapPhan(l.sl, 3));
   }
 }

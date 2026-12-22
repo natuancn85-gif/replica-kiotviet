@@ -6,15 +6,31 @@ test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file 
   await page.getByRole('button', { name: 'Nhập từ Excel' }).click();
   const [mau] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tải file mẫu' }).click()]);
   expect(mau.suggestedFilename()).toBe('mau-nhap-hang.xlsx');
-  await page.getByLabel('Chọn file Excel').setInputFiles({ name: 'mau.xlsx', mimeType: '', buffer: await (await import('node:fs/promises')).readFile(await mau.path()) });
+  await page
+    .getByLabel('Chọn file Excel')
+    .setInputFiles({ name: 'mau.xlsx', mimeType: '', buffer: await (await import('node:fs/promises')).readFile(await mau.path()) });
   await expect(page.getByText('Sẽ thêm 1 hàng mới')).toBeVisible();
   const { default: ghi } = await import('write-excel-file/node');
-  const file = async (dong: (string | number)[][]) => ({ name: 'hang.xlsx', mimeType: '', buffer: await ghi([['Tên hàng', 'Giá bán', 'Tồn kho', 'Nhóm hàng'], ...dong].map((r) => r.map((value) => ({ value })))).toBuffer() });
-  await page.getByLabel('Chọn file Excel').setInputFiles(await file([['Hàng file một', 'mười nghìn', 5, 'Nhóm file'], ['Hàng file hai', 20000, 3, 'Nhóm file']]));
+  const file = async (dong: (string | number)[][]) => ({
+    name: 'hang.xlsx',
+    mimeType: '',
+    buffer: await ghi([['Tên hàng', 'Giá bán', 'Tồn kho', 'Nhóm hàng'], ...dong].map((r) => r.map((value) => ({ value })))).toBuffer(),
+  });
+  await page.getByLabel('Chọn file Excel').setInputFiles(
+    await file([
+      ['Hàng file một', 'mười nghìn', 5, 'Nhóm file'],
+      ['Hàng file hai', 20000, 3, 'Nhóm file'],
+    ]),
+  );
   await expect(page.getByRole('alert')).toContainText('Có 1 dòng lỗi');
   await expect(page.getByText('Ô Giá bán phải là số')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ghi vào danh mục' })).toBeDisabled();
-  await page.getByLabel('Chọn file Excel').setInputFiles(await file([['Hàng file một', '10.000', 5, 'Nhóm file'], ['Hàng file hai', 20000, 3, 'Nhóm file']]));
+  await page.getByLabel('Chọn file Excel').setInputFiles(
+    await file([
+      ['Hàng file một', '10.000', 5, 'Nhóm file'],
+      ['Hàng file hai', 20000, 3, 'Nhóm file'],
+    ]),
+  );
   await page.getByRole('button', { name: 'Ghi vào danh mục' }).click();
   await expect(page.getByText('Đã nhập file: thêm 2 hàng')).toBeVisible();
   await page.getByRole('searchbox').first().fill('hang file');
@@ -93,7 +109,11 @@ test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có 
   await vao(page);
   await page.goto('/ban-hang');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /tim|doi-tac/.test(decodeURIComponent(k.url))).length)).toBeGreaterThan(1);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /tim|doi-tac/.test(decodeURIComponent(k.url))).length),
+    )
+    .toBeGreaterThan(1);
   await expect.poll(() => page.evaluate(async () => !!(await caches.match('/')))).toBe(true);
   await context.setOffline(true);
   await page.reload();

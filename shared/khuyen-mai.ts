@@ -1,8 +1,25 @@
 // Khuyến mại: máy quầy tính để hiện, máy chủ tính lại để kiểm. Cùng một hàm.
 import { chiaTron, nghin, phanTram, tienDong } from './tinh.ts';
 
-export interface KhuyenMai { id: string; ten: string; pham_vi: 'hoa_don' | 'nhom' | 'hang'; nhom_id: string | null; hang_hoa_id: string | null; tien_tu: number; sl_tu: number | string; kieu: 'phan_tram' | 'tien'; muc: number | string }
-export interface DongKM { hang: string; nhom?: string | null; soLuong: number; quyDoi: number | string; donGia: number; giamTay?: number }
+export interface KhuyenMai {
+  id: string;
+  ten: string;
+  pham_vi: 'hoa_don' | 'nhom' | 'hang';
+  nhom_id: string | null;
+  hang_hoa_id: string | null;
+  tien_tu: number;
+  sl_tu: number | string;
+  kieu: 'phan_tram' | 'tien';
+  muc: number | string;
+}
+export interface DongKM {
+  hang: string;
+  nhom?: string | null;
+  soLuong: number;
+  quyDoi: number | string;
+  donGia: number;
+  giamTay?: number;
+}
 
 const slGoc = (d: DongKM) => chiaTron(nghin(d.soLuong) * nghin(d.quyDoi), 1000n);
 
@@ -15,7 +32,10 @@ export function giamTheoDong(ds: DongKM[], kms: KhuyenMai[]): { giam: number; te
     for (const k of kms) {
       const hop = (x: DongKM) => (k.pham_vi === 'hang' ? x.hang === k.hang_hoa_id : k.pham_vi === 'nhom' && !!x.nhom && x.nhom === k.nhom_id);
       if (!hop(d) || ds.filter((x) => x.hang === d.hang).reduce((a, x) => a + slGoc(x), 0n) < nghin(k.sl_tu)) continue;
-      const giam = Math.min(tien, k.kieu === 'phan_tram' ? phanTram(tien, Number(k.muc)) : Number(chiaTron(slGoc(d) * BigInt(Math.round(Number(k.muc))), 1000n)));
+      const giam = Math.min(
+        tien,
+        k.kieu === 'phan_tram' ? phanTram(tien, Number(k.muc)) : Number(chiaTron(slGoc(d) * BigInt(Math.round(Number(k.muc))), 1000n)),
+      );
       if (giam > tot.giam) tot = { giam, ten: k.ten };
     }
     return tot;

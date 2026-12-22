@@ -15,9 +15,41 @@ export interface NguCanh {
   db: Db;
   nd: NguoiDung;
   cn: string; // chi nhánh đang làm, đã kiểm quyền
+  /** Khóa chống ghi trùng do trình duyệt gửi kèm mỗi lệnh ghi. */
+  khoaLenh?: { khoa: string; duong: string };
+  phien?: string;
+  thietBi?: string | null;
+  canMa2?: boolean;
+  ma2?: boolean;
 }
 
-export type Bien = { Variables: { ctx: NguCanh } };
+export type Bien = { Variables: { ctx: NguCanh; maYeuCau: string } };
+
+/** Một lệnh ghi là một giao dịch. Có khóa lệnh thì lần gửi lại nhận đúng kết quả lần đầu, không ghi thêm gì. */
+export function motLan<T>(c: NguCanh, viec: (t: Tx) => Promise<T>): Promise<T> {
+  const k = c.khoaLenh;
+  if (!k) return c.db.tx(viec);
+  return c.db.tx(async (t) => {
+    await t.q('select pg_advisory_xact_lock(hashtextextended($1, 1))', [k.khoa]);
+    const [cu] = await t.q('select nguoi_dung_id, duong, ket_qua from lenh_da_ghi where khoa = $1', [k.khoa]);
+    if (cu) {
+      if (cu.nguoi_dung_id !== c.nd.id || cu.duong !== k.duong) throw new Loi(409, 'Khóa chống ghi trùng đã dùng cho việc khác. Hãy tải lại trang');
+      return cu.ket_qua as T;
+    }
+    const kq = await viec(t);
+    await t.q('insert into lenh_da_ghi (khoa, duong, nguoi_dung_id, ket_qua) values ($1,$2,$3,$4::jsonb)', [
+      k.khoa,
+      k.duong,
+      c.nd.id,
+      JSON.stringify(kq ?? null),
+    ]);
+    return kq;
+  });
+}
+
+/** Ai thấy đủ số điện thoại khách: người sửa hồ sơ khách, hoặc người được xuất dữ liệu. Người khác thấy 3 số cuối. */
+export const cheSdt = (c: NguCanh, sdt: string | null) =>
+  !sdt || co(c, 'khach.sua') || co(c, 'du_lieu.xuat') ? sdt : `${'•'.repeat(Math.max(0, sdt.length - 3))}${sdt.slice(-3)}`;
 
 export const co = (c: NguCanh, q: Quyen) => c.nd.quyen.has(q);
 export function can(c: NguCanh, q: Quyen, cau = 'Bạn không có quyền làm việc này') {
@@ -48,6 +80,7 @@ export const THIET_LAP_MAC_DINH = {
   dung_san_xuat: true,
   dung_bao_hanh: true,
   dung_nhan_vien: true,
+  dung_thue: false, // ghi thuế GTGT trên từng dòng bán
   // Chấm công: đi muộn, về sớm, làm thêm chỉ tính khi vượt số phút này.
   muon_tu: 5,
   som_tu: 5,
@@ -64,6 +97,12 @@ export async function docThietLap(t: Tx): Promise<ThietLap> {
 }
 
 export const nhatKy = (t: Tx, c: { nd: { id: string }; cn?: string | null }, viec: string, moTa: string, chungTu?: string) =>
-  t.q('insert into nhat_ky (nguoi_dung_id, chi_nhanh_id, viec, mo_ta, chung_tu_id) values ($1,$2,$3,$4,$5)', [c.nd.id, c.cn ?? null, viec, moTa, chungTu ?? null]);
+  t.q('insert into nhat_ky (nguoi_dung_id, chi_nhanh_id, viec, mo_ta, chung_tu_id) values ($1,$2,$3,$4,$5)', [
+    c.nd.id,
+    c.cn ?? null,
+    viec,
+    moTa,
+    chungTu ?? null,
+  ]);
 
 export const tien = (n: number) => n.toLocaleString('vi-VN') + ' đ';

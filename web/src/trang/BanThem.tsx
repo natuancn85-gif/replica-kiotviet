@@ -7,14 +7,67 @@ import { qrChuyen } from '../qr.ts';
 import { GoiY, Hop, O, OSo, Tich, useCo } from '../ui.tsx';
 import { NutLo, type LoDong } from './Lo.tsx';
 
-export interface Giao { doi_tac_id: string; ten: string; nguoi_nhan: string; sdt: string; dia_chi: string; phi: number; thu_ho: boolean; hen_giao: string; ma_van_don: string; ghi_chu: string }
-export interface DongTra { id: string; hang: string; ten: string; donVi: string; quyDoi: number; theoDoi: string; con: number; mua: number; thu: number; daTra: number; sl: number; lo?: LoDong[] | null; nguon?: LoDong[] }
-export interface Doi { id: string; ma: string; khoa: string; phi: number; ghiNo: number; dong: DongTra[] }
+export interface Giao {
+  doi_tac_id: string;
+  ten: string;
+  nguoi_nhan: string;
+  sdt: string;
+  dia_chi: string;
+  phi: number;
+  thu_ho: boolean;
+  hen_giao: string;
+  ma_van_don: string;
+  ghi_chu: string;
+}
+export interface DongTra {
+  id: string;
+  hang: string;
+  ten: string;
+  donVi: string;
+  quyDoi: number;
+  theoDoi: string;
+  con: number;
+  mua: number;
+  thu: number;
+  daTra: number;
+  sl: number;
+  lo?: LoDong[] | null;
+  nguon?: LoDong[];
+}
+export interface Doi {
+  id: string;
+  ma: string;
+  khoa: string;
+  phi: number;
+  ghiNo: number;
+  dong: DongTra[];
+}
 
-export const moDoi = (p: Dong): Doi => ({ id: p.id, ma: p.ma, khoa: crypto.randomUUID(), phi: 0, ghiNo: 0, dong: p.dong.map((d: Dong): DongTra => ({
-  id: d.id, hang: d.hang_hoa_id, ten: d.ten, donVi: d.ten_don_vi, quyDoi: Number(d.quy_doi), theoDoi: d.theo_doi, con: Number(d.so_luong) - Number(d.so_da_tra), mua: Number(d.so_luong), thu: d.thanh_tien - d.giam_phan_bo, daTra: d.tien_da_tra, sl: 0,
-  nguon: d.lo?.map((x: Dong) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
-})).filter((d: DongTra) => d.con > 0) });
+export const moDoi = (p: Dong): Doi => ({
+  id: p.id,
+  ma: p.ma,
+  khoa: crypto.randomUUID(),
+  phi: 0,
+  ghiNo: 0,
+  dong: p.dong
+    .map(
+      (d: Dong): DongTra => ({
+        id: d.id,
+        hang: d.hang_hoa_id,
+        ten: d.ten,
+        donVi: d.ten_don_vi,
+        quyDoi: Number(d.quy_doi),
+        theoDoi: d.theo_doi,
+        con: Number(d.so_luong) - Number(d.so_da_tra),
+        mua: Number(d.so_luong),
+        thu: d.thanh_tien - d.giam_phan_bo,
+        daTra: d.tien_da_tra,
+        sl: 0,
+        nguon: d.lo?.map((x: Dong) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
+      }),
+    )
+    .filter((d: DongTra) => d.con > 0),
+});
 /** Tiền trả của một dòng, cùng cách tính với máy chủ: lần trả cuối lấy hết phần còn lại. */
 const tienTra = (d: DongTra) => (!d.sl ? 0 : d.sl === d.con ? d.thu - d.daTra : Math.min(Math.round((d.thu * d.sl) / d.mua), d.thu - d.daTra));
 export function tinhDoi(d: Doi, no: number) {
@@ -28,52 +81,218 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
   const s = (id: string, x: Partial<DongTra>) => doi({ ...d, dong: d.dong.map((y) => (y.id === id ? { ...y, ...x } : y)) });
   return (
     <div style={{ background: 'var(--warning-soft)', padding: 12, borderBottom: '2px solid var(--warning)' }}>
-      <h2><ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo {d.ma}</h2>
+      <h2>
+        <ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo {d.ma}
+      </h2>
       {!d.dong.length && <p>Hóa đơn này đã trả hết hàng.</p>}
       {d.dong.map((x) => (
         <div key={x.id} className="hang-nut" style={{ padding: '6px 0' }}>
-          <div style={{ flex: '1 1 160px' }}><b>{x.ten}</b><div className="nho">Còn trả được {soLe(x.con)} {x.donVi}</div>
-            {!!x.sl && x.nguon && <NutLo h={{ id: x.hang, ten: x.ten, theo_doi: x.theoDoi }} cach="chon" tuyChon can={x.sl * x.quyDoi} donVi={x.donVi} ds={x.lo} nguon={x.nguon} doi={(lo, t) => s(x.id, { lo, ...(lo.length ? { sl: Math.min(x.con, t / x.quyDoi) } : {}) })} />}</div>
+          <div style={{ flex: '1 1 160px' }}>
+            <b>{x.ten}</b>
+            <div className="nho">
+              Còn trả được {soLe(x.con)} {x.donVi}
+            </div>
+            {!!x.sl && x.nguon && (
+              <NutLo
+                h={{ id: x.hang, ten: x.ten, theo_doi: x.theoDoi }}
+                cach="chon"
+                tuyChon
+                can={x.sl * x.quyDoi}
+                donVi={x.donVi}
+                ds={x.lo}
+                nguon={x.nguon}
+                doi={(lo, t) => s(x.id, { lo, ...(lo.length ? { sl: Math.min(x.con, t / x.quyDoi) } : {}) })}
+              />
+            )}
+          </div>
           <OSo gt={x.sl} le={3} toiDa={x.con} aria-label={`Trả lại ${x.ten}`} style={{ width: 90 }} doi={(sl) => s(x.id, { sl })} />
-          <button className="nut" onClick={() => s(x.id, { sl: x.con })}>Tất cả</button><b className="so" style={{ minWidth: 90 }}>{vnd(tienTra(x))}</b>
-        </div>))}
-      <p className="nho" style={{ margin: '6px 0 0' }}>Gõ số lượng khách trả ở trên, rồi tìm hàng khách lấy mới như bán bình thường.</p>
+          <button className="nut" onClick={() => s(x.id, { sl: x.con })}>
+            Tất cả
+          </button>
+          <b className="so" style={{ minWidth: 90 }}>
+            {vnd(tienTra(x))}
+          </b>
+        </div>
+      ))}
+      <p className="nho" style={{ margin: '6px 0 0' }}>
+        Gõ số lượng khách trả ở trên, rồi tìm hàng khách lấy mới như bán bình thường.
+      </p>
     </div>
   );
 }
 
 export function HopChonHD({ dong, chon }: { dong: () => void; chon: (id: string) => void }) {
-  return <Hop ten="Đổi hàng" dong={dong}><p className="mo">Tìm hóa đơn khách đã mua, theo mã hóa đơn, tên hoặc số điện thoại khách.</p><GoiY<Dong> goiY="Mã hóa đơn, tên khách" url={(q) => `/api/chung-tu?${thamSo({ loai: 'HD', trang_thai: 'hoan_thanh', q, co: 10 })}`} chon={(p) => chon(p.id)} ve={(p) => <span><b>{p.ma}</b> {p.doi_tac ?? 'Khách lẻ'}<br /><span className="mo nho">{gio(p.thoi_gian)} · {vnd(p.tong)} đ</span></span>} /></Hop>;
+  return (
+    <Hop ten="Đổi hàng" dong={dong}>
+      <p className="mo">Tìm hóa đơn khách đã mua, theo mã hóa đơn, tên hoặc số điện thoại khách.</p>
+      <GoiY<Dong>
+        goiY="Mã hóa đơn, tên khách"
+        url={(q) => `/api/chung-tu?${thamSo({ loai: 'HD', trang_thai: 'hoan_thanh', q, co: 10 })}`}
+        chon={(p) => chon(p.id)}
+        ve={(p) => (
+          <span>
+            <b>{p.ma}</b> {p.doi_tac ?? 'Khách lẻ'}
+            <br />
+            <span className="mo nho">
+              {gio(p.thoi_gian)} · {vnd(p.tong)} đ
+            </span>
+          </span>
+        )}
+      />
+    </Hop>
+  );
 }
 
-export function HopGiao({ cu, san, coKhach, dong, luu }: { cu?: Giao; san: { nguoi_nhan?: string; sdt?: string; dia_chi?: string }; coKhach: boolean; dong: () => void; luu: (g: Giao | undefined) => void }) {
+export function HopGiao({
+  cu,
+  san,
+  coKhach,
+  dong,
+  luu,
+}: {
+  cu?: Giao;
+  san: { nguoi_nhan?: string; sdt?: string; dia_chi?: string };
+  coKhach: boolean;
+  dong: () => void;
+  luu: (g: Giao | undefined) => void;
+}) {
   const co = useCo();
-  const [b, dat] = useState<Giao>(cu ?? { doi_tac_id: '', ten: '', nguoi_nhan: san.nguoi_nhan ?? '', sdt: san.sdt ?? '', dia_chi: san.dia_chi ?? '', phi: 0, thu_ho: false, hen_giao: '', ma_van_don: '', ghi_chu: '' });
+  const [b, dat] = useState<Giao>(
+    cu ?? {
+      doi_tac_id: '',
+      ten: '',
+      nguoi_nhan: san.nguoi_nhan ?? '',
+      sdt: san.sdt ?? '',
+      dia_chi: san.dia_chi ?? '',
+      phi: 0,
+      thu_ho: false,
+      hen_giao: '',
+      ma_van_don: '',
+      ghi_chu: '',
+    },
+  );
   const { data } = useTai<{ dong: Dong[] }>('/api/doi-tac?loai=giao_hang&co=200');
-  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string, bat = false) => <O ten={ten} bat={bat}><input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} /></O>;
+  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string, bat = false) => (
+    <O ten={ten} bat={bat}>
+      <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
+    </O>
+  );
   return (
-    <Hop ten="Giao hàng" dong={dong} duoi={<>{cu && <button className="nut nguy" style={{ marginRight: 'auto' }} onClick={() => luu(undefined)}>Không giao nữa</button>}<button className="nut chinh" disabled={!b.nguoi_nhan.trim() || !b.dia_chi.trim()} onClick={() => luu({ ...b, ten: data?.dong.find((d) => d.id === b.doi_tac_id)?.ten ?? '' })}>Dùng thông tin này</button></>}>
-      <div className="luoi2">{o('nguoi_nhan', 'Người nhận', true)}{o('sdt', 'Điện thoại người nhận')}</div>{o('dia_chi', 'Địa chỉ giao', true)}
-      <div className="luoi2"><O ten="Bên giao hàng"><select value={b.doi_tac_id} onChange={(e) => dat({ ...b, doi_tac_id: e.target.value, ...(e.target.value ? {} : { phi: 0, thu_ho: false }) })}><option value="">Cửa hàng tự giao</option>{data?.dong.map((d) => <option key={d.id} value={d.id}>{d.ten}</option>)}</select></O>
-        {b.doi_tac_id && <><O ten="Phí cửa hàng trả bên giao"><OSo gt={b.phi} toiDa={1e9} doi={(phi) => dat((x) => ({ ...x, phi }))} /></O>{o('ma_van_don', 'Mã vận đơn')}</>}<O ten="Hẹn giao ngày"><input type="date" value={b.hen_giao} onChange={(e) => dat({ ...b, hen_giao: e.target.value })} /></O></div>
-      {b.doi_tac_id && (coKhach && co('ban.no') ? <Tich ten="Nhờ bên giao thu hộ số tiền khách còn thiếu" co={b.thu_ho} doi={(v) => dat({ ...b, thu_ho: v })} /> : <p className="mo">Muốn nhờ thu hộ thì phải chọn khách hàng trước{co('ban.no') ? '' : ' và có quyền cho khách nợ'}.</p>)}
+    <Hop
+      ten="Giao hàng"
+      dong={dong}
+      duoi={
+        <>
+          {cu && (
+            <button className="nut nguy" style={{ marginRight: 'auto' }} onClick={() => luu(undefined)}>
+              Không giao nữa
+            </button>
+          )}
+          <button
+            className="nut chinh"
+            disabled={!b.nguoi_nhan.trim() || !b.dia_chi.trim()}
+            onClick={() => luu({ ...b, ten: data?.dong.find((d) => d.id === b.doi_tac_id)?.ten ?? '' })}
+          >
+            Dùng thông tin này
+          </button>
+        </>
+      }
+    >
+      <div className="luoi2">
+        {o('nguoi_nhan', 'Người nhận', true)}
+        {o('sdt', 'Điện thoại người nhận')}
+      </div>
+      {o('dia_chi', 'Địa chỉ giao', true)}
+      <div className="luoi2">
+        <O ten="Bên giao hàng">
+          <select
+            value={b.doi_tac_id}
+            onChange={(e) => dat({ ...b, doi_tac_id: e.target.value, ...(e.target.value ? {} : { phi: 0, thu_ho: false }) })}
+          >
+            <option value="">Cửa hàng tự giao</option>
+            {data?.dong.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.ten}
+              </option>
+            ))}
+          </select>
+        </O>
+        {b.doi_tac_id && (
+          <>
+            <O ten="Phí cửa hàng trả bên giao">
+              <OSo gt={b.phi} toiDa={1e9} doi={(phi) => dat((x) => ({ ...x, phi }))} />
+            </O>
+            {o('ma_van_don', 'Mã vận đơn')}
+          </>
+        )}
+        <O ten="Hẹn giao ngày">
+          <input type="date" value={b.hen_giao} onChange={(e) => dat({ ...b, hen_giao: e.target.value })} />
+        </O>
+      </div>
+      {b.doi_tac_id &&
+        (coKhach && co('ban.no') ? (
+          <Tich ten="Nhờ bên giao thu hộ số tiền khách còn thiếu" co={b.thu_ho} doi={(v) => dat({ ...b, thu_ho: v })} />
+        ) : (
+          <p className="mo">Muốn nhờ thu hộ thì phải chọn khách hàng trước{co('ban.no') ? '' : ' và có quyền cho khách nợ'}.</p>
+        ))}
       {o('ghi_chu', 'Ghi chú cho người giao')}
-      <p className="mo" style={{ margin: 0 }}>Muốn khách trả thêm tiền ship thì gõ vào ô Thu khác ở màn hình bán. Theo dõi đơn giao trong mục Đơn hàng, Giao hàng.</p>
+      <p className="mo" style={{ margin: 0 }}>
+        Muốn khách trả thêm tiền ship thì gõ vào ô Thu khác ở màn hình bán. Theo dõi đơn giao trong mục Đơn hàng, Giao hàng.
+      </p>
     </Hop>
   );
 }
 
 export function HopQr({ tk, tien, noiDung, dong }: { tk: Dong; tien: number; noiDung: string; dong: () => void }) {
   return (
-    <Hop ten="Khách quét mã để chuyển khoản" dong={dong} duoi={<button className="nut chinh" onClick={dong}>Đóng</button>}>
-      <img alt={`Mã QR chuyển ${vnd(tien)} đồng vào tài khoản ${tk.so_tai_khoan}`} src={`data:image/svg+xml;utf8,${encodeURIComponent(qrChuyen(tk, tien, noiDung))}`} style={{ width: 'min(300px, 100%)', margin: '0 auto', display: 'block' }} />
-      <div style={{ textAlign: 'center' }}><b className="tong-lon">{vnd(tien)} đ</b><p style={{ margin: '6px 0 0' }}>{NGAN_HANG[tk.ngan_hang] ?? tk.ten}, số <b>{tk.so_tai_khoan}</b><br />{tk.chu_tai_khoan}<br />Nội dung: {noiDung}</p></div>
-      <p className="loi" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', margin: 0 }}>App không tự biết tiền đã về. Hãy xem thông báo của ngân hàng rồi mới bấm Thanh toán.</p>
+    <Hop
+      ten="Khách quét mã để chuyển khoản"
+      dong={dong}
+      duoi={
+        <button className="nut chinh" onClick={dong}>
+          Đóng
+        </button>
+      }
+    >
+      <img
+        alt={`Mã QR chuyển ${vnd(tien)} đồng vào tài khoản ${tk.so_tai_khoan}`}
+        src={`data:image/svg+xml;utf8,${encodeURIComponent(qrChuyen(tk, tien, noiDung))}`}
+        style={{ width: 'min(300px, 100%)', margin: '0 auto', display: 'block' }}
+      />
+      <div style={{ textAlign: 'center' }}>
+        <b className="tong-lon">{vnd(tien)} đ</b>
+        <p style={{ margin: '6px 0 0' }}>
+          {NGAN_HANG[tk.ngan_hang] ?? tk.ten}, số <b>{tk.so_tai_khoan}</b>
+          <br />
+          {tk.chu_tai_khoan}
+          <br />
+          Nội dung: {noiDung}
+        </p>
+      </div>
+      <p className="loi" style={{ background: 'var(--warning-soft)', color: 'var(--warning)', margin: 0 }}>
+        App không tự biết tiền đã về. Hãy xem thông báo của ngân hàng rồi mới bấm Thanh toán.
+      </p>
     </Hop>
   );
 }
 
 export function TomGiao({ g, sua, bo }: { g: Giao; sua: () => void; bo: () => void }) {
-  return <div className="hang-nut" style={{ flexWrap: 'nowrap', background: 'var(--accent-soft)', borderRadius: 4, padding: '6px 10px' }}><div style={{ minWidth: 0 }}><b>Giao cho {g.nguoi_nhan}</b><div className="nho">{g.dia_chi}. {g.ten || 'Cửa hàng tự giao'}{g.phi > 0 && `, phí ${vnd(g.phi)}`}{g.thu_ho && ', có thu hộ'}</div></div><button className="nut day" onClick={sua}>Sửa</button><button className="nut trong" aria-label="Bỏ giao hàng" onClick={bo}><X size={16} /></button></div>;
+  return (
+    <div className="hang-nut" style={{ flexWrap: 'nowrap', background: 'var(--accent-soft)', borderRadius: 4, padding: '6px 10px' }}>
+      <div style={{ minWidth: 0 }}>
+        <b>Giao cho {g.nguoi_nhan}</b>
+        <div className="nho">
+          {g.dia_chi}. {g.ten || 'Cửa hàng tự giao'}
+          {g.phi > 0 && `, phí ${vnd(g.phi)}`}
+          {g.thu_ho && ', có thu hộ'}
+        </div>
+      </div>
+      <button className="nut day" onClick={sua}>
+        Sửa
+      </button>
+      <button className="nut trong" aria-label="Bỏ giao hàng" onClick={bo}>
+        <X size={16} />
+      </button>
+    </div>
+  );
 }
-

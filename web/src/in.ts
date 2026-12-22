@@ -6,18 +6,35 @@ import { gio, lay, PHUONG_THUC, soLe, vnd, type Dong, type Toi } from './api.ts'
 
 export const an = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const nhieuDong = (s: string) => an(s).replaceAll('\n', '<br>');
-const TEN: Record<string, string> = { HD: 'HÓA ĐƠN BÁN HÀNG', TH: 'PHIẾU TRẢ HÀNG', PN: 'PHIẾU NHẬP HÀNG', TN: 'PHIẾU TRẢ HÀNG NHẬP', KK: 'PHIẾU KIỂM KHO', CH: 'PHIẾU CHUYỂN HÀNG', XH: 'PHIẾU XUẤT HỦY', DH: 'PHIẾU ĐẶT HÀNG', DN: 'PHIẾU ĐẶT HÀNG NHẬP', SX: 'PHIẾU SẢN XUẤT' };
+const TEN: Record<string, string> = {
+  HD: 'HÓA ĐƠN BÁN HÀNG',
+  TH: 'PHIẾU TRẢ HÀNG',
+  PN: 'PHIẾU NHẬP HÀNG',
+  TN: 'PHIẾU TRẢ HÀNG NHẬP',
+  KK: 'PHIẾU KIỂM KHO',
+  CH: 'PHIẾU CHUYỂN HÀNG',
+  XH: 'PHIẾU XUẤT HỦY',
+  DH: 'PHIẾU ĐẶT HÀNG',
+  DN: 'PHIẾU ĐẶT HÀNG NHẬP',
+  SX: 'PHIẾU SẢN XUẤT',
+};
 const KHO = { K80: ['80mm auto', '3mm'], K58: ['58mm auto', '2mm'], A5: ['A5', '10mm'], A4: ['A4', '14mm'] } as const;
 
 /** In đúng số đã lưu, không tính lại. `tamTinh`: phiếu chưa thanh toán. */
-export function mauIn(p: Dong, tl: Toi['thiet_lap'], o: { tamTinh?: boolean; mau?: MauIn; /** Tài khoản để in mã QR khi khách còn thiếu tiền. */ tk?: Dong } = {}): string {
+export function mauIn(
+  p: Dong,
+  tl: Toi['thiet_lap'],
+  o: { tamTinh?: boolean; mau?: MauIn /** Tài khoản để in mã QR khi khách còn thiếu tiền. */; tk?: Dong } = {},
+): string {
   const m = o.mau ?? mauMacDinh(tl.kho_in);
   const co = (h: Hien) => m.hien.includes(h);
   const tien = !['KK', 'CH', 'XH', 'SX'].includes(p.loai);
   const to = m.kho === 'A4' || m.kho === 'A5';
   const ncc = ['PN', 'TN', 'DN'].includes(p.loai);
   const hang = (nhan: string, so: string, dam = false) => `<tr class="${dam ? 'dam' : ''}"><td>${nhan}</td><td class="p">${so}</td></tr>`;
-  const cong = !tien ? '' : `<table class="cong">
+  const cong = !tien
+    ? ''
+    : `<table class="cong">
     ${hang('Tiền hàng', vnd(p.tien_hang))}
     ${p.giam_gia ? hang('Giảm giá', '-' + vnd(p.giam_gia)) : ''}
     ${p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Chi phí nhập' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
@@ -28,11 +45,18 @@ export function mauIn(p: Dong, tl: Toi['thiet_lap'], o: { tamTinh?: boolean; mau
     ${p.loai === 'DH' ? hang('Đã đặt cọc', vnd(p.da_tra)) : p.loai !== 'HD' && p.loai !== 'DN' ? hang('Đã thanh toán', vnd(p.da_tra)) : ''}
     ${co('no') && p.doi_tac_no ? hang('Tổng nợ hiện tại', vnd(p.doi_tac_no)) : ''}${co('diem') && p.doi_tac_diem ? hang('Điểm tích lũy', vnd(p.doi_tac_diem)) : ''}</table>
     ${co('bang_chu') ? `<p><i>Bằng chữ: ${bangChu(p.tong)}</i></p>` : ''}
-    ${(p.quy ?? []).filter((q: Dong) => !q.dao_cua_id).map((q: Dong) => `<p class="nho">${PHUONG_THUC[q.phuong_thuc]}: ${vnd(q.so_tien)}</p>`).join('')}`;
+    ${(p.quy ?? [])
+      .filter((q: Dong) => !q.dao_cua_id)
+      .map((q: Dong) => `<p class="nho">${PHUONG_THUC[q.phuong_thuc]}: ${vnd(q.so_tien)}</p>`)
+      .join('')}`;
   const ten = (d: Dong) => `${co('ma_hang') ? `${an(d.ma)} ` : ''}${an(d.ten)}`;
   const ngay = (s: string) => an(s.split('-').reverse().join('/'));
-  const lo = (d: Dong) => (!co('lo') || !d.lo ? '' : `<br><span class="nho">${d.theo_doi === 'serial' ? 'Serial' : 'Lô'}: ${d.lo.map((l: Dong) => `${an(l.so_lo)}${l.han_dung ? ` hạn ${ngay(l.han_dung)}` : ''}${d.lo.length > 1 && d.theo_doi !== 'serial' ? ` (${soLe(l.so_luong)})` : ''}`).join(', ')}</span>`);
-  const ghi = (d: Dong) => `${d.thanh_phan ? `<br><span class="nho">${p.loai === 'SX' ? 'Dùng' : 'Gồm'}: ${d.thanh_phan.map((x: Dong) => `${soLe(x.so_luong)} ${an(x.ten)}`).join(', ')}</span>` : ''}${lo(d)}${co('bao_hanh') && p.loai === 'HD' && d.bao_hanh ? `<br><span class="nho">Bảo hành ${d.bao_hanh} tháng</span>` : ''}${co('ghi_chu') && d.ghi_chu ? `<br><i class="nho">${an(d.ghi_chu)}</i>` : ''}`;
+  const lo = (d: Dong) =>
+    !co('lo') || !d.lo
+      ? ''
+      : `<br><span class="nho">${d.theo_doi === 'serial' ? 'Serial' : 'Lô'}: ${d.lo.map((l: Dong) => `${an(l.so_lo)}${l.han_dung ? ` hạn ${ngay(l.han_dung)}` : ''}${d.lo.length > 1 && d.theo_doi !== 'serial' ? ` (${soLe(l.so_luong)})` : ''}`).join(', ')}</span>`;
+  const ghi = (d: Dong) =>
+    `${d.thanh_phan ? `<br><span class="nho">${p.loai === 'SX' ? 'Dùng' : 'Gồm'}: ${d.thanh_phan.map((x: Dong) => `${soLe(x.so_luong)} ${an(x.ten)}`).join(', ')}</span>` : ''}${lo(d)}${co('bao_hanh') && p.loai === 'HD' && d.bao_hanh ? `<br><span class="nho">Bảo hành ${d.bao_hanh} tháng</span>` : ''}${co('ghi_chu') && d.ghi_chu ? `<br><i class="nho">${an(d.ghi_chu)}</i>` : ''}`;
   const thieu = p.loai !== 'HD' || p.trang_thai === 'huy' ? 0 : o.tamTinh ? p.tong - (p.tru_coc ?? 0) : p.tong - p.da_tra;
   // Giấy to thì kẻ cột, giấy cuộn thì xếp hai tầng.
   const bang = to
@@ -61,7 +85,13 @@ export function mauIn(p: Dong, tl: Toi['thiet_lap'], o: { tamTinh?: boolean; mau
   </body></html>`;
 }
 
-export interface MauCo { id: string; loai: string; ten: string; mac_dinh: boolean; cau_hinh: MauIn }
+export interface MauCo {
+  id: string;
+  loai: string;
+  ten: string;
+  mac_dinh: boolean;
+  cau_hinh: MauIn;
+}
 /** In bằng mẫu được chọn, hoặc mẫu mặc định của loại phiếu. */
 export async function inChungTu(p: Dong, tl: Toi['thiet_lap'], mauId?: string) {
   const ds = (await lay<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).filter((m) => m.loai === p.loai);

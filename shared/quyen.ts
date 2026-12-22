@@ -25,6 +25,8 @@ export const QUYEN = {
   'quy.xem': ['Sổ quỹ', 'Xem sổ quỹ'],
   'quy.lap': ['Sổ quỹ', 'Lập và hủy phiếu thu, chi'],
   'bao_cao.xem': ['Báo cáo', 'Xem báo cáo'],
+  'du_lieu.xuat': ['Báo cáo', 'Xuất dữ liệu ra file, xem đủ số điện thoại khách'],
+  'thue.sua': ['Báo cáo', 'Ghi số hóa đơn điện tử'],
   'cham_cong.sua': ['Nhân viên', 'Hồ sơ, lịch làm, chấm công'],
   'luong.xem': ['Nhân viên', 'Mức lương, hoa hồng, trả lương'],
   'thiet_lap.sua': ['Thiết lập', 'Sửa thiết lập, người dùng, chi nhánh'],

@@ -13,6 +13,21 @@ export function chiaTron(a: bigint, b: bigint): bigint {
 /** R01: thành tiền trước giảm = làm tròn (SL × đơn giá). */
 export const tienDong = (sl: number | string, donGia: number): number => Number(chiaTron(nghin(sl) * BigInt(donGia), 1000n));
 
+/** Số tiền có phần lẻ (giá vốn 4 số lẻ của cơ sở dữ liệu) về đồng nguyên, tính bằng số nguyên lớn, nửa đồng thì ra xa số 0. */
+export const veDong = (s: number | string): number => {
+  const chu = typeof s === 'number' ? s.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }) : s;
+  return Number(chiaTron(docThapPhan(chu, 6), 1_000_000n));
+};
+
+/** Mã thuế suất GTGT. '' là chưa khai, KCT là không chịu thuế. */
+export const THUE = ['', 'KCT', '0', '5', '8', '10'] as const;
+export type Thue = (typeof THUE)[number];
+/** Giá bán đã gồm thuế: tiền thuế nằm trong một số tiền, làm tròn tới đồng. */
+export const thueTrong = (tien: number, ma: string): number => {
+  const r = BigInt(/^\d+$/.test(ma) ? ma : 0);
+  return Number(chiaTron(BigInt(tien) * r, 100n + r));
+};
+
 /** % của một số tiền, làm tròn tới đồng. Phần trăm tối đa 2 số lẻ. */
 export const phanTram = (tien: number, pt: number): number => Number(chiaTron(BigInt(tien) * BigInt(Math.round(pt * 100)), 10000n));
 
@@ -121,7 +136,13 @@ export function buocKho(ton: Ton, sl: bigint, giaTri?: bigint): { moi: Ton; giaT
 
 /** R20: chữ thường, bỏ dấu, gộp khoảng trắng. */
 export const boDau = (s: string): string =>
-  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** "123.4500" -> BigInt theo số chữ số lẻ. */
 export function docThapPhan(s: string | number, le: number): bigint {

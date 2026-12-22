@@ -1,0 +1,153 @@
+// Đối soát: cộng lại từ chứng từ gốc rồi so với số dư đang giữ. Không sửa gì, chỉ báo chỗ lệch.
+
+import { suKien } from './an-ninh.ts';
+import type { Db, Tx } from './db.ts';
+
+export interface MucDoiSoat {
+  ma: string;
+  ten: string;
+  so_sach: number;
+  chung_tu: number;
+  lech: { ten: string; so_sach: string; chung_tu: string }[];
+}
+interface CauHoi {
+  ma: string;
+  ten: string;
+  /** Trả về mỗi dòng: ten, so_sach, chung_tu. $1 là chi nhánh, trống là mọi chi nhánh. */
+  sql: string;
+  soLuong?: boolean;
+}
+const CN = (c: string) => `($1::uuid is null or ${c} = $1)`;
+const CO_DAU = `case p.chieu when 'thu' then p.so_tien else -p.so_tien end`;
+const CAU: CauHoi[] = [
+  {
+    ma: 'ton',
+    ten: 'Số lượng tồn với thẻ kho',
+    soLuong: true,
+    sql: `select h.ma || ' ' || h.ten as ten, k.so_luong as so_sach, coalesce(s.sl, 0) as chung_tu from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id
+      left join (select chi_nhanh_id, hang_hoa_id, sum(so_luong) as sl from the_kho group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'gia_tri_ton',
+    ten: 'Giá trị tồn với thẻ kho',
+    sql: `select h.ma || ' ' || h.ten as ten, k.gia_tri as so_sach, coalesce(s.gt, 0) as chung_tu from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id
+      left join (select chi_nhanh_id, hang_hoa_id, sum(gia_tri + dieu_chinh) as gt from the_kho group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'lo',
+    ten: 'Từng lô, serial với sổ lô',
+    soLuong: true,
+    sql: `select h.ma || ' ' || l.so_lo as ten, k.so_luong as so_sach, coalesce(s.sl, 0) as chung_tu from ton_lo k join lo_hang l on l.id = k.lo_id join hang_hoa h on h.id = l.hang_hoa_id
+      left join (select chi_nhanh_id, lo_id, sum(so_luong) as sl from the_lo group by 1, 2) s using (chi_nhanh_id, lo_id) where ${CN('k.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'serial',
+    ten: 'Tồn của hàng theo serial với số serial còn trong kho',
+    soLuong: true,
+    sql: `select h.ma || ' ' || h.ten as ten, k.so_luong as so_sach, coalesce((select sum(t.so_luong) from ton_lo t join lo_hang l on l.id = t.lo_id where l.hang_hoa_id = h.id and t.chi_nhanh_id = k.chi_nhanh_id), 0) as chung_tu
+      from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id and h.theo_doi = 'serial' where ${CN('k.chi_nhanh_id')}`,
+  },
+  ...(
+    [
+      ['khach', 'Khách nợ với sổ nợ'],
+      ['ncc', 'Nợ nhà cung cấp với sổ nợ'],
+      ['giao_hang', 'Bên giao hàng với sổ nợ'],
+    ] as const
+  ).map(([loai, ten]) => ({
+    ma: `no_${loai}`,
+    ten,
+    sql: `select d.ma as ten, d.no as so_sach, coalesce(s.t, 0) as chung_tu from doi_tac d left join (select doi_tac_id, sum(so_tien) as t from so_no group by 1) s on s.doi_tac_id = d.id where d.loai = '${loai}' and ${CN('d.chi_nhanh_id')}`,
+  })),
+  {
+    ma: 'quy_chung_tu',
+    ten: 'Tiền ghi trên chứng từ với phiếu thu, chi',
+    sql: `select c.ma as ten, case when c.trang_thai = 'huy' then 0 when c.loai in ('HD','TN') then c.da_tra - c.tru_coc else -(c.da_tra + c.chi_phi_khac) end as so_sach, coalesce((select sum(${CO_DAU}) from phieu_quy p where p.chung_tu_id = c.id), 0) as chung_tu
+      from chung_tu c where c.loai in ('HD','TH','PN','TN') and c.trang_thai <> 'tam' and ${CN('c.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'quy_no',
+    ten: 'Phiếu thu nợ, trả nợ với sổ nợ',
+    sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select abs(sum(n.so_tien)) from so_no n where n.phieu_id = p.id), 0) as chung_tu from phieu_quy p where p.loai in ('thu_no','tra_no') and ${CN('p.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'coc',
+    ten: 'Tiền cọc còn giữ với phiếu cọc',
+    sql: `select c.ma as ten, c.coc_con as so_sach, coalesce((select sum(${CO_DAU}) from phieu_quy p where p.chung_tu_id = c.id), 0) - coalesce((select sum(h.tru_coc) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy'), 0) as chung_tu
+      from chung_tu c where c.loai = 'DH' and ${CN('c.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'dong',
+    ten: 'Tổng chứng từ với tổng các dòng',
+    sql: `select c.ma as ten, c.tong - (case c.loai when 'TH' then -c.phu_phi else c.phu_phi end) as so_sach, coalesce((select sum(d.thanh_tien - d.giam_phan_bo) from chung_tu_dong d where d.chung_tu_id = c.id), 0) as chung_tu
+      from chung_tu c where c.loai in ('HD','TH','PN','TN','DH','DN') and ${CN('c.chi_nhanh_id')}`,
+  },
+];
+
+export async function doiSoat(t: Tx, chiNhanh: string | null = null): Promise<MucDoiSoat[]> {
+  const kq: MucDoiSoat[] = [];
+  for (const c of CAU) {
+    const [s] = await t.q<{ so_sach: string; chung_tu: string }>(
+      `select coalesce(sum(so_sach), 0)::numeric(24,4) as so_sach, coalesce(sum(chung_tu), 0)::numeric(24,4) as chung_tu from (${c.sql}) x`,
+      [chiNhanh],
+    );
+    const lech = await t.q<MucDoiSoat['lech'][number]>(
+      `select ten, so_sach::text, chung_tu::text from (${c.sql}) x where so_sach is distinct from chung_tu order by ten limit 100`,
+      [chiNhanh],
+    );
+    kq.push({ ma: c.ma, ten: c.ten, so_sach: Number(s?.so_sach ?? 0), chung_tu: Number(s?.chung_tu ?? 0), lech });
+  }
+  return kq;
+}
+
+/** Két tiền mặt: ca đã kết mà số đếm khác số phải có. */
+export const caLech = (t: Tx, chiNhanh: string, tu: string, den: string) =>
+  t.q(
+    `select a.id, n.ten as nguoi, a.mo_luc, a.ket_luc, a.tien_phai_co, a.tien_dem, a.tien_dem - a.tien_phai_co as lech, a.ly_do from ca_lam a join nguoi_dung n on n.id = a.nguoi_dung_id
+      where a.chi_nhanh_id = $1 and a.ket_luc is not null and a.tien_dem <> a.tien_phai_co and a.ket_luc >= ($2::date)::timestamp at time zone 'Asia/Ho_Chi_Minh' and a.ket_luc < ($3::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh' order by a.ket_luc desc limit 500`,
+    [chiNhanh, tu, den],
+  );
+
+/** Kiểm chuỗi băm của nhật ký thao tác. Trả về dòng đầu tiên bị sửa hoặc bị xóa. */
+export async function kiemNhatKy(t: Tx): Promise<{ so_dong: number; sai: number | null }> {
+  const [r] = await t.q<{ so_dong: number; sai: number | null }>(
+    `select count(*)::int as so_dong, min(x.stt) filter (where x.bam is distinct from x.dung or x.noi <> x.thu) as sai from (
+       select k.stt, k.noi, k.bam, row_number() over (order by k.noi) as thu, bam_nhat_ky(coalesce(lag(k.bam) over (order by k.noi), ''), k, k.noi) as dung from nhat_ky k where k.noi is not null) x`,
+  );
+  const [d] = await t.q<{ noi: number; bam: string }>('select noi, bam from nhat_ky_dau');
+  const [c] = await t.q<{ stt: number; bam: string }>('select stt, bam from nhat_ky where noi is not null order by noi desc limit 1');
+  const so_dong = r?.so_dong ?? 0;
+  if (r?.sai) return { so_dong, sai: r.sai };
+  // Mất dòng cuối: con số ở đầu chuỗi lớn hơn số dòng còn lại.
+  return { so_dong, sai: d && (d.noi !== so_dong || (c && c.bam !== d.bam)) ? (c?.stt ?? 0) + 1 : null };
+}
+
+/** Việc chạy hằng ngày: đối soát mọi chi nhánh, kiểm chuỗi nhật ký; có lệch thì báo chủ cửa hàng. */
+export async function doiSoatHangNgay(db: Db) {
+  const lech = (await doiSoat(db)).filter((m) => m.lech.length);
+  for (const m of lech)
+    await suKien(
+      db,
+      'doi_soat_lech',
+      `${m.ten}: lệch ${m.lech.length} chỗ, đầu tiên là ${m.lech[0]?.ten} (sổ ${m.lech[0]?.so_sach}, chứng từ ${m.lech[0]?.chung_tu})`,
+      { nang: true },
+    );
+  const nk = await kiemNhatKy(db);
+  if (nk.sai) await suKien(db, 'nhat_ky_sai', `Nhật ký thao tác bị sửa hoặc xóa từ dòng ${nk.sai}`, { nang: true });
+  return { lech: lech.length, nhat_ky_sai: nk.sai };
+}
+
+/** Dọn dữ liệu hết hạn. Nhật ký thao tác, chứng từ, sổ không bao giờ bị dọn (luật kế toán: giữ từ 10 năm). */
+export async function donDep(db: Db) {
+  const xoa = async (sql: string) => (await db.q<{ n: number }>(`with x as (${sql} returning 1) select count(*)::int as n from x`))[0]?.n ?? 0;
+  return {
+    phien: await xoa('delete from phien where het_han < now()'),
+    ma_cu: await xoa(`delete from phien_ma_cu where luc < now() - interval '31 days'`),
+    chan_thu: await xoa(`delete from chan_thu where den < now() - interval '1 day'`),
+    dat_lai: await xoa(`delete from dat_lai_mk where het_han < now() - interval '1 day'`),
+    lenh: await xoa(`delete from lenh_da_ghi where luc < now() - interval '7 days'`),
+    may: await xoa(
+      `delete from thiet_bi m where dung_luc < now() - interval '180 days' and not exists (select 1 from phien p where p.thiet_bi_id = m.id)`,
+    ),
+    su_kien: await xoa(`delete from su_kien where thoi_gian < now() - interval '2 years'`),
+  };
+}

@@ -15,7 +15,11 @@ export function bangChu(n: number): string {
   const doc = (x: number, du: boolean): string[] => {
     if (x >= 1e9) return [...doc(Math.floor(x / 1e9), false), 'tỷ', ...(x % 1e9 ? doc(x % 1e9, true) : [])];
     const r: string[] = [];
-    for (const [m, ten] of [[1e6, 'triệu'], [1e3, 'nghìn'], [1, '']] as const) {
+    for (const [m, ten] of [
+      [1e6, 'triệu'],
+      [1e3, 'nghìn'],
+      [1, ''],
+    ] as const) {
       const k = Math.floor(x / m) % 1000;
       if (!k) continue;
       r.push(...baSo(k, du || r.length > 0), ...(ten ? [ten] : []));
