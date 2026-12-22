@@ -13,6 +13,8 @@ export type LoaiSuKien =
   | 'ma2'
   | 'doi_soat_lech'
   | 'nhat_ky_sai'
+  | 'mat_mang'
+  | 'xem_nhieu_khach'
   | 'he_thong';
 let gui: ((cau: string) => void) | undefined;
 /** Nơi gửi cảnh báo ra ngoài (tùy chọn, cấu hình CANH_BAO_URL). Chỉ gửi câu ngắn, không kèm dữ liệu khách. */

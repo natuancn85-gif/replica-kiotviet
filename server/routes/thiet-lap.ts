@@ -103,6 +103,9 @@ export function routeThietLap(app: Hono<Bien>) {
     can(x, 'thiet_lap.sua');
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, zCn);
+    if (!x.nd.chiNhanh.some((k) => k.id === id && k.quyen?.includes('thiet_lap.sua'))) {
+      if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Bạn không quản lý chi nhánh này');
+    }
     if (!b.hoat_dong && id === x.cn) throw vuong('Đang làm việc ở chi nhánh này nên không ngừng được');
     return c.json(
       await motLan(x, async (t) => {

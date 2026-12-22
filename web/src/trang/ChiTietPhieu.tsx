@@ -4,11 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { AnTien, DongPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { tienTraDong } from '../../../shared/tinh.ts';
-import { gio, gui, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
+import { gio, gui, layChiNhanh, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { guiChon, type LoDong, NutLo, ngayLo } from './Lo.tsx';
+import { useTraBang } from './TraBang.tsx';
 
 type PhieuXem = AnTien<PhieuDayDu>;
 
@@ -29,16 +30,6 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
   SX: { ten: 'Sản xuất', quyen: ['kho.san_xuat'], lap: 'kho.san_xuat', rong: 'Chưa có phiếu sản xuất nào khớp' },
 };
 export const LA_KHO = ['KK', 'CH', 'XH', 'SX'];
-export const ChonPT = ({ gt, doi }: { gt: string; doi: (s: string) => void }) => (
-  <select aria-label="Trả bằng" value={gt} onChange={(e) => doi(e.target.value)}>
-    {Object.entries(PHUONG_THUC).map(([k, t]) => (
-      <option key={k} value={k}>
-        {t}
-      </option>
-    ))}
-  </select>
-);
-
 /** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
 export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   const [mo, dat] = useState(false);
@@ -395,14 +386,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           lam={async (ly_do) => (await gui(`/api/chung-tu/${p.id}/huy`, { ly_do }), bao(`Đã hủy ${p.ma}`), xong())}
         />
       )}
-      {hop === 'ket' && (
-        <XacNhan
-          cau={`Kết thúc ${p.ma}, không giao phần còn lại?${p.coc_con ? ` Trả lại khách ${vnd(p.coc_con)} đ tiền cọc bằng tiền mặt.` : ''}`}
-          nut="Kết thúc đơn"
-          dong={() => datHop(null)}
-          lam={async () => (await gui(`/api/chung-tu/${p.id}/ket-thuc`), bao(`Đã kết thúc ${p.ma}`), xong())}
-        />
-      )}
+      {hop === 'ket' && <HopKetThuc p={p} dong={() => datHop(null)} xong={xong} />}
       {hop === 'nhan' && (
         <XacNhan
           cau={`Nhận ${p.dong.length} mặt hàng của ${p.ma} vào kho chi nhánh này?`}
@@ -430,6 +414,41 @@ export const Lech = ({ n }: { n: number }) => (
   </b>
 );
 
+/** Kết thúc đơn đặt: tiền cọc trả lại bằng đúng cách khách đã đặt, trừ khi người dùng chọn khác. */
+function HopKetThuc({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => void }) {
+  const coc = p.quy.find((q) => q.chieu === 'thu' && !q.da_huy);
+  const tra = useTraBang(coc?.phuong_thuc ?? 'tien_mat', coc?.tai_khoan_id);
+  const l = useLenh();
+  return (
+    <Hop
+      ten={`Kết thúc ${p.ma}`}
+      dong={dong}
+      duoi={
+        <button
+          type="button"
+          className="nut nguy"
+          disabled={l.dang}
+          onClick={() =>
+            l.chay(async () => (await gui(`/api/chung-tu/${p.id}/ket-thuc`, p.coc_con ? tra.gui : {}), bao(`Đã kết thúc ${p.ma}`), xong()))
+          }
+        >
+          Kết thúc đơn
+        </button>
+      }
+    >
+      <p>Đơn sẽ đóng lại, không giao phần còn thiếu.</p>
+      {!!p.coc_con && (
+        <>
+          <p>
+            Trả lại khách <b>{vnd(p.coc_con)} đ</b> tiền cọc. Hãy chọn đúng nơi tiền đi ra.
+          </p>
+          <div className="luoi2">{tra.o('Trả tiền cọc bằng')}</div>
+        </>
+      )}
+    </Hop>
+  );
+}
+
 /** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
 function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => void }) {
   const ban = p.loai === 'HD';
@@ -437,7 +456,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
   const [sl, datSl] = useState<Record<string, number>>({});
   const [lo, datLo] = useState<Record<string, LoDong[]>>({});
   const [phi, datPhi] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const [ghi, datGhi] = useState('');
   const l = useLenh();
   const con = (d: DongPhieu) => Number(d.so_luong) - Number(d.so_da_tra);
@@ -463,7 +482,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
             l.chay(async () => {
               const chung = {
                 khoa_lap: khoa,
-                phuong_thuc: pt,
+                ...tra.gui,
                 ghi_chu: ghi,
                 dong: chon.map((d) => ({ dong_goc_id: d.id, so_luong: sl[d.id], lo: guiChon(lo[d.id]) })),
               };
@@ -551,9 +570,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
                 <OSo gt={phi} toiDa={tien} doi={datPhi} />
               </O>
             )}
-            <O ten={ban ? 'Trả tiền khách bằng' : 'Nhận tiền bằng'}>
-              <ChonPT gt={pt} doi={datPt} />
-            </O>
+            {tra.o(ban ? 'Trả tiền khách bằng' : 'Nhận tiền bằng')}
             <O ten="Ghi chú">
               <input value={ghi} onChange={(e) => datGhi(e.target.value)} />
             </O>

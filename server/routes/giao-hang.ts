@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau } from '../../shared/tinh.ts';
 import { zGiao } from '../chung-tu.ts';
-import type { BangChungTu } from '../db.ts';
+import type { BangChungTu, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiNo } from '../so-cai.ts';
@@ -23,6 +23,16 @@ interface DonGiao {
   trang_thai: keyof typeof TRANG_THAI;
 }
 const zTt = z.enum(['cho_giao', 'dang_giao', 'da_giao', 'dang_hoan', 'da_hoan']);
+
+/** Số khách còn phải trả của đúng hóa đơn này, sau khi trừ hàng trả và các lần đã thu nợ. */
+async function conPhaiThu(t: Tx, hd: string) {
+  const [r] = await t.q<{ n: number }>(
+    `select greatest(0, least(c.tong - c.da_tra - coalesce((select sum(h.tong - h.da_tra) from chung_tu h where h.goc_id = c.id and h.loai = 'TH' and h.trang_thai <> 'huy'), 0),
+       coalesce((select d.no from doi_tac d where d.id = c.doi_tac_id), 0)))::bigint as n from chung_tu c where c.id = $1`,
+    [hd],
+  );
+  return r!.n;
+}
 
 export function routeGiaoHang(app: Hono<Bien>) {
   app.get('/api/giao-hang', async (c) => {
@@ -60,8 +70,8 @@ export function routeGiaoHang(app: Hono<Bien>) {
     const id = zId.parse(c.req.param('id'));
     const b = await body(c, zGiao.omit({ thu_ho: true }).extend({ thu_ho: z.number().int().min(0).max(1e12) }));
     await motLan(x, async (t) => {
-      const [g] = await t.q<DonGiao & { ma: string; chi_nhanh_id: string; con_no: number }>(
-        'select g.*, c.ma, c.chi_nhanh_id, c.tong - c.da_tra as con_no from giao_hang g join chung_tu c on c.id = g.chung_tu_id where g.chung_tu_id = $1 for update of g',
+      const [g] = await t.q<DonGiao & { ma: string; chi_nhanh_id: string }>(
+        'select g.*, c.ma, c.chi_nhanh_id from giao_hang g join chung_tu c on c.id = g.chung_tu_id where g.chung_tu_id = $1 for update of g',
         [id],
       );
       if (!g || g.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đơn giao này');
@@ -72,7 +82,8 @@ export function routeGiaoHang(app: Hono<Bien>) {
       )
         throw new Loi(400, 'Bên giao hàng không thuộc chi nhánh này');
       if (!b.doi_tac_id && (b.phi || b.thu_ho)) throw new Loi(400, 'Chọn bên giao hàng để ghi phí hoặc nhờ thu hộ');
-      if (b.thu_ho > g.con_no) throw vuong(`Khách chỉ còn thiếu ${tien(g.con_no)} của hóa đơn này`);
+      const con = await conPhaiThu(t, id);
+      if (b.thu_ho > con) throw vuong(`Khách chỉ còn thiếu ${tien(con)} của hóa đơn này`);
       await t.q(
         'update giao_hang set doi_tac_id=$2, nguoi_nhan=$3, sdt=$4, dia_chi=$5, ma_van_don=$6, phi=$7, thu_ho=$8, hen_giao=$9, ghi_chu=$10, sua_luc=now() where chung_tu_id=$1',
         [id, b.doi_tac_id ?? null, b.nguoi_nhan, b.sdt, b.dia_chi, b.ma_van_don, b.phi, b.thu_ho, b.hen_giao ?? null, b.ghi_chu],
@@ -104,6 +115,14 @@ export function routeGiaoHang(app: Hono<Bien>) {
       if ((vao || ra) && g.doi_tac_id) {
         const dau = vao ? 1 : -1;
         await t.q('select 1 from doi_tac where id = any($1::uuid[]) order by id for update', [[g.doi_tac_id, ct.doi_tac_id].filter(Boolean)]);
+        if (vao && g.thu_ho) {
+          // Khách có thể đã trả nợ hoặc trả hàng sau khi lập đơn giao.
+          const con = await conPhaiThu(t, id);
+          if (g.thu_ho > con)
+            throw vuong(
+              `Tiền thu hộ đang ghi ${tien(g.thu_ho)} nhưng khách chỉ còn thiếu ${tien(con)} của hóa đơn này. Bấm Sửa thông tin giao, ghi lại Tiền thu hộ bằng số bên giao đã thu thật rồi bấm Đã giao lại`,
+            );
+        }
         if (g.thu_ho) {
           await ghiNo(t, {
             doiTac: ct.doi_tac_id!, // khách lẻ luôn trả đủ nên không có tiền thu hộ

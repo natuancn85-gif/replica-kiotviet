@@ -12,7 +12,7 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 4. Bấm **Bán hàng** để mở quầy, hoặc **Quản lý** để xem hàng hóa, báo cáo.
 5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại.
 
-**Đặt PIN để lần sau vào nhanh:** bấm tên mình ở góc trên bên phải, chọn **Tài khoản của tôi**, mở **PIN vào nhanh**, gõ mật khẩu đang dùng và PIN mới từ 4 đến 6 số. Lần sau chỉ cần chọn tên và gõ PIN. PIN sai 5 lần thì phải gõ lại mật khẩu.
+**Đặt PIN để lần sau vào nhanh:** bấm tên mình ở góc trên bên phải, chọn **Tài khoản của tôi**, mở **PIN vào nhanh**, gõ mật khẩu đang dùng và PIN mới từ 4 đến 6 số. Lần sau chỉ cần chọn tên và gõ PIN. PIN sai 5 lần thì phải gõ lại mật khẩu. Ai đã bật mã hai bước thì sau PIN vẫn phải gõ mã 6 số. Đổi mật khẩu thì PIN cũ bị xóa, cần thì đặt lại.
 
 **Bật mã hai bước:** cũng ở **Tài khoản của tôi**, mở **Xác thực hai bước**. Cài ứng dụng Google Authenticator trên điện thoại, bấm dấu cộng, quét mã QR trên màn hình, rồi gõ 6 số hiện ra. Cất các mã dự phòng vào nơi an toàn, dùng khi mất điện thoại.
 
@@ -29,6 +29,12 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 **Trả bằng nhiều cách:** thêm cách trả ở phần thanh toán, gõ số tiền từng cách. Phần thiếu tự ghi vào nợ của khách.
 
 **Mất mạng:** cứ bán như thường. Hóa đơn báo "chờ gửi" và tự gửi khi có mạng. Đừng xóa dữ liệu trình duyệt lúc còn hóa đơn chờ gửi.
+
+Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho hoặc quá hạn mức nợ thì app giữ lại chờ duyệt. Người quản lý làm như sau, trên đúng máy đó:
+
+1. Đăng nhập bằng tài khoản của mình, mở **Bán hàng**.
+2. Bấm nút màu vàng có chữ "chờ duyệt" ở phía trên.
+3. Đọc lý do ở từng hóa đơn. Đồng ý thì bấm **Duyệt và gửi**.
 
 **Lỡ tải lại trang:** đơn đang nhập dở vẫn còn.
 
@@ -47,11 +53,11 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 
 - **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
-- **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ.
+- **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
 
 ## Thu nợ, trả nợ
 
-Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
+Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
 
 ## Việc của chủ cửa hàng
 

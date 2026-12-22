@@ -12,6 +12,8 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 
 Bảng có dữ liệu cá nhân: `chi_nhanh`, `doi_tac`, `giao_hang`, `nguoi_dung`, `nhan_vien`, `phien`, `su_kien`. Bài thử báo đỏ khi có bảng mới chứa điện thoại, địa chỉ, email mà chưa ghi vào dòng này.
 
+Bảng `khach_da_xem` ghi hôm nay ai đã xem đủ số điện thoại của những khách nào (chỉ mã hồ sơ, không có số). Người không có quyền xuất dữ liệu xem đủ số của tối đa 300 khách mỗi ngày; quá mức thì số bị che và chủ được báo. Dòng của ngày cũ tự xóa.
+
 **Không thu:** số căn cước, ngày sinh, ảnh khách, vị trí. Bài thử `test/an-ninh.test.ts` 1.25 báo đỏ nếu có ai thêm cột căn cước.
 
 ## Khách yêu cầu xóa

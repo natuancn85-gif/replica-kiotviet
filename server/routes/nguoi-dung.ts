@@ -40,28 +40,56 @@ const zNd = z.object({
   tao_nhan_vien: z.boolean().default(false),
 });
 
-/** Quyền thật của một người ở mọi chi nhánh, để không ai sửa được người có quyền cao hơn mình. */
-const quyenCua = async (t: Tx, id: string): Promise<{ vai_tro: string; quyen: string[]; chi_nhanh: string[] } | undefined> =>
-  (
-    await t.q<{ vai_tro: string; quyen: string[]; chi_nhanh: string[] }>(
-      `select n.vai_tro, array(select distinct q from (select unnest(v.quyen) q union select unnest(n.quyen_them) union select unnest(r.quyen) from nguoi_dung_chi_nhanh k join vai_tro r on r.ma = k.vai_tro where k.nguoi_dung_id = n.id) s) as quyen,
-      array(select k.chi_nhanh_id::text from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id) as chi_nhanh from nguoi_dung n join vai_tro v on v.ma = n.vai_tro where n.id = $1`,
-      [id],
-    )
-  )[0];
+/** Quyền thật của một người, từng chi nhánh một, để không ai sửa được người có quyền cao hơn mình. */
+interface QuyenTungNoi {
+  vai_tro: string;
+  chi_nhanh: { id: string; vai_tro: string | null; quyen: string[] }[];
+}
+const quyenCua = async (t: Tx, id: string): Promise<QuyenTungNoi | undefined> => {
+  const [n] = await t.q<{ vai_tro: string }>('select vai_tro from nguoi_dung where id = $1', [id]);
+  return (
+    n && {
+      vai_tro: n.vai_tro,
+      chi_nhanh: await t.q<QuyenTungNoi['chi_nhanh'][number]>(
+        `select k.chi_nhanh_id as id, k.vai_tro, array(select unnest(v.quyen) union select unnest(n.quyen_them) except select unnest(n.quyen_bot)) as quyen
+          from nguoi_dung_chi_nhanh k join nguoi_dung n on n.id = k.nguoi_dung_id join vai_tro v on v.ma = coalesce(k.vai_tro, n.vai_tro) where k.nguoi_dung_id = $1`,
+        [id],
+      ),
+    }
+  );
+};
 /** Chi nhánh mà người này được quản lý người dùng. */
 const cnQuanLy = (x: NguCanh) => x.nd.chiNhanh.filter((k) => k.quyen?.includes('thiet_lap.sua')).map((k) => k.id);
+/** Có quyền nào mà chính người đang thao tác không có ở chi nhánh đó. */
+const vuotQuyen = (x: NguCanh, cn: string, quyen: string[]) => {
+  const cua = x.nd.chiNhanh.find((k) => k.id === cn)?.quyen ?? [];
+  return quyen.some((q) => !cua.includes(q));
+};
 
-async function canSua(t: Tx, x: NguCanh, id: string) {
+async function canSua(t: Tx, x: NguCanh, id: string, hoSoMinh = false) {
   await t.q('select 1 from nguoi_dung where id = $1 for update', [id]);
   const cu = await quyenCua(t, id);
   if (!cu) throw new Loi(404, 'Không thấy người dùng');
-  if (x.nd.vaiTro === 'chu') return cu;
-  if (cu.vai_tro === 'chu' || cu.quyen.some((q) => !x.nd.quyen.has(q))) throw new Loi(403, 'Không sửa được người có quyền cao hơn bạn');
+  if (x.nd.vaiTro === 'chu' || (hoSoMinh && id === x.nd.id)) return cu;
   const duoc = cnQuanLy(x);
-  if (cu.chi_nhanh.some((k) => !duoc.includes(k))) throw new Loi(403, 'Người này làm ở chi nhánh bạn không quản lý');
+  if (cu.vai_tro !== 'chu' && cu.chi_nhanh.some((k) => !duoc.includes(k.id))) throw new Loi(403, 'Người này làm ở chi nhánh bạn không quản lý');
+  if (cu.vai_tro === 'chu' || cu.chi_nhanh.some((k) => vuotQuyen(x, k.id, k.quyen))) throw new Loi(403, 'Không sửa được người có quyền cao hơn bạn');
   return cu;
 }
+
+/** Những ô quyết định một người được làm gì, ở đâu, lúc nào. Không ai tự đổi được các ô này của mình, trừ chủ cửa hàng. */
+const phanQuyen = (o: {
+  quyen_them: string[];
+  quyen_bot: string[];
+  gio_vao: Record<string, unknown> | null | undefined;
+  chi_nhanh: { id: string; vai_tro: string | null }[];
+}) =>
+  JSON.stringify([
+    [...o.quyen_them].sort(),
+    [...o.quyen_bot].sort(),
+    Object.entries(o.gio_vao ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    o.chi_nhanh.map((k) => `${k.id} ${k.vai_tro ?? ''}`).sort(),
+  ]);
 
 export function routeNguoiDung(app: Hono<Bien>) {
   app.get('/api/nguoi-dung/ten', async (c) => {
@@ -88,6 +116,8 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const b = await body(c, zNd);
     const laChu = x.nd.vaiTro === 'chu';
     if (!id && !b.mat_khau) throw new Loi(400, 'Chưa nhập mật khẩu');
+    // Ở mục Tài khoản của tôi có hỏi mật khẩu đang dùng, để người ngồi nhờ máy không đổi được.
+    if (id === x.nd.id && b.mat_khau) throw vuong('Đổi mật khẩu của mình ở mục Tài khoản của tôi');
     if (b.vai_tro !== 'chu' && !b.chi_nhanh.length) throw new Loi(400, 'Chưa chọn chi nhánh làm việc');
     if (new Set(b.chi_nhanh.map((k) => k.id)).size !== b.chi_nhanh.length) throw new Loi(400, 'Một chi nhánh bị chọn hai lần');
     if (b.chi_nhanh.some((k) => k.vai_tro === 'chu'))
@@ -100,11 +130,15 @@ export function routeNguoiDung(app: Hono<Bien>) {
       const dung = [b.vai_tro, ...b.chi_nhanh.map((k) => k.vai_tro).filter((v): v is string => !!v)];
       if (dung.some((v) => !vt.has(v))) throw new Loi(400, 'Vai trò không hợp lệ');
       // Không ai cấp được quyền, chi nhánh mà chính mình không có.
-      if (!laChu) {
-        const cap = [...dung.flatMap((v) => vt.get(v)!.quyen), ...b.quyen_them];
+      // Hồ sơ của chính mình thì xét riêng ở dưới: các ô phân quyền phải giữ nguyên.
+      if (!laChu && id !== x.nd.id) {
+        const sauBot = (quyen: string[]) => [...quyen, ...b.quyen_them].filter((q) => !(b.quyen_bot as string[]).includes(q));
+        const cap = sauBot(dung.flatMap((v) => vt.get(v)!.quyen));
         if (b.vai_tro === 'chu' || cap.some((q) => !x.nd.quyen.has(q))) throw new Loi(403, 'Không cấp được vai trò cao hơn vai trò của bạn');
         const duoc = cnQuanLy(x);
         if (b.chi_nhanh.some((k) => !duoc.includes(k.id))) throw new Loi(403, 'Không gán được chi nhánh bạn không quản lý');
+        if (b.chi_nhanh.some((k) => vuotQuyen(x, k.id, sauBot(vt.get(k.vai_tro ?? b.vai_tro)!.quyen))))
+          throw new Loi(403, 'Không cấp được vai trò cao hơn vai trò của bạn ở chi nhánh đó');
       }
       const o = {
         ten_dang_nhap: b.ten_dang_nhap,
@@ -120,27 +154,30 @@ export function routeNguoiDung(app: Hono<Bien>) {
       const k = Object.keys(o);
       let nid = id;
       if (id) {
-        const cu = await canSua(t, x, id);
-        const [truoc] = await t.q<{ quyen_them: string[]; quyen_bot: string[] }>('select quyen_them, quyen_bot from nguoi_dung where id = $1', [id]);
-        if (
-          id === x.nd.id &&
-          (!b.hoat_dong ||
-            b.vai_tro !== cu.vai_tro ||
-            (!laChu && (o.quyen_them.join() !== truoc!.quyen_them.join() || o.quyen_bot.join() !== truoc!.quyen_bot.join())))
-        )
-          throw vuong('Không tự khóa hoặc đổi vai trò của chính mình');
-        await t.q(`update nguoi_dung set ${k.map((n, i) => `${n} = $${i + 3}`).join(', ')}, mat_khau = coalesce($2, mat_khau) where id = $1`, [
-          id,
-          mk,
-          ...Object.values(o),
-        ]);
+        const cu = await canSua(t, x, id, true);
+        const [truoc] = await t.q<{ quyen_them: string[]; quyen_bot: string[]; gio_vao: Record<string, unknown> | null }>(
+          'select quyen_them, quyen_bot, gio_vao from nguoi_dung where id = $1',
+          [id],
+        );
+        const truocDay = phanQuyen({ ...truoc!, chi_nhanh: cu.chi_nhanh });
+        const nay = phanQuyen({
+          ...o,
+          gio_vao: b.gio_vao,
+          chi_nhanh: b.chi_nhanh.map((k) => ({ id: k.id, vai_tro: k.vai_tro === b.vai_tro ? null : k.vai_tro })),
+        });
+        if (id === x.nd.id && (!b.hoat_dong || b.vai_tro !== cu.vai_tro || (!laChu && nay !== truocDay)))
+          throw vuong('Không tự khóa hoặc đổi vai trò, quyền, chi nhánh, giờ làm việc của chính mình');
+        await t.q(
+          `update nguoi_dung set ${k.map((n, i) => `${n} = $${i + 3}`).join(', ')}, mat_khau = coalesce($2, mat_khau), pin = case when $2::text is null then pin end where id = $1`,
+          [id, mk, ...Object.values(o)],
+        );
         await t.q('delete from nguoi_dung_chi_nhanh where nguoi_dung_id = $1', [id]);
         // Đổi mật khẩu hoặc khóa tài khoản: mọi máy bị đăng xuất và PIN trên các máy đó hết dùng được.
         if (mk || !b.hoat_dong) {
           await t.q('delete from phien where nguoi_dung_id = $1', [id]);
           await t.q('delete from thiet_bi_nguoi where nguoi_dung_id = $1', [id]);
         }
-        if (cu.vai_tro !== b.vai_tro || o.quyen_them.join() !== truoc?.quyen_them.join() || o.quyen_bot.join() !== truoc?.quyen_bot.join())
+        if (cu.vai_tro !== b.vai_tro || nay !== truocDay)
           await suKien(t, 'doi_quyen', `${x.nd.ten} đổi quyền của ${b.ten}`, { nguoi: id, nang: true });
       } else
         nid = (
@@ -183,6 +220,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     const id = zId.parse(c.req.param('id'));
+    if (id === x.nd.id) throw vuong('Đổi mật khẩu của mình ở mục Tài khoản của tôi');
     const ma = maNgan(10);
     return c.json(
       await x.db.tx(async (t) => {

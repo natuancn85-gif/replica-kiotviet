@@ -233,6 +233,10 @@ export function routeBaoCao(app: Hono<Bien>) {
       `select c.loai, -sum(k.gia_tri) as chi_phi from the_kho k join chung_tu c on c.id = k.chung_tu_id ${k.sql} group by 1`,
       k.ts,
     );
+    // Bán lúc kho âm rồi nhập bù với giá khác: sổ kho ghi phần chênh, và phần đó là chi phí của kỳ.
+    const am = new Loc().them('k.chi_nhanh_id = ?', x.cn);
+    locNgay(am, c, 'k.thoi_gian');
+    const [chenh] = await x.db.q<{ n: string }>(`select -coalesce(sum(k.dieu_chinh), 0) as n from the_kho k ${am.sql}`, am.ts);
     const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
     locNgay(p, c, 'p.thoi_gian');
     // Phiếu đảo ghi ngược chiều, nên trừ vào đúng phía của phiếu gốc.
@@ -257,6 +261,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       lai_gop: b.loi_nhuan,
       xuat_huy: lay('XH'),
       lech_kiem_kho: lay('KK'),
+      chenh_gia_von: veDong(chenh!.n),
       chiet_khau_cho_khach: ck!.cho_khach,
       phi_giao: phi!.n,
       chi_phi: q!.chi,
@@ -265,7 +270,16 @@ export function routeBaoCao(app: Hono<Bien>) {
     };
     return c.json({
       ...r,
-      loi_nhuan: r.lai_gop - r.xuat_huy - r.lech_kiem_kho - r.chiet_khau_cho_khach - r.phi_giao - r.chi_phi + r.thu_khac + r.chiet_khau_duoc_huong,
+      loi_nhuan:
+        r.lai_gop -
+        r.xuat_huy -
+        r.lech_kiem_kho -
+        r.chenh_gia_von -
+        r.chiet_khau_cho_khach -
+        r.phi_giao -
+        r.chi_phi +
+        r.thu_khac +
+        r.chiet_khau_duoc_huong,
     });
   });
 }

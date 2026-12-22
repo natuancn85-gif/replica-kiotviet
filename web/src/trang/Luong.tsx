@@ -3,11 +3,12 @@ import { Plus, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { MucLuong } from '../../../shared/cong.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { bo, goi, gui, ngayVN, PHUONG_THUC, soLe, useTai, vnd } from '../api.ts';
+import { bo, goi, gui, ngayVN, soLe, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, the, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { useTraBang } from './TraBang.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
   cong: ['Theo ngày công', 'một công'],
@@ -457,15 +458,15 @@ function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: ()
 function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'; n: LuongHien; thang: string; dong: () => void; xong: () => void }) {
   const [a, datA] = useState(viec === 'tra' ? n.con_tra : 0);
   const [b, datB] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const [khoa] = useState(() => khoaNgau());
   const l = useLenh();
   const goc = `/api/nhan-vien/${n.id}`;
   const ten = { ung: 'Ứng tiền', chot: 'Chốt lương', tra: 'Trả lương' }[viec];
   const lam = {
-    ung: () => gui(`${goc}/tam-ung`, { khoa_lap: khoa, so_tien: a, phuong_thuc: pt }),
+    ung: () => gui(`${goc}/tam-ung`, { khoa_lap: khoa, so_tien: a, ...tra.gui }),
     chot: () => gui(`${goc}/chot-luong`, { thang, thuong: a, phat: b }),
-    tra: () => gui(`${goc}/tra-luong`, { khoa_lap: khoa, thang, so_tien: a, phuong_thuc: pt }),
+    tra: () => gui(`${goc}/tra-luong`, { khoa_lap: khoa, thang, so_tien: a, ...tra.gui }),
   }[viec];
   const truoc = (n.gop ?? 0) + a - b;
   const nhan = truoc - Math.min(n.no_ung ?? 0, Math.max(0, truoc));
@@ -518,17 +519,7 @@ function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'
           </O>
         </>
       )}
-      {viec !== 'chot' && (
-        <O ten="Trả bằng">
-          <select value={pt} onChange={(e) => datPt(e.target.value)}>
-            {Object.entries(PHUONG_THUC).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
-      )}
+      {viec !== 'chot' && tra.o('Trả bằng')}
     </Hop>
   );
 }

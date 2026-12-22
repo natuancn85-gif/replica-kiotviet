@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { AnTien, DoiTac, Hang, MaTen, PhieuDayDu, PhieuTrongDanhSach, ThanhPhan } from '../../../shared/kieu.ts';
 import { giamTheoSl, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
-import { gio, gui, KY, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, KY, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, TRANG_THAI, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import {
   Bang,
@@ -26,9 +26,10 @@ import {
   veHang,
   XacNhan,
 } from '../ui.tsx';
-import { ChiTietPhieu, ChonPT, LA_KHO, Lech, LOAI } from './ChiTietPhieu.tsx';
+import { ChiTietPhieu, LA_KHO, Lech, LOAI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import { guiChon, guiNhap, type LoDong, NutLo } from './Lo.tsx';
+import { useTraBang } from './TraBang.tsx';
 
 type DongDs = AnTien<PhieuTrongDanhSach>;
 type DoiTacChon = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'>;
@@ -213,6 +214,14 @@ interface DongPhieu {
   ghiChu: string;
   theoDoi: string;
   lo?: LoDong[] | null;
+  /** Kho đổi trong lúc kiểm: tồn lúc người đếm xác nhận mình đếm trước khi đổi. */
+  xacNhan?: number;
+}
+interface KhoDoi {
+  don_vi_id: string;
+  ten: string;
+  truoc: number;
+  nay: number;
 }
 const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
   dv: h.don_vi_id,
@@ -230,12 +239,47 @@ const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
   lo: null,
 });
 
+/** Kho đổi trong lúc đang đếm: hỏi từng món đã đếm trước hay sau lúc đó, để phần đã bán không bị trừ hai lần. */
+function HopKhoDoi({ ds, dong, xong }: { ds: KhoDoi[]; dong: () => void; xong: (chon: Record<string, 'truoc' | 'sau'>) => Promise<void> }) {
+  const [chon, dat] = useState<Record<string, 'truoc' | 'sau'>>({});
+  const l = useLenh();
+  return (
+    <Hop
+      ten="Kho vừa thay đổi trong lúc kiểm"
+      dong={dong}
+      duoi={
+        <button type="button" className="nut chinh" disabled={l.dang || ds.some((d) => !chon[d.don_vi_id])} onClick={() => l.chay(() => xong(chon))}>
+          Tiếp tục cân bằng kho
+        </button>
+      }
+    >
+      <p>
+        Có người bán, nhập hoặc trả hàng sau khi bạn đưa các món này vào phiếu. Hãy cho biết bạn đếm món đó trước hay sau lúc kho thay đổi. Nếu không
+        nhớ, bấm dấu X để đóng, đếm lại món đó, rồi chọn Đếm sau.
+      </p>
+      {ds.map((d) => (
+        <fieldset key={d.don_vi_id} style={{ border: 0, borderTop: '1px solid var(--border)', padding: '10px 0', margin: 0 }}>
+          <legend>
+            <b>{d.ten}</b>: sổ kho từ {soLe(d.truoc)} thành {soLe(d.nay)}
+          </legend>
+          {(['truoc', 'sau'] as const).map((k) => (
+            <label key={k} className="dong-o">
+              <input type="radio" name={`dem-${d.don_vi_id}`} checked={chon[d.don_vi_id] === k} onChange={() => dat({ ...chon, [d.don_vi_id]: k })} />
+              <span>{k === 'truoc' ? 'Đếm trước khi kho thay đổi' : 'Đếm sau khi kho thay đổi'}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+    </Hop>
+  );
+}
+
 function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
   const [khoa] = useState(() => khoaNgau());
   const [ds, dat] = useState<DongPhieu[]>([]);
   const [khach, datKhach] = useState<DoiTacChon | null>(null);
   const [phi, datPhi] = useState(0);
-  const [pt, datPt] = useState('tien_mat');
+  const tra = useTraBang('tien_mat');
   const l = useLenh();
   const tien = ds.reduce((a, d) => a + tienDong(d.sl ?? 0, d.gia), 0);
   const sua = (i: number, o: Partial<DongPhieu>) => dat((x) => x.map((d, j) => (j === i ? { ...d, ...o } : d)));
@@ -254,7 +298,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
             l.chay(
               async () => (
                 bao(
-                  `Đã lập phiếu ${(await gui<DaLap>('/api/tra-hang', { khoa_lap: khoa, khach_id: khach?.id ?? null, phi_tra: phi, phuong_thuc: pt, dong: ds.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, lo_moi: d.lo?.length ? guiNhap(d.lo) : null })) })).ma}`,
+                  `Đã lập phiếu ${(await gui<DaLap>('/api/tra-hang', { khoa_lap: khoa, khach_id: khach?.id ?? null, phi_tra: phi, ...tra.gui, dong: ds.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, lo_moi: d.lo?.length ? guiNhap(d.lo) : null })) })).ma}`,
                 ),
                 xong()
               ),
@@ -349,9 +393,7 @@ function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void }) {
         <O ten="Phí trả hàng">
           <OSo gt={phi} toiDa={tien} doi={datPhi} />
         </O>
-        <O ten="Trả tiền khách bằng">
-          <ChonPT gt={pt} doi={datPt} />
-        </O>
+        {tra.o('Trả tiền khách bằng')}
       </div>
       <div className="cap">
         {truNo > 0 && (
@@ -420,7 +462,8 @@ function Lap({
   const sx = loai === 'SX';
   const [khoa, datKhoa] = useState<string>(() => khoaNgau());
   const [san, datSan] = useState(!mo && !chep && !tuDon);
-  const [ds, dat] = useState<DongPhieu[]>([]);
+  const [dsNay, dat] = useState<DongPhieu[]>([]);
+  const ds = dsNay;
   const [b, datB] = useState({
     ghi_chu: '',
     ly_do: '',
@@ -430,9 +473,10 @@ function Lap({
     chi_phi: 0,
     chi_phi_khac: 0,
     da_tra: 0,
-    phuong_thuc: 'tien_mat',
     hen_ngay: '',
   });
+  const tra = useTraBang('tien_mat');
+  const [khoDoi, datKhoDoi] = useState<KhoDoi[] | null>(null);
   const [ncc, datNcc] = useState<DoiTacChon | null>(null);
   const [themNcc, datThemNcc] = useState<string | null>(null);
   const [hoi, datHoi] = useState(false);
@@ -545,7 +589,7 @@ function Lap({
   }
   const lech = ds.reduce((a, d) => a + Number(d.sl !== null && d.sl !== d.ton / d.quyDoi), 0);
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-  const luu = async (hoan_thanh: boolean) => {
+  const luu = async (hoan_thanh: boolean, ds = dsNay) => {
     if (ds.some((d) => (kiem ? d.sl === null : !d.sl))) throw new Error(kiem ? 'Còn dòng chưa nhập số đếm được' : 'Có dòng số lượng bằng 0');
     const chung = { khoa_lap: khoa, id: mo, hoan_thanh, ghi_chu: b.ghi_chu };
     const chonLo = loai === 'XH' || loai === 'CH';
@@ -573,17 +617,25 @@ function Lap({
             chi_phi: b.chi_phi,
             chi_phi_khac: b.chi_phi_khac,
             da_tra: b.da_tra,
-            phuong_thuc: b.phuong_thuc,
+            ...tra.gui,
             so_ngoai: b.so_ngoai,
             dong: ds.map((d, i) => ({ ...dong[i], don_gia: d.gia, giam_gia: d.giam })),
           })
         : kiem
-          ? await gui<DaLap>('/api/kiem-kho', { ...chung, dong: ds.map((d, i) => ({ ...dong[i], ton_luc_dem: d.ton })) })
+          ? await gui<DaLap>('/api/kiem-kho', {
+              ...chung,
+              dong: ds.map((d, i) => ({ ...dong[i], ton_luc_dem: d.ton, ton_xac_nhan: d.xacNhan ?? null })),
+            }).catch((e: LoiApi) => {
+              if (!Array.isArray(e.kem?.kho_doi)) throw e;
+              datKhoDoi(e.kem.kho_doi as KhoDoi[]);
+              return null;
+            })
           : sx
             ? await gui<DaLap>('/api/san-xuat', { ...chung, dong })
             : loai === 'XH'
               ? await gui<DaLap>('/api/xuat-huy', { ...chung, ly_do: b.ly_do, dong })
               : await gui<DaLap>('/api/chuyen-hang', { ...chung, chi_nhanh_den_id: b.chi_nhanh_den_id, dong });
+    if (!r) return;
     bao(hoan_thanh ? `Đã hoàn thành ${r.ma}` : `Đã lưu tạm ${r.ma}`);
     datKhoa(khoaNgau());
     di(`/phieu/${loai}`);
@@ -806,8 +858,8 @@ function Lap({
                     <button type="button" className="nut" onClick={() => datB({ ...b, da_tra: kq.tong })}>
                       Trả đủ
                     </button>
-                    <ChonPT gt={b.phuong_thuc} doi={(phuong_thuc) => datB({ ...b, phuong_thuc })} />
                   </div>
+                  {b.da_tra > 0 && tra.o('Trả bằng')}
                   {b.da_tra > kq.tong ? (
                     <p className="loi">Tiền trả lớn hơn số cần trả</p>
                   ) : (
@@ -873,6 +925,22 @@ function Lap({
           </button>
         </aside>
       </div>
+      {khoDoi && (
+        <HopKhoDoi
+          ds={khoDoi}
+          dong={() => datKhoDoi(null)}
+          xong={async (chon) => {
+            const moi = ds.map((d) => {
+              const k = khoDoi.find((x) => x.don_vi_id === d.dv);
+              if (!k) return d;
+              return chon[d.dv] === 'sau' ? { ...d, ton: k.nay, xacNhan: undefined } : { ...d, xacNhan: k.nay };
+            });
+            dat(moi);
+            datKhoDoi(null);
+            await luu(true, moi);
+          }}
+        />
+      )}
       {hoi && (
         <XacNhan
           nut={nutXong!}

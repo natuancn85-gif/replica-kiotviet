@@ -15,6 +15,8 @@ const LOAI: Record<string, string> = {
   doi_quyen: 'Đổi quyền',
   doi_soat_lech: 'Sổ bị lệch',
   nhat_ky_sai: 'Nhật ký bị sửa',
+  mat_mang: 'Bán lúc mất mạng',
+  xem_nhieu_khach: 'Xem nhiều số khách',
   he_thong: 'Máy chủ',
 };
 

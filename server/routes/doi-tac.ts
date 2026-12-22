@@ -7,6 +7,7 @@ import type { BangDoiTac, BangQuy, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { conUng, daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
+import { xemKhach } from '../xem-khach.ts';
 import { body, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const zLoai = z.enum(['khach', 'ncc', 'giao_hang']);
@@ -42,7 +43,11 @@ function canXem(x: NguCanh, loai: string) {
 }
 
 /** Hồ sơ gửi ra màn hình: che số điện thoại, và bỏ cột dùng để tìm vì trong đó có cả số điện thoại đầy đủ. */
-const hoSo = (x: NguCanh, { ten_tim: _tim, ...d }: BangDoiTac) => ({ ...d, sdt: cheSdt(x, d.sdt) });
+const hoSo = async (x: NguCanh, ds: BangDoiTac[]) => {
+  const bo = ds.map(({ ten_tim: _tim, ...d }) => d);
+  // Nhà cung cấp, bên giao hàng không tính vào mức xem khách mỗi ngày.
+  return bo[0]?.loai === 'khach' ? xemKhach(x, bo, (d) => d.id) : bo.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) }));
+};
 
 async function khoaDoiTac(t: Tx, x: NguCanh, id: string) {
   const [d] = await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [id]);
@@ -53,6 +58,13 @@ async function khoaDoiTac(t: Tx, x: NguCanh, id: string) {
 /** Gõ tên nhóm mới ở form khách thì tạo luôn nhóm. */
 const themNhom = (t: Tx, b: { loai: string; nhom: string }) =>
   b.loai === 'khach' && b.nhom ? t.q('insert into nhom_khach (ten) values ($1) on conflict do nothing', [b.nhom]) : undefined;
+
+/** Nhóm có giảm giá hoặc bảng giá riêng thì xếp khách vào nhóm cũng là cho giảm giá. */
+async function canXepNhom(t: Tx, x: NguCanh, b: { loai: string; nhom: string }) {
+  if (b.loai !== 'khach' || !b.nhom || co(x, 'ban.giam_gia')) return;
+  if ((await t.q('select 1 from nhom_khach where ten = $1 and (giam > 0 or bang_gia_id is not null)', [b.nhom])).length)
+    throw new Loi(403, `Nhóm ${b.nhom} được giảm giá. Cần người có quyền giảm giá xếp khách vào nhóm này`);
+}
 
 /** Hủy phiếu thì trả lại đúng số đã ghi vào sổ nợ (bên giao hàng có thể ghi ngược dấu). */
 const dauNo = async (t: Tx, p: { id: string }) =>
@@ -116,7 +128,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       `select count(*)::int as tong_so, coalesce(sum(d.no),0)::bigint as no, coalesce(sum(${mua}),0)::bigint as tong_mua from doi_tac d ${l.sql}`,
       l.ts,
     );
-    return c.json({ dong: dong.map((d) => hoSo(x, d)), tong_so: s!.tong_so, tong: { no: s!.no, tong_mua: s!.tong_mua } });
+    return c.json({ dong: await hoSo(x, dong), tong_so: s!.tong_so, tong: { no: s!.no, tong_mua: s!.tong_mua } });
   });
 
   app.post('/api/doi-tac', async (c) => {
@@ -125,6 +137,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     can(x, quyenSua(b.loai));
     return c.json(
       await motLan(x, async (t) => {
+        await canXepNhom(t, x, b);
         const ma = b.ma || (await layMa(t, MA_LOAI[b.loai]));
         const [d] = await t.q<BangDoiTac>(
           `insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim, sdt, dia_chi, email, ma_so_thue, nhom, ghi_chu, no_toi_da)
@@ -146,6 +159,9 @@ export function routeDoiTac(app: Hono<Bien>) {
       const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
       if (d.loai !== b.loai) throw new Loi(400, 'Sai loại đối tác');
       if (!b.hoat_dong && d.no !== 0) throw vuong('Còn công nợ nên chưa ngừng được');
+      if (b.nhom !== d.nhom) await canXepNhom(t, x, b);
+      if (b.no_toi_da !== d.no_toi_da && d.loai === 'khach')
+        can(x, 'no.dieu_chinh', 'Bạn không có quyền đổi hạn mức nợ của khách. Hãy nhờ người quản lý');
       const ma = b.ma || d.ma;
       await t.q(
         'update doi_tac set ma=$2, ten=$3, ten_tim=$4, sdt=$5, dia_chi=$6, email=$7, ma_so_thue=$8, nhom=$9, ghi_chu=$10, hoat_dong=$11, no_toi_da=$12 where id=$1',
@@ -184,7 +200,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       [id],
     );
     const [n] = await x.db.q<{ n: number }>('select count(*)::int as n from so_no where doi_tac_id = $1', [id]);
-    return c.json({ doi_tac: hoSo(x, d), dong, tong_so: n!.n });
+    return c.json({ doi_tac: (await hoSo(x, [d]))[0], dong, tong_so: n!.n });
   });
 
   app.post('/api/doi-tac/:id/thanh-toan', async (c) => {

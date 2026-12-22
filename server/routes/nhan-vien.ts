@@ -11,6 +11,7 @@ import {
   tinhHoaHong,
   tinhLuong,
 } from '../../shared/cong.ts';
+import { suKien } from '../an-ninh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -209,6 +210,12 @@ export function routeNhanVien(app: Hono<Bien>) {
     if (b.nguoi_dung_id && !(await t.q('select 1 from nguoi_dung where id = $1', [b.nguoi_dung_id])).length)
       throw new Loi(400, 'Tài khoản đăng nhập không có');
     const cu = id ? await canNguoi(t, x, id) : null;
+    const taiKhoan = b.nguoi_dung_id ?? null;
+    if (cu && cu.nguoi_dung_id !== taiKhoan) {
+      // Doanh thu của tài khoản quyết định hoa hồng của người này.
+      can(x, 'luong.xem', 'Đổi tài khoản đăng nhập của nhân viên làm thay đổi hoa hồng. Cần người có quyền xem lương');
+      await suKien(t, 'doi_quyen', `${x.nd.ten} đổi tài khoản gắn với hồ sơ lương của ${cu.ten}`, { nguoi: x.nd.id, nang: true });
+    }
     const v = [
       b.ma || cu?.ma || (await layMa(t, 'NV')),
       b.ten,
@@ -219,7 +226,7 @@ export function routeNhanVien(app: Hono<Bien>) {
       b.ghi_chu,
       b.ngay_vao ?? null,
       b.chi_nhanh_id,
-      b.nguoi_dung_id ?? null,
+      taiKhoan,
       b.hoat_dong,
     ];
     const nid = id
@@ -522,6 +529,8 @@ export function routeNhanVien(app: Hono<Bien>) {
   });
   const chamMot = async (t: Tx, x: NguCanh, b: z.infer<typeof zCham>) => {
     const n = await canNguoi(t, x, b.nhan_vien_id);
+    // Chốt lương cũng khóa dòng này, nên không ai sửa công giữa lúc đang chốt.
+    await t.q('select 1 from nhan_vien where id = $1 for update', [n.id]);
     const [k] = await t.q(`select c.khoa_so >= $2::date as khoa, $2::date > (now() ${VN})::date as sau from chi_nhanh c where c.id = $1`, [
       x.cn,
       b.ngay,
@@ -576,6 +585,7 @@ export function routeNhanVien(app: Hono<Bien>) {
           and not exists (select 1 from cham_cong k where k.chi_nhanh_id = l.chi_nhanh_id and k.nhan_vien_id = l.nhan_vien_id and k.ngay = l.ngay and k.ca_id = l.ca_id) order by l.ngay limit 2000`,
           [x.cn, b.tu, b.den],
         );
+        await t.q('select 1 from nhan_vien where id = any($1::uuid[]) order by id for update', [ds.map((d) => d.nhan_vien_id)]);
         for (const d of ds) await chamMot(t, x, zCham.parse(d));
         if (ds.length) await nhatKy(t, x, 'cham_cong', `Chấm đủ công ${ds.length} buổi theo lịch, từ ${ngayVN(b.tu)} đến ${ngayVN(b.den)}`);
         return { cham: ds.length };
@@ -587,7 +597,10 @@ export function routeNhanVien(app: Hono<Bien>) {
   app.post('/api/nhan-vien/:id/tam-ung', async (c) => {
     const x = c.get('ctx');
     can(x, 'luong.xem');
-    const b = await body(c, z.object({ khoa_lap: zId, so_tien: zTien.min(1, 'Chưa nhập số tiền'), phuong_thuc: zPt, ghi_chu: chu }));
+    const b = await body(
+      c,
+      z.object({ khoa_lap: zId, so_tien: zTien.min(1, 'Chưa nhập số tiền'), phuong_thuc: zPt, tai_khoan_id: zId.nullish(), ghi_chu: chu }),
+    );
     x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
     return c.json(
       await motLan(x, async (t) => {
@@ -602,6 +615,7 @@ export function routeNhanVien(app: Hono<Bien>) {
           soTien: b.so_tien,
           loai: 'tam_ung',
           phuongThuc: b.phuong_thuc,
+          taiKhoan: b.tai_khoan_id,
           dienGiai: b.ghi_chu || `Tạm ứng lương ${n.ten}`,
           nguoi: n.ten,
           nhanVien: n.id,
@@ -727,7 +741,13 @@ export function routeNhanVien(app: Hono<Bien>) {
     can(x, 'luong.xem');
     const b = await body(
       c,
-      z.object({ thang: zThang, phuong_thuc: zPt, so_tien: zTien.min(1, 'Chưa nhập số tiền').optional(), khoa_lap: zId.optional() }),
+      z.object({
+        thang: zThang,
+        phuong_thuc: zPt,
+        tai_khoan_id: zId.nullish(),
+        so_tien: zTien.min(1, 'Chưa nhập số tiền').optional(),
+        khoa_lap: zId.optional(),
+      }),
     );
     if (b.khoa_lap) x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
     return c.json(
@@ -748,6 +768,7 @@ export function routeNhanVien(app: Hono<Bien>) {
           soTien: so,
           loai: 'luong',
           phuongThuc: b.phuong_thuc,
+          taiKhoan: b.tai_khoan_id,
           dienGiai: `Trả lương ${k.ten} tháng ${thangVN(b.thang)}`,
           nguoi: k.ten,
           nhanVien: k.nhan_vien_id,

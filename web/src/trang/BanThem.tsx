@@ -1,13 +1,14 @@
 // Các hộp phụ của màn hình bán: giao hàng, mã QR, đổi hàng.
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
-import type { DoiTac, PhieuDayDu, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
+import type { DoiTac, MaTen, PhieuDayDu, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import { tienTraDong } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { gio, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
+import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
-import { GoiY, Hop, O, OSo, Tich, useCo } from '../ui.tsx';
+import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
 
 export interface Giao {
@@ -298,5 +299,42 @@ export function TomGiao({ g, sua, bo }: { g: Giao; sua: () => void; bo: () => vo
         <X size={16} />
       </button>
     </div>
+  );
+}
+
+/** Hóa đơn bán lúc mất mạng của người khác bị máy chủ giữ lại: xem lý do rồi duyệt bằng quyền của mình. */
+export function ChoDuyetGui({ ds, nguoi }: { ds: ChoDuyet[]; nguoi: MaTen[] | undefined }) {
+  const l = useLenh();
+  if (!ds.length) return null;
+  return (
+    <section>
+      <h3>Chờ bạn duyệt</h3>
+      {ds.map((c) => (
+        <div key={c.khoa} className="hang-nut" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+          <div>
+            <b>{vnd(c.tong)} đ</b> <span className="mo">{gio(c.luc)}</span>
+            <br />
+            Người bán: {nguoi?.find((n) => n.id === c.nguoi)?.ten ?? 'không rõ'}
+            <p className="loi" style={{ margin: 0 }}>
+              {c.loi}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="nut day"
+            disabled={l.dang}
+            onClick={() =>
+              l.chay(async () => {
+                const r = await gui<{ ma: string }>('/api/ban-hang', { ...c.body, nguoi_ban_id: c.body.nguoi_ban_id || c.nguoi });
+                boCho(c.kho, c.khoa);
+                bao(`Đã duyệt và gửi hóa đơn ${r.ma}`);
+              })
+            }
+          >
+            Duyệt và gửi
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }

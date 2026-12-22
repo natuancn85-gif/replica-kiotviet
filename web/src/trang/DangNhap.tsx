@@ -33,6 +33,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   const [ten, datTen] = useState('');
   const [mk, datMk] = useState('');
   const [ma, datMa] = useState('');
+  const [pin, datPin] = useState('');
   const [nho, datNho] = useState(false);
   const [loi, datLoi] = useState('');
   const [tin, datTin] = useState('');
@@ -73,14 +74,20 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
   };
   const nop = (toi: string) =>
     chay(async () => {
-      if (buoc === 'mat_khau' || buoc === 'ma2') {
+      if (buoc === 'pin' && chon) {
+        const r = await gui<{ can_ma2?: boolean }>('/api/dang-nhap-pin', { nguoi_dung_id: chon.id, pin: ma });
+        if (!r.can_ma2) return vao('/ban-hang');
+        datPin(ma);
+        datDich('/ban-hang');
+        doi('ma2');
+      } else if (buoc === 'ma2' && chon) {
+        await gui('/api/dang-nhap-pin', { nguoi_dung_id: chon.id, pin, ma2: ma });
+        await vao(toi);
+      } else if (buoc === 'mat_khau' || buoc === 'ma2') {
         datDich(toi);
         const r = await gui<{ can_ma2?: boolean }>('/api/dang-nhap', { ten_dang_nhap: ten, mat_khau: mk, duy_tri: nho, ma2: ma || null });
         if (r.can_ma2) doi('ma2');
         else await vao(toi);
-      } else if (buoc === 'pin' && chon) {
-        await gui('/api/dang-nhap-pin', { nguoi_dung_id: chon.id, pin: ma });
-        await vao('/ban-hang');
       } else if (buoc === 'quen') {
         const r = await gui<{ cau: string }>('/api/quen-mat-khau', { ten_dang_nhap: ten });
         doi('dat_lai', r.cau);
@@ -102,7 +109,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
     />
   );
   const veDangNhap = (
-    <button type="button" className="noi" onClick={() => doi('mat_khau')}>
+    <button type="button" className="noi" onClick={() => (datChon(null), doi('mat_khau'))}>
       Đăng nhập bằng mật khẩu
     </button>
   );

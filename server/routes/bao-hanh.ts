@@ -4,8 +4,9 @@ import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { BangQuy, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { type Bien, can, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { daoQuy, ghiQuy, layMa } from '../so-cai.ts';
+import { xemKhach } from '../xem-khach.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
@@ -56,13 +57,13 @@ export function routeBaoHanh(app: Hono<Bien>) {
         tuTim(q),
       );
     const tu = `from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id left join doi_tac k on k.id = c.doi_tac_id ${l.sql}`;
-    const dong = await x.db.q<{ sdt: string | null }>(
+    const dong = await x.db.q<{ sdt: string | null; khach_id: string | null }>(
       `select y.id, c.id as chung_tu_id, c.ma, c.thoi_gian, h.ten, y.so_luong - y.so_da_tra as so_luong, y.ten_don_vi, y.bao_hanh, y.bao_tri, k.id as khach_id, k.ten as khach, k.sdt, ${HAN}::text as het_bao_hanh, ${HAN} - ${NAY} as con_ngay, ${BT}::text as bao_tri_toi,
         (select string_agg(o.so_lo, ', ' order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = y.id or z.dong_id in (select id from chung_tu_dong where dong_goc_id = y.id) group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as serial ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
       l.ts,
     );
     return c.json({
-      dong: dong.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) })),
+      dong: await xemKhach(x, dong, (d) => d.khach_id),
       tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, l.ts))[0]!.n,
     });
   });
@@ -83,12 +84,12 @@ export function routeBaoHanh(app: Hono<Bien>) {
         tuTim(q),
       );
     const tu = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left join nguoi_dung n on n.id = s.ky_thuat_id left join chung_tu_dong y on y.id = s.dong_id left join chung_tu c on c.id = y.chung_tu_id left join phieu_quy p on p.id = s.phieu_id ${l.sql}`;
-    const dong = await x.db.q<{ sdt: string | null }>(
+    const dong = await x.db.q<{ sdt: string | null; doi_tac_id: string | null }>(
       `select s.*, s.hen_tra::text, s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dang_sua','xong') as qua_hen, k.ten as khach, k.sdt, n.ten as ky_thuat, c.ma as ma_hoa_don, p.ma as ma_phieu ${tu} order by s.tao_luc desc, s.ma ${trang(c)}`,
       l.ts,
     );
     return c.json({
-      dong: dong.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) })),
+      dong: await xemKhach(x, dong, (d) => d.doi_tac_id),
       tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, l.ts))[0]!.n,
     });
   });
@@ -177,6 +178,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
       z.object({
         trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']),
         phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'),
+        tai_khoan_id: zId.nullish(),
       }),
     );
     return c.json(
@@ -198,6 +200,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
             soTien: s.phi,
             loai: 'sua_chua',
             phuongThuc: b.phuong_thuc,
+            taiKhoan: b.tai_khoan_id,
             doiTac: s.doi_tac_id,
             nguoi: k?.ten ?? 'Khách lẻ',
             dienGiai: `Tiền sửa chữa ${s.ma}`,
