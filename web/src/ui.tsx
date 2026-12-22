@@ -269,7 +269,7 @@ export function BoLoc({ children }: { children: ReactNode }) {
   const [mo, datMo] = useState(false);
   const [tom, datTom] = useState('');
   const r = useRef<HTMLElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ô lọc nằm trong children, vẽ lại lần nào thì đọc lại lần đó
+  // Ô lọc nằm trong children nên lần vẽ nào cũng phải đọc lại.
   useEffect(() => {
     datTom(
       [...r.current!.querySelectorAll('select')]
