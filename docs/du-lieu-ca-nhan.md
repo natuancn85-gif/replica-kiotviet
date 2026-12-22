@@ -10,6 +10,8 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 | Nhân viên | Tên, điện thoại, email, ngày làm, lương | Chấm công, trả lương, phân quyền | Người có quyền chấm công, lương | 10 năm sau khi nghỉ, theo chứng từ lương |
 | Người dùng app | Tên đăng nhập, mật khẩu đã băm, địa chỉ mạng, tên máy | Đăng nhập, báo máy lạ | Chính họ và chủ cửa hàng | Phiên hết hạn bị dọn hằng ngày; nhật ký thao tác giữ từ 10 năm |
 
+Bảng có dữ liệu cá nhân: `chi_nhanh`, `doi_tac`, `giao_hang`, `nguoi_dung`, `nhan_vien`, `phien`, `su_kien`. Bài thử báo đỏ khi có bảng mới chứa điện thoại, địa chỉ, email mà chưa ghi vào dòng này.
+
 **Không thu:** số căn cước, ngày sinh, ảnh khách, vị trí. Bài thử `test/an-ninh.test.ts` 1.25 báo đỏ nếu có ai thêm cột căn cước.
 
 ## Khách yêu cầu xóa

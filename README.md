@@ -175,7 +175,7 @@ cd so-quay
 van-hanh/cap-nhat.sh
 ```
 
-Lệnh tự sao lưu trước. Bản mới không chạy được thì tự quay về bản cũ.
+Lệnh chỉ nhận bản đã qua đủ bộ kiểm tự động trên GitHub, và tự sao lưu trước khi đổi. Bản mới không chạy được thì tự quay về bản cũ.
 
 ## Tài liệu
 

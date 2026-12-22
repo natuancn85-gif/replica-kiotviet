@@ -66,7 +66,12 @@ if van-hanh/cap-nhat.sh "$HONG"; then sai "bản không dựng được mà báo
 buoc "6.2 Bản tốt thì lên được, dữ liệu còn nguyên"
 TOT="$(sua "sed -i 's/\"version\": \"[^\"]*\"/\"version\": \"9.9.9\"/' package.json" 'ban tot')"
 git checkout -q --detach "$GOC"
-van-hanh/cap-nhat.sh "$TOT"
+git branch -f ban-moi "$TOT" && git remote set-url origin "$PWD"
+echo '{ "total_count": 0, "workflow_runs": [] }' >/tmp/chua-xanh.json
+echo '{ "total_count": 1, "workflow_runs": [] }' >/tmp/da-xanh.json
+if NHANH=ban-moi KIEM_URL=file:///tmp/chua-xanh.json van-hanh/cap-nhat.sh; then sai "7.7 bản chưa qua bộ kiểm mà vẫn cài"; fi
+[[ "$(git rev-parse HEAD)" == "$GOC" && "$(ban)" == "$CU" ]] || sai "từ chối cập nhật mà app bị đổi"
+NHANH=ban-moi KIEM_URL=file:///tmp/da-xanh.json van-hanh/cap-nhat.sh
 [[ "$(vao)" == 200 && "$(ban)" == 9.9.9 ]] || sai "không lên được bản tốt"
 grep -q HONG nhat-ky-cap-nhat.txt || sai "không ghi lần hỏng"
 

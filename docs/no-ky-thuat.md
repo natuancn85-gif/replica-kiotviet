@@ -37,3 +37,9 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 |---|---|---|---|
 | `server/db.ts`, `web/src/api.ts` | Kiểu `Dong` của một dòng đọc từ cơ sở dữ liệu còn dùng `any` | Gõ sai tên cột không bị báo lúc biên dịch, phải nhờ bài thử bắt | Khai kiểu riêng cho từng câu truy vấn, làm dần theo từng tệp đường dẫn |
 | `server/chung-tu.ts` | Dài gần 1.500 dòng | Khó đọc cho người mới | Tách phiếu kho và sản xuất sang tệp riêng |
+
+## Kiểu `any` còn lại
+
+| Tệp | Chỗ | Vì sao còn | Cách trả |
+|---|---|---|---|
+| `server/db.ts`, `web/src/api.ts` | `Dong`, một dòng dữ liệu có cột tùy câu truy vấn | Thử đổi sang `unknown` ngày 22/12/2026: khoảng 1.700 chỗ phải khai lại kiểu. Thử từ điển tên cột thì còn 274 chỗ nhưng cùng một tên cột mang nhiều hình dạng, kiểu khai ra sẽ sai mà không ai biết | Khai kiểu kết quả cho từng đường dẫn (`q<...>`, `lay<...>`) khi sửa đường dẫn đó, hết thì bỏ `Dong` |

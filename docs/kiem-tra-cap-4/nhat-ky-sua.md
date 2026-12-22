@@ -38,3 +38,11 @@ Mỗi dòng một lần sửa, ghi ngay khi sửa. Cột cuối là bài thử g
 | 6.3 | Không ai báo khi app ngừng. Thêm người gác chạy riêng | `server/gac.ts` | `test/gac.test.ts` |
 | 4.5 | Hai lệnh tự đọc biến môi trường, bỏ qua nơi kiểm cấu hình | `server/cau-hinh.ts` | `test/van-hanh.test.ts` 4.5 |
 | 1.22 1.28 1.33 4.6 7.7 | Nhánh chưa có bộ kiểm tự chạy | `.github/` | chính các việc đó |
+| 6.2 | Lệnh cài máy chủ làm mất mật khẩu chủ vừa gõ: một lệnh Docker chạy trước đó đọc hết phần gõ vào. Cài xong không đăng nhập được | `van-hanh/cai-dat.sh`, `server/tao-chu.ts` | `van-hanh/thu-cap-nhat.sh`, đỏ ở lượt chạy 51039635657 |
+| 1.22 | CodeQL báo ba chỗ: tạo khóa máy thử có khe hở khi hai lần chạy cùng lúc, tài liệu đường dẫn chưa thoát dấu gạch chéo ngược, một bài thử bỏ sót chữ hoa | `server/cau-hinh.ts`, `cong-cu/duong-dan.ts`, `e2e/quay.spec.ts` | việc CodeQL trong CI |
+| 1.25 | Máy chủ có lệnh xóa dữ liệu cá nhân của khách nhưng trên màn hình không có nút nào để bấm | `web/src/trang/DoiTac.tsx` | `test/an-ninh.test.ts` 1.25, `e2e/xem-nut.spec.ts` |
+| 6.7 | Ảnh nền chưa ghim mã băm; cổng HTTPS và cơ sở dữ liệu còn giữ quyền hệ thống không cần | `Dockerfile`, `van-hanh/Dockerfile`, `compose.yaml` | `van-hanh/thu-cap-nhat.sh` 6.7 |
+| 6.4 6.8 | Sổ tay sự cố chưa có. Nay có, và lệnh phục hồi trong sổ tay được chạy thật mỗi lần đổi mã | `docs/so-tay-su-co.md` | `van-hanh/thu-cap-nhat.sh` 6.4, `test/tai-lieu.test.ts` 6.4 |
+| 1.25 1.26 3.9 4.15 | Chưa có tài liệu dữ liệu cá nhân, mô hình rủi ro, mục tiêu phục hồi, năm quyết định thiết kế | `docs/` | `test/tai-lieu.test.ts` |
+| 7.7 | Lệnh cập nhật máy chủ lấy bản mới nhất kể cả khi bộ kiểm đang đỏ. Nay chỉ nhận bản đã xanh | `van-hanh/cap-nhat.sh` | `van-hanh/thu-cap-nhat.sh` 7.7 |
+| 4.6 | Dependabot chỉ chạy trên nhánh chính nên nhánh này không được nhắc cập nhật. Thêm bước báo đỏ khi thư viện để cũ quá 90 ngày | `cong-cu/thu-vien-cu.ts` | việc đầu tiên trong CI |
