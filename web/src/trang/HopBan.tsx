@@ -12,7 +12,9 @@ export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) =>
   const [trang, datTrang] = useState(1);
   const [nhom, datNhom] = useState('');
   const { data: ds } = useTai<MaTen[]>('/api/nhom-hang');
-  const { data, loi } = useTai<(HangTim & { tong_so: number })[]>(`/api/hang-hoa/tim?${thamSo({ co: 24, trang, nhom, bang_gia: bangGia })}`);
+  const { data, loi } = useTai<(HangTim & { tong_so: number; anh_ban: number })[]>(
+    `/api/hang-hoa/tim?${thamSo({ co: 24, trang, nhom, bang_gia: bangGia })}`,
+  );
   const cuoi = Math.max(1, Math.ceil((data?.[0]?.tong_so ?? 0) / 24));
   return (
     <section className="khoi luoi" aria-label="Lưới hàng">
@@ -40,7 +42,12 @@ export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) =>
         {data?.map((r) => (
           <button type="button" key={r.don_vi_id} onClick={() => chon(r)}>
             {r.co_anh && (
-              <img src={`/api/hang-hoa/${r.hang_hoa_id}/anh`} alt="" loading="lazy" style={{ width: '100%', height: 84, objectFit: 'contain' }} />
+              <img
+                src={`/api/hang-hoa/${r.hang_hoa_id}/anh?v=${r.anh_ban}`}
+                alt=""
+                loading="lazy"
+                style={{ width: '100%', height: 84, objectFit: 'contain' }}
+              />
             )}
             <b>{r.ten}</b>
             <span>

@@ -13,7 +13,9 @@ export type BangChungTu = NgayGio<
   'thoi_gian' | 'huy_luc' | 'nhan_luc' | 'tao_luc' | 'hen_ngay' | 'mat_mang_luc'
 >;
 /** Dòng của bảng chung_tu_dong. */
-export type BangDong = Omit<DongPhieu, 'gia_tri_von' | 'ma' | 'ten' | 'loai_hang' | 'theo_doi' | 'lo' | 'thanh_phan'> & { gia_tri_von: string };
+export type BangDong = Omit<DongPhieu, 'gia_tri_von' | 'ma' | 'ten' | 'loai_hang' | 'theo_doi' | 'lo' | 'lo_con' | 'don_vi_goc' | 'thanh_phan'> & {
+  gia_tri_von: string;
+};
 /** Dòng của bảng phieu_quy. */
 export type BangQuy = NgayGio<Omit<PhieuQuy, 'tai_khoan' | 'ma_chung_tu' | 'nguoi_tao'>, 'thoi_gian'>;
 /** Dòng của bảng doi_tac. */

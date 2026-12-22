@@ -104,7 +104,7 @@ export function mauIn(
     : `<table class="cong">
     ${hang('Tiền hàng', vnd(p.tien_hang))}
     ${p.giam_gia ? hang('Giảm giá', `-${vnd(p.giam_gia)}`) : ''}
-    ${p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Chi phí nhập' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
+    ${p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
     ${hang(p.loai === 'HD' ? 'Khách phải trả' : 'Tổng cộng', vnd(p.tong), true)}
     ${p.tru_coc ? hang('Đã trừ tiền cọc', vnd(p.tru_coc)) : ''}
     ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (khach_dua + tru_coc > da_tra ? hang('Tiền thừa', vnd(khach_dua + tru_coc - da_tra)) : '') + (tong > da_tra ? hang('Còn nợ', vnd(tong - da_tra)) : '') : ''}

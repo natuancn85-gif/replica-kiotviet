@@ -1,7 +1,7 @@
 import { Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { lay, soLe, useTai } from '../api.ts';
-import { bao, baoLoi, Cuon, Hop, OSo } from '../ui.tsx';
+import { bao, baoLoi, Cuon, type HangTim, Hop, OSo } from '../ui.tsx';
 
 /** Lô của một dòng phiếu; số lượng luôn tính theo đơn vị cơ bản. Serial là lô có đúng một cái. */
 export interface LoDong {
@@ -20,6 +20,8 @@ export interface LoCuaHang {
   ton: string;
   het_han: boolean | null;
 }
+/** Kết quả tìm hàng kèm tên đơn vị cơ bản, để hộp lô ghi đúng đơn vị khi dòng tính theo bao, thùng. */
+export type HangCoGoc = HangTim & { don_vi_goc: string };
 export const ngayLo = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 export const tongLo = (ds?: LoDong[] | null) => Math.round((ds ?? []).reduce((a, l) => a + l.so_luong, 0) * 1000) / 1000;
 export const guiChon = (ds?: LoDong[] | null) => (ds?.length ? ds.map((l) => ({ id: l.id, so_luong: l.so_luong })) : null);
@@ -43,6 +45,7 @@ export function NutLo({
   h: { id: string; ten: string; theo_doi: string };
   cach: 'nhap' | 'chon';
   can: number;
+  /** Tên đơn vị cơ bản, vì số lượng lô luôn tính theo đơn vị đó. */
   donVi: string;
   ds?: LoDong[] | null;
   nguon?: LoDong[];
@@ -190,7 +193,7 @@ function HopNhap({
       ) : (
         <>
           <Cuon>
-            <table>
+            <table className="the-dt the-lap">
               <thead>
                 <tr>
                   <th>Số lô</th>
@@ -202,7 +205,7 @@ function HopNhap({
               <tbody>
                 {ds.map((d, i) => (
                   <tr key={i}>
-                    <td>
+                    <td data-ten="Số lô">
                       <input
                         value={d.so_lo}
                         aria-label={`Số lô ${i + 1}`}
@@ -210,7 +213,7 @@ function HopNhap({
                         onChange={(e) => s(i, { so_lo: e.target.value })}
                       />
                     </td>
-                    <td>
+                    <td data-ten="Hạn dùng">
                       <input
                         type="date"
                         value={d.han_dung ?? ''}
@@ -218,7 +221,7 @@ function HopNhap({
                         onChange={(e) => s(i, { han_dung: e.target.value })}
                       />
                     </td>
-                    <td className="so">
+                    <td className="so" data-ten={`Số lượng (${donVi})`}>
                       <OSo
                         gt={d.so_luong}
                         le={3}
@@ -228,7 +231,7 @@ function HopNhap({
                         doi={(so_luong) => s(i, { so_luong })}
                       />
                     </td>
-                    <td>
+                    <td className="cuoi-dt">
                       <button type="button" className="nut trong" aria-label={`Bỏ lô ${i + 1}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
                         <Trash2 size={16} />
                       </button>
@@ -321,7 +324,7 @@ function HopChon({
       )}
       {(data || nguon) && !ds.length && <p className="mo">Kho này chưa có {sr ? 'serial' : 'lô'} nào của hàng này.</p>}
       <Cuon style={{ maxHeight: '46vh' }}>
-        <table>
+        <table className={sr ? '' : 'the-dt the-lap'}>
           <thead>
             <tr>
               {sr && <th>Chọn</th>}
@@ -348,23 +351,25 @@ function HopChon({
                     />
                   </td>
                 )}
-                <td>
+                <td data-ten="Số lô">
                   <b>{l.so_lo}</b>
                 </td>
                 {!sr && (
                   <>
-                    <td>
+                    <td data-ten="Hạn dùng">
                       {ngayLo(l.han_dung) || 'Không có'}
                       {l.het_han && <span className="the do"> Hết hạn</span>}
                     </td>
-                    <td className="so">{soLe(l.ton)}</td>
-                    <td className="so">
+                    <td className="so" data-ten={`Còn (${donVi})`}>
+                      {soLe(l.ton)}
+                    </td>
+                    <td className="so" data-ten="Lấy">
                       <OSo
                         gt={sl[l.id!] ?? 0}
                         le={3}
                         toiDa={l.ton}
                         aria-label={`Lấy từ lô ${l.so_lo}`}
-                        style={{ width: 90 }}
+                        className="o-hep"
                         doi={(n) => dat({ ...sl, [l.id!]: n })}
                       />
                     </td>

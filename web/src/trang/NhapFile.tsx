@@ -55,7 +55,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
         .filter((d) => Object.values(d.h).some((v) => String(v).trim()));
       if (!r.length) throw new Error('File không có dòng hàng nào');
       datDs(r);
-      datKq(await gui('/api/hang-hoa/nhap-file', { thu: true, dong: r.map((d) => d.h) }));
+      datKq(await gui('/api/hang-hoa/nhap-file', { thu: true, dong: r.map((d) => ({ ...d.h, dong_file: d.so })) }));
     });
   const loiDong = new Map<number, string>();
   for (const e of kq?.loi ?? []) loiDong.set(e.dong, [loiDong.get(e.dong), e.loi].filter(Boolean).join('; '));
@@ -72,7 +72,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
           disabled={l.dang || !kq || kq.loi.length > 0}
           onClick={() =>
             l.chay(async () => {
-              const r = await gui<Kq>('/api/hang-hoa/nhap-file', { thu: false, dong: ds.map((d) => d.h) });
+              const r = await gui<Kq>('/api/hang-hoa/nhap-file', { thu: false, dong: ds.map((d) => ({ ...d.h, dong_file: d.so })) });
               if (!r.da_ghi) return datKq(r);
               bao(`Đã nhập file: thêm ${r.moi} hàng, sửa ${r.sua} hàng`);
               xong();

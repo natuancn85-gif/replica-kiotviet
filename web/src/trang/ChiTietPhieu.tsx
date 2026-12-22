@@ -29,6 +29,8 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
   XH: { ten: 'Xuất hủy', quyen: ['kho.xuat_huy'], lap: 'kho.xuat_huy', rong: 'Chưa có phiếu xuất hủy nào khớp' },
   SX: { ten: 'Sản xuất', quyen: ['kho.san_xuat'], lap: 'kho.san_xuat', rong: 'Chưa có phiếu sản xuất nào khớp' },
 };
+/** Dòng bấm nằm cuối màn thì nút vừa mở ra bị khuất: kéo tới vừa đủ thấy. */
+const hienRa = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' });
 export const LA_KHO = ['KK', 'CH', 'XH', 'SX'];
 /** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
 /** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
@@ -77,6 +79,12 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const con = laDon ? 0 : (p.tong ?? 0) - p.da_tra - p.tru_no;
   return (
     <>
+      {p.trang_thai === 'tam' && cuaDay && lap && co(lap) && (
+        <Link className="nut chinh to lam-tiep" ref={hienRa} to={`/phieu/${p.loai}/lap?id=${p.id}`} aria-label="Mở phiếu để làm tiếp">
+          <Pencil size={16} />
+          Làm tiếp
+        </Link>
+      )}
       <div className="luoi2" style={{ marginBottom: 12 }}>
         {[
           ['Trạng thái', the(TRANG_THAI[p.trang_thai]!)],
@@ -220,7 +228,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             )}
             {!!p.phu_phi && (
               <>
-                <span>{p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Chi phí nhập' : 'Thu khác'}</span>
+                <span>{p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác'}</span>
                 <b>
                   {p.loai === 'TH' && '−'}
                   {vnd(p.phu_phi)}
@@ -235,7 +243,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             )}
             {!!p.chi_phi_khac && (
               <>
-                <span>Chi phí trả bên khác</span>
+                <span>Tiền xe, bốc vác trả người khác</span>
                 <b>{vnd(p.chi_phi_khac)}</b>
               </>
             )}
@@ -304,12 +312,6 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             <PackageCheck size={16} />
             Nhận hàng
           </button>
-        )}
-        {p.trang_thai === 'tam' && cuaDay && lap && co(lap) && (
-          <Link className="nut chinh" to={`/phieu/${p.loai}/lap?id=${p.id}`}>
-            <Pencil size={16} />
-            Mở phiếu để làm tiếp
-          </Link>
         )}
         {xong_ && cuaDay && ((p.loai === 'HD' && co('tra_hang.tao')) || p.loai === 'PN') && (
           <button type="button" className="nut chinh" onClick={() => datHop('tra')}>
@@ -516,7 +518,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
             </button>
           </div>
           <Cuon>
-            <table>
+            <table className="the-dt the-lap">
               <thead>
                 <tr>
                   <th>Tên hàng</th>
@@ -530,7 +532,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
               <tbody>
                 {hang.map((d) => (
                   <tr key={d.id}>
-                    <td>
+                    <td className="ca-dong">
                       {d.ten}
                       {d.lo && !!sl[d.id] && (
                         <div>
@@ -539,9 +541,9 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
                             cach="chon"
                             tuyChon
                             can={sl[d.id]! * Number(d.quy_doi)}
-                            donVi={d.ten_don_vi}
+                            donVi={d.don_vi_goc}
                             ds={lo[d.id]}
-                            nguon={d.lo.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) }))}
+                            nguon={(d.lo_con ?? []).map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) }))}
                             doi={(x, t) => (
                               datLo({ ...lo, [d.id]: x }), x.length && datSl({ ...sl, [d.id]: Math.min(con(d), t / Number(d.quy_doi)) })
                             )}
@@ -549,20 +551,26 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
                         </div>
                       )}
                     </td>
-                    <td>{d.ten_don_vi}</td>
-                    <td className="so">{soLe(con(d))}</td>
-                    <td className="so">
+                    <td className="an-dt">{d.ten_don_vi}</td>
+                    <td className="so" data-ten="Còn trả được">
+                      {soLe(con(d))}
+                    </td>
+                    <td className="so nhap-dt" data-ten={`Số lượng trả (${d.ten_don_vi})`}>
                       <OSo
                         gt={sl[d.id] ?? 0}
                         le={3}
                         toiDa={con(d)}
                         doi={(n) => datSl((x) => ({ ...x, [d.id]: n }))}
                         aria-label={`Số lượng trả ${d.ten}`}
-                        style={{ width: 90 }}
+                        className="o-hep"
                       />
                     </td>
-                    <td className="so">{vnd((d.thanh_tien - d.giam_phan_bo) / Number(d.so_luong))}</td>
-                    <td className="so">{vnd(sl[d.id] ? tienTra(d) : 0)}</td>
+                    <td className="so" data-ten="Giá trả">
+                      {vnd((d.thanh_tien - d.giam_phan_bo) / Number(d.so_luong))}
+                    </td>
+                    <td className="so" data-ten="Thành tiền">
+                      {vnd(sl[d.id] ? tienTra(d) : 0)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

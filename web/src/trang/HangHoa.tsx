@@ -107,6 +107,15 @@ const TRONG = {
   thanh_phan: [] as Tp[],
 };
 
+/** Hàng đã ghi gì trong phần Thêm thông tin thì lúc sửa mở sẵn phần đó. */
+const coThem = (h: HangDayDu) =>
+  h.loai !== 'hang' ||
+  h.theo_doi !== 'khong' ||
+  h.san_xuat ||
+  [h.thuong_hieu, h.vi_tri, h.mo_ta, h.thue, h.anh, h.bao_hanh, h.bao_tri, h.don_vi_phu.length].some(Boolean) ||
+  Number(h.ton_min) > 0 ||
+  Number(h.ton_max) > 0;
+
 /** Thu nhỏ ảnh ngay trên máy trước khi gửi, để danh sách hàng luôn nhẹ. */
 async function thuNho(f: File): Promise<string> {
   const a = await createImageBitmap(f).catch(() => {
@@ -142,6 +151,7 @@ export function FormHang({
   const nhom = useTai<NhomHang[]>('/api/nhom-hang');
   const [nhomMoi, datNhomMoi] = useState<string | null>(null);
   const [cungLoai, datCungLoai] = useState(false);
+  const [them, datThem] = useState(false);
   const l = useLenh();
   const moi = !id || chep;
   const tl = useToi().thiet_lap;
@@ -191,6 +201,7 @@ export function FormHang({
             gia_von: t.gia_von === undefined ? undefined : Number(t.gia_von),
           })),
         });
+        datThem(coThem(h));
         datSan(true);
       },
       (e) => (baoLoi(e), dong()),
@@ -282,25 +293,6 @@ export function FormHang({
             </span>
           )}
         </O>
-        <O ten="Loại">
-          <select
-            value={b.loai}
-            onChange={(e) =>
-              dat({
-                ...b,
-                loai: e.target.value,
-                theo_doi: e.target.value === 'hang' ? b.theo_doi : 'khong',
-                san_xuat: e.target.value === 'hang' && b.san_xuat,
-              })
-            }
-          >
-            <option value="hang">Hàng hóa, có tồn kho</option>
-            <option value="dich_vu">Dịch vụ, không có tồn</option>
-            <option value="combo">Combo, gồm nhiều hàng</option>
-          </select>
-        </O>
-        {chu('ma', 'Mã hàng', 'Để trống thì tự sinh')}
-        {chu('ma_vach', 'Mã vạch', 'Đặt con trỏ ở đây rồi quét')}
         {chu('don_vi', 'Đơn vị cơ bản', 'cái, kg, chai')}
         {so('gia_ban', 'Giá bán')}
         {moi && duocKhaiTon && b.loai === 'hang' && b.theo_doi === 'khong' && (
@@ -309,222 +301,248 @@ export function FormHang({
             {so('gia_von_dau', 'Giá vốn ban đầu')}
           </>
         )}
-        {b.loai === 'hang' && (
-          <>
-            {so('ton_min', 'Báo khi tồn dưới', 3)}
-            {so('ton_max', 'Báo khi tồn trên', 3)}
-          </>
-        )}
-        {tl.dung_thue && (
-          <O ten="Thuế suất GTGT">
-            <select value={b.thue} onChange={(e) => dat({ ...b, thue: e.target.value })}>
-              <option value="">Chưa ghi</option>
-              {Object.entries(THUE_SUAT).map(([k, t]) => (
-                <option key={k} value={k}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </O>
-        )}
-        {chu('thuong_hieu', 'Thương hiệu')}
-        {chu('vi_tri', 'Vị trí để hàng')}
+        {chu('ma_vach', 'Mã vạch', 'Đặt con trỏ ở đây rồi quét')}
       </div>
-      <div className="hang-nut" style={{ alignItems: 'center' }}>
-        {b.anh && (
-          <img
-            src={b.anh}
-            alt={`Ảnh ${b.ten}`}
-            style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }}
-          />
-        )}
-        <label className="nut" style={{ position: 'relative' }}>
-          {b.anh ? 'Đổi ảnh' : 'Thêm ảnh hàng'}
-          <input
-            type="file"
-            accept="image/*"
-            aria-label="Chọn ảnh hàng"
-            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) void thuNho(f).then((anh) => dat((x) => ({ ...x, anh })), baoLoi);
-            }}
-          />
-        </label>
-        {b.anh && (
-          <button type="button" className="nut" onClick={() => dat({ ...b, anh: '' })}>
-            Bỏ ảnh
-          </button>
-        )}
-      </div>
-      {b.loai === 'hang' && (tl.dung_lo || tl.dung_serial || tl.dung_san_xuat || tl.dung_bao_hanh || b.theo_doi !== 'khong') && (
-        <fieldset className="o-nhom">
-          <legend>Cách theo dõi</legend>
+      {chep && <Tich ten="Là một màu, cỡ, kiểu khác của cùng mẫu hàng" co={cungLoai} doi={datCungLoai} />}
+      <details className="o-nhom" open={them} onToggle={(e) => datThem(e.currentTarget.open)}>
+        <summary>Thêm thông tin</summary>
+        <div className="cot">
           <div className="luoi2">
-            {(tl.dung_lo || tl.dung_serial || b.theo_doi !== 'khong') && (
-              <O ten="Theo dõi tồn kho theo">
-                <select
-                  value={b.theo_doi}
-                  onChange={(e) => dat({ ...b, theo_doi: e.target.value, don_vi_phu: e.target.value === 'serial' ? [] : b.don_vi_phu })}
-                >
-                  <option value="khong">Số lượng</option>
-                  {(tl.dung_lo || b.theo_doi === 'lo') && <option value="lo">Số lô và hạn dùng</option>}
-                  {(tl.dung_serial || b.theo_doi === 'serial') && <option value="serial">Từng chiếc, theo serial hoặc IMEI</option>}
+            <O ten="Loại">
+              <select
+                value={b.loai}
+                onChange={(e) =>
+                  dat({
+                    ...b,
+                    loai: e.target.value,
+                    theo_doi: e.target.value === 'hang' ? b.theo_doi : 'khong',
+                    san_xuat: e.target.value === 'hang' && b.san_xuat,
+                  })
+                }
+              >
+                <option value="hang">Hàng hóa, có tồn kho</option>
+                <option value="dich_vu">Dịch vụ, không có tồn</option>
+                <option value="combo">Combo, gồm nhiều hàng</option>
+              </select>
+            </O>
+            {chu('ma', 'Mã hàng', 'Để trống thì tự sinh')}
+            {b.loai === 'hang' && (
+              <>
+                {so('ton_min', 'Báo khi tồn dưới', 3)}
+                {so('ton_max', 'Báo khi tồn trên', 3)}
+              </>
+            )}
+            {tl.dung_thue && (
+              <O ten="Thuế suất GTGT">
+                <select value={b.thue} onChange={(e) => dat({ ...b, thue: e.target.value })}>
+                  <option value="">Chưa ghi</option>
+                  {Object.entries(THUE_SUAT).map(([k, t]) => (
+                    <option key={k} value={k}>
+                      {t}
+                    </option>
+                  ))}
                 </select>
               </O>
             )}
-            {tl.dung_bao_hanh && (
-              <>
-                <O ten="Bảo hành mấy tháng, để 0 nếu không có">
-                  <OSo gt={b.bao_hanh} toiDa={240} doi={(n) => dat((x) => ({ ...x, bao_hanh: n }))} />
-                </O>
-                <O ten="Nhắc bảo trì mỗi mấy tháng">
-                  <OSo gt={b.bao_tri} toiDa={240} doi={(n) => dat((x) => ({ ...x, bao_tri: n }))} />
-                </O>
-              </>
+            {chu('thuong_hieu', 'Thương hiệu')}
+            {chu('vi_tri', 'Vị trí để hàng')}
+          </div>
+          <div className="hang-nut" style={{ alignItems: 'center' }}>
+            {b.anh && (
+              <img
+                src={b.anh}
+                alt={`Ảnh ${b.ten}`}
+                style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }}
+              />
+            )}
+            <label className="nut" style={{ position: 'relative' }}>
+              {b.anh ? 'Đổi ảnh' : 'Thêm ảnh hàng'}
+              <input
+                type="file"
+                accept="image/*"
+                aria-label="Chọn ảnh hàng"
+                style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void thuNho(f).then((anh) => dat((x) => ({ ...x, anh })), baoLoi);
+                }}
+              />
+            </label>
+            {b.anh && (
+              <button type="button" className="nut" onClick={() => dat({ ...b, anh: '' })}>
+                Bỏ ảnh
+              </button>
             )}
           </div>
-          {moi && b.theo_doi !== 'khong' && (
-            <p className="mo" style={{ margin: '8px 0 0' }}>
-              Tồn ban đầu của hàng này nhập bằng phiếu Nhập hàng, vì phải ghi {b.theo_doi === 'lo' ? 'số lô' : 'từng serial'}.
-            </p>
+          {b.loai === 'hang' && (tl.dung_lo || tl.dung_serial || tl.dung_san_xuat || tl.dung_bao_hanh || b.theo_doi !== 'khong') && (
+            <fieldset className="o-nhom">
+              <legend>Cách theo dõi</legend>
+              <div className="luoi2">
+                {(tl.dung_lo || tl.dung_serial || b.theo_doi !== 'khong') && (
+                  <O ten="Theo dõi tồn kho theo">
+                    <select
+                      value={b.theo_doi}
+                      onChange={(e) => dat({ ...b, theo_doi: e.target.value, don_vi_phu: e.target.value === 'serial' ? [] : b.don_vi_phu })}
+                    >
+                      <option value="khong">Số lượng</option>
+                      {(tl.dung_lo || b.theo_doi === 'lo') && <option value="lo">Số lô và hạn dùng</option>}
+                      {(tl.dung_serial || b.theo_doi === 'serial') && <option value="serial">Từng chiếc, theo serial hoặc IMEI</option>}
+                    </select>
+                  </O>
+                )}
+                {tl.dung_bao_hanh && (
+                  <>
+                    <O ten="Bảo hành mấy tháng, để 0 nếu không có">
+                      <OSo gt={b.bao_hanh} toiDa={240} doi={(n) => dat((x) => ({ ...x, bao_hanh: n }))} />
+                    </O>
+                    <O ten="Nhắc bảo trì mỗi mấy tháng">
+                      <OSo gt={b.bao_tri} toiDa={240} doi={(n) => dat((x) => ({ ...x, bao_tri: n }))} />
+                    </O>
+                  </>
+                )}
+              </div>
+              {moi && b.theo_doi !== 'khong' && (
+                <p className="mo" style={{ margin: '8px 0 0' }}>
+                  Tồn ban đầu của hàng này nhập bằng phiếu Nhập hàng, vì phải ghi {b.theo_doi === 'lo' ? 'số lô' : 'từng serial'}.
+                </p>
+              )}
+              {(tl.dung_san_xuat || b.san_xuat) && (
+                <div style={{ marginTop: 10 }}>
+                  <Tich ten="Hàng tự sản xuất, đóng gói từ nguyên liệu khác" co={b.san_xuat} doi={(v) => dat({ ...b, san_xuat: v })} />
+                </div>
+              )}
+            </fieldset>
           )}
-          {(tl.dung_san_xuat || b.san_xuat) && (
-            <div style={{ marginTop: 10 }}>
-              <Tich ten="Hàng tự sản xuất, đóng gói từ nguyên liệu khác" co={b.san_xuat} doi={(v) => dat({ ...b, san_xuat: v })} />
-            </div>
+          {(combo || b.san_xuat) && (
+            <fieldset className="o-nhom">
+              <legend>{combo ? 'Combo gồm những hàng nào' : `Nguyên liệu làm ra 1 ${b.don_vi || 'đơn vị'}`}</legend>
+              <GoiY<HangTim>
+                goiY="Tìm hàng để thêm vào"
+                url={(q) => `/api/hang-hoa/tim?q=${encodeURIComponent(q)}&co=20`}
+                ve={(h) => (
+                  <span>
+                    <b>{h.ten}</b> <span className="mo nho">{h.ma}</span>
+                  </span>
+                )}
+                chon={(h) => {
+                  if (h.loai === 'combo' || h.hang_hoa_id === id) return baoLoi(new Error('Không chọn được combo khác hoặc chính hàng này'));
+                  if (b.thanh_phan.some((t) => t.hang_hoa_id === h.hang_hoa_id)) return bao(`${h.ten} đã có trong danh sách`);
+                  lay<HangDayDu>(`/api/hang-hoa/${h.hang_hoa_id}`).then(
+                    (g) =>
+                      dat((x) => ({
+                        ...x,
+                        thanh_phan: [
+                          ...x.thanh_phan,
+                          {
+                            hang_hoa_id: g.id,
+                            ma: g.ma,
+                            ten: g.ten,
+                            don_vi: g.don_vi,
+                            so_luong: 1,
+                            gia_von: g.gia_von === undefined ? undefined : Number(g.gia_von),
+                          },
+                        ],
+                      })),
+                    baoLoi,
+                  );
+                }}
+              />
+              {b.thanh_phan.length > 0 && (
+                <Cuon>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Hàng</th>
+                        <th className="so">Số lượng</th>
+                        <th>Đơn vị</th>
+                        <th>Bỏ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.thanh_phan.map((t, i) => (
+                        <tr key={t.hang_hoa_id}>
+                          <td>
+                            <b>{t.ten}</b>
+                            <div className="mo nho">{t.ma}</div>
+                          </td>
+                          <td className="so">
+                            <OSo gt={t.so_luong} le={3} toiDa={1e6} aria-label={`Số lượng ${t.ten}`} style={{ width: 90 }} doi={(n) => suaTp(i, n)} />
+                          </td>
+                          <td>{t.don_vi}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="nut trong"
+                              aria-label={`Bỏ ${t.ten}`}
+                              onClick={() => dat({ ...b, thanh_phan: b.thanh_phan.filter((_, j) => j !== i) })}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Cuon>
+              )}
+              <p className="mo" style={{ margin: '8px 0 0' }}>
+                {vonTp !== null && b.thanh_phan.length > 0 && (
+                  <>
+                    Tổng giá vốn hiện tại <b>{vnd(vonTp)} đ</b>.{' '}
+                  </>
+                )}
+                {combo ? 'Bán combo thì kho tự trừ từng hàng bên trong.' : 'Lập phiếu Sản xuất thì kho trừ nguyên liệu và cộng thành phẩm.'}
+              </p>
+            </fieldset>
           )}
-        </fieldset>
-      )}
-      {(combo || b.san_xuat) && (
-        <fieldset className="o-nhom">
-          <legend>{combo ? 'Combo gồm những hàng nào' : `Nguyên liệu làm ra 1 ${b.don_vi || 'đơn vị'}`}</legend>
-          <GoiY<HangTim>
-            goiY="Tìm hàng để thêm vào"
-            url={(q) => `/api/hang-hoa/tim?q=${encodeURIComponent(q)}&co=20`}
-            ve={(h) => (
-              <span>
-                <b>{h.ten}</b> <span className="mo nho">{h.ma}</span>
-              </span>
-            )}
-            chon={(h) => {
-              if (h.loai === 'combo' || h.hang_hoa_id === id) return baoLoi(new Error('Không chọn được combo khác hoặc chính hàng này'));
-              if (b.thanh_phan.some((t) => t.hang_hoa_id === h.hang_hoa_id)) return bao(`${h.ten} đã có trong danh sách`);
-              lay<HangDayDu>(`/api/hang-hoa/${h.hang_hoa_id}`).then(
-                (g) =>
-                  dat((x) => ({
-                    ...x,
-                    thanh_phan: [
-                      ...x.thanh_phan,
-                      {
-                        hang_hoa_id: g.id,
-                        ma: g.ma,
-                        ten: g.ten,
-                        don_vi: g.don_vi,
-                        so_luong: 1,
-                        gia_von: g.gia_von === undefined ? undefined : Number(g.gia_von),
-                      },
-                    ],
-                  })),
-                baoLoi,
-              );
-            }}
-          />
-          {b.thanh_phan.length > 0 && (
-            <Cuon>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Hàng</th>
-                    <th className="so">Số lượng</th>
-                    <th>Đơn vị</th>
-                    <th>Bỏ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {b.thanh_phan.map((t, i) => (
-                    <tr key={t.hang_hoa_id}>
-                      <td>
-                        <b>{t.ten}</b>
-                        <div className="mo nho">{t.ma}</div>
-                      </td>
-                      <td className="so">
-                        <OSo gt={t.so_luong} le={3} toiDa={1e6} aria-label={`Số lượng ${t.ten}`} style={{ width: 90 }} doi={(n) => suaTp(i, n)} />
-                      </td>
-                      <td>{t.don_vi}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="nut trong"
-                          aria-label={`Bỏ ${t.ten}`}
-                          onClick={() => dat({ ...b, thanh_phan: b.thanh_phan.filter((_, j) => j !== i) })}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Cuon>
-          )}
-          <p className="mo" style={{ margin: '8px 0 0' }}>
-            {vonTp !== null && b.thanh_phan.length > 0 && (
-              <>
-                Tổng giá vốn hiện tại <b>{vnd(vonTp)} đ</b>.{' '}
-              </>
-            )}
-            {combo ? 'Bán combo thì kho tự trừ từng hàng bên trong.' : 'Lập phiếu Sản xuất thì kho trừ nguyên liệu và cộng thành phẩm.'}
-          </p>
-        </fieldset>
-      )}
-      {chep && <Tich ten="Là một màu, cỡ, kiểu khác của cùng mẫu hàng" co={cungLoai} doi={datCungLoai} />}
-      <O ten="Mô tả">
-        <textarea value={b.mo_ta} onChange={(e) => dat({ ...b, mo_ta: e.target.value })} />
-      </O>
-      {b.theo_doi !== 'serial' && !combo && (
-        <div>
-          <h2>Đơn vị quy đổi</h2>
-          <p className="mo">Ví dụ 1 bao = 50 kg. Bán theo bao, tồn kho tự trừ theo {b.don_vi || 'đơn vị cơ bản'}.</p>
-          {b.don_vi_phu.map((d, i) => (
-            <div
-              key={i}
-              className="luoi2"
-              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', marginBottom: 8, alignItems: 'end' }}
-            >
-              <O ten="Tên đơn vị">
-                <input value={d.ten} onChange={(e) => suaDv(i, { ten: e.target.value })} />
-              </O>
-              <O ten={`Bằng mấy ${b.don_vi}`}>
-                <OSo gt={d.quy_doi} le={3} toiDa={100000} doi={(n) => suaDv(i, { quy_doi: n })} />
-              </O>
-              <O ten="Giá bán">
-                <OSo gt={d.gia_ban} doi={(n) => suaDv(i, { gia_ban: n })} />
-              </O>
-              <O ten="Mã vạch">
-                <input value={d.ma_vach} onChange={(e) => suaDv(i, { ma_vach: e.target.value })} />
-              </O>
+          <O ten="Mô tả">
+            <textarea value={b.mo_ta} onChange={(e) => dat({ ...b, mo_ta: e.target.value })} />
+          </O>
+          {b.theo_doi !== 'serial' && !combo && (
+            <div>
+              <h2>Đơn vị quy đổi</h2>
+              <p className="mo">Ví dụ 1 bao = 50 kg. Bán theo bao, tồn kho tự trừ theo {b.don_vi || 'đơn vị cơ bản'}.</p>
+              {b.don_vi_phu.map((d, i) => (
+                <div
+                  key={i}
+                  className="luoi2"
+                  style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', marginBottom: 8, alignItems: 'end' }}
+                >
+                  <O ten="Tên đơn vị">
+                    <input value={d.ten} onChange={(e) => suaDv(i, { ten: e.target.value })} />
+                  </O>
+                  <O ten={`Bằng mấy ${b.don_vi}`}>
+                    <OSo gt={d.quy_doi} le={3} toiDa={100000} doi={(n) => suaDv(i, { quy_doi: n })} />
+                  </O>
+                  <O ten="Giá bán">
+                    <OSo gt={d.gia_ban} doi={(n) => suaDv(i, { gia_ban: n })} />
+                  </O>
+                  <O ten="Mã vạch">
+                    <input value={d.ma_vach} onChange={(e) => suaDv(i, { ma_vach: e.target.value })} />
+                  </O>
+                  <button
+                    type="button"
+                    className="nut trong"
+                    aria-label={`Bỏ đơn vị ${d.ten}`}
+                    onClick={() => dat({ ...b, don_vi_phu: b.don_vi_phu.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
               <button
                 type="button"
-                className="nut trong"
-                aria-label={`Bỏ đơn vị ${d.ten}`}
-                onClick={() => dat({ ...b, don_vi_phu: b.don_vi_phu.filter((_, j) => j !== i) })}
+                className="nut"
+                onClick={() => dat({ ...b, don_vi_phu: [...b.don_vi_phu, { ten: '', quy_doi: 0, gia_ban: 0, ma_vach: '' }] })}
               >
-                <Trash2 size={16} />
+                <Plus size={16} />
+                Thêm đơn vị
               </button>
             </div>
-          ))}
-          <button
-            type="button"
-            className="nut"
-            onClick={() => dat({ ...b, don_vi_phu: [...b.don_vi_phu, { ten: '', quy_doi: 0, gia_ban: 0, ma_vach: '' }] })}
-          >
-            <Plus size={16} />
-            Thêm đơn vị
-          </button>
+          )}
         </div>
-      )}
+      </details>
     </Hop>
   );
 }
@@ -542,6 +560,9 @@ const LOAI_KHO: Record<string, string> = {
   xuat_huy: 'Xuất hủy',
   huy: 'Hủy phiếu',
 };
+
+/** Kiểm kho, chuyển hàng, xuất hủy, sản xuất không mua bán với ai nên không có giá giao dịch. */
+const giaGd = (d: DongTheKho) => (/^(KK|CH|XH|SX)/.test(d.ma_chung_tu) ? null : d.gia_gd);
 
 function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: string; chep?: boolean }) => void }) {
   const co = useCo();
@@ -658,7 +679,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
             { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
             { ten: 'Loại', ve: (d) => LOAI_KHO[d.loai] },
             { ten: 'Đối tác', ve: (d) => d.doi_tac },
-            { ten: 'Giá giao dịch', so: true, ve: (d) => vnd(d.gia_gd), csv: (d) => d.gia_gd },
+            { ten: 'Giá giao dịch', so: true, ve: (d) => giaGd(d) !== null && vnd(giaGd(d)), csv: giaGd },
             ...(von ? [{ ten: 'Giá vốn', so: true, ve: (d: DongTheKho) => vnd(d.gia_von), csv: (d: DongTheKho) => Number(d.gia_von) }] : []),
             {
               ten: 'Số lượng',
@@ -779,7 +800,7 @@ export default function HangHoa() {
         <>
           {r.co_anh && (
             <img
-              src={`/api/hang-hoa/${r.id}/anh`}
+              src={`/api/hang-hoa/${r.id}/anh?v=${r.anh_ban}`}
               alt=""
               loading="lazy"
               style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, marginRight: 8, verticalAlign: 'middle' }}

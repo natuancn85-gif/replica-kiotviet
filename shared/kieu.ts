@@ -51,6 +51,10 @@ export interface DongPhieu {
   loai_hang: string;
   theo_doi: string;
   lo: LoCuaDong[] | null;
+  /** Phần lô, serial của dòng bán hoặc nhập còn trả lại được. */
+  lo_con: LoCuaDong[] | null;
+  /** Tên đơn vị cơ bản của hàng; số lượng lô luôn tính theo đơn vị này. */
+  don_vi_goc: string;
   thanh_phan: { ma: string; ten: string; so_luong: number }[] | null;
 }
 
@@ -96,6 +100,8 @@ export interface Phieu {
   kenh: string;
   voucher_id: string | null;
   chi_phi_khac: number;
+  /** Phiếu nhập lưu tạm: cách trả tiền đã chọn. */
+  tra_tam: { phuong_thuc: string; tai_khoan_id: string | null } | null;
   doi_cung_id: string | null;
   tien_thue: number;
   doi_tac: string | null;
@@ -252,6 +258,8 @@ export interface Hang {
   bao_hanh: number;
   bao_tri: number;
   co_anh: boolean;
+  /** Đổi mỗi lần sửa hàng, gắn vào địa chỉ ảnh để trình duyệt không giữ ảnh cũ. */
+  anh_ban: number;
   cung_loai: string | null;
   thue: string;
   don_vi_id: string;

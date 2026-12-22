@@ -1054,6 +1054,7 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
       chi_phi_khac: b.chi_phi_khac,
       tong: kq.tong,
       da_tra: b.da_tra,
+      tra_tam: b.hoan_thanh ? null : JSON.stringify({ phuong_thuc: b.phuong_thuc, tai_khoan_id: b.tai_khoan_id ?? null }),
       so_ngoai: b.so_ngoai,
       ghi_chu: b.ghi_chu,
       goc_id: don?.id,

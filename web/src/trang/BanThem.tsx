@@ -28,6 +28,7 @@ export interface DongTra {
   hang: string;
   ten: string;
   donVi: string;
+  goc: string;
   quyDoi: number;
   theoDoi: string;
   con: number;
@@ -60,6 +61,7 @@ export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
         hang: d.hang_hoa_id,
         ten: d.ten,
         donVi: d.ten_don_vi,
+        goc: d.don_vi_goc,
         quyDoi: Number(d.quy_doi),
         theoDoi: d.theo_doi,
         con: Number(d.so_luong) - Number(d.so_da_tra),
@@ -67,7 +69,7 @@ export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
         thu: d.thanh_tien - d.giam_phan_bo,
         daTra: d.tien_da_tra,
         sl: 0,
-        nguon: d.lo?.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
+        nguon: d.lo_con?.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
       }),
     )
     .filter((d) => d.con > 0),
@@ -102,7 +104,7 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
                 cach="chon"
                 tuyChon
                 can={x.sl * x.quyDoi}
-                donVi={x.donVi}
+                donVi={x.goc}
                 ds={x.lo}
                 nguon={x.nguon}
                 doi={(lo, t) => s(x.id, { lo, ...(lo.length ? { sl: Math.min(x.con, t / x.quyDoi) } : {}) })}
