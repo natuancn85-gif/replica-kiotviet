@@ -82,14 +82,15 @@ services:
 
   cong:
     <<: *chung
-    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    image: so-quay-cong:2
+    build: van-hanh/cong
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     environment:
       TEN_MIEN: ${TEN_MIEN:-localhost}
       HTTPS_KIEU: ${HTTPS_KIEU:-internal}
     ports: ["${CONG_HTTP:-80}:80", "${CONG_HTTPS:-443}:443"]
-    volumes: ["./van-hanh/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    volumes: ["caddy:/data"]
     networks: [ngoai]
     depends_on: [app]
 

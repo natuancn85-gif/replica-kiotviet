@@ -27,12 +27,16 @@ da_kiem() {
   url="${KIEM_URL:-https://api.github.com/repos/$kho/actions/runs?head_sha=$1&status=success&per_page=1}"
   grep -qE '"total_count": *[1-9]' <<<"$(curl -fsS --max-time 30 "$url")"
 }
+# Ba gói của bộ: app, cơ sở dữ liệu, cổng HTTPS. Giữ lại bản đang chạy để quay về được.
+GOI=(so-quay:moi so-quay-csdl:16 so-quay-cong:2)
+giu_cu() { local g; for g in "${GOI[@]}"; do docker tag "$g" "${g%:*}:cu"; done; }
+lay_cu() { local g; for g in "${GOI[@]}"; do docker tag "${g%:*}:cu" "$g"; done; }
 quay_ve() {
   noi "Bản mới không chạy được. Đang quay về bản cũ"
   docker compose logs --tail 20 app >&2 || true
-  docker tag so-quay:cu so-quay:moi
+  lay_cu
   git checkout -q --detach "$CU"
-  docker compose up -d --no-build app gac
+  docker compose up -d --no-build
   doi_san_sang || hong "Bản cũ cũng không lên lại. Làm theo sổ tay sự cố, mục App không vào được"
   hong "Đã quay về bản cũ, app đang chạy bình thường. Gửi các dòng chữ ở trên cho người hỗ trợ"
 }
@@ -53,17 +57,16 @@ chay() {
   noi "Bước 1 trên 3. Sao lưu trước khi cập nhật"
   docker compose exec -T saoluu /van-hanh/sao-luu.sh truoc-cap-nhat || hong "Sao lưu không được nên không cập nhật"
   noi "Bước 2 trên 3. Dựng bản mới, app cũ vẫn đang chạy"
-  docker tag so-quay:moi so-quay:cu
+  giu_cu
   git checkout -q --detach "$moi"
-  if ! docker compose build --quiet app; then
-    docker tag so-quay:cu so-quay:moi
+  if ! docker compose build --quiet; then
+    lay_cu
     git checkout -q --detach "$CU"
     hong "Không dựng được bản mới. App vẫn chạy bản cũ, không bị gián đoạn"
   fi
   noi "Bước 3 trên 3. Chuyển sang bản mới"
-  docker compose up -d --no-build app gac || quay_ve
+  docker compose up -d --no-build || quay_ve
   doi_san_sang || quay_ve
-  docker compose up -d
   ghi "tot | $CU -> $moi"
   noi "XONG. App đã chạy bản mới."
 }

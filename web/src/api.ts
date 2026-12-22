@@ -63,6 +63,8 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   try {
     r = await gui1();
     if (r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi())) r = await gui1();
+    // Cổng HTTPS còn chạy mà app đang tắt: cổng tự trả lời thay. Với người bán thì cũng như mất mạng.
+    if (r.status >= 502 && r.status <= 504 && !r.headers.get('content-type')?.includes('json')) throw new Error('app đang tắt');
   } catch {
     window.dispatchEvent(new CustomEvent('mang', { detail: false }));
     const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);

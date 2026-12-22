@@ -136,11 +136,9 @@ jobs:
           curl -fsSLo /tmp/t.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
           echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/t.tgz" | sha256sum -c
           tar -xzf /tmp/t.tgz -C /tmp trivy
-          docker build -q -t so-quay:quet . && docker build -q -t so-quay-csdl:quet van-hanh
+          docker build -q -t so-quay:quet . && docker build -q -t so-quay-csdl:quet van-hanh && docker build -q -t so-quay-cong:quet van-hanh/cong
           docker images --digests
-          cong=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' compose.yaml)
-          test -n "$cong"
-          for a in so-quay:quet so-quay-csdl:quet "$cong"; do
+          for a in so-quay:quet so-quay-csdl:quet so-quay-cong:quet; do
             /tmp/trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$a"
           done
 

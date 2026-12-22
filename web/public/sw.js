@@ -17,7 +17,7 @@ async function napVo(html) {
 self.addEventListener('install', (e) =>
   e.waitUntil(
     fetch('/', { cache: 'no-store' })
-      .then(napVo)
+      .then((r) => (r.ok ? napVo(r) : Promise.reject(new Error('app đang tắt'))))
       .then(() => self.skipWaiting()),
   ),
 );
@@ -29,6 +29,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request)
         .then((r) => {
+          // Cổng HTTPS trả lời thay lúc app đang tắt: coi như mất mạng, mở bản đã giữ trên máy.
+          if (r.status >= 502 && r.status <= 504) throw new Error('app đang tắt');
           if (r.ok) e.waitUntil(napVo(r.clone()).catch(() => undefined));
           return r;
         })

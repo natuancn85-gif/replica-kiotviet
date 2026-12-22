@@ -38,7 +38,7 @@ else
 fi
 
 noi "Bước 2 trên 4. Dựng gói cài, lần đầu mất vài phút"
-docker compose build --quiet csdl app
+docker compose build --quiet csdl app cong
 mkdir -p sao-luu
 NGOAI="$(sed -n 's/^THU_MUC_NGOAI=//p' .env)"
 mkdir -p "${NGOAI:-./sao-luu-ngoai}"

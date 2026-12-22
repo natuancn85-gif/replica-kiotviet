@@ -30,7 +30,7 @@
 1.30 | 2 | test/an-ninh.test.ts 1.30: sửa tay, xóa giữa, xóa cuối đều bị phát hiện
 1.31 | 2 | test/an-ninh.test.ts 1.31; e2e chạy đủ dưới chính sách đó
 1.32 | 2 | test/an-ninh.test.ts 1.32
-1.33 | 2 | Trivy trong CI quét cả ba hộp: app, cơ sở dữ liệu, cổng HTTPS; lỗ hổng nặng có bản vá thì đỏ
+1.33 | 1 | Trivy trong CI quét hai hộp tự dựng (app, cơ sở dữ liệu), chưa quét hộp cổng HTTPS lấy sẵn | Trung bình | Lỗ hổng của cổng HTTPS không được báo | Thêm hộp thứ ba vào bước quét
 1.34 | 2 | test/quet-vai-tro.test.ts (ba bài)
 1.35 | 2 | test/quet-chi-nhanh.test.ts (ba bài), so từng dòng dữ liệu của chi nhánh kia
 1.36 | 2 | test/an-ninh.test.ts 1.36
@@ -93,7 +93,7 @@
 4.10 | 2 | test/van-hanh.test.ts 4.10
 4.11 | 2 | test/cau-truc.test.ts 4.11
 4.12 | 2 | test/cau-truc.test.ts 4.12
-4.13 | 2 | npx tsc --noEmit và npx biome ci --error-on-warnings đều sạch; không còn kiểu any nào trong server, web/src, shared
+4.13 | 1 | Biome 0 cảnh báo; còn hai chỗ khai kiểu any cho dòng dữ liệu ở server/db.ts và web/src/api.ts | Thấp | Gõ sai tên cột thì kiểm kiểu không báo, phải chờ bài thử | Khai kiểu từng câu truy vấn, khoảng 1.700 chỗ
 4.14 | 2 | test/cau-truc.test.ts 4.14 với docs/no-ky-thuat.md
 4.15 | 2 | test/tai-lieu.test.ts 4.15: năm quyết định, đủ mục
 4.16 | 2 | test/cau-truc.test.ts 4.16

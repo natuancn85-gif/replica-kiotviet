@@ -1,3 +1,4 @@
+import type { BrowserContext } from '@playwright/test';
 import { batIn, chonKhach, daIn, expect, goi, taoHang, test, them, vao } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
@@ -105,30 +106,36 @@ test('T044 đặt hàng nhà cung cấp rồi nhập hàng về theo đơn', asy
   await expect(page.locator('tr.bam').first()).toContainText('Hoàn thành');
 });
 
-test('T039 mất mạng vẫn tải lại trang, tìm hàng, bán được; có mạng tự gửi một lần', async ({ page, context }) => {
-  await vao(page);
-  await page.goto('/ban-hang');
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await expect
-    .poll(() =>
-      page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /ban-luu/.test(decodeURIComponent(k.url))).length),
-    )
-    .toBeGreaterThan(1);
-  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/')))).toBe(true);
-  await context.setOffline(true);
-  await page.reload();
-  await them(page, 'hat giong ngo');
-  await expect(page.locator('[data-tong]')).toHaveText('42.000');
-  await page.keyboard.press('F9');
-  await expect(page.getByText(/Đang mất mạng\. Đã giữ hóa đơn 42\.000 đ/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /1 chờ gửi/ })).toBeVisible();
-  await context.setOffline(false);
-  await expect(page.getByText(/Đã gửi 1 hóa đơn bán lúc mất mạng: HD\d+/)).toBeVisible({ timeout: 25_000 });
-  await expect(page.getByRole('button', { name: /chờ gửi/ })).toHaveCount(0);
-  await page.goto('/phieu/HD');
-  await page.locator('tr.bam').first().click();
-  await expect(page.getByText('Bán lúc mất mạng')).toBeVisible();
-});
+// Hai kiểu đứt: máy mất mạng hẳn, và cổng HTTPS còn chạy nhưng app đang tắt nên cổng trả lời 502 thay.
+const DUT: Record<string, [(c: BrowserContext) => Promise<unknown>, (c: BrowserContext) => Promise<unknown>]> = {
+  'mất mạng': [(c) => c.setOffline(true), (c) => c.setOffline(false)],
+  'app đang tắt': [(c) => c.route('**/*', (r) => r.fulfill({ status: 502, headers: { 'x-gia-lap': '1' }, body: '' })), (c) => c.unroute('**/*')],
+};
+for (const [kieu, [dut, noi]] of Object.entries(DUT))
+  test(`T039 ${kieu} vẫn tải lại trang, tìm hàng, bán được; có lại thì tự gửi một lần`, async ({ page, context }) => {
+    await vao(page);
+    await page.goto('/ban-hang');
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await expect
+      .poll(() =>
+        page.evaluate(async () => (await (await caches.open('sq-du-lieu')).keys()).filter((k) => /ban-luu/.test(decodeURIComponent(k.url))).length),
+      )
+      .toBeGreaterThan(1);
+    await expect.poll(() => page.evaluate(async () => !!(await caches.match('/')))).toBe(true);
+    await dut(context);
+    await page.reload();
+    await them(page, 'hat giong ngo');
+    await expect(page.locator('[data-tong]')).toHaveText('42.000');
+    await page.keyboard.press('F9');
+    await expect(page.getByText(/Đang mất mạng\. Đã giữ hóa đơn 42\.000 đ/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /1 chờ gửi/ })).toBeVisible();
+    await noi(context);
+    await expect(page.getByText(/Đã gửi 1 hóa đơn bán lúc mất mạng: HD\d+/)).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('button', { name: /chờ gửi/ })).toHaveCount(0);
+    await page.goto('/phieu/HD');
+    await page.locator('tr.bam').first().click();
+    await expect(page.getByText('Bán lúc mất mạng')).toBeVisible();
+  });
 
 test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm rồi đổi điểm', async ({ page }) => {
   await vao(page);
