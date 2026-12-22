@@ -64,6 +64,9 @@ export interface TuyChon {
 /** Lỗi của PostgreSQL do dữ liệu gửi lên sai kiểu, quá dài, quá lớn hoặc sai ràng buộc: là lỗi của người gửi, không phải của máy chủ. */
 const laDuLieuXau = (ma = '') => ma.startsWith('22') || ma === '23514' || ma === '23502';
 
+/** Địa chỉ thô có đoạn `.` hoặc `..`, kể cả viết bằng mã %2e hay dùng dấu gạch chéo ngược. */
+export const coDiLui = (url: string) => /(^|[\\/])(\.|%2e){1,2}([\\/]|$)/i.test(url.split(/[?#]/)[0]!);
+
 export function taoApp(db: Db, o: TuyChon) {
   const app = new Hono<Bien>();
   const dem = o.do ?? new DoLuong();
@@ -87,6 +90,12 @@ export function taoApp(db: Db, o: TuyChon) {
       permissionsPolicy: { camera: ['self'], microphone: [], geolocation: [], payment: [] },
     }),
     gioiHan({ phut: o.cauHinh.gioiHanPhut, tinProxy: o.cauHinh.tinProxy }),
+    // Địa chỉ như /diem/../api/... bị rút gọn thành /api/... trước khi vào app. Nơi chỉ mở riêng một phần ra internet sẽ bị lách, nên từ chối luôn.
+    async (c, next) => {
+      const tho = (c.env as { incoming?: { url?: string } } | undefined)?.incoming?.url ?? '';
+      if (coDiLui(tho)) throw new Loi(400, 'Địa chỉ không hợp lệ');
+      await next();
+    },
   );
   app.onError((e, c) => {
     if (e instanceof Loi) return c.json({ ...e.kem, loi: e.message }, e.trangThai);
