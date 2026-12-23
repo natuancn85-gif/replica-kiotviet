@@ -10,6 +10,12 @@ const TEN_LOAI: Record<LoaiKhoan, string> = {
   chi_phi_ncc: 'Trả cho nhà cung cấp',
   chi_phi_khac: 'Trả cho người khác',
 };
+/** Tên ô chọn cho trình đọc màn hình; ô tiền phía trên có thể đang có tên dài. */
+const TEN_THEM: Record<LoaiKhoan, string> = {
+  thu_khac: 'Thêm khoản thu khác',
+  chi_phi_ncc: 'Thêm khoản phí tính vào tiền phải trả',
+  chi_phi_khac: 'Thêm khoản trả người khác',
+};
 const TRONG = { ma: '', ten: '', kieu: 'tien' as KhoanPhu['kieu'], muc: 0, tu_dong: false, hoat_dong: true };
 const muc = (k: Pick<KhoanPhu, 'kieu' | 'muc'>) => (k.kieu === 'phan_tram' ? `${soLe(k.muc, 2)}%` : `${vnd(k.muc)} đ`);
 
@@ -225,7 +231,7 @@ export function OKhoanPhu({
           <OSo gt={so} toiDa={1e11} doi={doiSo} />
         </O>
       )}
-      <select aria-label={`Thêm khoản vào ${ten}`} value="" onChange={(e) => them(e.target.value)}>
+      <select aria-label={TEN_THEM[loai]} value="" onChange={(e) => them(e.target.value)}>
         <option value="" disabled>
           Tách thành nhiều khoản
         </option>

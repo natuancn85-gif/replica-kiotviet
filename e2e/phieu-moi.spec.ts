@@ -1,0 +1,65 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import ghi from 'write-excel-file/node';
+import { expect, test, them, vao } from './giup.ts';
+
+test('kiểm kho từ Excel: dòng đúng vào phiếu, dòng lạ báo rõ, lọc hàng lệch', async ({ page }) => {
+  const tep = join(mkdtempSync(join(tmpdir(), 'kiem-kho-')), 'kiem.xlsx');
+  await ghi([
+    [{ value: 'Mã vạch' }, { value: 'Số đếm' }],
+    [{ value: '8930000000031' }, { value: 299 }],
+    [{ value: '8930000000109' }, { value: 90 }],
+    [{ value: 'KHONGCO' }, { value: 5 }],
+  ]).toFile(tep);
+  await vao(page);
+  await page.goto('/phieu/KK/lap');
+  await page.getByRole('button', { name: 'Thêm hàng từ Excel' }).click();
+  // Mở cửa sổ chọn tệp rồi bấm Hủy: hộp phải còn nguyên.
+  await page.getByLabel('Chọn file Excel').evaluate((e) => e.dispatchEvent(new Event('cancel', { bubbles: true })));
+  await page.getByLabel('Chọn file Excel').setInputFiles(tep);
+  await expect(page.getByText('Không có hàng đang bán nào mang mã vạch này')).toBeVisible();
+  await page.getByRole('button', { name: 'Đưa 2 mặt hàng vào phiếu' }).click();
+  await page.getByRole('tab', { name: 'Lệch (1)' }).click();
+  await expect(page.getByLabel('Số lượng Phân DAP 18-46')).toHaveValue('299');
+  await expect(page.getByLabel('Số lượng Hạt giống ngô nếp')).toBeHidden();
+  await page.getByRole('button', { name: 'Cân bằng kho' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cân bằng kho' }).click();
+  await expect(page.getByText(/Đã hoàn thành KK/)).toBeVisible();
+});
+
+test('xuất dùng nội bộ có màn riêng, không lẫn vào xuất hủy', async ({ page }) => {
+  await vao(page);
+  await page.goto('/phieu/XN/lap');
+  await them(page, 'gang tay');
+  await page.getByLabel(/^Loại xuất/).fill('Làm mẫu');
+  await page.getByLabel('Người nhận').fill('Tổ bán hàng');
+  await page.getByRole('button', { name: 'Xuất dùng nội bộ' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xuất dùng nội bộ' }).click();
+  await expect(page.getByRole('gridcell', { name: 'Tổ bán hàng' })).toBeVisible();
+  await page.goto('/phieu/XH');
+  await expect(page.getByText(/Chưa có phiếu xuất hủy/)).toBeVisible();
+});
+
+test('nhập hàng có thuế đầu vào và khoản chi phí riêng tên, mở lại phiếu tạm còn nguyên', async ({ page }) => {
+  await vao(page);
+  await page.goto('/phieu/PN/lap');
+  await them(page, 'kali');
+  await page.getByText('Thông tin thêm').click();
+  await page.getByLabel(/^Ghi thuế GTGT/).check();
+  await page.getByLabel('Giá chưa thuế Phân Kali đỏ').fill('10000');
+  await page.getByLabel('Thuế GTGT Phân Kali đỏ').selectOption('8');
+  await expect(page.getByLabel('Giá nhập Phân Kali đỏ')).toHaveValue('10.800');
+  await page.getByLabel('Thêm khoản phí tính vào tiền phải trả').selectOption('khac');
+  await page.getByLabel('Tên khoản 1').fill('Phí bến bãi');
+  await page.getByLabel('Số tiền Phí bến bãi').fill('5000');
+  await expect(page.getByText('15.800').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Lưu tạm' }).click();
+  await page
+    .getByText(/^PN\d+$/)
+    .first()
+    .click();
+  await page.getByRole('link', { name: 'Mở phiếu để làm tiếp' }).click();
+  await expect(page.getByLabel('Giá chưa thuế Phân Kali đỏ')).toHaveValue('10.000');
+  await expect(page.getByLabel('Tên khoản 1')).toHaveValue('Phí bến bãi');
+});

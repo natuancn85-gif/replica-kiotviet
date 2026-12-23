@@ -86,7 +86,12 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
     return () => d.close();
   }, []);
   return (
-    <dialog ref={r} className={rong ? 'rong' : ''} aria-labelledby={id} onCancel={(e) => (e.preventDefault(), dong())}>
+    <dialog
+      ref={r}
+      className={rong ? 'rong' : ''}
+      aria-labelledby={id}
+      onCancel={(e) => e.target === e.currentTarget && (e.preventDefault(), dong())}
+    >
       <div className="tren">
         <h2 id={id} style={{ margin: 0 }}>
           {ten}
