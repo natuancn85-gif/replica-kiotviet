@@ -140,10 +140,15 @@ export function routeDoiTac(app: Hono<Bien>) {
     if (tt !== 'tat_ca') l.them('d.hoat_dong = ?', tt === 'dang_dung');
     const ban = loai === 'khach' ? ['HD', 'TH'] : ['PN', 'TN'];
     const mua = `(select coalesce(sum(case when c.loai = '${ban[0]}' then c.tong else -c.tong end), 0)::bigint from chung_tu c where c.doi_tac_id = d.id and c.loai in ('${ban[0]}','${ban[1]}') and c.trang_thai = 'hoan_thanh')`;
-    const sx = sapXep(c, { ten: 'd.ten_tim', ma: 'd.ma', no: 'd.no', tong_mua: mua }, 'd.tao_luc desc, d.id');
+    // Ô tìm ở quầy chỉ bày 10 người. Nếu chỉ xếp theo ngày tạo thì gõ đủ cả tên mà người cần tìm vẫn có thể bị khuất,
+    // vì mã của nhiều người khác cũng chứa các chữ số đó. Người khớp đúng mã, số điện thoại, tên phải đứng đầu.
+    const n = l.ts.length;
+    const khop = q ? `(lower(d.ma) = $${n + 1} or d.sdt = $${n + 1}) desc, (d.ten_tim like $${n + 2}) desc, ` : '';
+    const sx = sapXep(c, { ten: 'd.ten_tim', ma: 'd.ma', no: 'd.no', tong_mua: mua }, `${khop}d.tao_luc desc, d.id`);
+    const tsKhop = q ? [q, `${q.replace(/[\\%_]/g, '\\$&')}%`] : [];
     const dong = await x.db.q<BangDoiTac>(
       `select d.*, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, ${mua} as tong_mua from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
-      l.ts,
+      [...l.ts, ...tsKhop],
     );
     const [s] = await x.db.q<{ tong_so: number; no: number; tong_mua: number }>(
       `select count(*)::int as tong_so, coalesce(sum(d.no),0)::bigint as no, coalesce(sum(${mua}),0)::bigint as tong_mua from doi_tac d ${l.sql}`,

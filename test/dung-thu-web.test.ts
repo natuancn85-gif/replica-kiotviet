@@ -157,6 +157,27 @@ it('gõ chữ đầu tên hàng thì hàng tên bắt đầu bằng chữ đó �
   expect((await chu.thu('GET', '/api/hang-hoa/tim?q=%25_%5C')).status).toBe(200);
 });
 
+it('gõ đủ tên, mã hay số điện thoại khách thì khách đó đứng đầu, dù mã của khách khác cũng chứa các chữ số ấy', async () => {
+  const ten = (n: number) => `Khách tìm ${String(n).padStart(3, '0')}`;
+  const ds: { id: string; ma: string; ten: string; sdt: string }[] = [];
+  for (let i = 1; i <= 25; i++)
+    ds.push(await chu.post('/api/doi-tac', { loai: 'khach', ma: `KT${String(i + 1).padStart(6, '0')}`, ten: ten(i), sdt: `09000${10000 + i}` }));
+  const tim = async (q: string) =>
+    (await chu.get(`/api/doi-tac?loai=khach&co=10&q=${encodeURIComponent(q)}`)).dong.map((d: { ten: string }) => d.ten);
+  expect((await tim('khach tim 001'))[0]).toBe(ten(1));
+  expect((await tim(ten(2)))[0]).toBe(ten(2));
+  expect((await tim(ds[0]!.ma))[0]).toBe(ten(1));
+  expect((await tim(ds[2]!.sdt))[0]).toBe(ten(3));
+  // Người dùng tự bấm cột để xếp thì vẫn theo cột đó.
+  const xep = await chu.get(`/api/doi-tac?loai=khach&co=10&sap=ten:desc&q=${encodeURIComponent('khach tim 001')}`);
+  expect(xep.dong[0].ten).toBe(
+    [...xep.dong]
+      .map((d: { ten: string }) => d.ten)
+      .sort()
+      .at(-1),
+  );
+});
+
 describe('đổi loại một món đang nằm trong combo hoặc công thức', () => {
   const doi = async (id: string, o: object) => {
     const h = await chu.get(`/api/hang-hoa/${id}`);

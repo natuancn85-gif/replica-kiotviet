@@ -4,7 +4,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.4.4 (23/12/2026)
 
-Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng thật, rồi chạy lại mỗi tính năng 200 lần ở bản riêng. Không đổi cơ sở dữ liệu. Cách tính tiền hàng, nợ, quỹ và quyền giữ nguyên.
+Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng thật. Không đổi cơ sở dữ liệu. Cách tính tiền hàng, nợ, quỹ và quyền giữ nguyên.
 
 **Bán hàng**
 
@@ -14,6 +14,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 - Món đang nằm trong combo hoặc công thức sản xuất thì không đổi loại được, app nói đang nằm trong gói nào.
 - Tìm hàng: tên bắt đầu bằng chữ vừa gõ đứng trước. Dịch vụ không còn hiện Tồn 0.
 - Laptop màn thấp: nút Thanh toán luôn thấy ở cuối cột tiền.
+- Tìm khách: gõ đủ tên, mã hay số điện thoại thì khách đó đứng đầu gợi ý, kể cả khi đông khách.
 - Bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.
 
 **Hàng hóa, kho**
