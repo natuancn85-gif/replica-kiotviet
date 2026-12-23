@@ -37,12 +37,12 @@ const CONG_KHAI = new Set([
 const dangCho = new Map<string, string>();
 
 let dangLamMoi: Promise<boolean> | undefined;
-/** Đổi mã phiên hết hạn. Mỗi mã làm mới chỉ dùng một lần, nên các thẻ đang mở phải xếp hàng, không cùng gửi một mã. */
-function lamMoi(): Promise<boolean> {
-  const truoc = Number(localStorage.getItem('sq.lam_moi') ?? 0);
+const lucLamMoi = () => Number(localStorage.getItem('sq.lam_moi') ?? 0);
+/** Đổi mã phiên hết hạn. Mỗi mã làm mới chỉ dùng một lần, nên các thẻ đang mở phải xếp hàng, không cùng gửi một mã. `truoc`: lần đổi gần nhất lúc gửi lệnh bị từ chối. */
+function lamMoi(truoc: number): Promise<boolean> {
   const doi = async () => {
-    // Thẻ khác vừa đổi xong trong lúc mình chờ: dùng luôn.
-    if (Number(localStorage.getItem('sq.lam_moi') ?? 0) > truoc) return true;
+    // Thẻ khác đã đổi sau khi lệnh này gửi đi: dùng luôn mã đó. Đổi thêm lần nữa sẽ làm hỏng lệnh thẻ kia đang gửi.
+    if (lucLamMoi() > truoc) return true;
     const nguoi = await nguoiLuu().catch(() => undefined);
     const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1', ...(nguoi ? { 'x-nguoi': nguoi } : {}) } });
     const kq = await r.json().catch(() => ({})); // Đọc hết để trình duyệt trả lại đường truyền.
@@ -75,8 +75,13 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
     });
   let r: Response;
   try {
+    let truoc = lucLamMoi();
     r = await gui1();
-    if (r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi())) r = await gui1();
+    // Lệnh gửi lại có thể trúng đúng lúc thẻ khác đổi mã, nên thử thêm vài lần trước khi coi là hết phiên.
+    for (let lan = 0; lan < 3 && r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi(truoc)); lan++) {
+      truoc = lucLamMoi();
+      r = await gui1();
+    }
     // Cổng HTTPS còn chạy mà app đang tắt: cổng tự trả lời thay. Với người bán thì cũng như mất mạng.
     if (r.status >= 502 && r.status <= 504 && !r.headers.get('content-type')?.includes('json')) throw new Error('app đang tắt');
   } catch {

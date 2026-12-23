@@ -37,6 +37,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 **Chung**
 
+- Mở app ở hai cửa sổ cùng làm việc thì không còn bị đưa ra màn đăng nhập trong khi phiên vẫn còn.
 - Hộp xác nhận mà bị lỗi thì báo ngay trong hộp. Gõ số quá lớn thì có câu báo, không lặng lẽ đổi số. Enter lưu được các hộp ngắn.
 - Bấm **Xem ngay** ở dải báo động an ninh thì báo động nằm trên cùng.
 - Cập nhật bản mới xong, máy nào mở app cũng nhận đúng bản mới, không trắng màn hình vì tệp cũ.
