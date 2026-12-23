@@ -4,6 +4,9 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.5.3 (chưa phát hành)
 
+- Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.
+- Sửa lỗi: hai người cùng mở một trang Thiết lập thì người lưu sau đè ô người trước vừa đổi. Nay chỉ lưu ô vừa sửa.
+- Ra vào quầy bán hàng liên tục không còn tải lại toàn bộ danh mục hàng của từng bảng giá mỗi lần mở. Bản lưu để bán lúc mất mạng vẫn mới lại sau tối đa 10 phút.
 - Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau khoảng hai đến ba tuần. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
 - Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
 
