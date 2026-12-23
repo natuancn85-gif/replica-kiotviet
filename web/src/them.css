@@ -228,6 +228,9 @@ td.co-chon {
   padding: 0;
   list-style: none;
 }
+span.ds-voucher {
+  justify-items: end;
+}
 ul.ds-voucher b {
   font-size: 1.2em;
   letter-spacing: 0.04em;

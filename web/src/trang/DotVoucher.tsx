@@ -34,7 +34,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
   return (
     <>
       <div className="tua">
-        <OTim gt={q} doi={datQ} goiY="Tìm mã đợt hoặc tên đợt" />
+        <OTim gt={q} doi={datQ} goiY="Tìm đợt theo mã hoặc tên" />
         <select aria-label="Trạng thái của đợt" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}>
           <option value="">Mọi trạng thái</option>
           <option value="chay">Đang phát hành</option>
@@ -63,7 +63,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
               <button
                 type="button"
                 className="nut trong dam"
-                style={{ padding: 0, minHeight: 24, color: 'var(--accent)', textAlign: 'left' }}
+                style={{ padding: 0, minHeight: 24, color: 'var(--accent)', textAlign: 'left', whiteSpace: 'normal' }}
                 onClick={() => datHop({ d, viec: 'sua' })}
               >
                 {d.ten}
@@ -93,7 +93,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             ve: (d) =>
               d.hoat_dong &&
               !d.het_han && (
-                <span className="hang" style={{ gap: 4 }}>
+                <span className="hang-nut" style={{ gap: 4 }}>
                   {d.con_lai > 0 && (
                     <button type="button" className="nut trong" onClick={() => datHop({ d, viec: 'phat' })}>
                       Phát hành

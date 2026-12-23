@@ -3,7 +3,6 @@
 import { chiaVoucher, type DongKM, giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import type { DoiTac, PhieuGiam } from '../../../shared/kieu.ts';
 import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
-import { vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { Doi, Giao } from './BanThem.tsx';
 import type { LoDong } from './Lo.tsx';
@@ -120,15 +119,16 @@ export const giamConLai = (
   c: { giam_gia: number; tien_hang: number; diem_dung: number; voucher: Phieu | null; voucher_ds?: { giam_that: number }[] },
   diemGia: number,
 ) => {
-  const voucher = c.voucher_ds?.length ? c.voucher_ds.reduce((a, v) => a + v.giam_that, 0) : c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0;
+  const voucher =
+    c.voucher_ds && c.voucher_ds.length > 1 ? c.voucher_ds.reduce((a, v) => a + v.giam_that, 0) : c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0;
   return Math.max(0, c.giam_gia - c.diem_dung * diemGia - voucher);
 };
 export const khoaMoi = () => khoaNgau().slice(0, 8);
 
 export const dsVoucher = (h: Pick<HoaDon, 'voucher' | 'voucherThem'>): Phieu[] => (h.voucher ? [h.voucher, ...(h.voucherThem ?? [])] : []);
 /** Vì sao voucher chưa giảm được cho giỏ này; trống là dùng được. */
-export function vuongVoucher(v: Phieu, tienHang: number, gio: DongKM[]): string {
-  if (tienHang < v.don_tu) return `cần hóa đơn từ ${vnd(v.don_tu)}`;
+function vuongVoucher(v: Phieu, tienHang: number, gio: DongKM[]): string {
+  if (tienHang < v.don_tu) return 'chưa đủ tiền hàng';
   if (!v.hang_ids?.length && !v.nhom_ids?.length) return '';
   return gio.some((d) => !d.qua && (v.hang_ids?.includes(d.hang) || (d.nhom && v.nhom_ids?.includes(d.nhom)))) ? '' : 'cần có hàng của đợt này';
 }

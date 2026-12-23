@@ -203,11 +203,11 @@ export function OVoucher({ h, kq, doi, mo }: { h: HoaDon; kq: ReturnType<typeof 
       <span>Voucher</span>
       {ds.length ? (
         <span className="ds-voucher">
-          {kq.voucher.map((v) => (
+          {kq.voucher.map((v, i) => (
             <span key={v.ma} className="hang-nut" style={{ justifyContent: 'flex-end' }}>
               <span className={`the ${v.vuong ? 'vang' : 'xanh'}`}>
                 {v.ma}
-                {v.vuong ? `, ${v.vuong}` : `, giảm ${vnd(v.giam)}`}
+                {v.vuong ? `, ${v.vuong}${ds[i]?.don_tu ? `, dùng cho hóa đơn từ ${vnd(ds[i].don_tu)}` : ''}` : `, giảm ${vnd(v.giam)}`}
               </span>
               <button type="button" className="nut trong" aria-label={ds.length > 1 ? `Bỏ voucher ${v.ma}` : 'Bỏ voucher'} onClick={() => boMa(v.ma)}>
                 <X size={14} />

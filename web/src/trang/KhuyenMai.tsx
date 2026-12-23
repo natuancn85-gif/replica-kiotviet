@@ -62,7 +62,7 @@ export function KhuyenMai() {
     <main className="trang">
       <div className="tua">
         <h1>Khuyến mại</h1>
-        <OTim gt={q} doi={datQ} goiY="Tìm mã hoặc tên chương trình" />
+        <OTim gt={q} doi={datQ} goiY="Tìm theo mã hoặc tên" />
         <select aria-label="Lọc tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}>
           <option value="">Mọi tình trạng</option>
           <option value="chay">Đang chạy</option>
@@ -101,7 +101,7 @@ export function KhuyenMai() {
               <button
                 type="button"
                 className="nut trong dam"
-                style={{ padding: 0, minHeight: 24, color: 'var(--accent)', textAlign: 'left' }}
+                style={{ padding: 0, minHeight: 24, color: 'var(--accent)', textAlign: 'left', whiteSpace: 'normal' }}
                 onClick={() => datMo(k)}
               >
                 {k.ten}

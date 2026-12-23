@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { DongVoucher } from '../../../shared/kieu.ts';
 import { gio, gui, ngayVN, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { Bang, BoLoc, bao, Hop, O, OSo, OTim, Tab, the, useCho, useLenh, XacNhan } from '../ui.tsx';
+import { Bang, bao, Hop, O, OSo, OTim, Tab, the, useCho, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { DotVoucherTrang, ngay, PhatHanh, tinhTrangDot } from './DotVoucher.tsx';
 
@@ -57,26 +57,24 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
   return (
     <>
       <div className="tua">
-        <OTim gt={q} doi={datQ} goiY="Tìm mã, tên đợt hoặc mã đợt" />
-        <BoLoc>
-          <select aria-label="Tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}>
-            <option value="">Mọi tình trạng</option>
-            <option value="con">Còn dùng được</option>
-            <option value="chua_phat">Chưa phát hành</option>
-            <option value="da_phat">Đã phát hành, chưa dùng</option>
-            <option value="da_dung">Đã dùng</option>
-            <option value="het_han">Hết hạn</option>
-            <option value="da_huy">Đã hủy</option>
-          </select>
-          <label className="hang">
-            Phát hành từ
-            <input type="date" style={{ width: 'auto' }} value={tu} onChange={(e) => datTu(e.target.value)} />
-          </label>
-          <label className="hang">
-            đến
-            <input type="date" style={{ width: 'auto' }} value={den} onChange={(e) => datDen(e.target.value)} />
-          </label>
-        </BoLoc>
+        <OTim gt={q} doi={datQ} goiY="Tìm mã hoặc tên đợt" />
+        <select aria-label="Tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}>
+          <option value="">Mọi tình trạng</option>
+          <option value="con">Còn dùng được</option>
+          <option value="chua_phat">Chưa phát hành</option>
+          <option value="da_phat">Đã phát hành, chưa dùng</option>
+          <option value="da_dung">Đã dùng</option>
+          <option value="het_han">Hết hạn</option>
+          <option value="da_huy">Đã hủy</option>
+        </select>
+        <label className="hang-nut">
+          Phát hành từ
+          <input type="date" style={{ width: 'auto' }} value={tu} onChange={(e) => datTu(e.target.value)} />
+        </label>
+        <label className="hang-nut">
+          đến
+          <input type="date" style={{ width: 'auto' }} value={den} onChange={(e) => datDen(e.target.value)} />
+        </label>
         {dot && (
           <button type="button" className="nut" onClick={boDot}>
             Bỏ lọc đợt {dot.ten}
@@ -110,7 +108,7 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
                 noiDung(v)
               ) : (
                 v.hoat_dong && (
-                  <span className="hang" style={{ gap: 4 }}>
+                  <span className="hang-nut" style={{ gap: 4 }}>
                     {v.dot_id && !v.phat_hanh_luc && !v.het_han && (
                       <button type="button" className="nut trong" onClick={() => datHop({ v, viec: 'phat' })}>
                         Phát hành

@@ -208,7 +208,7 @@ function ThemKm({ b, dat }: { b: BanKm; dat: Dispatch<SetStateAction<BanKm>> }) 
               ))}
             </select>
           </O>
-          <O ten="Mỗi khách được mấy lần, 0 là không giới hạn">
+          <O ten="Mỗi khách mấy lần, 0 là không giới hạn">
             <OSo gt={b.so_lan_khach} toiDa={1000} doi={(so_lan_khach) => dat((x) => ({ ...x, so_lan_khach }))} />
           </O>
         </div>
