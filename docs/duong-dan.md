@@ -992,26 +992,26 @@ Tổng cộng 201 đường dẫn.
 | Tên | Ở tệp | Nội dung |
 |---|---|---|
 | `zBan` | server/chung-tu.ts | `z.object({ khoa_lap: zId, khach_id: zId.nullish(), nguoi_ban_id: zId.nullish(), bang_gia_id: zId.nullish(), dong: nhieuDong(zDongBan), kenh: z.string().trim().max(40).default(''), diem_dung: z.number().int().min(0).max(1e9).default(0), giao: zGiao.nullish(), giam_gia: zTien.default(0), thu_khac: zTien.default(0), thanh_toan: z.array(zTra).max(10).default([]), ghi_chu: zChu, thay_cho_id: zId.nullish(), don_dat_id: zId.nullish(), voucher: z.string().trim().max(60).nullish(), mat_mang_luc: z.iso.datetime({ offset: true }).nullish()})` |
-| `zChu` | server/chung-tu.ts | `z.string().trim().max(500).default('')` |
-| `zChuyen` | server/chung-tu.ts | `zPhieuKho.extend({ chi_nhanh_den_id: zId, dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat }))})` |
 | `zDat` | server/chung-tu.ts | `z.object({ khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean().default(true), doi_tac_id: zId.nullish(), nguoi_ban_id: zId.nullish(), bang_gia_id: zId.nullish(), dong: nhieuDong(zDong), giam_gia: zTien.default(0), coc: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), hen_ngay: z.iso.date().nullish(), ghi_chu: zChu})` |
 | `zDoiHang` | server/chung-tu.ts | `z.object({ tra: zTraHang.omit({ phuong_thuc: true, tai_khoan_id: true }), ban: zBan.omit({ thanh_toan: true, thay_cho_id: true, don_dat_id: true, mat_mang_luc: true, khach_id: true }), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), ghi_no: zTien.default(0), chenh: z.number().int()})` |
-| `zDong` | server/chung-tu.ts | `z.object({ dong_dat_id: zId.nullish(), don_vi_id: zId, so_luong: zSl, don_gia: zTien.default(0), giam_gia: zTien.default(0), ghi_chu: zChu})` |
-| `zDongBan` | server/chung-tu.ts | `zDong.extend({ lo: zLoXuat, bao_hanh: z.number().int().min(0).max(240).nullish() })` |
 | `zGiao` | server/chung-tu.ts | `z.object({ doi_tac_id: zId.nullish(), nguoi_nhan: z.string().trim().min(1, 'Chưa nhập người nhận').max(200), sdt: z.string().trim().max(20).default(''), dia_chi: z.string().trim().min(1, 'Chưa nhập địa chỉ giao').max(500), phi: zTien.default(0), thu_ho: z.boolean().default(false), hen_giao: z.iso.date().nullish(), ma_van_don: z.string().trim().max(60).default(''), ghi_chu: zChu})` |
-| `zId` | server/chung-tu.ts | `z.uuid()` |
-| `zKiem` | server/chung-tu.ts | `zPhieuKho.extend({ dong: nhieuDong( z.object({ don_vi_id: zId, so_luong: z.coerce.number().min(0).max(1_000_000), ton_luc_dem: z.coerce.number<number>(), ton_xac_nhan: z.number().nullish(), ghi_chu: zChu, lo: zLoNhap}))})` |
-| `zLoNhap` | server/chung-tu.ts | `z .array(z.object({ so_lo: z.string().trim().min(1, 'Số lô đang trống').max(60), han_dung: z.iso.date().nullish(), so_luong: zSl })) .max(1000) .nullish()` |
-| `zLoXuat` | server/chung-tu.ts | `z .array(z.object({ id: zId, so_luong: zSl })) .max(1000) .nullish()` |
 | `zNhap` | server/chung-tu.ts | `z.object({ khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean(), ncc_id: zId.nullish(), dong: nhieuDong(zDong.extend({ lo: zLoNhap })), giam_gia: zTien.default(0), chi_phi: zTien.default(0), chi_phi_khac: zTien.default(0), da_tra: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), so_ngoai: zChu, ghi_chu: zChu, don_dat_id: zId.nullish()})` |
-| `zPhieuKho` | server/chung-tu.ts | `z.object({ khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean(), ghi_chu: zChu })` |
-| `zSanXuat` | server/chung-tu.ts | `zPhieuKho.extend({ dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoNhap })) })` |
-| `zSl` | server/chung-tu.ts | `z.coerce.number().positive().max(1_000_000).refine(le3, 'tối đa 3 số lẻ')` |
-| `zTien` | server/chung-tu.ts | `z.number().int().min(0).max(TIEN_MAX)` |
-| `zTra` | server/chung-tu.ts | `z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']), tai_khoan_id: zId.nullish(), so_tien: zTien })` |
 | `zTraHang` | server/chung-tu.ts | `z.object({ khoa_lap: zId, hoa_don_id: zId.nullish(), khach_id: zId.nullish(), phi_tra: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), ghi_chu: zChu, dong: nhieuDong( z.object({ dong_goc_id: zId.nullish(), don_vi_id: zId.nullish(), so_luong: zSl, don_gia: zTien.default(0), lo: zLoXuat, lo_moi: zLoNhap }))})` |
 | `zTraNhap` | server/chung-tu.ts | `z.object({ khoa_lap: zId, phieu_nhap_id: zId, dong: nhieuDong(z.object({ dong_goc_id: zId, so_luong: zSl, lo: zLoXuat })), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), ghi_chu: zChu})` |
-| `zXuat` | server/chung-tu.ts | `zPhieuKho.extend({ ly_do: z.string().trim().min(1, 'Phải ghi lý do xuất').max(500), dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat }))})` |
+| `zChu` | server/phieu-chung.ts | `z.string().trim().max(500).default('')` |
+| `zDong` | server/phieu-chung.ts | `z.object({ dong_dat_id: zId.nullish(), don_vi_id: zId, so_luong: zSl, don_gia: zTien.default(0), giam_gia: zTien.default(0), ghi_chu: zChu})` |
+| `zDongBan` | server/phieu-chung.ts | `zDong.extend({ lo: zLoXuat, bao_hanh: z.number().int().min(0).max(240).nullish() })` |
+| `zId` | server/phieu-chung.ts | `z.uuid()` |
+| `zLoNhap` | server/phieu-chung.ts | `z .array(z.object({ so_lo: z.string().trim().min(1, 'Số lô đang trống').max(60), han_dung: z.iso.date().nullish(), so_luong: zSl })) .max(1000) .nullish()` |
+| `zLoXuat` | server/phieu-chung.ts | `z .array(z.object({ id: zId, so_luong: zSl })) .max(1000) .nullish()` |
+| `zSl` | server/phieu-chung.ts | `z.coerce.number().positive().max(1_000_000).refine(le3, 'tối đa 3 số lẻ')` |
+| `zTien` | server/phieu-chung.ts | `z.number().int().min(0).max(TIEN_MAX)` |
+| `zTra` | server/phieu-chung.ts | `z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']), tai_khoan_id: zId.nullish(), so_tien: zTien })` |
+| `zChuyen` | server/phieu-kho.ts | `zPhieuKho.extend({ chi_nhanh_den_id: zId, dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat }))})` |
+| `zKiem` | server/phieu-kho.ts | `zPhieuKho.extend({ dong: nhieuDong( z.object({ don_vi_id: zId, so_luong: z.coerce.number().min(0).max(1_000_000), ton_luc_dem: z.coerce.number<number>(), ton_xac_nhan: z.number().nullish(), ghi_chu: zChu, lo: zLoNhap}))})` |
+| `zPhieuKho` | server/phieu-kho.ts | `z.object({ khoa_lap: zId, id: zId.nullish(), hoan_thanh: z.boolean(), ghi_chu: zChu })` |
+| `zSanXuat` | server/phieu-kho.ts | `zPhieuKho.extend({ dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoNhap })) })` |
+| `zXuat` | server/phieu-kho.ts | `zPhieuKho.extend({ ly_do: z.string().trim().min(1, 'Phải ghi lý do xuất').max(500), dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat }))})` |
 | `zSc` | server/routes/bao-hanh.ts | `z.object({ doi_tac_id: zId.nullish(), dong_id: zId.nullish(), ten_hang: z.string().trim().min(1, 'Chưa nhập tên máy, tên hàng').max(300), serial: chu, tinh_trang: z.string().trim().min(1, 'Chưa ghi tình trạng hỏng').max(1000), ket_qua: chu, trong_bao_hanh: z.boolean().default(false), ky_thuat_id: zId.nullish(), hen_tra: z.iso.date().nullish(), phi: zTien.default(0)})` |
 | `zId` | server/routes/chung.ts | `z.uuid()` |
 | `zNgay` | server/routes/chung.ts | `z.iso.date()` |

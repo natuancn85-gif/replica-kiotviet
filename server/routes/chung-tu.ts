@@ -8,26 +8,20 @@ import {
   doiHang,
   huyChungTu,
   ketThucDon,
-  nhanHang,
   nhapHang,
-  phieuKho,
-  sanXuat,
   traHang,
   traNhap,
   zBan,
-  zChuyen,
   zDat,
   zDoiHang,
-  zKiem,
   zNhap,
-  zSanXuat,
   zTraHang,
   zTraNhap,
-  zXuat,
 } from '../chung-tu.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
+import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zSanXuat, zXuat } from '../phieu-kho.ts';
 import { DA_VE } from '../tien-ve.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';

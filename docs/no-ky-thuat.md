@@ -10,8 +10,8 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 | `server/chung-tu.ts` | `banHang` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/chung-tu.ts` | `datHang` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/chung-tu.ts` | `nhapHang` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
-| `server/chung-tu.ts` | `phieuKho` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
-| `server/chung-tu.ts` | `sanXuat` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
+| `server/phieu-kho.ts` | `phieuKho` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
+| `server/phieu-kho.ts` | `sanXuat` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/chung-tu.ts` | `traHang` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/routes/doi-tac.ts` | `post /api/doi-tac/:id/thanh-toan` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/routes/giao-hang.ts` | `post /api/giao-hang/:id/trang-thai` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
@@ -35,4 +35,3 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 
 | Chỗ | Nội dung | Rủi ro | Cách trả |
 |---|---|---|---|
-| `server/chung-tu.ts` | Dài gần 1.500 dòng | Khó đọc cho người mới | Tách phiếu kho và sản xuất sang tệp riêng |
