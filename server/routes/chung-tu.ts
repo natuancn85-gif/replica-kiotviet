@@ -123,7 +123,7 @@ type PhieuXem = Omit<BangChungTu, 'hen_ngay'> & { hen_ngay: string | null };
 const anVon = <T extends { loai: string; gia_tri_von?: string; gt_tang?: number; gt_giam?: number; gt_nhan?: number }>(x: NguCanh, r: T) => {
   if (co(x, 'gia_von.xem')) return r;
   const { gia_tri_von: _g, gt_tang: _t, gt_giam: _m, gt_nhan: _n, ...con } = r;
-  return ['KK', 'CH', 'XH', 'XN', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null } : con;
+  return ['KK', 'CH', 'XH', 'XN', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null, con_no: null } : con;
 };
 
 const CON_NO = `(case when c.trang_thai in ('tam','huy') then 0 else c.tong - c.da_tra - c.tru_no end)`;
