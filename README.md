@@ -117,7 +117,7 @@ Mọi dữ liệu nằm trong thư mục con tên `du-lieu`.
 3. **Đổi hàng:** mở **Đơn hàng, Hóa đơn**, bấm vào một hóa đơn, bấm **Đổi hàng**. Gõ số lượng khách trả, tìm món khách lấy mới, bấm **Đổi hàng (F9)**. App chỉ thu hoặc trả phần chênh.
 4. **Giao hàng có thu hộ:** ở màn hình bán, chọn khách, thêm hàng, bấm **Giao hàng tận nơi**, chọn bên giao, đánh dấu ô thu hộ. Theo dõi ở **Đơn hàng, Giao hàng**.
 5. **Mã QR chuyển khoản:** mở **Thiết lập, Tài khoản ngân hàng**, thêm số tài khoản. Lúc bán, chọn **Chuyển khoản** rồi bấm **Hiện mã QR**. Lần đầu hãy tự quét thử, xem đúng tên người nhận chưa rồi mới cho khách dùng.
-6. **Combo:** mở **Hàng hóa, Thêm hàng**, ở ô Loại chọn **Combo**, tìm và thêm từng món.
+6. **Combo:** mở **Hàng hóa, Thêm hàng**, ở ô Loại chọn **Combo**, tìm và thêm từng món. Gói có công thợ thì thêm cả dịch vụ đó vào: kho chỉ trừ hàng thật, công thợ ghi tên trên hóa đơn.
 7. **Nhập hàng theo lô:** mở **Mua hàng, Nhập hàng**, thêm `thuoc tru benh theo lo`, bấm **Nhập lô**, gõ số lô và hạn dùng.
 8. **Phân quyền:** mở **Thiết lập, Phân quyền**, bấm **Thêm vai trò**. Gán vai trò cho từng chi nhánh ở mục **Người dùng**.
 9. **Chấm công, tính lương:** mở **Nhân viên, Hồ sơ nhân viên**, bấm **Mức lương**. Chấm ở **Bảng công tháng**, chốt ở **Bảng lương**.

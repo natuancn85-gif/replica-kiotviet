@@ -1023,7 +1023,7 @@ function OGia({ r, luu }: { r: Pick<DongGia, 'ten' | 'don_vi' | 'gia'>; luu: (g:
       // Enter thì sang dòng dưới; rời ô là lưu, nên không gọi lưu hai lần.
       xong={() => {
         const ds = [...document.querySelectorAll<HTMLInputElement>('[data-gia]')];
-        const ke = ds[ds.findIndex((o) => o === document.activeElement) + 1];
+        const ke = ds[ds.indexOf(document.activeElement as HTMLInputElement) + 1];
         if (ke) ke.focus();
         else ghi();
       }}

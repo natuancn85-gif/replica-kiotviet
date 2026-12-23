@@ -4,13 +4,35 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.4.4 (23/12/2026)
 
-Sửa các chỗ vướng khi dùng thử như chủ cửa hàng mới. Không đổi cách tính tiền, kho, nợ hay quyền.
+Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng thật, rồi chạy lại mỗi tính năng 200 lần ở bản riêng. Không đổi cơ sở dữ liệu. Cách tính tiền hàng, nợ, quỹ và quyền giữ nguyên.
 
-- **Bán hàng trên laptop màn thấp:** nút Thanh toán luôn thấy ở cuối cột tiền, không phải cuộn xuống mới bấm được.
-- Vừa bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.
-- **Nhập hàng:** còn nợ mà chưa chọn nhà cung cấp thì báo ngay trên phiếu, không đợi bấm qua hộp xác nhận.
-- Bấm **Xem ngay** ở dải báo động an ninh thì báo động nằm ngay trên cùng.
-- Sau khi cập nhật bản mới, máy nào mở app cũng nhận đúng bản mới, không bị trắng màn hình vì tệp cũ.
+**Bán hàng**
+
+- Sửa hoặc sao chép hóa đơn có voucher, có trả bằng điểm: phần giảm nào ra phần đó, không gộp thành giảm tay. Sửa hóa đơn thì giữ voucher cũ, sao chép thì không mang voucher theo.
+- **Chia nhiều phương thức:** gõ số tiền của cách thứ nhất, cách thứ hai tự nhận phần còn lại.
+- **Combo có công thợ:** combo nhận cả dịch vụ, ví dụ gói thay nhớt gồm nhớt, lọc và công. Kho chỉ trừ hàng thật, công thợ ghi tên trên hóa đơn.
+- Tìm hàng: tên bắt đầu bằng chữ vừa gõ đứng trước. Dịch vụ không còn hiện Tồn 0.
+- Laptop màn thấp: nút Thanh toán luôn thấy ở cuối cột tiền.
+- Bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.
+
+**Hàng hóa, kho**
+
+- **Lưu và thêm tiếp** đưa con trỏ về ô tên, giữ nhóm, đơn vị và loại. Bảng giá: gõ giá rồi Enter thì xuống dòng dưới.
+- Mở phiếu kho là gõ tìm hàng được ngay. Còn nợ mà chưa chọn nhà cung cấp, thiếu số lô hay serial thì phiếu báo ngay và chưa cho bấm. Giá nhập bằng 0 thì hộp xác nhận nhắc lại.
+- Trả nhà cung cấp: ô số lượng không vượt quá số còn trong kho.
+- Chuyển hàng: chỉ có một chi nhánh khác thì tự chọn. Câu báo sau khi gửi đơn đặt và chuyển hàng nói rõ còn chờ gì.
+- Phiếu đã hủy hiện lý do hủy.
+
+**Giao hàng, báo cáo**
+
+- Bấm vào đơn giao thấy người nhận, điện thoại, địa chỉ. Bấm **Đã giao xong** thì luôn hỏi lại.
+- Phân tích theo kênh bán: hàng trả tính vào đúng kênh của hóa đơn, tổng các kênh không còn vượt 100%.
+
+**Chung**
+
+- Hộp xác nhận mà bị lỗi thì báo ngay trong hộp. Gõ số quá lớn thì có câu báo, không lặng lẽ đổi số. Enter lưu được các hộp ngắn.
+- Bấm **Xem ngay** ở dải báo động an ninh thì báo động nằm trên cùng.
+- Cập nhật bản mới xong, máy nào mở app cũng nhận đúng bản mới, không trắng màn hình vì tệp cũ.
 - Google và các trang tìm kiếm không đưa trang đăng nhập của cửa hàng vào kết quả.
 
 ## 1.4.3 (23/12/2026)

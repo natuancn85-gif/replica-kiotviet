@@ -727,6 +727,8 @@ function Lap({
   const thieuLo = !datNhap && (nhap || sx) && ds.some((d) => coTheoDoi(d) && !d.lo?.length);
   // Máy chủ cũng chặn, nhưng báo trước thì người nhập khỏi bấm qua hộp xác nhận rồi mới biết.
   const noChuaRoAi = loai === 'PN' && !ncc && ds.length > 0 && b.da_tra < kq.tong;
+  const dongKhong = ds.filter((d) => !d.gia);
+  const giaKhong = dongKhong.length > 3 ? `${dongKhong.length} mặt hàng` : dongKhong.map((d) => d.ten).join(', ');
   const nutXong = { DN: 'Gửi đơn đặt', PN: 'Nhập hàng', KK: 'Cân bằng kho', XH: 'Xuất hủy', CH: 'Chuyển hàng', SX: 'Sản xuất' }[loai];
   return (
     <main className="trang">
@@ -1049,7 +1051,7 @@ function Lap({
             datNhap
               ? `Gửi đơn đặt ${ds.length} mặt hàng cho ${ncc?.ten}, tổng ${vnd(kq.tong)} đ? Đơn đặt chưa làm tăng tồn kho.`
               : nhap
-                ? `Nhập ${ds.length} mặt hàng, tổng ${vnd(kq.tong)} đ, trả ngay ${vnd(b.da_tra)} đ?`
+                ? `Nhập ${ds.length} mặt hàng, tổng ${vnd(kq.tong)} đ, trả ngay ${vnd(b.da_tra)} đ?${giaKhong ? ` Lưu ý: ${giaKhong} đang có giá nhập 0 đồng.` : ''}`
                 : kiem
                   ? `Sửa tồn kho theo số đếm được? ${lech} trong ${ds.length} mặt hàng bị lệch.`
                   : sx
