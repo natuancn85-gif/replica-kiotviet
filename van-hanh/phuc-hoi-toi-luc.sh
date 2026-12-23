@@ -19,12 +19,15 @@ done
 [[ -n "$NEN" ]] || hong "Không có bản nền nào trước $LUC"
 tam
 trap '"$MAY/pg_ctl" -D "$TAM/dl" -m immediate stop >/dev/null 2>&1 || true; don' EXIT
-mkdir -m 700 "$TAM/dl" "$TAM/wal" "$TAM/o"
+mkdir -m 700 "$TAM/dl" "$TAM/o"
 age -d -i "$KHOA_RIENG" "$NEN" | tar -C "$TAM" -xf -
 tar -C "$TAM/dl" -xf "$TAM/base.tar"
-for f in "$THU_MUC"/wal/*.age; do [[ -e "$f" ]] && age -d -i "$KHOA_RIENG" -o "$TAM/wal/$(basename "$f" .age)" "$f"; done
+# PostgreSQL gọi lay-wal.sh để mở từng đoạn khi cần, nên không phải bung hàng nghìn đoạn ra ổ cùng lúc.
+KHOA_RIENG="$(realpath "$KHOA_RIENG")"
+KHO_WAL="$(realpath "$THU_MUC")/wal"
+export KHOA_RIENG KHO_WAL
 cat >"$TAM/dl/postgresql.auto.conf" <<CONF
-restore_command = 'cp "$TAM/wal/%f" "%p"'
+restore_command = '"$(cd "$(dirname "$0")" && pwd)/lay-wal.sh" "%f" "%p"'
 recovery_target_time = '$LUC Asia/Ho_Chi_Minh'
 recovery_target_action = 'promote'
 archive_mode = off

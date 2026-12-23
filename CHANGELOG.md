@@ -2,6 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.5.3 (chưa phát hành)
+
+- Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau 16 ngày. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
+- Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
+
 ## 1.5.1 (chưa phát hành)
 
 - Sửa lỗi: gõ đường dẫn không có thật (ví dụ mở dấu trang cũ) thì hiện "Không có trang này" thay vì trang báo lỗi.

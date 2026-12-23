@@ -69,7 +69,15 @@ sql "delete from nhom_hang where ten = 'Trước lúc hỏng'; insert into nhom_
 sql "select pg_switch_wal()" >/dev/null
 for _ in $(seq 60); do [[ -n "$(ls "$WAL")" ]] && break; sleep 0.5; done
 sleep 1
+# Đoạn đầu cất theo kiểu cũ chưa nén: máy cập nhật từ bản trước vẫn phải phục hồi được.
+CU="$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*' | sort | head -1)"
+mkdir -p "$THU_MUC/wal"
+age -r "$KHOA_CONG" -o "$THU_MUC/wal/$(basename "$CU").age" "$CU" && rm "$CU"
+sql "insert into nhom_hang (ten) values ('Sau nữa'); select pg_switch_wal()" >/dev/null
+for _ in $(seq 60); do [[ -n "$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*')" ]] && break; sleep 0.5; done
 van-hanh/day-wal.sh
+NHE="$(find "$THU_MUC/wal" -name '*.gz.age' -printf '%s\n' | sort -n | head -1)"
+((NHE < 1048576)) || sai "đoạn nhật ký gần trống mà nén xong vẫn nặng $NHE byte"
 [[ -n "$(ls "$NGOAI/wal")" ]] || sai "nhật ký ghi chưa ra ngoài máy"
 [[ -z "$(ls "$WAL")" ]] || sai "nhật ký ghi còn kẹt trong máy"
 DAU=$SECONDS
@@ -97,6 +105,20 @@ sql "delete from thiet_bi"
 sleep 1
 grep -q 'duyet-may.sh' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không nhắc cách làm khi máy lấy theo bản sao lưu"
 [[ "$(sql "select count(*) from thiet_bi_nguoi where o_may is not null")" == 2 ]] || sai "không giữ danh sách máy của bản sao lưu"
+
+buoc "Dọn bản nền và nhật ký ghi quá hạn ở cả hai nơi, bản còn hạn thì giữ"
+for d in "$THU_MUC" "$NGOAI"; do
+  touch -d '20 days ago' "$d/nen/nen-20200101-000000.age" "$d/wal/0000000100000000000000AA.gz.age" "$d/wal/0000000100000000000000AB.age"
+  touch -d '10 days ago' "$d/nen/nen-20200102-000000.age" "$d/wal/0000000100000000000000AC.gz.age"
+done
+NGOAI=/khong-co van-hanh/sao-luu-nen.sh >/dev/null
+[[ -e "$NGOAI/wal/0000000100000000000000AA.gz.age" ]] || sai "chưa chép được ra ngoài mà đã dọn bản ngoài"
+van-hanh/sao-luu-nen.sh >/dev/null
+for d in "$THU_MUC" "$NGOAI"; do
+  [[ -z "$(find "$d/nen" "$d/wal" -mtime +16)" ]] || sai "còn bản quá hạn trong $d"
+  [[ -e "$d/nen/nen-20200102-000000.age" && -e "$d/wal/0000000100000000000000AC.gz.age" ]] || sai "xóa nhầm bản còn hạn trong $d"
+  rm "$d/nen/nen-20200102-000000.age" "$d/wal/0000000100000000000000AC.gz.age"
+done
 
 buoc "3.9 Thời gian phục hồi và lượng dữ liệu mất tối đa"
 RTO=$((SECONDS - DAU))
