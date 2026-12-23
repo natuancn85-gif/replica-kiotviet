@@ -157,6 +157,11 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ['Bảng giá đã dùng', p.bang_gia],
         ['Đổi hàng cùng', p.doi_cung && <NoiPhieu id={p.doi_cung.id} ma={p.doi_cung.ma} />],
         ...giaoCua(p),
+        [
+          'Giao đến',
+          p.giao_dat &&
+            [p.giao_dat.nguoi_nhan, p.giao_dat.sdt, p.giao_dat.dia_chi, p.giao_dat.phuong_xa, p.giao_dat.khu_vuc].filter(Boolean).join(', '),
+        ],
         ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
         ['Khuyến mại', p.khuyen_mai],
         ['Bán lúc mất mạng', p.mat_mang_luc && gio(p.mat_mang_luc)],
