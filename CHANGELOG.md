@@ -2,7 +2,13 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.5.1 (chưa phát hành)
+## 1.5.2 (24/12/2026)
+
+- Tài khoản chủ cửa hàng dùng được trên tối đa 7 máy. Máy mới của chủ vẫn chỉ gõ mật khẩu và một mã trong ứng dụng xác thực. Các tài khoản khác vẫn 2 máy.
+- Chủ đổi sang vai trò khác thì chỉ giữ 2 máy dùng gần nhất.
+- Có thay đổi cơ sở dữ liệu (0017), chỉ nới số chỗ cho máy, không đụng số liệu.
+
+## 1.5.1 (24/12/2026)
 
 - Sửa lỗi: gõ đường dẫn không có thật (ví dụ mở dấu trang cũ) thì hiện "Không có trang này" thay vì trang báo lỗi.
 - Sửa lỗi: mở In tem từ trang hàng hóa lúc mạng chậm rồi thêm món khác ngay thì món vừa thêm bị mất.

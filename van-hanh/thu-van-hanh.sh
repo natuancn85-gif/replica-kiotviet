@@ -88,11 +88,15 @@ buoc "Phục hồi thật: máy đã duyệt theo dữ liệu đang chạy, máy
 may() { sql "insert into thiet_bi (bam, ten) values ('$1', '$1'); insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may) select b.id, n.id, $3 from thiet_bi b, nguoi_dung n where b.bam = '$1' and n.ten_dang_nhap = '$2'"; }
 may cua-chu chu 1
 may da-go thungan 1
+cho_may() { sql "alter table thiet_bi_nguoi drop constraint thiet_bi_nguoi_o_may_check, add constraint thiet_bi_nguoi_o_may_check check (o_may between 1 and $1)"; }
+cho_may 2 # bản sao lưu từ trước 1.5.2
 BAN="$(van-hanh/sao-luu.sh may)"
+cho_may 7
+may chu-bay chu 7
 sql "update thiet_bi set bam = 'cua-chu-moi', bam_cu = 'cua-chu' where bam = 'cua-chu'; delete from thiet_bi where bam = 'da-go'"
 sleep 1
 grep -q 'được giữ nguyên' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không giữ được máy đã duyệt"
-[[ "$(sql "select string_agg(bam || o_may, ',') from thiet_bi b join thiet_bi_nguoi k on k.thiet_bi_id = b.id")" == 'cua-chu-moi1' ]] || sai "danh sách máy sau phục hồi không đúng"
+[[ "$(sql "select string_agg(bam || o_may, ',' order by o_may) from thiet_bi b join thiet_bi_nguoi k on k.thiet_bi_id = b.id")" == 'cua-chu-moi1,chu-bay7' ]] || sai "danh sách máy sau phục hồi không đúng"
 sql "delete from thiet_bi"
 sleep 1
 grep -q 'duyet-may.sh' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không nhắc cách làm khi máy lấy theo bản sao lưu"

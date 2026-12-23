@@ -14,7 +14,7 @@ export interface CauHinh {
   khoaMaHoa: Buffer;
   tinProxy: boolean;
   gioiHanPhut: number;
-  /** Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt. Bản chạy thật luôn bật. */
+  /** Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt, chủ cửa hàng 7 máy. Bản chạy thật luôn bật. */
   gioiHanMay: boolean;
   /** Máy chủ Zalo giả, chỉ dùng cho bản chạy thử. */
   gocZalo?: string;

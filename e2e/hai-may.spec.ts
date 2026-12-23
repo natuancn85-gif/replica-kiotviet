@@ -1,4 +1,4 @@
-// Mỗi tài khoản 2 máy: chủ nối Zalo, nhân viên vào máy mới bằng mã, chủ gỡ máy. Chạy trên một máy chủ riêng có bật giới hạn máy.
+// Mỗi tài khoản 2 máy, chủ 7 máy: chủ nối Zalo, nhân viên vào máy mới bằng mã, chủ gỡ máy. Chạy trên một máy chủ riêng có bật giới hạn máy.
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,7 +48,7 @@ const chup = (page: Page, ten: string) => (process.env.CHUP ? page.screenshot({ 
 const bang = (page: Page) => page.locator('section', { has: page.getByRole('heading', { name: 'Máy được dùng' }) });
 
 test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; mã về Zalo; bán lúc mất mạng rồi bị gỡ vẫn gửi được', async ({ page, browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await vao(page);
 
@@ -155,6 +155,18 @@ test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; m
   await hai.getByRole('button', { name: 'Duyệt và gửi' }).click();
   await expect(hai.getByText(/Đã duyệt và gửi hóa đơn/)).toBeVisible();
 
+  // Chủ dùng tới 7 máy: duyệt thêm 5 máy bằng mã hiện trong app.
+  const them5 = await Promise.all(Array.from({ length: 5 }, () => mayKhac(browser)));
+  for (const p of them5) {
+    const { nguoi_dung_id } = await goi(p, 'post', '/api/dang-nhap', { ten_dang_nhap: 'chu', mat_khau: 'chaythu123' });
+    const [xin] = await goi(page, 'get', '/api/may/xin');
+    await goi(p, 'post', '/api/may-moi/ma', { nguoi_dung_id, ma: xin.ma });
+  }
+  await page.goto('/thiet-lap/an-ninh');
+  await expect(bang(page).getByRole('row', { name: /Chủ cửa hàng/ })).toHaveCount(6);
+  await sach(page);
+  await chup(page, '9-chu-sau-may');
+
   // Chủ đã bật mã hai bước vào máy mới: chỉ gõ một mã trong ứng dụng xác thực rồi vào thẳng.
   const { khoa } = await goi(page, 'post', '/api/toi/ma2/bat-dau', { mat_khau: 'chaythu123' });
   const buoc = Math.floor(Date.now() / 30_000);
@@ -164,14 +176,14 @@ test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; m
   await moi.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc));
   await moi.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(moi.getByText('Giỏ hàng trống')).toBeVisible();
-  // Máy thứ ba của chủ: nói rõ phải gỡ một máy, và xóa mã đã dùng khỏi ô để không bấm lại mã cũ.
-  const chuBa = await mayKhac(browser);
-  await nhap(chuBa, 'chu');
-  await chuBa.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc + 1));
-  await chuBa.getByRole('button', { name: 'Xác nhận' }).click();
-  await expect(chuBa.getByRole('alert')).toContainText('gỡ một máy cũ');
-  await expect(chuBa.getByLabel(/^Mã 6 số trong ứng dụng/)).toHaveValue('');
-  await sach(chuBa);
-  await chup(chuBa, '9-chu-du-hai-may');
-  for (const p of [dt, hai, ba, moi, chuBa]) await p.context().close();
+  // Máy thứ tám của chủ: nói rõ phải gỡ một máy, và xóa mã đã dùng khỏi ô để không bấm lại mã cũ.
+  const mayTam = await mayKhac(browser);
+  await nhap(mayTam, 'chu');
+  await mayTam.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc + 1));
+  await mayTam.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(mayTam.getByRole('alert')).toContainText('gỡ một máy cũ');
+  await expect(mayTam.getByLabel(/^Mã 6 số trong ứng dụng/)).toHaveValue('');
+  await sach(mayTam);
+  await chup(mayTam, '10-chu-du-bay-may');
+  for (const p of [dt, hai, ba, moi, mayTam, ...them5]) await p.context().close();
 });

@@ -31,6 +31,8 @@ create temp table m2 as select thiet_bi_id, nguoi_dung_id, o_may, duyet_luc, pin
 \copy m1 from '$TAM/may.csv' csv
 \copy m2 from '$TAM/may-nguoi.csv' csv
 delete from thiet_bi;
+-- Bản sao lưu từ trước 1.5.2 chỉ cho 2 chỗ, mà chủ nay có thể đang dùng 7 máy. App khởi động lại sẽ tự đặt đúng ràng buộc này.
+alter table thiet_bi_nguoi drop constraint if exists thiet_bi_nguoi_o_may_check, add constraint thiet_bi_nguoi_o_may_check check (o_may between 1 and 7);
 insert into thiet_bi (id, bam, bam_cu, ten, tao_luc, dung_luc) select * from m1;
 insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may, duyet_luc, pin_sai) select m2.* from m2 join nguoi_dung n on n.id = m2.nguoi_dung_id where n.hoat_dong;
 do \$\$ begin

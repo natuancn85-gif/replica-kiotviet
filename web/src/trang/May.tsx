@@ -1,4 +1,4 @@
-// Mỗi tài khoản dùng tối đa 2 máy: mã của máy đang xin vào, danh sách máy được dùng, nối Zalo để nhận mã.
+// Mỗi tài khoản dùng tối đa 2 máy, chủ cửa hàng 7 máy: mã của máy đang xin vào, danh sách máy được dùng, nối Zalo để nhận mã.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MayDung, MayXin } from '../../../server/may.ts';
@@ -14,6 +14,7 @@ interface Zalo {
 }
 interface TraVe {
   toi_da: number;
+  toi_da_chu: number;
   xin: MayXin[];
   dung: (MayDung & { la_may_nay: boolean })[];
   zalo: Zalo;
@@ -45,7 +46,7 @@ export function MaMayMoi() {
       {ds.map((m) => (
         <p key={m.nguoi + m.thietBi}>
           {m.ten} xin vào trên máy mới ({m.may}). Mã: <b>{m.ma}</b>. Chỉ đọc mã khi đúng là người của cửa hàng.
-          {m.du_may && ' Tài khoản này đã đủ 2 máy, hãy gỡ một máy cũ trước.'} <Link to="/thiet-lap/an-ninh">Xem máy</Link>
+          {m.du_may && ` Tài khoản này đã đủ ${m.toi_da} máy, hãy gỡ một máy cũ trước.`} <Link to="/thiet-lap/an-ninh">Xem máy</Link>
         </p>
       ))}
     </div>
@@ -168,8 +169,8 @@ export function MayDuocDung() {
         <h2>Máy được dùng</h2>
         {data.toi_da ? (
           <p className="mo">
-            Mỗi tài khoản vào được trên tối đa {data.toi_da} máy, thường là một máy ở công ty và một điện thoại. Máy lạ phải gõ mã mà bạn đọc cho.
-            Nhân viên đổi máy thì gỡ máy cũ ở đây trước.
+            Tài khoản chủ cửa hàng vào được trên tối đa {data.toi_da_chu} máy. Mỗi tài khoản khác tối đa {data.toi_da} máy, thường là một máy ở công
+            ty và một điện thoại; máy lạ phải gõ mã mà bạn đọc cho. Đổi máy khi đã đủ thì gỡ máy cũ ở đây trước.
           </p>
         ) : (
           <p className="mo">Bản chạy thử không giới hạn số máy.</p>
@@ -196,7 +197,7 @@ export function MayDuocDung() {
                     <td data-ten="Lúc">{gio(m.xin_luc)}</td>
                     <td className="ca-dong" data-ten="Mã đọc cho nhân viên">
                       <b className="ma-to">{m.ma}</b>
-                      {m.du_may && <div className="loi">Đã đủ 2 máy, gỡ một máy trước</div>}
+                      {m.du_may && <div className="loi">Đã đủ {m.toi_da} máy, gỡ một máy trước</div>}
                     </td>
                     <td className="ca-dong">{nut(m, 'Từ chối', true)}</td>
                   </tr>

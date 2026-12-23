@@ -38,17 +38,17 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 
-## Chủ không vào được app vì mất cả hai máy
+## Chủ không vào được app vì mất hết máy
 
 Làm ngay tại máy chủ. Người ở nơi khác không dùng được cách này.
 
-1. Trên máy mới, mở app, gõ tên đăng nhập và mật khẩu của chủ. Để nguyên màn hình "Máy này chưa được duyệt". Nếu app hỏi mã trong ứng dụng xác thực thì gõ mã đó; gõ xong mà app báo đã dùng đủ 2 máy thì làm bước 2 đến 4 để gỡ máy đã mất, rồi gõ mã mới trong ứng dụng xác thực là vào được.
+1. Trên máy mới, mở app, gõ tên đăng nhập và mật khẩu của chủ. Để nguyên màn hình "Máy này chưa được duyệt". Nếu app hỏi mã trong ứng dụng xác thực thì gõ mã đó; gõ xong mà app báo đã dùng đủ máy thì làm bước 2 đến 4 để gỡ máy đã mất, rồi gõ mã mới trong ứng dụng xác thực là vào được.
 2. Ở máy chủ, làm như mục **Trước khi gõ lệnh nào**, rồi gõ:
    ```
    van-hanh/duyet-may.sh
    ```
 3. Màn hình hiện mã 6 số của máy đang xin vào, và danh sách máy được dùng có đánh số.
-4. Tài khoản đã đủ 2 máy thì gõ số ở đầu dòng của máy đã mất rồi nhấn Enter để gỡ. Chưa đủ thì chỉ nhấn Enter.
+4. Tài khoản đã đủ máy (chủ 7 máy, người khác 2 máy) thì gõ số ở đầu dòng của máy đã mất rồi nhấn Enter để gỡ. Chưa đủ thì chỉ nhấn Enter.
 5. Gõ mã 6 số vào máy mới, bấm **Vào máy này**. Mã hết hạn thì bấm **Lấy mã mới** rồi chạy lại lệnh ở bước 2.
 
 ## Có lỗi kèm mã
@@ -95,7 +95,7 @@ docker compose up -d --no-build app gac
 6. Mở app, xem hóa đơn cuối cùng, tồn kho vài món, tiền trong sổ quỹ. Nhập lại các hóa đơn bán sau giờ sao lưu.
 7. Mọi người đăng nhập lại bằng mật khẩu. Lệnh ở bước 4 in ra một trong hai câu:
    - "Máy đã duyệt được giữ nguyên": không phải làm gì thêm.
-   - "Máy đã duyệt lấy theo bản sao lưu": ai bị hỏi mã 6 số thì làm theo mục **Chủ không vào được app vì mất cả hai máy**. Chủ vào trước, rồi gỡ máy cũ của từng người ở **Thiết lập, An ninh** và đọc mã cho họ.
+   - "Máy đã duyệt lấy theo bản sao lưu": ai bị hỏi mã 6 số thì làm theo mục **Chủ không vào được app vì mất hết máy**. Chủ vào trước, rồi gỡ máy cũ của từng người ở **Thiết lập, An ninh** và đọc mã cho họ.
 8. Nếu phục hồi vì có người lạ vào app: máy của người đó có thể vẫn còn trong danh sách đã duyệt. Chủ vào **Thiết lập, An ninh**, bấm **Gỡ máy** ở mọi máy không nhận ra, rồi đổi mật khẩu của tài khoản đó.
 9. Xóa tệp `khoa-phuc-hoi.txt` khỏi máy chủ.
 
