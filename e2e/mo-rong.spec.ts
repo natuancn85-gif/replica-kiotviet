@@ -355,3 +355,40 @@ test('T043 thêm nhân viên khi đang ở chi nhánh thứ hai thì hồ sơ n�
   await page.locator('dialog').getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.locator('tbody tr').filter({ hasText: 'Người ở kho hai' })).toBeVisible();
 });
+
+test('hai người cùng mở trang Cách bán hàng: người lưu sau không đè ô của người lưu trước', async ({ page }) => {
+  await vao(page);
+  await page.goto('/thiet-lap/ban-hang');
+  const nhac = page.getByLabel('Báo trước khi lô hàng hết hạn mấy ngày');
+  await expect(nhac).toBeVisible();
+  // Người khác vừa đổi hai ô trong lúc trang này đang mở.
+  const { thiet_lap: cu } = await (await page.request.get('/api/toi', { headers: { 'x-ung-dung': '1' } })).json();
+  await goi(page, 'put', '/api/thiet-lap', { han_tra_ngay: 17 });
+  await nhac.fill('45');
+  await page.getByRole('button', { name: 'Lưu thiết lập', exact: true }).click();
+  await expect(page.getByText('Đã lưu thiết lập')).toBeVisible();
+  await expect(page.getByLabel(/Nhận trả hàng trong bao nhiêu ngày/)).toHaveValue('17');
+  const { thiet_lap: moi } = await (await page.request.get('/api/toi', { headers: { 'x-ung-dung': '1' } })).json();
+  expect([moi.han_tra_ngay, moi.nhac_han_ngay]).toEqual([17, 45]);
+  await goi(page, 'put', '/api/thiet-lap', { han_tra_ngay: cu.han_tra_ngay, nhac_han_ngay: cu.nhac_han_ngay });
+});
+
+test('ra vào quầy liên tục không tải lại cả danh mục, tải lại trang thì có', async ({ page }) => {
+  await vao(page);
+  let lan = 0;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/ban-luu/hang')) lan++;
+  });
+  const oTim = page.getByRole('combobox', { name: /^Tìm hàng/ });
+  const vaoQuay = () => page.getByRole('link', { name: 'Bán hàng', exact: true }).first().click();
+  await vaoQuay();
+  await expect.poll(() => lan).toBe(1);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
+  await vaoQuay();
+  await expect(oTim).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(lan).toBe(1);
+  await page.reload();
+  await expect.poll(() => lan).toBe(2);
+});

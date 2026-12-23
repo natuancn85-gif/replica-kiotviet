@@ -97,24 +97,27 @@ export default function ThietLap() {
   );
 }
 
-/** Một phần thiết lập: chỉ gửi các ô của phần đó. */
+/** Một phần thiết lập: chỉ gửi các ô vừa sửa, để hai người cùng mở trang không ghi đè ô của nhau. */
 function useThietLap<K extends keyof Tl>(...k: K[]) {
   const { toi, lai } = useContext(ToiCtx);
-  const [b, dat] = useState(() => Object.fromEntries(k.map((x) => [x, toi.thiet_lap[x]])) as Pick<Tl, K>);
+  const [vuaSua, datSua] = useState<Partial<Pick<Tl, K>>>({});
+  const b = { ...(Object.fromEntries(k.map((x) => [x, toi.thiet_lap[x]])) as Pick<Tl, K>), ...vuaSua };
   const l = useLenh();
+  const luu = async () => {
+    await sua('/api/thiet-lap', vuaSua);
+    await lai();
+    // Ô sửa tiếp trong lúc chờ lưu thì giữ lại.
+    datSua((x) => Object.fromEntries(Object.entries(x).filter(([o, v]) => v !== vuaSua[o as K])) as typeof x);
+    bao('Đã lưu thiết lập');
+  };
   const nut = (duoc = true) => (
     <div>
-      <button
-        type="button"
-        className="nut chinh"
-        disabled={l.dang || !duoc}
-        onClick={() => l.chay(async () => (await sua('/api/thiet-lap', b), await lai(), bao('Đã lưu thiết lập')))}
-      >
+      <button type="button" className="nut chinh" disabled={l.dang || !duoc} onClick={() => l.chay(luu)}>
         Lưu thiết lập
       </button>
     </div>
   );
-  return { b, dat: (o: Partial<Pick<Tl, K>>) => dat((x) => ({ ...x, ...o })), nut };
+  return { b, dat: (o: Partial<Pick<Tl, K>>) => datSua((x) => ({ ...x, ...o })), nut };
 }
 const Khoi = ({ ten, mo, children }: { ten: string; mo?: string; children: ReactNode }) => (
   <section className="khoi cot" style={{ maxWidth: 860 }}>

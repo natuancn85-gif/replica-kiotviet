@@ -43,6 +43,9 @@ import { BanExcel, ThemNhanh } from './ThemVaoGio.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
 import { veHangBan } from './VeHangBan.tsx';
 
+/** Lần gần nhất tải bản lưu danh mục để bán lúc mất mạng. */
+let napCuoi = { khoa: '', luc: 0 };
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
   const toi = useToi();
@@ -108,7 +111,11 @@ export default function BanHang() {
     if (dsBangGia === undefined) return;
     const nap = async () => {
       if (!navigator.onLine) return;
-      for (const u of danhMuc(dsBangGia ? dsBangGia.split(',') : [])) await lay(u).catch(() => undefined);
+      // Ra vào quầy liên tục thì không tải lại cả danh mục: bản lưu mới dưới hai phút vẫn dùng được.
+      const khoa = `${layChiNhanh()}|${dsBangGia}`;
+      if (napCuoi.khoa === khoa && Date.now() - napCuoi.luc < 2 * 60_000) return;
+      napCuoi = { khoa, luc: Date.now() };
+      for (const u of danhMuc(dsBangGia ? dsBangGia.split(',') : [])) await lay(u).catch(() => (napCuoi.luc = 0));
     };
     void nap();
     const t = setInterval(() => void nap(), 10 * 60_000);
