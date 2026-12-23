@@ -30,7 +30,7 @@ const COT: Cot<PhieuDichVu>[] = [
     tong: (t) => vnd(t.con_no),
   },
   { ten: 'Số hóa đơn đầu vào', an: true, ve: (r) => r.so_ngoai },
-  { ten: 'Người lập', an: true, ve: (r) => r.nguoi_tao },
+  { ten: 'Người tạo', an: true, ve: (r) => r.nguoi_tao },
   { ten: 'Người chi', an: true, ve: (r) => r.nguoi_lam },
   { ten: 'Ghi chú', an: true, ve: (r) => r.ghi_chu },
   { ten: 'Trạng thái', ve: (r) => the(TRANG_THAI[r.trang_thai]!), csv: (r) => TRANG_THAI[r.trang_thai]![0] },

@@ -90,6 +90,24 @@ export function guiGiao(g: Giao, thuHo: number, nang: number) {
   };
 }
 
+/** Nơi giao và gói hàng ghi trên đơn đặt: chỉ gửi ô đã điền. Chưa điền gì thì đơn không ghi nơi giao. */
+export function guiGiaoDat(g: Giao): GiaoDat | null {
+  const { nguoi_nhan, sdt, dia_chi, khu_vuc, phuong_xa, doi_tac_id, phi, ma_van_don, trong_luong, dai, rong, cao, khai_gia, dich_vu, nguoi_giao_id } =
+    g;
+  const noi = { nguoi_nhan, sdt, dia_chi, khu_vuc, phuong_xa };
+  const goi = Object.fromEntries(
+    Object.entries({ doi_tac_id, phi, ma_van_don, trong_luong, dai, rong, cao, khai_gia, dich_vu, nguoi_giao_id }).filter(
+      ([k, v]) => v && v !== GIAO_TRONG[k as keyof Giao],
+    ),
+  );
+  return Object.keys(goi).length || Object.values(noi).some((v) => v.trim()) ? { ...noi, ...goi } : null;
+}
+export const tuGiaoDat = ({ doi_tac, nguoi_giao: _, ...g }: GiaoDat): Partial<Giao> => ({
+  ...g,
+  ten: doi_tac ?? '',
+  doi_tac_id: g.doi_tac_id ?? '',
+  nguoi_giao_id: g.nguoi_giao_id ?? '',
+});
 /** Địa chỉ đầy đủ. Đơn cũ ghi cả phường, tỉnh vào ô địa chỉ thì không lặp lại. */
 export const diaChiDu = (g: Partial<Pick<GiaoDat, 'dia_chi' | 'phuong_xa' | 'khu_vuc'>>) =>
   [g.dia_chi, ...[g.phuong_xa, g.khu_vuc].filter((x) => x && !g.dia_chi?.toLowerCase().includes(x.toLowerCase()))].filter(Boolean).join(', ');

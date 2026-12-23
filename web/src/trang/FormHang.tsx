@@ -341,7 +341,7 @@ export function FormHang({
             )}
             {chu('thuong_hieu', 'Thương hiệu')}
             {chu('vi_tri', 'Vị trí để hàng')}
-            {b.loai === 'hang' && so('trong_luong', 'Trọng lượng, tính bằng gam', 3)}
+            {so('trong_luong', 'Trọng lượng, tính bằng gam', 3)}
           </div>
           <div className="hang-nut" style={{ alignItems: 'center' }}>
             {b.anh && (

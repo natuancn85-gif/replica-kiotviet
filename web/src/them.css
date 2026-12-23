@@ -173,6 +173,14 @@
   align-items: end;
   margin-bottom: 8px;
 }
+.anh-dong {
+  float: left;
+  width: 36px;
+  height: 36px;
+  margin-right: 8px;
+  object-fit: cover;
+  border-radius: 4px;
+}
 .anh-nho img {
   width: 44px;
   height: 44px;

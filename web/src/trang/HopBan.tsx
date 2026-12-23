@@ -1,15 +1,17 @@
 // Lưới hàng và các hộp nhỏ của màn hình bán hàng.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { GiaoDat, HangTim, KhoanPhuPhieu, MaTen } from '../../../shared/kieu.ts';
+import type { DoiTac, GiaoDat, HangTim, KhoanPhuPhieu, MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
 import { soLe, thamSo, useTai, vnd } from '../api.ts';
+import { GIAO_TRONG, type Giao, guiGiaoDat } from '../giao.ts';
 import { Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
 import { type KhoanChon, tinhKhoan } from './dong-phieu.ts';
 import { type DongGio, type DonVi, type Khach, quaConDat } from './gio-hang.ts';
 import { OKhoanPhu } from './KhoanPhu.tsx';
 import { OKhuVuc } from './OChung.tsx';
+import { OGoiHang } from './OGiao.tsx';
 import { type CachTra, useTraBang } from './TraBang.tsx';
 import { datCua, thuocTinhCua } from './VeHangBan.tsx';
 
@@ -236,12 +238,12 @@ export interface GuiDat extends CachTra {
   kenh: string;
   giao_dat: GiaoDat | null;
 }
-const NOI_TRONG: GiaoDat = { nguoi_nhan: '', sdt: '', dia_chi: '', khu_vuc: '', phuong_xa: '' };
 export function HopDat({
   tong,
   khach,
   kenh: kenh0,
   giao,
+  nang,
   hang,
   donVi,
   dong,
@@ -251,7 +253,9 @@ export function HopDat({
   khach: Khach;
   kenh: string;
   /** Hộp Giao hàng của hóa đơn này đã điền thì đơn đặt lấy luôn. */
-  giao?: GiaoDat;
+  giao?: Giao;
+  /** Cân nặng của hàng trong giỏ, gam. */
+  nang: number;
   hang: DongGio[];
   donVi: DonVi[];
   dong: () => void;
@@ -262,15 +266,11 @@ export function HopDat({
   const tra = useTraBang('tien_mat');
   const [hen, datHen] = useState('');
   const [kenh, datKenh] = useState(kenh0);
-  const [noi, datNoi] = useState<GiaoDat>(() =>
-    giao
-      ? { nguoi_nhan: giao.nguoi_nhan, sdt: giao.sdt, dia_chi: giao.dia_chi, khu_vuc: giao.khu_vuc ?? '', phuong_xa: giao.phuong_xa ?? '' }
-      : NOI_TRONG,
-  );
+  const [noi, datNoi] = useState<Giao>({ ...GIAO_TRONG, ...giao });
+  const benGiao = useTai<{ dong: DoiTac[] }>('/api/doi-tac?loai=giao_hang&co=200').data?.dong;
   const l = useLenh();
   const qua = tl.dat_het_ton ? [] : quaConDat(hang, donVi);
-  const coNoi = Object.values(noi).some((v) => v.trim());
-  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi', ten: string, dai: number) => (
+  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don', ten: string, dai: number) => (
     <O ten={ten}>
       <input value={noi[k]} maxLength={dai} onChange={(e) => datNoi({ ...noi, [k]: e.target.value })} />
     </O>
@@ -284,7 +284,7 @@ export function HopDat({
           type="button"
           className="nut chinh"
           disabled={l.dang || qua.length > 0}
-          onClick={() => l.chay(() => luu({ coc, ...tra.gui, hen_ngay: hen || null, kenh, giao_dat: coNoi ? noi : null }))}
+          onClick={() => l.chay(() => luu({ coc, ...tra.gui, hen_ngay: hen || null, kenh, giao_dat: guiGiaoDat(noi) }))}
         >
           Lập đơn đặt hàng
         </button>
@@ -320,7 +320,7 @@ export function HopDat({
         )}
       </div>
       <details className="o-nhom" open={!!giao}>
-        <summary>Nơi giao ghi trên đơn</summary>
+        <summary>Nơi giao, bên giao, gói hàng ghi trên đơn</summary>
         <div className="cot">
           <button
             type="button"
@@ -328,6 +328,7 @@ export function HopDat({
             style={{ justifySelf: 'start' }}
             onClick={() =>
               datNoi({
+                ...noi,
                 nguoi_nhan: khach.ten,
                 sdt: /^\d+$/.test(khach.sdt) ? khach.sdt : '',
                 dia_chi: khach.diaChi ?? '',
@@ -342,6 +343,7 @@ export function HopDat({
             khachId={khach.id}
             chon={(n) =>
               datNoi((x) => ({
+                ...x,
                 nguoi_nhan: n.ten || x.nguoi_nhan || khach.ten,
                 sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
                 dia_chi: n.dia_chi,
@@ -357,7 +359,26 @@ export function HopDat({
           {o('dia_chi', 'Địa chỉ giao', 500)}
           <div className="luoi2">
             <OKhuVuc gt={noi} doi={datNoi} />
+            <O ten="Bên giao hàng">
+              <select value={noi.doi_tac_id} onChange={(e) => datNoi({ ...noi, doi_tac_id: e.target.value, ...(e.target.value ? {} : { phi: 0 }) })}>
+                <option value="">Cửa hàng tự giao</option>
+                {benGiao?.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.ten}
+                  </option>
+                ))}
+              </select>
+            </O>
+            {noi.doi_tac_id && (
+              <>
+                <O ten="Phí cửa hàng trả bên giao">
+                  <OSo gt={noi.phi} toiDa={1e9} doi={(phi) => datNoi({ ...noi, phi })} />
+                </O>
+                {o('ma_van_don', 'Mã vận đơn', 60)}
+              </>
+            )}
           </div>
+          <OGoiHang gt={noi} nang={nang} doi={(x) => datNoi((y) => ({ ...y, ...x }))} />
         </div>
       </details>
       <div className="cap">

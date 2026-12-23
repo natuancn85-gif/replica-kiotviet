@@ -158,7 +158,7 @@ async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: strin
 const docBang = async (t: Tx) =>
   t.q<
     BangHoaHong & { id: string; ten: string; hoat_dong: boolean; so_nguoi: number }
-  >(`select b.*, coalesce((select json_agg(json_build_object('nhom_id', d.nhom_id, 'hang_hoa_id', d.hang_hoa_id, 'kieu', d.kieu, 'muc', d.muc, 'ten', coalesce(n.ten, h.ten)) order by n.ten, h.ten) from bang_hoa_hong_dong d left join nhom_hang n on n.id = d.nhom_id left join hang_hoa h on h.id = d.hang_hoa_id where d.bang_id = b.id), '[]') as dong,
+  >(`select b.*, coalesce((select json_agg(json_build_object('nhom_id', d.nhom_id, 'hang_hoa_id', d.hang_hoa_id, 'kieu', d.kieu, 'muc', d.muc, 'ten', coalesce(n.ten, h.ten), 'ma', h.ma, 'don_vi', (select u.ten from don_vi_tinh u where u.hang_hoa_id = h.id and u.la_goc)) order by n.ten, h.ten) from bang_hoa_hong_dong d left join nhom_hang n on n.id = d.nhom_id left join hang_hoa h on h.id = d.hang_hoa_id where d.bang_id = b.id), '[]') as dong,
     (select count(*)::int from nhan_vien v where v.bang_hoa_hong_id = b.id) as so_nguoi from bang_hoa_hong b order by b.ten`);
 /** Giá bán, giá vốn một đơn vị nhỏ nhất của từng hàng, và trung bình của các hàng đang bán trong từng nhóm. */
 async function giaHoaHong(x: NguCanh, hang: string[], nhom: string[]) {

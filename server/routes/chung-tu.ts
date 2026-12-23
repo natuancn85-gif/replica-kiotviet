@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import type { GiaoDat } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import {
@@ -22,7 +23,7 @@ import type { BangChungTu, BangDong } from '../db.ts';
 import { chiTietDichVu, QUYEN_DV } from '../dich-vu.ts';
 import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
 import { Loi } from '../loi.ts';
-import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
+import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
 import { suaHoaDon, zSuaHoaDon } from '../sua-hoa-don.ts';
 import { DA_VE } from '../tien-ve.ts';
@@ -120,9 +121,12 @@ function loc(c: C, x: NguCanh) {
 /** Phiếu gửi ra màn hình: ngày hẹn đã đổi thành chữ trong câu lệnh. */
 type PhieuXem = Omit<BangChungTu, 'hen_ngay'> & { hen_ngay: string | null };
 /** Giá trị phiếu kho tính theo giá vốn, chỉ người có quyền mới thấy. */
-const anVon = <T extends { loai: string; gia_tri_von?: string; gt_tang?: number; gt_giam?: number; gt_nhan?: number }>(x: NguCanh, r: T) => {
+const anVon = <T extends { loai: string; gia_tri_von?: string; gt_thuc?: number; gt_tang?: number; gt_giam?: number; gt_nhan?: number }>(
+  x: NguCanh,
+  r: T,
+) => {
   if (co(x, 'gia_von.xem')) return r;
-  const { gia_tri_von: _g, gt_tang: _t, gt_giam: _m, gt_nhan: _n, ...con } = r;
+  const { gia_tri_von: _g, gt_thuc: _c, gt_tang: _t, gt_giam: _m, gt_nhan: _n, ...con } = r;
   return ['KK', 'CH', 'XH', 'XN', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null } : con;
 };
 
@@ -141,7 +145,11 @@ const COT_CHO = `case when c.trang_thai in ('tam','cho','mot_phan') then (now() 
 const COT_KIEM = (() => {
   const lech = '(round(y.so_luong * y.quy_doi, 3) - y.ton_luc_dem)';
   const cong = (cot: string) => `(select coalesce(sum(${cot}), 0) from chung_tu_dong y where y.chung_tu_id = c.id)`;
+  /** Giá vốn lúc cân bằng kho; phiếu tạm hoặc hàng chưa có thẻ kho thì lấy giá vốn hiện nay. */
+  const von = `coalesce((select k.gia_von from the_kho k where k.hang_hoa_id = y.hang_hoa_id and k.chi_nhanh_id = c.chi_nhanh_id and k.thoi_gian <= c.thoi_gian order by k.stt desc limit 1),
+      (select k.gia_von from ton_kho k where k.hang_hoa_id = y.hang_hoa_id and k.chi_nhanh_id = c.chi_nhanh_id), 0)`;
   return `${cong('round(y.so_luong * y.quy_doi, 3)')} as sl_thuc, ${cong(`greatest(${lech}, 0)`)} as sl_tang, ${cong(`least(${lech}, 0)`)} as sl_giam,
+    round(${cong(`y.so_luong * y.quy_doi * ${von}`)})::bigint as gt_thuc,
     ${cong('greatest(y.gia_tri_von, 0)')}::bigint as gt_tang, ${cong('least(y.gia_tri_von, 0)')}::bigint as gt_giam`;
 })();
 const COT_CHUYEN = `(select r.ten from nguoi_dung r where r.id = c.nhan_boi_id) as nhan_boi,
@@ -153,7 +161,7 @@ const COT_LOAI: Record<string, string[]> = {
     '(select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia',
     `(select coalesce(z.giao_luc, case when z.trang_thai = 'da_giao' then z.sua_luc end) from giao_hang z where z.chung_tu_id = c.id) as giao_luc`,
   ],
-  TH: [COT_KHACH],
+  TH: [COT_KHACH, `(select z.ma_van_don from giao_hang z where z.chung_tu_id = c.goc_id) as van_don_ban`],
   DH: [COT_KHACH, COT_CHO],
   DN: [COT_CHO, `${con('coalesce(sum(t.da_tra), 0)::bigint')} as da_tra_ncc`],
   KK: [COT_KIEM],
@@ -272,7 +280,7 @@ export function routeChungTu(app: Hono<Bien>) {
     if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn)
       can(x, 'chung_tu.xem_het', 'Phiếu của người khác');
     const dong = await x.db.q<BangDong>(
-      `select y.*, h.ma, h.ten, h.loai as loai_hang, h.theo_doi,
+      `select y.*, case when c.loai = 'DH' and $2 then h.thue else y.thue end as thue, h.ma, h.ten, h.loai as loai_hang, h.theo_doi,
         (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung, 'hang_hoa_id', o.hang_hoa_id, 'so_luong', s.sl) order by o.han_dung, o.so_lo) from (select z.lo_id, abs(sum(z.so_luong)) as sl from the_lo z where z.dong_id = y.id and z.chi_nhanh_id = c.chi_nhanh_id and (c.loai <> 'CH' or z.so_luong < 0) and (c.trang_thai <> 'huy' or z.thoi_gian < c.huy_luc) group by 1 having sum(z.so_luong) <> 0) s join lo_hang o on o.id = s.lo_id) as lo,
         (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung, 'so_luong', s.sl) order by o.han_dung, o.so_lo)
            from (select z.lo_id, least(case c.loai when 'HD' then -sum(z.so_luong) else sum(z.so_luong) end, case when c.loai = 'PN' then k.so_luong end) as sl
@@ -281,8 +289,15 @@ export function routeChungTu(app: Hono<Bien>) {
            join lo_hang o on o.id = s.lo_id and o.hang_hoa_id = y.hang_hoa_id where s.sl > 0) as lo_con,
         (select v.ten from don_vi_tinh v where v.hang_hoa_id = y.hang_hoa_id and v.la_goc) as don_vi_goc,
         (select json_agg(json_build_object('ma', tp.ma, 'ten', tp.ten, 'so_luong', p.so_luong)) from chung_tu_tp p join hang_hoa tp on tp.id = p.hang_hoa_id where p.dong_id = y.id) as thanh_phan from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = $1 order by y.thu_tu`,
-      [id],
+      [id, (await docThietLap(x.db)).dung_thue],
     );
+    if (ct.giao_dat?.doi_tac_id || ct.giao_dat?.nguoi_giao_id) {
+      const [ten] = await x.db.q<Pick<GiaoDat, 'doi_tac' | 'nguoi_giao'>>(
+        'select (select ten from doi_tac where id = $1) as doi_tac, (select ten from nhan_vien where id = $2) as nguoi_giao',
+        [ct.giao_dat.doi_tac_id ?? null, ct.giao_dat.nguoi_giao_id ?? null],
+      );
+      Object.assign(ct.giao_dat, ten);
+    }
     const quy = await x.db.q(
       `select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, p.thoi_gian, u.ten as nguoi_tao, k.ten as tai_khoan, case when h.bat_tu is not null then ${DA_VE} end as da_ve from phieu_quy p cross join cau_hinh_tien_ve h join tai_khoan_quy k on k.id = p.tai_khoan_id join nguoi_dung u on u.id = p.nguoi_tao_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`,
       [id],

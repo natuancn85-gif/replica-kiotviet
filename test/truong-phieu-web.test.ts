@@ -13,6 +13,8 @@ const hang = (o: Partial<HangCuaPhieu>): HangCuaPhieu => ({
   ma_vach: null,
   loai: 'hang',
   theo_doi: 'khong',
+  co_anh: false,
+  anh_ban: 0,
   don_vi: 'kg',
   quy_doi: '1',
   don_vi_goc: 'kg',

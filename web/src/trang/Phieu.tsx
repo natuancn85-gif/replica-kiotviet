@@ -53,13 +53,13 @@ function LocRieng({ loai, loc, doi }: { loai: string; loc: Loc; doi: (o: Loc) =>
     'Kênh bán',
     kenh.map((k) => [k, k]),
   );
-  const nguoiLap = nguoi('nguoi', 'Người lập');
+  const nguoiLap = nguoi('nguoi_lap', 'Người tạo');
   switch (loai) {
     case 'HD':
       return (
         <>
           {nguoi('nguoi_ban', 'Người bán')}
-          {nguoi('nguoi_lap', 'Người tạo')}
+          {nguoiLap}
           {phuongThuc}
           {chon('con_no', 'Công nợ', [['1', 'Hóa đơn chưa trả đủ']])}
           {kenhBan}

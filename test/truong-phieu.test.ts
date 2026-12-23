@@ -94,10 +94,12 @@ describe('kiểm kho', () => {
     const d = await dongCua('KK', k.id);
     expect([d.sl_thuc, d.sl_tang, d.sl_giam].map(Number)).toEqual([298, 3, -5]);
     expect([d.gt_tang, d.gt_giam, d.tong]).toEqual([18_000, -30_000, -12_000]);
+    // Giá trị đếm được tính theo giá vốn 6.000 đ lúc cân bằng kho.
+    expect(d.gt_thuc).toBe(298 * 6000);
     expect(d).toMatchObject({ nguoi_lam: 'thukho', nguoi_tao: 'chu', ghi_chu: 'Kệ số 2' });
     await m.db.q(`update vai_tro set quyen = array_remove(quyen, 'gia_von.xem') where ma = 'kho'`);
     const an = await dongCua('KK', k.id, thuKho);
-    if (an) expect([an.gt_tang, an.gt_giam, an.tong]).toEqual([undefined, undefined, null]);
+    if (an) expect([an.gt_thuc, an.gt_tang, an.gt_giam, an.tong]).toEqual([undefined, undefined, undefined, null]);
     const chi = await thuKho.thu('GET', `/api/chung-tu/${k.id}`);
     expect(JSON.stringify(chi.body)).not.toContain('gia_tri_von');
   });
@@ -382,7 +384,7 @@ describe('đặt hàng, hóa đơn, trả hàng', () => {
     const khach = await khachDu();
     const bg = await chu.post('/api/bang-gia', { ten: `Sỉ ${khoa()}` });
     const dong = [{ don_vi_id: h.dv, so_luong: 2, don_gia: 10_000 }];
-    const giao = { nguoi_nhan: 'Chị Ba', dia_chi: 'Chợ xã' };
+    const giao = { nguoi_nhan: 'Chị Ba', dia_chi: 'Chợ xã', ma_van_don: 'VD7' };
     const a = await chu.post('/api/ban-hang', {
       khoa_lap: khoa(),
       khach_id: khach,
@@ -422,6 +424,7 @@ describe('đặt hàng, hóa đơn, trả hàng', () => {
       tien_hang: 10_000,
       ma_goc: a.ma,
       kenh: 'Tại quầy',
+      van_don_ban: 'VD7',
     });
     await locDung('loai=TH&loai_tra=theo_hd', t1.id, nhanh.id);
     await locDung('loai=TH&loai_tra=nhanh', nhanh.id, t1.id);

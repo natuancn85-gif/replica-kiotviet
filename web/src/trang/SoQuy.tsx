@@ -13,7 +13,7 @@ import { ONguoi } from './OChung.tsx';
 const TEN_QUY: Record<string, string> = { tien_mat: 'Tiền mặt', ngan_hang: 'Ngân hàng', vi: 'Ví điện tử', tat_ca: 'Tổng quỹ' };
 /** Loại do máy ghi mà sổ quỹ có thể có. Phí giao, tiền thu hộ ghi chung với thu nợ, trả nợ nên không có ở đây. */
 const LOAI_MAY = Object.entries(LOAI_QUY).filter(([k]) => !['thu_ho', 'phi_giao', 'khac'].includes(k));
-const LOC_TRONG = { chieu: '', loai: '', trang_thai: '', hach_toan: '', nguoi_tao: '', nhan_vien: '', doi_tuong: '' };
+const LOC_TRONG = { chieu: '', loai: '', trang_thai: '', hach_toan: '', nguoi_tao: '', nhan_vien: '', doi_tuong: '', cong_no: '' };
 
 /** Tên loại hiện ra: phiếu lập tay lấy tên loại tự đặt, phiếu máy ghi thì thêm loại chi nếu có. */
 const tenLoai = (r: PhieuQuyXem) =>
@@ -56,6 +56,7 @@ const COT: Cot<PhieuQuyXem>[] = [
   { ten: 'Mã người nộp, nhận', an: true, ve: (r) => r.ma_nguoi ?? '' },
   { ten: 'Điện thoại', an: true, ve: (r) => r.sdt_nguoi ?? '' },
   { ten: 'Địa chỉ', an: true, ve: (r) => r.dia_chi_nguoi ?? '' },
+  { ten: 'Nội dung chuyển khoản', an: true, ve: (r) => r.noi_dung_ck ?? '' },
   { ten: 'Ghi chú', an: true, ve: (r) => r.ghi_chu },
   { ten: 'Trạng thái', an: true, ve: (r) => (r.da_huy ? 'Đã hủy' : r.dao_cua_id ? 'Phiếu hủy' : 'Đã ghi sổ') },
 ];
@@ -217,6 +218,10 @@ export function SoQuy() {
             ['0', 'Không tính'],
           ])}
           {chon('doi_tuong', 'Đối tượng nộp, nhận', Object.entries(DOI_TUONG))}
+          {chon('cong_no', 'Công nợ đối tác', [
+            ['1', 'Có thu nợ, trả nợ'],
+            ['0', 'Không'],
+          ])}
           <ONguoi ten="Người tạo" gt={b.nguoi_tao} doi={(nguoi_tao) => datB({ ...b, nguoi_tao })} />
           <ONguoi ten="Nhân viên thu chi" gt={b.nhan_vien} doi={(nhan_vien) => datB({ ...b, nhan_vien })} />
           {hep && (

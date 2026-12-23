@@ -211,12 +211,19 @@ describe('ô lọc sổ quỹ', () => {
     });
     for (const q of ['loai=ban_hang', 'doi_tuong=khach']) expect((await so(q)).dong.map((d: { ma_chung_tu: string }) => d.ma_chung_tu)).toContain(ma);
     expect((await so('doi_tuong=ncc')).dong.map((d: { ma_chung_tu: string }) => d.ma_chung_tu)).not.toContain(ma);
+    // Khách mua chịu rồi trả nợ: chỉ phiếu thu nợ làm đổi công nợ.
+    await chu.post('/api/ban-hang', { khoa_lap: khoa(), khach_id: khach, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 9000 }], thanh_toan: [] });
+    await chu.post(`/api/doi-tac/${khach}/thanh-toan`, { khoa_lap: khoa(), so_tien: 9000, phuong_thuc: 'tien_mat' });
+    const loaiCua = async (q: string) => new Set((await so(q)).dong.map((d: { loai: string }) => d.loai));
+    expect(await loaiCua('cong_no=1')).toEqual(new Set(['thu_no']));
+    expect((await loaiCua('cong_no=0')).has('thu_no')).toBe(false);
+    expect((await loaiCua('cong_no=0')).has('ban_hang')).toBe(true);
   });
   it('giá trị lọc xấu trả 400', async () => {
     // Các ô lọc đọc qua zod nên bài quét chung không thấy tên; quét riêng ở đây.
     const XAU = ['-1', 'NaN', '%00', '%F0%28', 'x'.repeat(3000), "'; drop table phieu_quy; --", '__proto__', '{}'];
     for (const [url, o] of [
-      ['/api/so-quy', ['quy', 'tai_khoan', 'chieu', 'loai', 'trang_thai', 'hach_toan', 'nguoi_tao', 'nhan_vien', 'doi_tuong']],
+      ['/api/so-quy', ['quy', 'tai_khoan', 'chieu', 'loai', 'trang_thai', 'hach_toan', 'nguoi_tao', 'nhan_vien', 'doi_tuong', 'cong_no']],
       ['/api/dich-vu', ['trang_thai', 'loai_chi', 'doi_tuong', 'nguoi_id', 'con_no', 'tu', 'den']],
       ['/api/nguoi-nop-nhan', ['trang_thai']],
     ] as const)

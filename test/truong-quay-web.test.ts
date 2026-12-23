@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GiaoCuaPhieu, HangTim } from '../shared/kieu.ts';
 import type { Toi } from '../web/src/api.ts';
-import { diaChiDu, GIAO_TRONG, type Giao, guiGiao, oNgayGio, taGoi, tuGiao, tuNgayGio } from '../web/src/giao.ts';
+import { diaChiDu, GIAO_TRONG, type Giao, guiGiao, guiGiaoDat, oNgayGio, taGoi, tuGiao, tuGiaoDat, tuNgayGio } from '../web/src/giao.ts';
 import { mauIn, type PhieuIn } from '../web/src/in.ts';
 import { docBan, ghepBan } from '../web/src/trang/ban-excel.ts';
 import { type DongGio, type DonVi, type HoaDon, moi, nangGio, quaConDat, themDong, tinh } from '../web/src/trang/gio-hang.ts';
@@ -199,6 +199,12 @@ describe('giao hàng', () => {
     });
     expect(tuGiao({ ...luu, trong_luong: '12.500' }).trong_luong).toBe(12.5);
   });
+  it('đơn đặt chỉ gửi ô đã điền; không điền gì thì không ghi nơi giao', () => {
+    expect(guiGiaoDat(GIAO_TRONG)).toBeNull();
+    const noi = { nguoi_nhan: '', sdt: '', dia_chi: '', khu_vuc: '', phuong_xa: '' };
+    expect(guiGiaoDat({ ...GIAO_TRONG, dai: 5, dich_vu: 'nhanh' })).toEqual({ ...noi, dai: 5, dich_vu: 'nhanh' });
+    expect(tuGiaoDat({ ...noi, doi_tac: 'Xe A', doi_tac_id: 'b' })).toEqual({ ...noi, ten: 'Xe A', doi_tac_id: 'b', nguoi_giao_id: '' });
+  });
   it('địa chỉ không lặp phường, tỉnh đã có sẵn trong ô địa chỉ; ô trống không hiện', () => {
     expect(diaChiDu({ dia_chi: 'Số 1', phuong_xa: 'Phường 2', khu_vuc: 'Huế' })).toBe('Số 1, Phường 2, Huế');
     expect(diaChiDu({ dia_chi: 'Số 1, Phường 2, Huế', phuong_xa: 'Phường 2', khu_vuc: 'Huế' })).toBe('Số 1, Phường 2, Huế');
@@ -248,6 +254,8 @@ describe('in hóa đơn', () => {
     );
     for (const x of ['Số 1, Phường 2, Huế', 'Dịch vụ: Giao nhanh', 'Người giao: Tí', 'Trọng lượng: 1,2 kg', 'Kích thước: 1 × 2 × 3 cm', 'Khai giá: 5.000 đ']) expect(r).toContain(x); // biome-ignore format: gọn
     expect(mauIn({ ...p, loai: 'DH', giao_dat: noi }, tl)).toContain('Giao đến: Bà Tư 0900<br>Số 1, Phường 2, Huế');
+    const don = mauIn({ ...p, loai: 'DH', giao_dat: { ...noi, doi_tac: 'Xe A', ma_van_don: 'V1', trong_luong: 1200 } }, tl);
+    for (const x of ['Bên giao: Xe A, vận đơn V1', 'Trọng lượng: 1,2 kg']) expect(don).toContain(x);
     expect(mauIn({ ...p, loai: 'DH', giao_dat: { ...noi, dia_chi: '', phuong_xa: '', khu_vuc: '' } }, tl)).not.toContain('Giao đến');
   });
 });

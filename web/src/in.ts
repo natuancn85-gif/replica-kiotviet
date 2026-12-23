@@ -80,8 +80,8 @@ export interface PhieuIn {
   tru_coc?: number;
   tien_thue?: number;
   giao?:
-    | (Omit<GiaoDat, 'khu_vuc' | 'phuong_xa'> &
-        Partial<GiaoDat> &
+    | (Pick<GiaoDat, 'nguoi_nhan' | 'sdt' | 'dia_chi'> &
+        Partial<Pick<GiaoDat, 'khu_vuc' | 'phuong_xa'>> &
         Parameters<typeof taGoi>[0] & { doi_tac?: ChuCo; ma_van_don?: string; thu_ho: number })
     | null;
   giao_dat?: GiaoDat | null;
@@ -113,6 +113,7 @@ export function mauIn(
   const hang = (nhan: string, so: string, dam = false) => `<tr class="${dam ? 'dam' : ''}"><td>${nhan}</td><td class="p">${so}</td></tr>`;
   // Hóa đơn ghi tên từng khoản khách trả thêm; phiếu không tách khoản thì một dòng như cũ.
   const thuThem = p.loai === 'HD' ? (p.khoan_phu ?? []).filter((k) => k.loai === 'thu_khac' && k.so_tien) : [];
+  const goi = p.giao ?? p.giao_dat;
   const noiGiao = p.giao ?? (p.giao_dat && diaChiDu(p.giao_dat) ? p.giao_dat : null);
   const cong = !tien
     ? ''
@@ -162,12 +163,10 @@ export function mauIn(
     <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
     ${noiGiao ? `<p>Giao đến: ${an(noiGiao.nguoi_nhan)} ${an(noiGiao.sdt)}<br>${an(diaChiDu(noiGiao))}</p>` : ''}
     ${
-      p.giao
-        ? `<p>${p.giao.doi_tac ? `Bên giao: ${an(p.giao.doi_tac)}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}<br>` : ''}${taGoi(
-            p.giao,
-          )
+      goi
+        ? `<p>${goi.doi_tac ? `Bên giao: ${an(goi.doi_tac)}${goi.ma_van_don ? `, vận đơn ${an(goi.ma_van_don)}` : ''}<br>` : ''}${taGoi(goi)
             .map(([t, v]) => `${t}: ${an(v)}<br>`)
-            .join('')}${p.giao.thu_ho ? `<b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>`
+            .join('')}${p.giao?.thu_ho ? `<b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>`
         : ''
     }
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}
