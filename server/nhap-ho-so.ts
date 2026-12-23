@@ -106,7 +106,7 @@ function timCu(so: So, d: Record<string, unknown>): { cu?: DongHoSo; loi?: strin
 const denDu = (loai: Loai, d: Record<string, unknown>, cu?: DongHoSo) =>
   zHoSo.safeParse(
     cu
-      ? { ma: cu.ma, ten: cu.ten, sdt: cu.sdt, dia_chi: cu.dia_chi, email: cu.email, ma_so_thue: cu.ma_so_thue, nhom: cu.nhom, ghi_chu: cu.ghi_chu, no_toi_da: cu.no_toi_da, ...d, ma: cu.ma, loai } // biome-ignore format: gọn
+      ? { ten: cu.ten, sdt: cu.sdt, dia_chi: cu.dia_chi, email: cu.email, ma_so_thue: cu.ma_so_thue, nhom: cu.nhom, ghi_chu: cu.ghi_chu, no_toi_da: cu.no_toi_da, ...d, ma: cu.ma, loai } // biome-ignore format: gọn
       : { ...d, loai },
   );
 

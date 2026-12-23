@@ -9,6 +9,7 @@ import { khoaNgau } from '../khoa.ts';
 import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
 import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
+import { ChonNoiNhan } from './ChonNoiNhan.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
 
 export interface Giao {
@@ -153,12 +154,14 @@ export function HopGiao({
   cu,
   san,
   coKhach,
+  khachId,
   dong,
   luu,
 }: {
   cu?: Giao;
   san: { nguoi_nhan?: string; sdt?: string; dia_chi?: string };
   coKhach: boolean;
+  khachId?: string;
   dong: () => void;
   luu: (g: Giao | undefined) => void;
 }) {
@@ -209,6 +212,17 @@ export function HopGiao({
         {o('nguoi_nhan', 'Người nhận', true)}
         {o('sdt', 'Điện thoại người nhận')}
       </div>
+      <ChonNoiNhan
+        khachId={khachId}
+        chon={(n) =>
+          dat((x) => ({
+            ...x,
+            dia_chi: [n.dia_chi, n.phuong_xa, n.khu_vuc].filter(Boolean).join(', '),
+            nguoi_nhan: n.ten || x.nguoi_nhan,
+            sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
+          }))
+        }
+      />
       {o('dia_chi', 'Địa chỉ giao', true)}
       <div className="luoi2">
         <O ten="Bên giao hàng">

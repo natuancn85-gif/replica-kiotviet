@@ -114,6 +114,8 @@ export function routeDoiTac(app: Hono<Bien>) {
     else if (q) l.them('d.ten_tim like all (?::text[])', tuTim(q));
     const dk = docDieuKien(c);
     locHoSo(l, loai, dk, du);
+    const id = c.req.query('id');
+    if (id) l.them('d.id = ?', zId.parse(id));
     const tt = c.req.query('trang_thai') ?? 'dang_dung';
     if (tt !== 'tat_ca') l.them('d.hoat_dong = ?', tt === 'dang_dung');
     // Ô tìm ở quầy chỉ bày 10 người. Nếu chỉ xếp theo ngày tạo thì gõ đủ cả tên mà người cần tìm vẫn có thể bị khuất,

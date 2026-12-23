@@ -5,21 +5,33 @@ import { useTai } from '../api.ts';
 import { O } from '../ui.tsx';
 
 /** Hai ô Tỉnh, thành phố và Phường, xã. */
-export function OKhuVuc<T extends { khu_vuc: string; phuong_xa: string }>({ gt, doi }: { gt: T; doi: (v: T) => void }) {
+export function OKhuVuc<T extends { khu_vuc: string; phuong_xa: string }>({
+  gt,
+  doi,
+  bat,
+  chiTinh,
+}: {
+  gt: T;
+  doi: (v: T) => void;
+  bat?: boolean /** Bộ lọc chỉ cần ô tỉnh. */;
+  chiTinh?: boolean;
+}) {
   const ds = useId();
   return (
     <>
-      <O ten="Tỉnh, thành phố">
-        <input value={gt.khu_vuc} maxLength={100} list={ds} onChange={(e) => doi({ ...gt, khu_vuc: e.target.value })} />
+      <O ten="Tỉnh, thành phố" bat={bat}>
+        <input name="khu_vuc" value={gt.khu_vuc} maxLength={100} list={ds} onChange={(e) => doi({ ...gt, khu_vuc: e.target.value })} />
         <datalist id={ds}>
           {TINH_THANH.map((t) => (
             <option key={t} value={t} />
           ))}
         </datalist>
       </O>
-      <O ten="Phường, xã">
-        <input value={gt.phuong_xa} maxLength={100} onChange={(e) => doi({ ...gt, phuong_xa: e.target.value })} />
-      </O>
+      {!chiTinh && (
+        <O ten="Phường, xã">
+          <input value={gt.phuong_xa} maxLength={100} onChange={(e) => doi({ ...gt, phuong_xa: e.target.value })} />
+        </O>
+      )}
     </>
   );
 }

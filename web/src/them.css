@@ -22,3 +22,66 @@
   gap: 6px 14px;
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
 }
+/* Hồ sơ khách, nhà cung cấp. */
+.o-anh {
+  align-items: center;
+}
+.o-anh img,
+.anh-ho-so {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.o-anh label {
+  position: relative;
+}
+.o-anh label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cap-ngay {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cap-ngay .o,
+.cap-ngay input {
+  min-width: 0;
+  width: 100%;
+}
+.loc .o-nhom {
+  padding: 8px 10px;
+}
+.loc .o-nhom .cot {
+  gap: 10px;
+}
+.co-loc > .loc .cap-ngay {
+  grid-template-columns: minmax(0, 1fr);
+}
+.co-loc > .loc > .o-nhom,
+.co-loc > .loc > .hang-nut {
+  grid-column: 1 / -1;
+}
+.nut-loc > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nhom-loc {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.nhom-loc legend {
+  padding: 0 0 4px;
+}
+@media (max-width: 1000px) {
+  .co-loc > .loc .cap-ngay {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

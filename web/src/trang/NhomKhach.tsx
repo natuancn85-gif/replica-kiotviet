@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
+import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
 
 export interface NhomKhachDong {
   id: string;
@@ -99,6 +100,7 @@ export function NhomKhach() {
         </Cuon>
         {data?.length === 0 && <p className="trong-rong">Chưa có nhóm nào. Ví dụ: Đại lý giảm 5%, Khách quen giảm 2%.</p>}
       </div>
+      <KhoiNhomDieuKien />
       {b && (
         <Hop
           ten={b.id ? 'Sửa nhóm khách' : 'Thêm nhóm khách'}

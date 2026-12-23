@@ -33,13 +33,16 @@ async function demKhach(db: Db, x: NguCanh, dieuKien: unknown): Promise<number |
 export function routeDanhBa(app: Hono<Bien>) {
   app.get('/api/doi-tac/:id/anh', async (c) => {
     const x = c.get('ctx');
-    const [a] = await x.db.q<{ loai: string; anh: string }>('select loai, anh from doi_tac where id = $1 and chi_nhanh_id = $2', [
+    const [a] = await x.db.q<{ loai: string; anh: string; chi_nhanh_id: string }>('select loai, anh, chi_nhanh_id from doi_tac where id = $1', [
       zId.parse(c.req.param('id')),
-      x.cn,
     ]);
-    if (!a) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
-    canXem(x, a.loai);
-    if (!xemDu(x, a.loai)) throw new Loi(403, 'Bạn không có quyền xem ảnh này');
+    // Trình duyệt tải ảnh mà không nói đang làm ở chi nhánh nào: xét theo quyền của người này tại chi nhánh có hồ sơ.
+    const cn = c.req.header('x-chi-nhanh') ? x.cn : a?.chi_nhanh_id;
+    const o = x.nd.chiNhanh.find((n) => n.id === cn);
+    if (!a || !o || a.chi_nhanh_id !== cn) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
+    const taiDo = { ...x, cn, nd: { ...x.nd, quyen: new Set(o.quyen ?? []) } };
+    canXem(taiDo, a.loai);
+    if (!xemDu(taiDo, a.loai)) throw new Loi(403, 'Bạn không có quyền xem ảnh này');
     const m = moAnh(a.anh);
     if (!m) throw new Loi(404, 'Hồ sơ này chưa có ảnh');
     return c.body(m.than, 200, m.dau);
