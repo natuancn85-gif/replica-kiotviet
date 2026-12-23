@@ -1,7 +1,9 @@
 // Phần dùng chung quanh hàng hóa: cây nhóm hàng, số khách đặt, đặt nhà cung cấp, sức bán, giá nhập cuối, và luật hàng nào được bán ở đâu.
+import { ghiThapPhan, nghin } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { vuong } from './loi.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
+import { gonSo } from './so-cai.ts';
 
 /** Nhóm này và mọi nhóm con, cháu của nó. Dùng trong `cot in ${CAY_NHOM}`, dấu ? là mã nhóm. */
 export const CAY_NHOM =
@@ -30,6 +32,9 @@ export const giaNhapCuoi = (hang: string) =>
 // Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
 export const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p join hang_hoa m on m.id = p.thanh_phan_id and m.loai = 'hang' left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
 export const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
+
+/** Cân nặng một đơn vị cơ bản, gam. Combo chưa ghi cân nặng thì cộng từ thành phần. */
+export const NANG = `case when h.loai = 'combo' and h.trong_luong = 0 then coalesce((select sum(p.so_luong * m.trong_luong) from thanh_phan p join hang_hoa m on m.id = p.thanh_phan_id where p.hang_hoa_id = h.id), 0) else h.trong_luong end`;
 
 /** Đơn vị này bán lẻ được ở quầy của chi nhánh $1. */
 export const BAN_DUOC = '(h.ban_truc_tiep and d.ban_truc_tiep and (h.chi_nhanh_ids is null or $1 = any(h.chi_nhanh_ids)))';
@@ -60,4 +65,23 @@ export async function khongBanDuoc(t: Tx, cn: string, donVi: Iterable<string>): 
 export async function soatBanDuoc(t: Tx, cn: string, donVi: Iterable<string>) {
   const [cau] = await khongBanDuoc(t, cn, donVi);
   if (cau) throw vuong(cau);
+}
+
+/** Cửa hàng tắt Đặt hàng khi hết tồn: mỗi hàng chỉ được đặt tới số tồn trừ đi phần các đơn khác đang chờ giao. `nghin` là phần nghìn đơn vị cơ bản. */
+export async function soatConDat(t: Tx, cn: string, dong: { hang: string; nghin: bigint }[]) {
+  const can = new Map<string, bigint>();
+  for (const d of dong) can.set(d.hang, (can.get(d.hang) ?? 0n) + d.nghin);
+  const r = await t.q<{ id: string; ten: string; don_vi: string; con: string }>(
+    `select h.id, h.ten, (select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc) as don_vi, round(${TON} - coalesce(o.khach, 0), 3) as con
+       from hang_hoa h left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join ${DON_MO} o on o.hang_hoa_id = h.id
+      where h.id = any($2::uuid[]) and h.loai <> 'dich_vu' order by h.ten_tim, h.id`,
+    [cn, [...can.keys()]],
+  );
+  for (const h of r) {
+    const con = nghin(h.con);
+    if (can.get(h.id)! > con)
+      throw vuong(
+        `${h.ten} chỉ còn đặt được ${gonSo(ghiThapPhan(con > 0n ? con : 0n, 3))} ${h.don_vi}, sau khi trừ số khách khác đã đặt. Cửa hàng đang tắt Đặt hàng khi hết tồn`,
+      );
+  }
 }

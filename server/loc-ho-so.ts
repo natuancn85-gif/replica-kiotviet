@@ -45,6 +45,23 @@ export const MAU_DIEU_KIEN: { id: string; ten: string; dieu_kien: DieuKienKhach;
   { id: 'sinh-nhat-thang-nay', ten: 'Sinh nhật tháng này', dieu_kien: { sinh_nhat: 'thang' }, ghi_chu: 'Có ghi ngày sinh trong tháng này' },
 ];
 
+/**
+ * Từng lần mua còn nằm trong số đang nợ của đối tác `d`: số đang nợ coi là của những lần mua sau cùng.
+ * `truoc` là tổng những lần mua sau nó, nên phần còn nợ của lần đó là least(so_tien, d.no - truoc).
+ */
+const LAN_NO = `(select n.thoi_gian, n.so_tien, sum(n.so_tien) over (order by n.stt desc) - n.so_tien as truoc from so_no n where n.doi_tac_id = d.id and n.so_tien > 0 and d.no > 0)`;
+const TUOI_NO = `(${NAY} - (s.thoi_gian ${VN})::date)`;
+
+/** Khách có khoản nợ cũ hơn `ngay` ngày: nợ lâu nhất mấy ngày và tổng phần đã quá hạn. Không có thì `ngay` là 0. */
+export async function noQuaHan(t: Tx, x: NguCanh, id: string, ngay: number): Promise<{ ngay: number; tien: number } | null> {
+  const [r] = await t.q<{ ngay: number; tien: number }>(
+    `select coalesce(max(${TUOI_NO}), 0)::int as ngay, coalesce(sum(least(s.so_tien, d.no - s.truoc)), 0)::bigint as tien
+       from doi_tac d left join lateral ${LAN_NO} s on s.truoc < d.no and ${TUOI_NO} > $3 where d.id = $1 and d.chi_nhanh_id = $2 and d.loai = 'khach' group by d.id`,
+    [id, x.cn, ngay],
+  );
+  return r ?? null;
+}
+
 const phieu = (loai: string, them = '') => `from chung_tu c where c.doi_tac_id = d.id and c.loai in (${loai}) and c.trang_thai = 'hoan_thanh'${them}`;
 /** Phiếu bán (với nhà cung cấp là phiếu nhập) và phiếu trả của từng loại đối tác. */
 const BAN: Record<string, [string, string]> = { khach: ['HD', 'TH'], ncc: ['PN', 'TN'], giao_hang: ['PN', 'TN'] };
@@ -56,7 +73,7 @@ export const cotTinh = (loai: string) => {
     tong_mua: `(select coalesce(sum(case when c.loai = '${ban}' then c.tong else -c.tong end), 0)::bigint ${phieu(`'${ban}','${tra}'`)})`,
     gd_cuoi: `(select max(c.thoi_gian) ${phieu(loai === 'khach' ? `'HD','TH'` : `'PN','TN','DV'`)})`,
     // Cùng cách tính với phần công nợ của trang Phân tích: số đang nợ coi là của những lần mua sau cùng, tuổi nợ là tuổi của lần cũ nhất trong số đó.
-    so_ngay_no: `(select max(${NAY} - (s.thoi_gian ${VN})::date) from (select n.thoi_gian, sum(n.so_tien) over (order by n.stt desc) - n.so_tien as truoc from so_no n where n.doi_tac_id = d.id and n.so_tien > 0 and d.no > 0) s where s.truoc < d.no)`,
+    so_ngay_no: `(select max(${TUOI_NO}) from ${LAN_NO} s where s.truoc < d.no)`,
   };
 };
 

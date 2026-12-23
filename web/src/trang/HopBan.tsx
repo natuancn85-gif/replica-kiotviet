@@ -1,19 +1,24 @@
 // Lưới hàng và các hộp nhỏ của màn hình bán hàng.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { MaTen } from '../../../shared/kieu.ts';
+import type { GiaoDat, HangTim, KhoanPhuPhieu, MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
 import { soLe, thamSo, useTai, vnd } from '../api.ts';
-import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
-import type { DongGio } from './gio-hang.ts';
+import { Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
+import { ChonNoiNhan } from './ChonNoiNhan.tsx';
+import { type KhoanChon, tinhKhoan } from './dong-phieu.ts';
+import { type DongGio, type DonVi, type Khach, quaConDat } from './gio-hang.ts';
+import { OKhoanPhu } from './KhoanPhu.tsx';
+import { OKhuVuc } from './OChung.tsx';
 import { type CachTra, useTraBang } from './TraBang.tsx';
+import { datCua, thuocTinhCua } from './VeHangBan.tsx';
 
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
   const [trang, datTrang] = useState(1);
   const [nhom, datNhom] = useState('');
   const { data: ds } = useTai<MaTen[]>('/api/nhom-hang');
   const { data, loi } = useTai<(HangTim & { tong_so: number; anh_ban: number })[]>(
-    `/api/hang-hoa/tim?${thamSo({ co: 24, trang, nhom, bang_gia: bangGia })}`,
+    `/api/hang-hoa/tim?${thamSo({ ban: 1, co: 24, trang, nhom, bang_gia: bangGia })}`,
   );
   const cuoi = Math.max(1, Math.ceil((data?.[0]?.tong_so ?? 0) / 24));
   return (
@@ -50,10 +55,12 @@ export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) =>
               />
             )}
             <b>{r.ten}</b>
+            {thuocTinhCua(r) && <span className="nho">{thuocTinhCua(r)}</span>}
             <span>
               {vnd(r.gia_ban)} / {r.don_vi}
             </span>
             {r.loai !== 'dich_vu' && <span className={`nho ${Number(r.ton) <= 0 ? 'am' : 'mo'}`}>Tồn {soLe(Number(r.ton) / Number(r.quy_doi))}</span>}
+            {datCua(r).length > 0 && <span className="nho mo">{datCua(r).join(', ')}</span>}
           </button>
         ))}
       </div>
@@ -179,30 +186,121 @@ export function HopGhi({ chu, dong, luu, themDong }: { chu: string; dong: () => 
   );
 }
 
+/** Tách ô Thu khác thành từng khoản có tên. Chưa tách thì vẫn gõ thẳng một số như ngoài màn chính. */
+export function HopThuKhac({
+  goc,
+  so: so0,
+  ds: ds0,
+  dong,
+  luu,
+}: {
+  /** Tiền hàng sau giảm giá, để tính khoản phần trăm. */
+  goc: number;
+  so: number;
+  ds: KhoanChon[];
+  dong: () => void;
+  luu: (o: { thuKhac: number; khoan: KhoanChon[] }) => void;
+}) {
+  const [so, datSo] = useState(so0);
+  const [ds, dat] = useState(ds0);
+  const tien: KhoanPhuPhieu[] = tinhKhoan(ds, goc);
+  const thieuTen = ds.some((k) => !k.ten.trim());
+  return (
+    <Hop
+      ten="Thu khác"
+      dong={dong}
+      duoi={
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={thieuTen || ds.length > 20}
+          onClick={() => luu({ thuKhac: ds.length ? 0 : so, khoan: ds })}
+        >
+          Áp dụng
+        </button>
+      }
+    >
+      <p className="mo" style={{ margin: 0 }}>
+        Tiền khách trả thêm ngoài tiền hàng, như phí giao, phí bốc vác. Tên từng khoản được in trên hóa đơn.
+      </p>
+      <OKhoanPhu ten="Thu thêm của khách" loai="thu_khac" tien={tien} so={so} doiSo={datSo} ds={ds} doi={dat} />
+      {thieuTen && <p className="loi">Ghi tên cho từng khoản</p>}
+      {ds.length > 20 && <p className="loi">Một hóa đơn nhận nhiều nhất 20 khoản</p>}
+    </Hop>
+  );
+}
+
+export interface GuiDat extends CachTra {
+  coc: number;
+  hen_ngay: string | null;
+  kenh: string;
+  giao_dat: GiaoDat | null;
+}
+const NOI_TRONG: GiaoDat = { nguoi_nhan: '', sdt: '', dia_chi: '', khu_vuc: '', phuong_xa: '' };
 export function HopDat({
   tong,
+  khach,
+  kenh: kenh0,
+  giao,
+  hang,
+  donVi,
   dong,
   luu,
 }: {
   tong: number;
+  khach: Khach;
+  kenh: string;
+  /** Hộp Giao hàng của hóa đơn này đã điền thì đơn đặt lấy luôn. */
+  giao?: GiaoDat;
+  hang: DongGio[];
+  donVi: DonVi[];
   dong: () => void;
-  luu: (o: CachTra & { coc: number; hen_ngay: string | null }) => Promise<void>;
+  luu: (o: GuiDat) => Promise<void>;
 }) {
+  const tl = useToi().thiet_lap;
   const [coc, datCoc] = useState(0);
   const tra = useTraBang('tien_mat');
   const [hen, datHen] = useState('');
+  const [kenh, datKenh] = useState(kenh0);
+  const [noi, datNoi] = useState<GiaoDat>(() =>
+    giao
+      ? { nguoi_nhan: giao.nguoi_nhan, sdt: giao.sdt, dia_chi: giao.dia_chi, khu_vuc: giao.khu_vuc ?? '', phuong_xa: giao.phuong_xa ?? '' }
+      : NOI_TRONG,
+  );
   const l = useLenh();
+  const qua = tl.dat_het_ton ? [] : quaConDat(hang, donVi);
+  const coNoi = Object.values(noi).some((v) => v.trim());
+  const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi', ten: string, dai: number) => (
+    <O ten={ten}>
+      <input value={noi[k]} maxLength={dai} onChange={(e) => datNoi({ ...noi, [k]: e.target.value })} />
+    </O>
+  );
   return (
     <Hop
       ten="Lập đơn đặt hàng"
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => luu({ coc, ...tra.gui, hen_ngay: hen || null }))}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || qua.length > 0}
+          onClick={() => l.chay(() => luu({ coc, ...tra.gui, hen_ngay: hen || null, kenh, giao_dat: coNoi ? noi : null }))}
+        >
           Lập đơn đặt hàng
         </button>
       }
     >
       <p className="mo">Đơn đặt chưa trừ tồn kho. Khi giao, mở đơn ở mục Đặt hàng rồi bấm Giao hàng, tiền cọc tự trừ. Khuyến mại tính lúc giao.</p>
+      {qua.length > 0 && (
+        <div className="loi" role="alert">
+          Cửa hàng đang tắt Đặt hàng khi hết tồn. Hãy bớt số lượng:
+          {qua.map((q) => (
+            <div key={q.ten}>
+              {q.ten} chỉ còn đặt được {soLe(q.con)} {q.goc}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="luoi2">
         <O ten="Tiền cọc">
           <OSo gt={coc} toiDa={tong} doi={datCoc} />
@@ -211,7 +309,57 @@ export function HopDat({
         <O ten="Hẹn giao ngày">
           <input type="date" value={hen} onChange={(e) => datHen(e.target.value)} />
         </O>
+        {tl.kenh_ban.length > 1 && (
+          <O ten="Kênh bán">
+            <select value={kenh} onChange={(e) => datKenh(e.target.value)}>
+              {[...new Set([...tl.kenh_ban, kenh])].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </O>
+        )}
       </div>
+      <details className="o-nhom" open={!!giao}>
+        <summary>Nơi giao ghi trên đơn</summary>
+        <div className="cot">
+          <button
+            type="button"
+            className="nut"
+            style={{ justifySelf: 'start' }}
+            onClick={() =>
+              datNoi({
+                nguoi_nhan: khach.ten,
+                sdt: /^\d+$/.test(khach.sdt) ? khach.sdt : '',
+                dia_chi: khach.diaChi ?? '',
+                khu_vuc: khach.khuVuc ?? '',
+                phuong_xa: khach.phuongXa ?? '',
+              })
+            }
+          >
+            Lấy từ hồ sơ khách
+          </button>
+          <ChonNoiNhan
+            khachId={khach.id}
+            chon={(n) =>
+              datNoi((x) => ({
+                nguoi_nhan: n.ten || x.nguoi_nhan || khach.ten,
+                sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
+                dia_chi: n.dia_chi,
+                khu_vuc: n.khu_vuc,
+                phuong_xa: n.phuong_xa,
+              }))
+            }
+          />
+          <div className="luoi2">
+            {o('nguoi_nhan', 'Người nhận', 200)}
+            {o('sdt', 'Điện thoại người nhận', 20)}
+          </div>
+          {o('dia_chi', 'Địa chỉ giao', 500)}
+          <div className="luoi2">
+            <OKhuVuc gt={noi} doi={datNoi} />
+          </div>
+        </div>
+      </details>
       <div className="cap">
         <span>Giá trị đơn</span>
         <b>{vnd(tong)}</b>

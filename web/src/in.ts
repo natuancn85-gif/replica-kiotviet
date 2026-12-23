@@ -1,7 +1,9 @@
 import { bangChu } from '../../shared/bang-chu.ts';
+import type { GiaoDat, KhoanPhuPhieu } from '../../shared/kieu.ts';
 import { svgMaVach } from '../../shared/ma-vach.ts';
 import { type Hien, type MauIn, mauMacDinh } from '../../shared/mau-in.ts';
 import { gio, lay, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
+import { diaChiDu, taGoi } from './giao.ts';
 import { layTk, qrChuyen, type TaiKhoanQuy, tkNhan } from './qr.ts';
 
 export const an = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -70,13 +72,19 @@ export interface PhieuIn {
   tien_hang: number | null;
   giam_gia: number;
   phu_phi: number;
+  khoan_phu?: KhoanPhuPhieu[];
   tong: number | null;
   khach_dua?: number;
   da_tra?: number;
   tru_no?: number;
   tru_coc?: number;
   tien_thue?: number;
-  giao?: { nguoi_nhan: string; sdt: string; dia_chi: string; doi_tac?: ChuCo; ma_van_don?: string; thu_ho: number } | null;
+  giao?:
+    | (Omit<GiaoDat, 'khu_vuc' | 'phuong_xa'> &
+        Partial<GiaoDat> &
+        Parameters<typeof taGoi>[0] & { doi_tac?: ChuCo; ma_van_don?: string; thu_ho: number })
+    | null;
+  giao_dat?: GiaoDat | null;
   quy?: { phuong_thuc: string; so_tien: number; dao_cua_id: ChuCo }[];
   dong: DongIn[];
 }
@@ -103,12 +111,15 @@ export function mauIn(
   const to = m.kho === 'A4' || m.kho === 'A5';
   const ncc = ['PN', 'TN', 'DN'].includes(p.loai);
   const hang = (nhan: string, so: string, dam = false) => `<tr class="${dam ? 'dam' : ''}"><td>${nhan}</td><td class="p">${so}</td></tr>`;
+  // Hóa đơn ghi tên từng khoản khách trả thêm; phiếu không tách khoản thì một dòng như cũ.
+  const thuThem = p.loai === 'HD' ? (p.khoan_phu ?? []).filter((k) => k.loai === 'thu_khac' && k.so_tien) : [];
+  const noiGiao = p.giao ?? (p.giao_dat && diaChiDu(p.giao_dat) ? p.giao_dat : null);
   const cong = !tien
     ? ''
     : `<table class="cong">
     ${hang('Tiền hàng', vnd(p.tien_hang))}
     ${p.giam_gia ? hang('Giảm giá', `-${vnd(p.giam_gia)}`) : ''}
-    ${p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
+    ${thuThem.length ? thuThem.map((k) => hang(an(k.ten), vnd(k.so_tien))).join('') : p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
     ${hang(p.loai === 'HD' ? 'Khách phải trả' : 'Tổng cộng', vnd(p.tong), true)}
     ${p.tru_coc ? hang('Đã trừ tiền cọc', vnd(p.tru_coc)) : ''}
     ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (khach_dua + tru_coc > da_tra ? hang('Tiền thừa', vnd(khach_dua + tru_coc - da_tra)) : '') + (tong > da_tra ? hang('Còn nợ', vnd(tong - da_tra)) : '') : ''}
@@ -149,7 +160,16 @@ export function mauIn(
     ${p.doi_tac || p.loai === 'HD' ? `<p>${ncc ? 'Nhà cung cấp' : 'Khách hàng'}: ${an(p.doi_tac ?? 'Khách lẻ')}${p.doi_tac_sdt ? ` · ${an(p.doi_tac_sdt)}` : ''}${co('dia_chi_khach') && p.doi_tac_dia_chi ? `<br>Địa chỉ: ${an(p.doi_tac_dia_chi)}` : ''}</p>` : ''}
     ${p.chi_nhanh_den ? `<p>Từ: ${an(p.chi_nhanh)}<br>Đến: ${an(p.chi_nhanh_den)}</p>` : ''}${p.ma_goc ? `<p>Theo phiếu: ${an(p.ma_goc)}</p>` : ''}${p.ly_do ? `<p>${p.loai_xuat ? 'Loại xuất' : 'Lý do'}: ${an(p.ly_do)}</p>` : ''}${p.nguoi_nhan ? `<p>Người nhận: ${an(p.nguoi_nhan)}</p>` : ''}${p.hen_ngay ? `<p>Hẹn giao: ${an(p.hen_ngay.split('-').reverse().join('/'))}</p>` : ''}
     <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
-    ${p.giao ? `<p>Giao đến: ${an(p.giao.nguoi_nhan)} ${an(p.giao.sdt)}<br>${an(p.giao.dia_chi)}${p.giao.doi_tac ? `<br>Bên giao: ${an(p.giao.doi_tac)}` : ''}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}${p.giao.thu_ho ? `<br><b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>` : ''}
+    ${noiGiao ? `<p>Giao đến: ${an(noiGiao.nguoi_nhan)} ${an(noiGiao.sdt)}<br>${an(diaChiDu(noiGiao))}</p>` : ''}
+    ${
+      p.giao
+        ? `<p>${p.giao.doi_tac ? `Bên giao: ${an(p.giao.doi_tac)}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}<br>` : ''}${taGoi(
+            p.giao,
+          )
+            .map(([t, v]) => `${t}: ${an(v)}<br>`)
+            .join('')}${p.giao.thu_ho ? `<b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>`
+        : ''
+    }
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}
     ${tl.in_qr && o.tk && thieu > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, thieu, `Thanh toan ${o.maQr ?? p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(thieu)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
     ${co('chu_ky') ? `<div class="ky"><span>${ncc ? 'Người giao' : 'Khách hàng'}<br><i class="nho">Ký, ghi rõ họ tên</i></span><span>Người lập phiếu<br><i class="nho">Ký, ghi rõ họ tên</i></span></div>` : ''}
@@ -193,6 +213,11 @@ function vuaGiay(f: HTMLIFrameElement, css: string) {
   const cao = Math.ceil((f.contentDocument!.documentElement.scrollHeight * 25.4) / 96) + 2 * le + 4;
   return css.replace(DAI_TAM, `${Math.max(cao, 60)}mm`);
 }
+/**
+ * Lúc lệnh in đang chạy, trình duyệt ngừng mọi hàm nghe sự kiện của trang: chữ gõ vào ô đúng lúc đó có trên màn mà ứng dụng
+ * không hay, lần vẽ sau sẽ xóa mất. In xong thì báo lại một lần; ô không có gì mới thì React tự bỏ qua.
+ */
+const baoChuVuaGo = () => void document.activeElement?.dispatchEvent(new Event('input', { bubbles: true }));
 /** Mở hộp in của trình duyệt mà không rời trang đang làm. */
 export function inPhieu(html: string): Promise<void> {
   return new Promise((xong) => {
@@ -204,8 +229,9 @@ export function inPhieu(html: string): Promise<void> {
     f.onload = () => {
       ganKieu(f, css);
       ganKieu(f, vuaGiay(f, css));
+      f.contentWindow!.addEventListener('afterprint', baoChuVuaGo);
       f.contentWindow!.print();
-      setTimeout(() => (f.remove(), xong()), 500);
+      setTimeout(() => (baoChuVuaGo(), f.remove(), xong()), 500);
     };
     f.srcdoc = than;
     document.body.append(f);

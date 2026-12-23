@@ -215,6 +215,7 @@ export interface PhieuTrongDanhSach extends Phieu {
   gt_nhan?: number | null;
 }
 
+export type DichVuGiao = 'thuong' | 'nhanh' | 'trong_ngay';
 export interface GiaoCuaPhieu {
   chung_tu_id: string;
   doi_tac_id: string | null;
@@ -229,6 +230,21 @@ export interface GiaoCuaPhieu {
   ghi_chu: string;
   trang_thai: string;
   sua_luc: string;
+  khu_vuc: string;
+  phuong_xa: string;
+  /** Gam. */
+  trong_luong: string;
+  /** Kích thước gói hàng, cm. */
+  dai: string;
+  rong: string;
+  cao: string;
+  khai_gia: number;
+  dich_vu: DichVuGiao;
+  /** Nhân viên đi giao. */
+  nguoi_giao_id: string | null;
+  nguoi_giao: string | null;
+  /** Lúc giao xong thật; trống khi chưa giao xong. */
+  giao_luc: string | null;
 }
 export interface TienCuaPhieu {
   id: string;
@@ -634,6 +650,8 @@ export interface HangTim {
   thue: string;
   co_anh: boolean;
   don_vi: string;
+  /** Tên đơn vị cơ bản; danh mục lưu sẵn cho lúc mất mạng không có. */
+  don_vi_goc?: string;
   quy_doi: string;
   la_goc: boolean;
   gia_ban: number;

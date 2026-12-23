@@ -163,10 +163,23 @@ function CuaHang() {
 }
 
 function CachBan() {
-  const { b, dat, nut } = useThietLap('cho_ban_am', 'xac_nhan_ban', 'bat_ca', 'han_tra_ngay', 'nhac_han_ngay', 'diem_muc', 'diem_gia');
+  const { b, dat, nut } = useThietLap(
+    ...([
+      'cho_ban_am',
+      'dat_het_ton',
+      'xac_nhan_ban',
+      'bat_ca',
+      'han_tra_ngay',
+      'nhac_han_ngay',
+      'no_canh_bao_ngay',
+      'diem_muc',
+      'diem_gia',
+    ] as const),
+  );
   return (
     <Khoi ten="Cách bán hàng">
       <Tich ten="Cho bán khi hết hàng, tồn kho sẽ xuống dưới 0" co={b.cho_ban_am} doi={(v) => dat({ cho_ban_am: v })} />
+      <Tich ten="Cho đặt hàng khi hết tồn, tính cả số khách khác đã đặt" co={b.dat_het_ton} doi={(v) => dat({ dat_het_ton: v })} />
       <Tich ten="Hỏi lại một lần trước khi thanh toán" co={b.xac_nhan_ban} doi={(v) => dat({ xac_nhan_ban: v })} />
       <Tich ten="Dùng ca làm việc: phải mở ca, đếm tiền trong két rồi mới bán được" co={b.bat_ca} doi={(v) => dat({ bat_ca: v })} />
       <div className="luoi2">
@@ -175,6 +188,9 @@ function CachBan() {
         </O>
         <O ten="Báo trước khi lô hàng hết hạn mấy ngày">
           <OSo gt={b.nhac_han_ngay} toiDa={3650} doi={(n) => dat({ nhac_han_ngay: n })} />
+        </O>
+        <O ten="Báo ở quầy khi khách nợ quá mấy ngày, để 0 thì không báo">
+          <OSo gt={b.no_canh_bao_ngay} toiDa={3650} doi={(n) => dat({ no_canh_bao_ngay: n })} />
         </O>
         <O ten="Mỗi bao nhiêu đồng được 1 điểm, để 0 thì không tích">
           <OSo gt={b.diem_muc} toiDa={1e9} doi={(n) => dat({ diem_muc: n })} />

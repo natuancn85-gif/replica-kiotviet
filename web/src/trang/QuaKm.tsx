@@ -2,9 +2,9 @@
 import { Gift, Ticket, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { type BacKM, duocMuaKem, duocTang, type KhuyenMai, locKm } from '../../../shared/khuyen-mai.ts';
-import type { MonKm } from '../../../shared/kieu.ts';
+import type { HangTim, MonKm } from '../../../shared/kieu.ts';
 import { lay, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { type HangTim, Hop, O, useLenh } from '../ui.tsx';
+import { Hop, O, useLenh } from '../ui.tsx';
 import { type DongGio, type DonVi, dsVoucher, gioKm, type HoaDon, khoaMoi, type Phieu, type tinh } from './gio-hang.ts';
 
 type KmQuay = KhuyenMai & { mon?: MonKm[]; dot?: { id: string; ten: string }[] };

@@ -364,9 +364,9 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       await m.db.q('update hang_hoa set tao_luc = $2 where id = $1', [(await taoHang(chu, `Hàng tạo ${sl}`)).id, luc]);
       await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: b.n.nv, ngay, loai: 'lam', cong: sl / 2 });
       await chu.post('/api/lich-lam', { nhan_vien: [b.n.nv], ca_id: b.n.ca, ngay: [ngay] });
-      const d = await chu.post('/api/voucher/dot', { ten: `Đợt ${sl}`, giam: 1000, den_ngay: '2099-12-31', so_luong: 1 });
-      await chu.post('/api/voucher/phat-hanh', { dot_id: d.id, khach_id: k });
-      await m.db.q('update voucher set phat_hanh_luc = $2 where dot_id = $1', [d.id, luc]);
+      const dot = await chu.post('/api/voucher/dot', { ten: `Đợt ${sl}`, giam: 1000, den_ngay: '2099-12-31', so_luong: 1 });
+      await chu.post('/api/voucher/phat-hanh', { dot_id: dot.id, khach_id: k });
+      await m.db.q('update voucher set phat_hanh_luc = $2 where dot_id = $1', [dot.id, luc]);
     }
   };
   describe('xem', () => {

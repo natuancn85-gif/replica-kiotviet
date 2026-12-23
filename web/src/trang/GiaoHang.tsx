@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { DoiTac, GiaoCuaPhieu } from '../../../shared/kieu.ts';
-import { gio, gui, sua, TT_GIAO, useTai, vnd } from '../api.ts';
+import type { DoiTac, GiaoCuaPhieu, MaTen } from '../../../shared/kieu.ts';
+import { gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
+import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, taGoi, tuGoi, tuNgayGio } from '../giao.ts';
 import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { OKhuVuc } from './OChung.tsx';
+import { OGoiHang } from './OGiao.tsx';
 
 interface DonGiao extends GiaoCuaPhieu {
   id: string;
@@ -18,7 +21,8 @@ interface DonGiao extends GiaoCuaPhieu {
 }
 type BenGiao = Pick<DoiTac, 'id' | 'ten' | 'hoat_dong'>;
 /** Ô trống trên form là chuỗi rỗng, lúc gửi mới đổi thành null. */
-type FormGiao = Omit<GiaoCuaPhieu, 'doi_tac_id' | 'hen_giao'> & { doi_tac_id: string; hen_giao: string };
+type FormGiao = Pick<GiaoCuaPhieu, 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu' | 'phi' | 'thu_ho'> &
+  GoiHang & { doi_tac_id: string; hen_giao: string };
 
 const KE: Record<string, [string, string][]> = {
   cho_giao: [
@@ -45,6 +49,10 @@ export function GiaoHang() {
   const [tt, datTt] = useState(ts.get('tt') ?? '');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   const [ben, datBen] = useState('');
+  const [khuVuc, datKhuVuc] = useState('');
+  const [nguoi, datNguoi] = useState('');
+  const [dichVu, datDichVu] = useState('');
+  const { data: dsNguoi } = useTai<MaTen[]>('/api/giao-hang/nguoi');
   const { data } = useTai<{ dong: BenGiao[] }>('/api/doi-tac?loai=giao_hang&co=200&trang_thai=tat_ca');
   return (
     <main className="trang">
@@ -76,6 +84,27 @@ export function GiaoHang() {
               ))}
             </select>
           </O>
+          <OKhuVuc chiTinh gt={{ khu_vuc: khuVuc, phuong_xa: '' }} doi={(v) => datKhuVuc(v.khu_vuc)} />
+          <O ten="Người giao">
+            <select value={nguoi} onChange={(e) => datNguoi(e.target.value)}>
+              <option value="">Tất cả</option>
+              {dsNguoi?.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.ten}
+                </option>
+              ))}
+            </select>
+          </O>
+          <O ten="Dịch vụ giao">
+            <select value={dichVu} onChange={(e) => datDichVu(e.target.value)}>
+              <option value="">Tất cả</option>
+              {Object.entries(DICH_VU).map(([k, t]) => (
+                <option key={k} value={k}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </O>
           <ChonKy ky={ky} doi={datKy} />
         </BoLoc>
         <Bang<DonGiao>
@@ -85,6 +114,9 @@ export function GiaoHang() {
             trang_thai: tt === 'cho_xu_ly' ? '' : tt,
             cho_xu_ly: tt === 'cho_xu_ly' ? '1' : '',
             doi_tac: ben,
+            khu_vuc: useCho(khuVuc.trim()),
+            nguoi_giao: nguoi,
+            dich_vu: dichVu,
             tu: ky[0],
             den: ky[1],
           }}
@@ -104,8 +136,22 @@ export function GiaoHang() {
               csv: (r) => `${r.nguoi_nhan} ${r.sdt}`,
             },
             { ten: 'Địa chỉ', ve: (r) => r.dia_chi },
+            { ten: 'Phường, xã', an: true, ve: (r) => r.phuong_xa },
+            { ten: 'Khu vực', an: true, ve: (r) => r.khu_vuc },
             { ten: 'Bên giao', ve: (r) => r.doi_tac ?? 'Tự giao' },
+            { ten: 'Người giao', an: true, ve: (r) => r.nguoi_giao },
+            { ten: 'Dịch vụ giao', an: true, ve: (r) => DICH_VU[r.dich_vu] },
+            {
+              ten: 'Trọng lượng (gam)',
+              an: true,
+              so: true,
+              ve: (r) => (Number(r.trong_luong) ? soLe(r.trong_luong) : ''),
+              csv: (r) => Number(r.trong_luong),
+            },
+            { ten: 'Kích thước', an: true, ve: (r) => kichThuoc(r) },
+            { ten: 'Khai giá', an: true, so: true, ve: (r) => (r.khai_gia ? vnd(r.khai_gia) : ''), csv: (r) => r.khai_gia },
             { ten: 'Hẹn giao', ve: (r) => ngay(r.hen_giao) },
+            { ten: 'Giao xong lúc', an: true, ve: (r) => gio(r.giao_luc) },
             {
               ten: 'Tình trạng',
               ve: (r) => (
@@ -132,6 +178,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
   const [hoi, datHoi] = useState<[string, string] | null>(null);
   const [b, dat] = useState<FormGiao | null>(null);
   const [hoan, datHoan] = useState(false);
+  const [luc, datLuc] = useState<string | null>(null);
   const doi = async (tt: string, huy = false) => (
     await gui(`/api/giao-hang/${r.id}/trang-thai`, { trang_thai: tt, huy_hoa_don: huy }),
     bao(huy ? `Đã hủy ${r.ma}, hàng đã cộng lại kho` : `${r.ma}: ${TT_GIAO[tt]![0].toLowerCase()}`),
@@ -150,10 +197,12 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           ['Lập lúc', gio(r.thoi_gian)],
           ['Khách hàng', r.khach ?? 'Khách lẻ'],
           ['Người nhận', [r.nguoi_nhan, r.sdt].filter(Boolean).join(', ')],
-          ['Địa chỉ', r.dia_chi],
+          ['Địa chỉ', diaChiDu(r)],
           ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
           ['Mã vận đơn', r.ma_van_don],
           ['Ghi chú', r.ghi_chu],
+          ...taGoi(r),
+          ...(r.trang_thai === 'da_giao' ? [['Giao xong lúc', gio(r.giao_luc)] as [string, string]] : []),
         ].map(([t, v]) => (
           <div key={t}>
             <span className="mo nho">{t}</span>
@@ -186,8 +235,17 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           </button>
         ))}
         {['cho_giao', 'dang_giao'].includes(r.trang_thai) && (
-          <button type="button" className="nut" onClick={() => dat({ ...r, doi_tac_id: r.doi_tac_id ?? '', hen_giao: r.hen_giao ?? '' })}>
+          <button
+            type="button"
+            className="nut"
+            onClick={() => dat({ ...r, ...tuGoi(r), doi_tac_id: r.doi_tac_id ?? '', hen_giao: r.hen_giao ?? '' })}
+          >
             Sửa thông tin giao
+          </button>
+        )}
+        {r.trang_thai === 'da_giao' && (
+          <button type="button" className="nut" onClick={() => datLuc(oNgayGio(r.giao_luc ?? r.sua_luc))}>
+            Sửa thời gian giao
           </button>
         )}
       </div>
@@ -199,6 +257,40 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           dong={() => datHoi(null)}
           lam={() => doi(hoi[0])}
         />
+      )}
+      {luc !== null && (
+        <Hop
+          ten={`Thời gian giao thật của ${r.ma}`}
+          dong={() => datLuc(null)}
+          duoi={
+            <button
+              type="button"
+              className="nut chinh"
+              disabled={l.dang || !luc}
+              onClick={() =>
+                l.chay(async () => {
+                  await sua(`/api/giao-hang/${r.id}/giao-luc`, { giao_luc: tuNgayGio(luc) });
+                  bao('Đã lưu');
+                  datLuc(null);
+                  lai();
+                })
+              }
+            >
+              Lưu
+            </button>
+          }
+        >
+          <O ten="Giao xong lúc">
+            <input
+              type="datetime-local"
+              value={luc}
+              min={oNgayGio(r.thoi_gian)}
+              max={oNgayGio(new Date().toISOString())}
+              onChange={(e) => datLuc(e.target.value)}
+            />
+          </O>
+          <p className="mo">Lúc bấm Đã giao xong, app tự ghi giờ bấm. Chỉ sửa khi hàng tới tay khách vào lúc khác.</p>
+        </Hop>
       )}
       {hoan && (
         <Hop
@@ -253,6 +345,15 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
                       hen_giao: b.hen_giao || null,
                       ma_van_don: b.ma_van_don,
                       ghi_chu: b.ghi_chu,
+                      khu_vuc: b.khu_vuc,
+                      phuong_xa: b.phuong_xa,
+                      trong_luong: b.trong_luong ?? 0,
+                      dai: b.dai,
+                      rong: b.rong,
+                      cao: b.cao,
+                      khai_gia: b.khai_gia,
+                      dich_vu: b.dich_vu,
+                      nguoi_giao_id: b.nguoi_giao_id || null,
                     }),
                     bao('Đã lưu'),
                     dat(null),
@@ -271,6 +372,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
           </div>
           {o('dia_chi', 'Địa chỉ giao')}
           <div className="luoi2">
+            <OKhuVuc gt={b} doi={dat} />
             <O ten="Bên giao hàng">
               <select
                 value={b.doi_tac_id}
@@ -302,6 +404,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
             </O>
           </div>
           {o('ghi_chu', 'Ghi chú')}
+          <OGoiHang gt={b} nguoiCu={r.nguoi_giao} doi={(x) => dat((y) => ({ ...y!, ...x }))} />
         </Hop>
       )}
     </>

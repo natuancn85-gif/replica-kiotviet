@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { LoaiKhoan } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
+import { diaChiDu, taGoi } from '../giao.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
 import { ChiTietDichVu } from './ChiTietDichVu.tsx';
@@ -133,8 +134,10 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
     ? [
         ['Giao hàng', the(TT_GIAO[g.trang_thai]!)],
         ['Người nhận', `${g.nguoi_nhan} ${g.sdt}`],
-        ['Địa chỉ giao', g.dia_chi],
+        ['Địa chỉ giao', diaChiDu(g)],
         ['Bên giao', g.doi_tac],
+        ...taGoi(g),
+        ['Giao xong lúc', g.giao_luc && gio(g.giao_luc)],
         ['Nhờ thu hộ', g.thu_ho > 0 && `${vnd(g.thu_ho)} đ`],
         ['Phí trả bên giao', g.phi > 0 && `${vnd(g.phi)} đ`],
       ]

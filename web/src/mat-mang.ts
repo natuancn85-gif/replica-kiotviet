@@ -17,6 +17,7 @@ const NHO = new Set([
   '/api/nhom-hang',
   '/api/khuyen-mai/dang-chay',
   '/api/mau-in',
+  '/api/khoan-phu?dang_dung=1&loai=thu_khac',
 ]);
 const DM_HANG = '/api/ban-luu/hang';
 const DM_KHACH = '/api/ban-luu/khach';
