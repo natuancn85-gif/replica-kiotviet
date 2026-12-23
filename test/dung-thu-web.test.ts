@@ -204,6 +204,19 @@ it('khách đã trả trước: bên giao chỉ thu hộ phần còn thiếu th�
   await khop();
 });
 
+it('chưa nói rõ tài khoản: máy chủ chọn đúng tài khoản mà ô Tài khoản trên màn hình đang hiện, không phải tên đứng đầu', async () => {
+  const taiKhoan = (ten: string, o: object = {}) => chu.post('/api/tai-khoan-quy', { loai: 'ngan_hang', ten, ...o });
+  // Tên xếp trước nhưng chưa khai số, nên không hiện mã QR.
+  const chuaSo = await taiKhoan('A thử chưa khai số');
+  const coSo = await taiKhoan('B thử có số', { ngan_hang: '970436', so_tai_khoan: '0123456789' });
+  const thu = (o: object) =>
+    chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'thu', so_tien: 1_000, dien_giai: 'Thử tài khoản', phuong_thuc: 'chuyen_khoan', ...o });
+  const vao = async (id: string) => (await m.db.q<{ tk: string }>('select tai_khoan_id as tk from phieu_quy where id = $1', [id]))[0]!.tk;
+  expect(await vao((await thu({})).id)).toBe(coSo.id);
+  expect(await vao((await thu({ tai_khoan_id: chuaSo.id })).id)).toBe(chuaSo.id);
+  await khop();
+});
+
 describe('đổi loại một món đang nằm trong combo hoặc công thức', () => {
   const doi = async (id: string, o: object) => {
     const h = await chu.get(`/api/hang-hoa/${id}`);

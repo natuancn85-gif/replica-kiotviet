@@ -142,7 +142,11 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
     const [r] = await t.q('select loai from tai_khoan_quy where id = $1', [tk]);
     if (r?.loai !== LOAI_QUY[pt]) throw vuong('Tài khoản quỹ không hợp với phương thức thanh toán');
   } else {
-    const [r] = await t.q<{ id: string }>('select id from tai_khoan_quy where loai = $1 and hoat_dong order by ten limit 1', [LOAI_QUY[pt]]);
+    // Cùng thứ tự với ô Tài khoản trên màn hình (tkMacDinh): tài khoản đã khai số để hiện mã QR đứng trước, rồi mới theo tên.
+    const [r] = await t.q<{ id: string }>(
+      "select id from tai_khoan_quy where loai = $1 and hoat_dong order by ngan_hang <> '' and so_tai_khoan <> '' desc, ten limit 1",
+      [LOAI_QUY[pt]],
+    );
     if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');
     tk = r.id;
   }

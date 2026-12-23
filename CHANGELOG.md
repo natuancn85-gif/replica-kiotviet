@@ -37,6 +37,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 **Chung**
 
+- Có nhiều tài khoản ngân hàng mà mạng chậm, bấm thu hay trả tiền trước khi ô Tài khoản kịp hiện: tiền vào đúng tài khoản mà app vẫn chọn sẵn (tài khoản đã khai số để nhận mã QR), không vào tài khoản có tên xếp đầu.
 - Mở app ở hai cửa sổ cùng làm việc thì không còn bị đưa ra màn đăng nhập trong khi phiên vẫn còn.
 - Đổi trang nhẹ hơn: cửa hàng chưa bật khớp tiền chuyển khoản thì app không hỏi máy chủ số khoản chưa về mỗi lần đổi trang.
 - Hộp xác nhận mà bị lỗi thì báo ngay trong hộp. Gõ số quá lớn thì có câu báo, không lặng lẽ đổi số. Enter lưu được các hộp ngắn.
