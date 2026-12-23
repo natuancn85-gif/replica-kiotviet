@@ -1,94 +1,7 @@
-// Khuyến mại nhiều hình thức và đợt voucher: từng ô lưu lại được, từng luật tính bằng tay, hủy và sửa thì sổ vẫn khớp.
+// Khuyến mại nhiều hình thức và đợt voucher: từng ô lưu lại được, hủy và sửa thì sổ vẫn khớp. Luật tính bằng tay ở luat-khuyen-mai.test.ts.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doiSoat } from '../server/doi-soat.ts';
-import {
-  chiaVoucher,
-  type DongKM,
-  dungLich,
-  dungSinhNhat,
-  duocTang,
-  giamTheoDong,
-  giamTheoHoaDon,
-  type KhuyenMai,
-  locKm,
-} from '../shared/khuyen-mai.ts';
 import { dung, HUY, homNay, khoa, kiemSo, type May, type Nguoi, taoHang, tm, ton } from './giup.ts';
-
-const km = (o: Partial<KhuyenMai>): KhuyenMai => ({ id: '1', ten: 'KM', pham_vi: 'hoa_don', nhom_id: null, hang_hoa_id: null, tien_tu: 0, sl_tu: 0, kieu: 'phan_tram', muc: 5, ...o }); // biome-ignore format: gọn
-const dong = (hang: string, soLuong: number, donGia: number, o: Partial<DongKM> = {}): DongKM => ({
-  hang,
-  dv: hang,
-  soLuong,
-  quyDoi: 1,
-  donGia,
-  ...o,
-});
-const luc = (s: string) => new Date(`${s}+07:00`);
-
-describe('phép tính khuyến mại', () => {
-  it('nhiều mức: lấy mức cao nhất đã đạt, dưới mức đầu thì không có', () => {
-    const k = [km({ bac: [{ tien_tu: 100, sl_tu: 0, kieu: 'phan_tram', muc: 5 }, { tien_tu: 1000, sl_tu: 0, kieu: 'tien', muc: 80 }] })]; // biome-ignore format: gọn
-    expect([99, 100, 999, 1000, 5000].map((t) => giamTheoHoaDon(t, k).giam)).toEqual([0, 5, 50, 80, 80]);
-    const h = [km({ pham_vi: 'hang', hang_hoa_id: 'a', bac: [{ tien_tu: 0, sl_tu: 2, kieu: 'tien', muc: 10 }, { tien_tu: 0, sl_tu: 5, kieu: 'phan_tram', muc: 50 }] })]; // biome-ignore format: gọn
-    expect([1, 2, 4, 5].map((n) => giamTheoDong([dong('a', n, 100)], h)[0]!.giam)).toEqual([0, 20, 40, 250]);
-  });
-  it('theo hàng mà hóa đơn cũng phải đủ tiền: tính trên tiền hàng chưa trừ giảm giá, không kể hàng tặng', () => {
-    const k = [km({ pham_vi: 'hang', hang_hoa_id: 'a', muc: 10, kem_tien_tu: 1000 })];
-    expect(giamTheoDong([dong('a', 1, 400), dong('b', 1, 599)], k)[0]!.giam).toBe(0);
-    expect(giamTheoDong([dong('a', 1, 400), dong('b', 1, 600)], k)[0]!.giam).toBe(40);
-    expect(giamTheoDong([dong('a', 1, 400), dong('b', 1, 600, { qua: true })], k)[0]!.giam).toBe(0);
-  });
-  it('mua hàng này giảm hàng kia: chỉ giảm đúng số lượng trong suất', () => {
-    const k = [km({ hinh_thuc: 'giam_hang', pham_vi: 'hang', hang_hoa_id: 'a', bac: [{ tien_tu: 0, sl_tu: 2, kieu: 'phan_tram', muc: 50, qua: ['b'], so_luong: 1, lap: true }] })]; // biome-ignore format: gọn
-    const g = (a: number, b: number) => giamTheoDong([dong('a', a, 100), dong('b', b, 60)], k).map((x) => x.giam);
-    expect([g(1, 1), g(2, 1), g(2, 3), g(4, 3), g(5, 1)]).toEqual([[0, 0], [0, 30], [0, 30], [0, 60], [0, 30]]); // biome-ignore format: gọn
-    // Hai dòng cùng món được giảm thì vẫn chỉ một suất.
-    expect(giamTheoDong([dong('a', 2, 100), dong('b', 1, 60), dong('b', 1, 60)], k).map((x) => x.giam)).toEqual([0, 30, 0]);
-  });
-  it('mua 2 cái giảm nửa giá cái thứ 3 của chính hàng đó', () => {
-    const k = [km({ hinh_thuc: 'giam_hang', pham_vi: 'hang', hang_hoa_id: 'a', bac: [{ tien_tu: 0, sl_tu: 2, kieu: 'phan_tram', muc: 50, qua: ['a'], so_luong: 1, lap: true }] })]; // biome-ignore format: gọn
-    expect([1, 2, 3, 4, 5, 6, 7].map((n) => giamTheoDong([dong('a', n, 100)], k)[0]!.giam)).toEqual([0, 0, 50, 50, 50, 100, 100]);
-  });
-  it('tặng hàng: đủ điều kiện mới có suất, hàng tặng không góp vào điều kiện', () => {
-    const k = [km({ hinh_thuc: 'tang_hang', pham_vi: 'hang', hang_hoa_id: 'a', bac: [{ tien_tu: 0, sl_tu: 3, qua: ['a', 'b'], so_luong: 1, lap: true }] })]; // biome-ignore format: gọn
-    const so = (ds: DongKM[]) => duocTang('tang_hang', k, ds, 0)[0]?.so ?? 0;
-    expect([so([dong('a', 2, 1)]), so([dong('a', 3, 1)]), so([dong('a', 7, 1)]), so([dong('a', 2, 1), dong('a', 1, 1, { qua: true })])]).toEqual([0, 1, 2, 0]); // biome-ignore format: gọn
-    const hd = [km({ hinh_thuc: 'tang_hang', bac: [{ tien_tu: 500, sl_tu: 0, qua: ['b'], so_luong: 2 }, { tien_tu: 900, sl_tu: 0, qua: ['c'], so_luong: 1 }] })]; // biome-ignore format: gọn
-    expect([499, 500, 900].map((t) => duocTang('tang_hang', hd, [], t).map((x) => [x.bac.qua, x.so])[0])).toEqual([undefined, [['b'], 2], [['c'], 1]]); // biome-ignore format: gọn
-    // Chương trình tặng hàng không bao giờ thành tiền giảm.
-    expect(giamTheoHoaDon(1000, hd)).toEqual({ giam: 0, ten: '' });
-  });
-  it('lịch: tháng, ngày, thứ, giờ Việt Nam; khung giờ qua nửa đêm thuộc ngày bắt đầu', () => {
-    const l = (o: Partial<KhuyenMai>, s: string) => dungLich(km(o), luc(s));
-    expect(l({ thang: [12] }, '2026-12-23T00:30')).toBe(true); // còn là 22/12 giờ quốc tế
-    expect(l({ thang: [11] }, '2026-12-01T00:30')).toBe(false);
-    expect([l({ ngay: [1, 15] }, '2026-12-15T09:00'), l({ ngay: [1, 15] }, '2026-12-16T09:00')]).toEqual([true, false]);
-    expect([l({ thu: [0] }, '2026-12-27T09:00'), l({ thu: [0] }, '2026-12-28T00:00')]).toEqual([true, false]);
-    const sang = { gio_tu: '08:00', gio_den: '10:00' };
-    expect(['07:59', '08:00', '10:00', '10:01'].map((g) => l(sang, `2026-12-23T${g}`))).toEqual([false, true, true, false]);
-    const dem = { gio_tu: '22:00', gio_den: '02:00', thu: [6], tu_ngay: '2026-12-26', den_ngay: '2026-12-26' };
-    expect(['2026-12-26T21:59', '2026-12-26T22:00', '2026-12-27T01:30', '2026-12-27T02:01', '2026-12-26T01:30', '2026-12-27T22:30'].map((s) => l(dem, s))).toEqual([false, true, true, false, false, false]); // biome-ignore format: gọn
-  });
-  it('sinh nhật: ngày, tuần, tháng; sinh 29/02 thì năm thường tính 28/02; không có ngày sinh thì không', () => {
-    const s = (k: string, sinh: string | null, nay: string) => dungSinhNhat(k, sinh, nay);
-    expect([s('ngay', '1990-12-23', '2026-12-23'), s('ngay', '1990-12-23', '2026-12-24'), s('ngay', null, '2026-12-23')]).toEqual([
-      true,
-      false,
-      false,
-    ]);
-    expect([s('ngay', '2000-02-29', '2027-02-28'), s('ngay', '2000-02-29', '2028-02-28'), s('ngay', '2000-02-29', '2028-02-29')]).toEqual([true, false, true]); // biome-ignore format: gọn
-    // Tuần 28/12/2026 (thứ hai) đến 03/01/2027 (chủ nhật).
-    expect(['1990-01-02', '1990-12-28', '1990-12-27', '1990-01-04'].map((n) => s('tuan', n, '2026-12-30'))).toEqual([true, true, false, false]);
-    expect([s('thang', '1990-02-29', '2027-02-01'), s('thang', '1990-03-01', '2027-02-28'), s('', null, '2027-01-01')]).toEqual([true, false, true]);
-  });
-  it('lọc theo người bán và theo khách; nhiều voucher trừ lần lượt, không quá tiền còn lại', () => {
-    const o = { luc: Date.now(), nguoiBan: 'an', duoc: new Set(['2']) };
-    const ds = [km({ id: '1', nguoi_ban_ids: ['binh'] }), km({ id: '2', can_khach: true }), km({ id: '3', can_khach: true }), km({ id: '4', nguoi_ban_ids: ['an'] })]; // biome-ignore format: gọn
-    expect(locKm(ds, o).map((k) => k.id)).toEqual(['2', '4']);
-    const v = (giam: number) => ({ kieu: 'tien', giam, giam_toi_da: 0 });
-    expect(chiaVoucher([v(50), v(80)], 100, 100)).toEqual([50, 50]);
-  });
-});
 
 let m: May;
 let chu: Nguoi;
@@ -116,12 +29,17 @@ const lai = async () => {
 describe('chạy thật qua máy chủ', () => {
   let a: Awaited<ReturnType<typeof taoHang>>;
   let b: Awaited<ReturnType<typeof taoHang>>;
+  let vang: string;
+  let thuong: string;
   beforeAll(async () => {
     m = await dung();
     await m.db.q(`insert into nguoi_dung_chi_nhanh select id, $1 from nguoi_dung where ten_dang_nhap = 'chu'`, [m.b]);
     [chu, thuNgan, chuB] = [await m.vao('chu'), await m.vao('thungan'), await m.vao('chu', m.b)];
     a = await taoHang(chu, 'Dầu gội', { gia_ban: 100_000, ton_dau: 1000, gia_von_dau: 60_000 });
     b = await taoHang(chu, 'Khăn mặt', { gia_ban: 20_000, ton_dau: 1000, gia_von_dau: 8_000 });
+    await chu.post('/api/nhom-khach', { ten: 'Vàng' });
+    vang = await khachMoi('Khách vàng', { nhom: 'Khách quen', nhom_phu: ['Vàng'], ngay_sinh: `1990-${homNay().slice(5)}` });
+    thuong = await khachMoi('Khách thường');
   });
   afterAll(async () => {
     await kiemSo(m.db);
@@ -143,8 +61,8 @@ describe('chạy thật qua máy chủ', () => {
     expect(cho<any>((await chu.get('/api/khuyen-mai')).dong, (x) => x.id === id2)).toMatchObject({ hinh_thuc: 'giam', bac: [], ma: expect.stringMatching(/^KM\d{6}$/) }); // biome-ignore format: gọn
     // Đổi tên nhóm khách thì chương trình đi theo; xóa nhóm thì không ai lọt vào thêm.
     const [n] = await m.db.q(`select id from nhom_khach where ten = 'Thân thiết'`);
-    await chu.put(`/api/nhom-khach/${n!.id}`, { ten: 'Khách quen', giam: 0 });
-    expect(cho<any>((await chu.get('/api/khuyen-mai')).dong, (x) => x.id === id).nhom_khach).toEqual(['Khách quen']);
+    await chu.put(`/api/nhom-khach/${n!.id}`, { ten: 'Khách quen lâu', giam: 0 });
+    expect(cho<any>((await chu.get('/api/khuyen-mai')).dong, (x) => x.id === id).nhom_khach).toEqual(['Khách quen lâu']);
     await dung1(id);
     await dung1(id2);
   });
@@ -223,8 +141,6 @@ describe('chạy thật qua máy chủ', () => {
   });
 
   it('chỉ dành cho nhóm khách, ngày sinh, người bán, số lần mỗi khách', async () => {
-    await chu.post('/api/nhom-khach', { ten: 'Vàng' });
-    const [vang, thuong] = [await khachMoi('Khách vàng', { nhom: 'Khách quen', nhom_phu: ['Vàng'], ngay_sinh: `1990-${homNay().slice(5)}` }), await khachMoi('Khách thường')]; // biome-ignore format: gọn
     const ban = async (khach: string | null, giam: number, o: object = {}) =>
       thuNgan.thu('POST', '/api/ban-hang', hd([d1(a, 1, 100_000)], { khach_id: khach, giam_gia: giam, thanh_toan: tm(100_000 - giam), ...o }));
     for (const dk of [{ nhom_khach: ['Vàng'] }, { sinh_nhat: 'ngay' }, { sinh_nhat: 'tuan' }, { sinh_nhat: 'thang' }]) {
@@ -279,8 +195,6 @@ describe('chạy thật qua máy chủ', () => {
       nguoi_tao: 'chu',
       hang: [{ id: a.id, ten: 'Dầu gội' }],
     });
-    const vang = (await chu.get('/api/doi-tac?loai=khach&q=vàng')).dong[0].id;
-    const thuong = (await chu.get('/api/doi-tac?loai=khach&q=thường')).dong[0].id;
     expect((await chu.thu('POST', '/api/voucher/phat-hanh', { dot_id: r.id, khach_id: thuong })).body.loi).toContain('Vàng');
     const p = await chu.post('/api/voucher/phat-hanh', { dot_id: r.id, khach_id: vang });
     await chu.post(`/api/voucher/dot/${r.id}/them-ma`, { so_luong: 2 });

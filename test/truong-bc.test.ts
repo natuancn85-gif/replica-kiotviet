@@ -27,6 +27,9 @@ const ten = (r: { dong: { ten: string }[] }) => r.dong.map((d) => d.ten).sort();
 const d = (g: Hang, so_luong: number, don_gia = 0, o: object = {}) => ({ don_vi_id: g.dv, so_luong, don_gia, ...o });
 const ban = async (o: object, ai = chu) => (await ai.post('/api/ban-hang', { khoa_lap: khoa(), ...o })).id as string;
 const huy = (id: string) => chu.post(`/api/chung-tu/${id}/huy`, HUY);
+/** Giao một thùng của đơn đặt `p.dat`. */
+const giaoMotThung = async () =>
+  ban({ khach_id: n.k1, don_dat_id: p.dat, dong: [d(h.a, 0, 0, { don_vi_id: h.a.phu[0]!.id, so_luong: 1, don_gia: 110_000, dong_dat_id: await goc(p.dat!) })] }); // biome-ignore format: gọn
 /** Đưa một chứng từ đã lập về mười ngày trước. */
 const veTruoc = async (id: string) => {
   const luc = `${TRUOC} 10:00+07`;
@@ -111,7 +114,7 @@ beforeAll(async () => {
   // Đơn đặt: giao dần, giao xong phần còn lại thì thôi, hủy, đơn tạm.
   const dat = async (o: object) => (await chu.post('/api/dat-hang', { khoa_lap: khoa(), ...o })).id as string;
   p.dat = await dat({ doi_tac_id: n.k1, giam_gia: 1000, dong: [{ don_vi_id: h.a.phu[0]!.id, so_luong: 2, don_gia: 110_000 }, d(h.b, 1, 50_000)] });
-  p.giao1 = await ban({ khach_id: n.k1, don_dat_id: p.dat, dong: [d(h.a, 0, 0, { don_vi_id: h.a.phu[0]!.id, so_luong: 1, don_gia: 110_000, dong_dat_id: await goc(p.dat) })] }); // biome-ignore format: gọn
+  p.giao1 = await giaoMotThung();
   p.datThoi = await dat({ doi_tac_id: n.k2, giao_dat: { nguoi_nhan: 'Tám', dia_chi: 'Ấp 1' }, dong: [d(h.xanh, 5, 11_000)] });
   await chu.post(`/api/chung-tu/${p.datThoi}/ket-thuc`);
   p.datHuy = await dat({ doi_tac_id: n.k2, dong: [d(h.b, 4, 50_000)] });
@@ -387,6 +390,9 @@ describe('đặt hàng', () => {
     await huy(p.giao1!);
     expect(await don('trang_thai=cho')).toEqual([p.dat]);
     expect(Number((await bc('dat-hang', 'theo=don&trang_thai=cho')).tong.con_lai)).toBe(25);
+    // Giao lại như cũ: bài khác trong tệp vẫn thấy đơn đã giao một phần, chạy trước hay sau đều được.
+    p.giao1 = await giaoMotThung();
+    expect(await don('trang_thai=mot_phan')).toEqual([p.dat]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { giaCongThuc } from '../shared/tinh.ts';
 import { dung, HUY, homNay, khoa, kiemSo, type May, type Nguoi, taoHang, tm } from './giup.ts';
 
@@ -281,10 +281,12 @@ describe('Nhóm hàng nhiều cấp', () => {
   let cha: string;
   let con: string;
   const them = async (ten: string, cha_id?: string) => (await chu.post('/api/nhom-hang', { ten, cha_id })).id as string;
-  it('tối đa 3 cấp, không vòng lặp', async () => {
-    [ong, cha] = [await them('Cây ông'), ''];
+  beforeAll(async () => {
+    ong = await them('Cây ông');
     cha = await them('Cây cha', ong);
     con = await them('Cây con', cha);
+  });
+  it('tối đa 3 cấp, không vòng lặp', async () => {
     const ds = (await chu.get('/api/nhom-hang')).filter((n: { ten: string }) => n.ten.startsWith('Cây'));
     expect(ds.map((n: { duong: string; cap: number }) => [n.duong, n.cap])).toEqual([
       ['Cây ông', 1],
@@ -379,7 +381,7 @@ describe('Bảng giá', () => {
     const id = (await chu.post('/api/bang-gia', { ten: 'Loạt' })).id;
     const a = await taoHang(chu, 'Loạt một', { gia_ban: 10_000 });
     await taoHang(chu, 'Loạt không giá');
-    await taoHang(chu, 'Ngoài lọc', { gia_ban: 10_000 });
+    await taoHang(chu, 'Ngoài đợt', { gia_ban: 10_000 });
     const goi = (o: object, n = chu) =>
       n.thu('POST', `/api/bang-gia/${id}/cong-thuc`, { thu: false, goc: 'chung', kieu: 'phan_tram', muc: -5, tron: 1000, loc: { q: 'loạt' }, ...o });
     const thu = (await goi({ thu: true })).body;
@@ -436,7 +438,7 @@ describe('Hàng không tích điểm', () => {
   let khach: string;
   let co: Awaited<ReturnType<typeof taoHang>>;
   let khong: Awaited<ReturnType<typeof taoHang>>;
-  const diem = async () => (await chu.get(`/api/doi-tac?loai=khach&q=${encodeURIComponent('Khách điểm')}`)).dong[0].diem as number;
+  const diem = async () => (await chu.get(`/api/doi-tac/${khach}/so-no`)).doi_tac.diem as number;
   const hoaDon = async (dong: [string, number, number][], o: Record<string, unknown> = {}) => {
     const tong = dong.reduce((a, [, s, g]) => a + s * g, 0) - ((o.giam_gia as number) ?? 0) + ((o.thu_khac as number) ?? 0);
     return chu.post('/api/ban-hang', {
@@ -449,9 +451,13 @@ describe('Hàng không tích điểm', () => {
   };
   beforeAll(async () => {
     await chu.put('/api/thiet-lap', { diem_muc: 10_000 });
-    khach = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Khách điểm' })).id;
     co = await taoHang(chu, 'Điểm có', { gia_ban: 100_000, ton_dau: 100, gia_von_dau: 1 });
     khong = await taoHang(chu, 'Điểm không', { gia_ban: 100_000, ton_dau: 100, gia_von_dau: 1, tich_diem: false });
+  });
+  // Mỗi bài một khách mới, điểm bắt đầu từ 0.
+  beforeEach(async () => {
+    khach = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Khách điểm' })).id;
+    await chu.post('/api/hang-hoa/nhieu', { hang: [co.id], viec: 'bat_diem' });
   });
   it('chỉ tính phần dòng có điểm sau giảm giá phân bổ; hủy thì trả lại hết', async () => {
     const hd = await hoaDon([[co.dv, 2, 100_000], [khong.dv, 2, 100_000]], { giam_gia: 40_000 }); // biome-ignore format: gọn
@@ -477,15 +483,14 @@ describe('Hàng không tích điểm', () => {
     expect(await diem()).toBe(10);
   });
   it('đổi cờ sau khi bán không làm đổi điểm hóa đơn cũ; cả hóa đơn không điểm thì tiền thu thêm cũng không tính', async () => {
-    const truoc = await diem();
     const hd = await hoaDon([[co.dv, 1, 100_000]], { thu_khac: 30_000 });
-    expect(await diem()).toBe(truoc + 13); // mọi hàng đều tích điểm: y như trước nay, tính cả thu khác
+    expect(await diem()).toBe(13); // mọi hàng đều tích điểm: y như trước nay, tính cả thu khác
     await chu.post('/api/hang-hoa/nhieu', { hang: [co.id], viec: 'tat_diem' });
     const d = (await chu.get(`/api/chung-tu/${hd.id}`)).dong[0].id;
     await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: hd.id, dong: [{ dong_goc_id: d, so_luong: 0.5, don_gia: 100_000 }] });
-    expect(await diem()).toBe(truoc + 8);
+    expect(await diem()).toBe(8);
     await hoaDon([[khong.dv, 1, 100_000]], { thu_khac: 50_000 });
-    expect(await diem()).toBe(truoc + 8);
+    expect(await diem()).toBe(8);
   });
 });
 

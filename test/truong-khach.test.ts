@@ -9,6 +9,10 @@ let chu: Nguoi;
 let hang: Awaited<ReturnType<typeof taoHang>>;
 beforeAll(async () => {
   m = await dung();
+  await m.db.q(`insert into vai_tro (ma, ten, quyen) values ('chi_ban', 'Chỉ bán', $1), ('chi_kho', 'Chỉ nhập', $2)`, [['ban.tao'], ['nhap.tao']]);
+  await m.db.q(`update nguoi_dung set vai_tro = 'chi_ban' where ten_dang_nhap = 'thungan2'`);
+  await m.db.q(`update nguoi_dung set vai_tro = 'chi_kho' where ten_dang_nhap = 'thukho'`);
+  await m.db.q(`insert into nguoi_dung_chi_nhanh select id, $1 from nguoi_dung where ten_dang_nhap = 'chu' on conflict do nothing`, [m.b]);
   chu = await m.vao('chu');
   hang = await taoHang(chu, 'Hàng thử khách', { gia_ban: 1000, ton_dau: 100_000, gia_von_dau: 500 });
 });
@@ -132,9 +136,6 @@ describe('giấu với người không có quyền', () => {
   let k: any;
   beforeAll(async () => {
     k = await them({ ten: 'Khách giữ kín', ...DAY_DU, sdt: '0915000001', sdt2: '0915000002', cccd: '079190000015', anh: ANH, nhom_phu: [] });
-    await m.db.q(`insert into vai_tro (ma, ten, quyen) values ('chi_ban', 'Chỉ bán', $1), ('chi_kho', 'Chỉ nhập', $2)`, [['ban.tao'], ['nhap.tao']]);
-    await m.db.q(`update nguoi_dung set vai_tro = 'chi_ban' where ten_dang_nhap = 'thungan2'`);
-    await m.db.q(`update nguoi_dung set vai_tro = 'chi_kho' where ten_dang_nhap = 'thukho'`);
     [ban1, xemNo] = [await m.vao('thungan2'), await m.vao('thukho')];
   });
   it('người chỉ bán hàng: số che, ô cá nhân trống, không có ảnh, không lọc và không tìm được theo ô kín', async () => {
@@ -183,7 +184,6 @@ describe('giấu với người không có quyền', () => {
     await m.db.q(`delete from doi_tac where ma like 'DAXEM%'`);
   });
   it('người ở chi nhánh khác không mở được ảnh, không nối, không cấn trừ', async () => {
-    await m.db.q(`insert into nguoi_dung_chi_nhanh select id, $1 from nguoi_dung where ten_dang_nhap = 'chu' on conflict do nothing`, [m.b]);
     const kia = await m.vao('chu', m.b);
     expect((await kia.thu('GET', `/api/doi-tac/${k.id}/anh`)).status).toBe(404);
     expect((await kia.thu('POST', `/api/doi-tac/${k.id}/cung-la`, { tao_moi: true })).status).toBe(404);
@@ -328,21 +328,21 @@ describe('cột tính và bộ lọc', () => {
 describe('nhóm', () => {
   it('nhóm thêm không đổi giảm giá, bảng giá; đổi tên, xóa nhóm cập nhật cả nhóm thêm và điều kiện đã lưu', async () => {
     const [g] = [await chu.post('/api/nhom-khach', { ten: 'Đại lý thử', giam: 10 })];
-    await chu.post('/api/nhom-khach', { ten: 'Thân thiết thử', giam: 1 });
-    const k = await them({ ten: 'Nhiều nhóm', nhom: 'Thân thiết thử', nhom_phu: ['Đại lý thử', 'Thân thiết thử', 'Đại lý thử', 'Mới gõ'] });
-    expect(await doc(k.ma)).toMatchObject({ nhom: 'Thân thiết thử', nhom_phu: ['Đại lý thử', 'Mới gõ'], nhom_giam: '1.00' });
+    await chu.post('/api/nhom-khach', { ten: 'Thân thiết một', giam: 1 });
+    const k = await them({ ten: 'Nhiều nhóm', nhom: 'Thân thiết một', nhom_phu: ['Đại lý thử', 'Thân thiết một', 'Đại lý thử', 'Mới gõ một'] });
+    expect(await doc(k.ma)).toMatchObject({ nhom: 'Thân thiết một', nhom_phu: ['Đại lý thử', 'Mới gõ một'], nhom_giam: '1.00' });
     const dk = await chu.post('/api/nhom-dieu-kien', { ten: 'Theo đại lý', dieu_kien: { nhom: 'Đại lý thử' } });
     const nhom = async () => Object.fromEntries((await chu.get('/api/nhom-khach')).map((n: any) => [n.ten, n.so_khach]));
-    expect(await nhom()).toMatchObject({ 'Đại lý thử': 1, 'Mới gõ': 1, 'Thân thiết thử': 1 });
+    expect(await nhom()).toMatchObject({ 'Đại lý thử': 1, 'Mới gõ một': 1, 'Thân thiết một': 1 });
     await chu.put(`/api/nhom-khach/${g.id}`, { ten: 'Đại lý đổi tên', giam: 10 });
-    expect((await doc(k.ma)).nhom_phu).toEqual(['Đại lý đổi tên', 'Mới gõ']);
+    expect((await doc(k.ma)).nhom_phu).toEqual(['Đại lý đổi tên', 'Mới gõ một']);
     expect((await chu.get('/api/nhom-dieu-kien?dem=1')).find((n: any) => n.id === dk.id)).toMatchObject({
       dieu_kien: { nhom: 'Đại lý đổi tên' },
       so_khach: 1,
     });
     await m.db.q('delete from nhom_dieu_kien where id = $1', [dk.id]);
     await chu.thu('DELETE', `/api/nhom-khach/${g.id}`);
-    expect(await doc(k.ma)).toMatchObject({ nhom: 'Thân thiết thử', nhom_phu: ['Mới gõ'] });
+    expect(await doc(k.ma)).toMatchObject({ nhom: 'Thân thiết một', nhom_phu: ['Mới gõ một'] });
   });
   it('tự lên nhóm theo tổng mua vẫn chạy và không đụng nhóm thêm', async () => {
     const n = await chu.post('/api/nhom-khach', { ten: 'Mua nhiều', giam: 0, mua_tu: 900_000 });
@@ -352,10 +352,11 @@ describe('nhóm', () => {
     await chu.thu('DELETE', `/api/nhom-khach/${n.id}`);
   });
   it('người không có quyền giảm giá: xếp nhóm thêm được, xếp nhóm chính được giảm giá thì không', async () => {
+    await chu.post('/api/nhom-khach', { ten: 'Thân thiết hai', giam: 1 });
     const n = await m.vao('thungan');
     const o = (x: object) => n.thu('POST', '/api/doi-tac', { loai: 'khach', ten: 'Xếp nhóm', ...x });
-    expect((await o({ nhom: 'Thân thiết thử' })).status).toBe(403);
-    expect((await o({ nhom_phu: ['Thân thiết thử'] })).status).toBe(200);
+    expect((await o({ nhom: 'Thân thiết hai' })).status).toBe(403);
+    expect((await o({ nhom_phu: ['Thân thiết hai'] })).status).toBe(200);
   });
   it('nhóm nhà cung cấp: thêm, sửa, xóa, gõ tại chỗ; đổi tên thì nhà cung cấp theo tên mới', async () => {
     const n = await them({ loai: 'ncc', ten: 'Nguồn có nhóm', nhom: 'Gõ tại chỗ' });
@@ -371,6 +372,9 @@ describe('nhóm', () => {
     expect((await doc(n.ma, chu, 'ncc')).nhom).toBe('');
   });
   it('nhóm theo điều kiện: có sẵn bốn mẫu, đếm đúng bằng danh sách lọc, chỉ nhận đúng các ô của bộ lọc', async () => {
+    const [lau, moi] = [await id({ ten: 'Điều kiện nợ lâu' }), await id({ ten: 'Điều kiện nợ mới' })];
+    await lui((await ban(lau, 1, { thanh_toan: [] })).id, 52);
+    await ban(moi, 1, { thanh_toan: [] });
     const mau = await chu.get('/api/nhom-dieu-kien?dem=1');
     expect(mau.filter((n: any) => n.mau)).toHaveLength(4);
     const n = await chu.post('/api/nhom-dieu-kien', { ten: 'Nợ lâu', dieu_kien: { no_tu: 1, ngay_no_tu: 30 } });
@@ -378,7 +382,9 @@ describe('nhóm', () => {
       const q = new URLSearchParams(Object.entries(x.dieu_kien).map(([k, v]) => [k, String(v)])).toString();
       expect(x.so_khach, x.ten).toBe((await ds(q)).tong_so);
     }
-    expect((await chu.get('/api/nhom-dieu-kien?dem=1')).find((x: any) => x.id === n.id).so_khach).toBe(1);
+    const no = (await ds('no_tu=1&ngay_no_tu=30')).dong.map((d) => d.id);
+    expect([no.includes(lau), no.includes(moi)]).toEqual([true, false]);
+    expect((await chu.get('/api/nhom-dieu-kien?dem=1')).find((x: any) => x.id === n.id).so_khach).toBe(no.length);
     expect((await chu.thu('POST', '/api/nhom-dieu-kien', { ten: 'Lạ', dieu_kien: { la: 1 } })).status).toBe(400);
     expect((await chu.thu('PUT', '/api/nhom-dieu-kien/mua-gan-day', { ten: 'Sửa mẫu', dieu_kien: {} })).status).toBe(400);
     // Người chỉ bán hàng không được đếm nhóm sinh nhật.
@@ -419,22 +425,31 @@ describe('nhập từ file', () => {
     expect(await doc('KFILE1')).toMatchObject({ ten: 'Khách file một', sdt: '0918000001', cccd: '079190000018', ma_so_thue: '0101234567', ngay_sinh: '1988-03-05', gioi_tinh: 'nu', loai_khach: 'cong_ty', ten_cong_ty: 'Cty File', email: 'file@vidu.vn', facebook: 'fb', dia_chi: 'Đường File', khu_vuc: 'Cà Mau', phuong_xa: 'Xã File', nhom: 'Nhóm file', nhom_phu: ['File X', 'File Y'], ghi_chu: 'Ghi', no: 0, diem: 0, no_toi_da: 0, nguoi_tao: 'chu' }); // biome-ignore format: gọn
   });
   it('trùng mã hoặc số điện thoại: cập nhật thì chỉ đổi ô có ghi, bỏ qua thì giữ nguyên', async () => {
-    const dong = [{ sdt: '0918 000 001', ten: 'Tên mới', ghi_chu: 'Đổi' }];
+    await them({
+      ma: 'KFILE3',
+      ten: 'Khách file ba',
+      sdt: '0918000021',
+      email: 'file@vidu.vn',
+      cccd: '079190000028',
+      nhom_phu: ['File X', 'File Y'],
+    });
+    const dong = [{ sdt: '0918 000 021', ten: 'Tên mới', ghi_chu: 'Đổi' }];
     expect(await nhap(dong, { trung: 'bo_qua' })).toMatchObject({ moi: 0, sua: 0, bo_qua: 1, da_ghi: true });
-    expect((await doc('KFILE1')).ten).toBe('Khách file một');
+    expect((await doc('KFILE3')).ten).toBe('Khách file ba');
     expect(await nhap(dong)).toMatchObject({ moi: 0, sua: 1, bo_qua: 0 });
-    expect(await doc('KFILE1')).toMatchObject({
+    expect(await doc('KFILE3')).toMatchObject({
       ten: 'Tên mới',
       ghi_chu: 'Đổi',
       email: 'file@vidu.vn',
-      cccd: '079190000018',
+      cccd: '079190000028',
       nhom_phu: ['File X', 'File Y'],
     });
-    await nhap([{ ma: 'kfile1', ten: 'Theo mã', sdt: '0918000009' }]);
-    expect(await doc('KFILE1')).toMatchObject({ ten: 'Theo mã', sdt: '0918000009' });
+    await nhap([{ ma: 'kfile3', ten: 'Theo mã', sdt: '0918000009' }]);
+    expect(await doc('KFILE3')).toMatchObject({ ten: 'Theo mã', sdt: '0918000009' });
   });
   it('một dòng sai thì không ghi dòng nào, và nói rõ dòng nào sai ô nào', async () => {
     await them({ ma: 'KFILE2', ten: 'Chủ số khác', sdt: '0918000005', sdt2: '0918000006' });
+    await them({ ma: 'KFILE4', ten: 'Mã bị gõ nhầm số' });
     await them({ loai: 'ncc', ma: 'NFILE', ten: 'Nguồn' });
     const r = await nhap([
       { ten: 'Dòng đúng' },
@@ -442,7 +457,7 @@ describe('nhập từ file', () => {
       { ten: 'Sai ngày', ngay_sinh: '31/02/2000' },
       { ten: 'Sai giới', gioi_tinh: 'Khác' },
       { ten: 'Sai số', sdt: 'abc' },
-      { ma: 'KFILE1', ten: 'Mã một, số người khác', sdt: '0918000006' },
+      { ma: 'KFILE4', ten: 'Mã một, số người khác', sdt: '0918000006' },
       { ma: 'MOI99', ten: 'Mã mới, số đã có', sdt: '0918000005' },
       { ma: 'NFILE', ten: 'Mã của nhà cung cấp' },
       { ten: 'Trùng trong file', sdt: '0918000040' },
@@ -458,8 +473,9 @@ describe('nhập từ file', () => {
     expect((await ds('q=Dòng đúng')).tong_so).toBe(0);
   });
   it('thu ngân không đưa khách vào nhóm được giảm giá qua file; không có quyền thì không nhập được nhà cung cấp', async () => {
+    await chu.post('/api/nhom-khach', { ten: 'Thân thiết ba', giam: 1 });
     const n = await m.vao('thungan');
-    const g = (o: object) => n.thu('POST', '/api/doi-tac/nhap-file', { thu: false, dong: [{ ten: 'Lách', nhom: 'Thân thiết thử' }], ...o });
+    const g = (o: object) => n.thu('POST', '/api/doi-tac/nhap-file', { thu: false, dong: [{ ten: 'Lách', nhom: 'Thân thiết ba' }], ...o });
     expect((await g({ loai: 'khach' })).body).toMatchObject({ da_ghi: false, loi: [{ loi: expect.stringContaining('giảm giá') }] });
     expect((await g({ loai: 'ncc' })).status).toBe(403);
   });

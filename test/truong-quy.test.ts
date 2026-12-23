@@ -211,11 +211,13 @@ describe('ô lọc sổ quỹ', () => {
     });
     for (const q of ['loai=ban_hang', 'doi_tuong=khach']) expect((await so(q)).dong.map((d: { ma_chung_tu: string }) => d.ma_chung_tu)).toContain(ma);
     expect((await so('doi_tuong=ncc')).dong.map((d: { ma_chung_tu: string }) => d.ma_chung_tu)).not.toContain(ma);
-    // Khách mua chịu rồi trả nợ: chỉ phiếu thu nợ làm đổi công nợ.
+    // Khách mua chịu rồi trả nợ: chỉ phiếu thu nợ, trả nợ làm đổi công nợ.
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), khach_id: khach, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 9000 }], thanh_toan: [] });
     await chu.post(`/api/doi-tac/${khach}/thanh-toan`, { khoa_lap: khoa(), so_tien: 9000, phuong_thuc: 'tien_mat' });
     const loaiCua = async (q: string) => new Set((await so(q)).dong.map((d: { loai: string }) => d.loai));
-    expect(await loaiCua('cong_no=1')).toEqual(new Set(['thu_no']));
+    const doiNo = await loaiCua('cong_no=1');
+    expect(doiNo.has('thu_no')).toBe(true);
+    expect([...doiNo].filter((x) => x !== 'thu_no' && x !== 'tra_no')).toEqual([]);
     expect((await loaiCua('cong_no=0')).has('thu_no')).toBe(false);
     expect((await loaiCua('cong_no=0')).has('ban_hang')).toBe(true);
   });
@@ -261,6 +263,7 @@ describe('danh mục loại thu chi', () => {
     expect(await doc()).toBeUndefined();
     expect(await doc('?tat_ca=1')).toMatchObject({ ten: 'Tiếp thị', hach_toan: false, hoat_dong: false, so_phieu: 0 });
     expect((await chu.thu('DELETE', `/api/loai-thu-chi/${l.id}`)).status).toBe(200);
+    await lap({ loai_thu_chi_id: tim('Điện, nước, mạng').id });
     expect((await chu.thu('DELETE', `/api/loai-thu-chi/${tim('Điện, nước, mạng').id}`)).status).toBe(409);
     expect((await ketoan.thu('DELETE', `/api/loai-thu-chi/${tim('Điện, nước, mạng').id}`)).status).toBe(403);
   });
