@@ -32,6 +32,8 @@ export async function nho(cn: string, url: string, kq: unknown) {
 const doc = async <T>(cn: string, url: string): Promise<T | undefined> => (await caches.match(khoa(cn, url), { cacheName: KHO }))?.json();
 /** Người dùng app trên máy này lần cuối, theo bản lưu để mở app lúc mất mạng. */
 export const nguoiLuu = async () => (co() ? (await doc<{ id?: string }>('', '/api/toi'))?.id : undefined);
+/** Bản lưu danh mục hàng còn trên máy không. Trình duyệt tự dọn, hay máy bị đăng xuất từ xa thì mất. */
+export const conDanhMuc = async (cn: string) => co() && !!(await caches.match(khoa(cn, DM_HANG), { cacheName: KHO }));
 export const xoaNho = async () => void (co() && (await caches.delete(KHO)));
 
 const khop = (chu: string, q: string) =>

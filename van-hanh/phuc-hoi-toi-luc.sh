@@ -39,10 +39,12 @@ touch "$TAM/dl/recovery.signal"
 "$MAY/pg_ctl" -D "$TAM/dl" -w -t 600 -l "$TAM/nhat-ky" -o "-c hba_file='$TAM/dl/pg_hba.conf' -c ident_file='' -c listen_addresses='' -c unix_socket_directories='$TAM/o' -c port=5499 -c ssl=off" start >/dev/null || khong_toi
 export PGHOST="$TAM/o" PGPORT=5499
 unset PGPASSWORD
-# Gặp đoạn hỏng giữa chừng thì máy tạm tự tắt: báo ngay, không đợi hết giờ.
-for _ in $(seq 600); do
+# Chỉ xuất bản sao khi máy tạm đã đọc hết nhật ký, nếu không bản đó thiếu phần mới nhất. Gặp đoạn hỏng giữa chừng thì máy tạm tự tắt: báo ngay.
+# Đọc bảy ngày nhật ký mất khoảng bốn phút trên máy rảnh, máy bận thì lâu hơn nhiều, nên để hạn dài.
+HAN=$((SECONDS + ${DOI_DOC:-21600}))
+until [[ "$(psql -qAtX -d "$CSDL" -c 'select pg_is_in_recovery()' 2>/dev/null)" == f ]]; do
   "$MAY/pg_ctl" -D "$TAM/dl" status >/dev/null || khong_toi
-  [[ "$(psql -qAtX -d "$CSDL" -c 'select pg_is_in_recovery()' 2>/dev/null)" == f ]] && break
+  ((SECONDS < HAN)) || hong "Quá ${DOI_DOC:-21600} giây mà chưa đọc hết nhật ký ghi tới $LUC, nên không xuất bản nào. Chạy lại với DOI_DOC lớn hơn (tính bằng giây)"
   sleep 0.5
 done
 GIU_NGOAI="$NGOAI"

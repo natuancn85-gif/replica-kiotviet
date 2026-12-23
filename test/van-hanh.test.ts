@@ -184,6 +184,18 @@ describe('đo và báo', () => {
     expect(JSON.stringify(r.duong)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
     expect((await (await m.vao('thungan')).thu('GET', '/api/do-luong')).status).toBe(403);
   });
+  it('màn bị lỗi gửi dồn: mỗi người chỉ ghi 30 dòng một phút, người khác vẫn ghi được', async () => {
+    const ghi: string[] = [];
+    datNoiGhi((d) => void ghi.push(d));
+    const dem = () => ghi.filter((d) => d.includes('"viec":"loi_man"')).length;
+    const than = { man: '/hang-hoa', loi: 'Bài thử', vet: '' };
+    const [chu, thuNgan] = [await m.vao('chu'), await m.vao('thungan')];
+    for (let i = 0; i < 40; i++) expect((await chu.thu('POST', '/api/loi-man', than)).status).toBe(200);
+    expect(dem()).toBe(30);
+    await thuNgan.thu('POST', '/api/loi-man', than);
+    expect(dem()).toBe(31);
+    datNoiGhi(() => undefined);
+  });
   it('6.11 lỗi quá 5% hoặc chậm quá 2 giây thì báo; ít yêu cầu quá thì chưa kết luận; quá 5 phút thì quên', () => {
     const bao = (ds: [number, boolean][], sau = 0) => {
       const d = new DoLuong();

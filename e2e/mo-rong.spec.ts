@@ -390,8 +390,14 @@ test('ra vào quầy liên tục không tải lại cả danh mục, tải lại
   await expect(oTim).toBeVisible();
   await page.waitForTimeout(800);
   expect(lan).toBe(1);
-  await page.reload();
+  // Bản lưu trên máy đã mất (bị đăng xuất từ xa, trình duyệt dọn): phải nạp lại ngay, nếu không thì mất mạng là không bán được.
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
+  await page.evaluate(() => caches.delete('sq-du-lieu'));
+  await vaoQuay();
   await expect.poll(() => lan).toBe(2);
+  await page.reload();
+  await expect.poll(() => lan).toBe(3);
 });
 
 test('một màn bị lỗi: menu vẫn dùng được, sang màn khác là chạy tiếp, lỗi được gửi về máy chủ', async ({ browser, baseURL }) => {

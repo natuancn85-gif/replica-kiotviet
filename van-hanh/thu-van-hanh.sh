@@ -77,7 +77,8 @@ sql "insert into nhom_hang (ten) values ('Sau nữa')"
 sleep 2
 LUC2="$(date '+%Y-%m-%d %H:%M:%S')"
 sleep 2
-sql "insert into nhom_hang (ten) values ('Sau cùng'); select pg_switch_wal()" >/dev/null
+sql "insert into nhom_hang (ten) values ('Sau cùng')"
+sql "select pg_switch_wal()" >/dev/null # tách riêng: gộp một lệnh thì lần ghi này rơi sang đoạn sau, chưa cất
 for _ in $(seq 60); do [[ -n "$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*')" ]] && break; sleep 0.5; done
 van-hanh/day-wal.sh
 NHE="$(find "$THU_MUC/wal" -name '*.gz.age' -printf '%s\n' | sort -n | head -1)"
@@ -102,6 +103,20 @@ grep -q 'bị thiếu hoặc bị hỏng' "$LAM/loi" || sai "không nói rõ đo
 ((SECONDS - DAU2 < 60)) || sai "đợi quá lâu mới báo lỗi"
 [[ -z "$(find "$LAM/kho-hong/toi-luc" -name '*.age' 2>/dev/null)" ]] || sai "đoạn hỏng mà vẫn ra tệp"
 rm -rf "$LAM/kho-hong"
+
+buoc "3.13 Máy tạm mở nhật ký chậm: đợi đọc hết rồi mới xuất; quá hạn thì báo lỗi, không ra bản thiếu"
+DAU3=$SECONDS
+cp -R van-hanh "$LAM/van-hanh-cham"
+sed -i '2i sleep 3' "$LAM/van-hanh-cham/lay-wal.sh"
+if DOI_DOC=1 "$LAM/van-hanh-cham/phuc-hoi-toi-luc.sh" "$LUC2" >"$LAM/ra" 2>"$LAM/loi"; then sai "chưa đọc hết nhật ký mà vẫn báo phục hồi được"; fi
+grep -q 'chưa đọc hết nhật ký' "$LAM/loi" || sai "không nói rõ là chưa đọc hết nhật ký"
+[[ ! -s "$LAM/ra" ]] || sai "chưa đọc hết nhật ký mà vẫn ra tệp"
+CHAM="$("$LAM/van-hanh-cham/phuc-hoi-toi-luc.sh" "$LUC2")"
+age -d -i "$KHOA_RIENG" "$CHAM" | tar -xOf - du-lieu.dump | pg_restore -a -t nhom_hang -f "$LAM/nhom.sql"
+grep -q 'Sau nữa' "$LAM/nhom.sql" || sai "mở nhật ký chậm thì ra bản thiếu phần mới nhất"
+if grep -q 'Sau cùng' "$LAM/nhom.sql"; then sai "bản dựng lại đi quá thời điểm đã chọn"; fi
+rm -rf "$LAM/van-hanh-cham"
+DAU=$((DAU + SECONDS - DAU3)) # bước cố ý làm chậm, không tính vào thời gian phục hồi
 
 buoc "Phục hồi thật bằng bản vừa dựng, dữ liệu cũ được giữ lại"
 if van-hanh/phuc-hoi.sh "$TOI" 2>/dev/null; then sai "phục hồi thật mà không bắt xác nhận"; fi

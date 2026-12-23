@@ -7,7 +7,7 @@ import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../
 import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
-import { danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
+import { conDanhMuc, danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
@@ -113,7 +113,7 @@ export default function BanHang() {
       if (!navigator.onLine) return;
       // Ra vào quầy liên tục thì không tải lại cả danh mục: bản lưu mới dưới hai phút vẫn dùng được.
       const khoa = `${layChiNhanh()}|${dsBangGia}`;
-      if (napCuoi.khoa === khoa && Date.now() - napCuoi.luc < 2 * 60_000) return;
+      if (napCuoi.khoa === khoa && Date.now() - napCuoi.luc < 2 * 60_000 && (await conDanhMuc(layChiNhanh()))) return;
       napCuoi = { khoa, luc: Date.now() };
       for (const u of danhMuc(dsBangGia ? dsBangGia.split(',') : [])) await lay(u).catch(() => (napCuoi.luc = 0));
     };

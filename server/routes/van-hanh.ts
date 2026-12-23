@@ -1,7 +1,7 @@
 // Việc của chủ cửa hàng: an ninh, đối soát, số đo của máy chủ, phiên bản. Kèm bản danh mục lưu trên máy quầy để bán khi mất mạng.
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { DoLuong } from '../chan.ts';
+import { BoDem, type DoLuong } from '../chan.ts';
 import { caLech, doiSoat, kiemNhatKy } from '../doi-soat.ts';
 import { ghiMay } from '../ghi-may.ts';
 import { BAN_DUOC, COT_DAT, DON_MO, NANG } from '../hang.ts';
@@ -15,6 +15,7 @@ const chiChu = (x: NguCanh) => {
 };
 
 export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
+  const demLoi = new BoDem();
   app.get('/api/phien-ban', (c) => c.json({ ban: PHIEN_BAN, thay_doi: nhatKyThayDoi() }));
 
   app.get('/api/an-ninh', async (c) => {
@@ -35,6 +36,8 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
   app.post('/api/loi-man', async (c) => {
     const x = c.get('ctx');
     const b = await body(c, z.object({ man: z.string().max(200), loi: z.string().max(500), vet: z.string().max(1500) }));
+    // Màn hỏng gửi dồn thì chỉ ghi 30 dòng một phút cho mỗi người, để không đẩy nhật ký cũ ra khỏi máy.
+    if (demLoi.them(x.nd.id, 30)) return c.json({ ok: true });
     ghiMay('canh_bao', 'loi_man', { man: b.man, loi: b.loi, vet: b.vet.split('\n').slice(0, 8), nguoi: x.nd.id, ban: PHIEN_BAN });
     return c.json({ ok: true });
   });
