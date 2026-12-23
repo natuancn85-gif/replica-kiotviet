@@ -1,6 +1,7 @@
 // Lỗi tìm được khi bấm tay trên cửa hàng thật: sửa hóa đơn có voucher, gói kèm công thợ, kênh bán của phiếu trả, thứ tự tìm hàng.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { giamConLai } from '../web/src/trang/gio-hang.ts';
+import { tienThuHo } from '../shared/tinh.ts';
+import { giamConLai, noTruocHoaDon } from '../web/src/trang/gio-hang.ts';
 import { dung, homNay, khoa, kiemSo, type May, type Nguoi, taoHang, tm, ton as tonDu } from './giup.ts';
 
 let m: May;
@@ -202,6 +203,20 @@ it('khách đã trả trước: bên giao chỉ thu hộ phần còn thiếu th�
   const du = await lam(200_000);
   expect([du.r.status, du.r.body.loi]).toEqual([400, 'Khách đã trả đủ nên không có tiền thu hộ']);
   await khop();
+});
+
+it('sửa hóa đơn còn nợ: chỉ bỏ nợ của hóa đơn cũ ra khi vẫn là khách đó', () => {
+  const nguoi = (id: string, no: number) => ({ id, ten: id, sdt: '', no });
+  const cu = { id: 'hd', ma: 'HD000001', no: 200_000, khach: 'a' };
+  const thuHo = (h: Parameters<typeof noTruocHoaDon>[0]) => tienThuHo(200_000, noTruocHoaDon(h));
+  expect(thuHo({ khach: nguoi('a', 200_000), thayCho: cu })).toBe(200_000);
+  expect(thuHo({ khach: nguoi('a', 170_000), thayCho: cu })).toBe(170_000);
+  expect(thuHo({ khach: nguoi('b', 0), thayCho: cu })).toBe(200_000);
+  expect(thuHo({ khach: nguoi('b', -50_000), thayCho: cu })).toBe(150_000);
+  // Hóa đơn cũ bán cho khách lẻ, nay chọn khách; hoặc bỏ khách ra.
+  expect(thuHo({ khach: nguoi('b', 0), thayCho: { ...cu, khach: null } })).toBe(200_000);
+  expect(noTruocHoaDon({ khach: null, thayCho: { ...cu, khach: null } })).toBe(0);
+  expect(noTruocHoaDon({ khach: nguoi('a', 5_000) })).toBe(5_000);
 });
 
 it('chưa nói rõ tài khoản: máy chủ chọn đúng tài khoản mà ô Tài khoản trên màn hình đang hiện, không phải tên đứng đầu', async () => {
