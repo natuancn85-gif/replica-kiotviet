@@ -248,8 +248,9 @@ export function routeThietLap(app: Hono<Bien>) {
   });
 
   // ---------------------------------------------------------------- ca làm việc
+  // Phiếu hủy, sửa do người khác lập vẫn tính vào ca đang giữ tiền (ca_cua_id).
   const PHAI_CO = `(select a.tien_dau_ca + coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p
-      where p.chi_nhanh_id = a.chi_nhanh_id and p.nguoi_tao_id = a.nguoi_dung_id and p.phuong_thuc = 'tien_mat' and p.thoi_gian >= a.mo_luc)::bigint`;
+      where p.chi_nhanh_id = a.chi_nhanh_id and coalesce(p.ca_cua_id, p.nguoi_tao_id) = a.nguoi_dung_id and p.phuong_thuc = 'tien_mat' and p.thoi_gian >= a.mo_luc)::bigint`;
   app.get('/api/ca', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');
@@ -286,16 +287,18 @@ export function routeThietLap(app: Hono<Bien>) {
     const b = await body(c, z.object({ tien_dem: zTien, ly_do: chu.default('') }));
     return c.json(
       await motLan(x, async (t) => {
-        const [a] = await t.q<{ id: string; phai_co: number }>(
-          `select a.*, ${PHAI_CO} as phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null for update`,
+        // Khóa ca trước rồi mới cộng tiền: phiếu hủy đang ghi dở của người khác phải vào sổ xong đã.
+        const [dang] = await t.q<{ id: string }>(
+          'select id from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null for update',
           [x.cn, x.nd.id],
         );
-        if (!a) throw vuong('Bạn chưa mở ca');
-        const lech = b.tien_dem - a.phai_co;
+        if (!dang) throw vuong('Bạn chưa mở ca');
+        const [a] = await t.q<{ phai_co: number }>(`select ${PHAI_CO} as phai_co from ca_lam a where a.id = $1`, [dang.id]);
+        const lech = b.tien_dem - a!.phai_co;
         if (lech && !b.ly_do) throw vuong(`Lệch ${tien(lech)}. Hãy ghi lý do rồi kết ca`);
         await t.q('update ca_lam set ket_luc = now(), tien_phai_co = $2, tien_dem = $3, ly_do = $4 where id = $1', [
-          a.id,
-          a.phai_co,
+          dang.id,
+          a!.phai_co,
           b.tien_dem,
           b.ly_do,
         ]);

@@ -2,6 +2,15 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.4.1 (23/12/2026)
+
+Ba chỗ tính tiền đổi theo lựa chọn của chủ cửa hàng. Bảng lương đã chốt và ca đã kết giữ nguyên số cũ.
+
+- **Lương theo ca:** chấm chưa đủ công của ca thì trả đúng phần đã chấm, nửa công là nửa ca. Trước đây chấm nửa công vẫn trả đủ một ca. Ca đặt sẵn 0,5 công làm đủ vẫn là một ca. Chấm nhiều hơn công của ca vẫn trả một ca.
+- **Làm thêm ngày lễ:** tiền làm thêm cũng nhân hệ số ngày lễ.
+- **Kết ca:** người khác hủy hay sửa phiếu tiền mặt mà ca đã ghi phiếu đó còn mở thì tiền trừ hay cộng đúng ở ca đó. Ca đã kết rồi thì tính vào ca người hủy, như trước. Báo cáo cuối ngày của thu ngân tính theo cùng cách.
+- Khớp tay chuyển khoản đúng lúc hóa đơn vừa bị hủy thì báo rõ phiếu không còn, không báo lỗi máy chủ.
+
 ## 1.4.0 (23/12/2026)
 
 Bản này sửa những chỗ tìm được khi dùng thử từng tính năng 50 lần, trên máy tính và điện thoại.

@@ -800,7 +800,7 @@ function ChamCong() {
       </div>
       <h2 style={{ margin: 0 }}>Ngày lễ</h2>
       <p className="mo" style={{ margin: 0 }}>
-        Người đi làm ngày lễ được nhân lương theo hệ số. Ví dụ hệ số 3 là hưởng 300% lương ngày đó.
+        Người đi làm ngày lễ được nhân lương theo hệ số. Ví dụ hệ số 3 là hưởng 300% lương ngày đó. Giờ làm thêm trong ngày lễ cũng nhân hệ số này.
       </p>
       {b.ngay_le.map((n, i) => (
         <div key={i} className="hang-nut">

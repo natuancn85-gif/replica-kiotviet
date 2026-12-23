@@ -63,6 +63,8 @@ Khách muốn xem điểm ngay: mở **Khách hàng**, bấm tên khách, chọn
 1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
 2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính thừa hay thiếu bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch, rồi ghi lý do. Kết xong app hiện tóm tắt ca vừa kết.
 
+Chủ hủy hoặc sửa hóa đơn tiền mặt của thu ngân khi thu ngân chưa kết ca thì **Tiền mặt phải có** của thu ngân tự đổi theo. Vì vậy tiền trả lại khách phải lấy từ két của thu ngân đó. Thu ngân đã kết ca rồi thì người hủy lấy tiền từ két của mình.
+
 Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Cách bán hàng** thì ai chưa mở ca sẽ không thanh toán được. Khi đó app tự hiện hộp **Ca làm việc**: gõ số tiền có trong két, bấm **Mở ca**, đóng hộp rồi thanh toán lại. Giỏ hàng vẫn còn nguyên.
 
 ## Trả hàng, đổi hàng, hủy

@@ -101,7 +101,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     const l = cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     locNgay(l, c, 'v.luc');
     const [ban] = await x.db.q<SoBan>(`select ${soBanDen(l)} from v_ban_hang v ${l.sql}`, l.ts);
-    const q = cuaMinh(new Loc().them('p.chi_nhanh_id = ?', x.cn), x, 'p.nguoi_tao_id');
+    const q = cuaMinh(new Loc().them('p.chi_nhanh_id = ?', x.cn), x, 'coalesce(p.ca_cua_id, p.nguoi_tao_id)');
     locNgay(q, c, 'p.thoi_gian');
     const quy = await x.db.q(
       `select p.phuong_thuc, sum(case p.chieu when 'thu' then p.so_tien else 0 end)::bigint as thu, sum(case p.chieu when 'chi' then p.so_tien else 0 end)::bigint as chi from phieu_quy p ${q.sql} group by 1 order by 1`,

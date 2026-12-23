@@ -420,6 +420,22 @@ describe('tự khớp', () => {
     const kq = await Promise.all(ps.map((p) => chu.thu('POST', `/api/tien-ve/${id}/khop`, { phieu: [p] })));
     expect(kq.map((k) => k.status).sort()).toEqual([200, 409, 409, 409]);
   });
+  it('khớp tay đúng lúc hóa đơn bị hủy: khớp được, hoặc báo rõ phiếu không còn, không báo lỗi máy chủ', async () => {
+    const thay = new Set<string>();
+    for (let i = 0; i < 25; i++) {
+      const h = await ban(334_000);
+      const p = (await phieu(h.id)).id;
+      await nhan(tin(334_000, `vua huy ${i} xong`));
+      const { id } = await cuoi(`vua huy ${i} xong`);
+      const [huy, khop] = await Promise.all([
+        chu.thu('POST', `/api/chung-tu/${h.id}/huy`, HUY),
+        chu.thu('POST', `/api/tien-ve/${id}/khop`, { phieu: [p] }),
+      ]);
+      expect(huy.status).toBe(200);
+      thay.add(`${khop.status} ${khop.body.loi ?? ''}`);
+    }
+    for (const t of thay) expect(['200 ', '404 Có phiếu thu không còn hoặc không phải chuyển khoản ở chi nhánh này']).toContain(t);
+  });
   it('gỡ khớp thì máy không tự khớp lại; bỏ qua rồi mở lại được', async () => {
     const h = await ban();
     await nhan(tin(100_000, h.qr));

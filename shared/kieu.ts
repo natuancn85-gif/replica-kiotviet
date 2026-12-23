@@ -321,6 +321,8 @@ export interface PhieuQuy {
   thoi_gian: string;
   nhan_vien_id: string | null;
   bang_luong_id: string | null;
+  /** Tiền tính vào ca của người này; trống là người lập phiếu. */
+  ca_cua_id: string | null;
 }
 /** Dòng danh sách chỉ có mã và tên, để chọn. */
 export interface MaTen {

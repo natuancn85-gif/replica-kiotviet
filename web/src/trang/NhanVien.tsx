@@ -576,6 +576,9 @@ function FormMuc({ n, dong, xong }: { n: CoMuc; dong: () => void; xong: () => vo
           </O>
         )}
       </div>
+      {b.loai_luong === 'ca' && (
+        <p className="mo">Chấm đủ công của ca là một ca. Chấm một nửa thì trả nửa ca. Chấm nhiều hơn công của ca vẫn là một ca.</p>
+      )}
       <DsKhoan
         ten="Phụ cấp"
         mau="Ăn trưa"

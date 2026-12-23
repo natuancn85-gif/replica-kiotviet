@@ -118,7 +118,7 @@ async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: strin
     [x.cn, chi ?? null],
   );
   const cham = await t.q<LanCham & { nhan_vien_id: string }>(
-    `select nhan_vien_id, ngay::text, loai, cong::float8 as cong, phut_lam, phut_muon, phut_som, phut_them, ca_id from cham_cong where chi_nhanh_id = $1 and ngay >= $2::date and ngay < $2::date + interval '1 month'`,
+    `select nhan_vien_id, ngay::text, loai, cong::float8 as cong, phut_lam, phut_muon, phut_som, phut_them, ca_id, cong_ca::float8 as cong_ca from cham_cong where chi_nhanh_id = $1 and ngay >= $2::date and ngay < $2::date + interval '1 month'`,
     [x.cn, thang],
   );
   const ban = await t.q<BanCua & { nguoi: string }>(
@@ -667,8 +667,23 @@ export function routeNhanVien(app: Hono<Bien>) {
     // Chấm theo ngày bằng số công: giờ làm đi theo số công, để người lãnh lương giờ cũng đúng.
     const lam = !ca && !(b.vao && b.ra) ? Math.round(r.phut_lam * cong) : r.phut_lam;
     await t.q(
-      'insert into cham_cong (chi_nhanh_id, nhan_vien_id, ngay, ca_id, loai, vao, ra, cong, phut_lam, phut_muon, phut_som, phut_them, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
-      [x.cn, n.id, b.ngay, b.ca_id ?? null, b.loai, b.vao ?? null, b.ra ?? null, cong, lam, r.phut_muon, r.phut_som, r.phut_them, b.ghi_chu],
+      'insert into cham_cong (chi_nhanh_id, nhan_vien_id, ngay, ca_id, loai, vao, ra, cong, phut_lam, phut_muon, phut_som, phut_them, ghi_chu, cong_ca) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
+      [
+        x.cn,
+        n.id,
+        b.ngay,
+        b.ca_id ?? null,
+        b.loai,
+        b.vao ?? null,
+        b.ra ?? null,
+        cong,
+        lam,
+        r.phut_muon,
+        r.phut_som,
+        r.phut_them,
+        b.ghi_chu,
+        ca?.cong ?? null,
+      ],
     );
     return { ten: n.ten, bo };
   };

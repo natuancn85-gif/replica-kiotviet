@@ -111,7 +111,23 @@ describe('lương', () => {
       chi_tiet: [],
     });
     expect(tinhLuong(muc({ loai_luong: 'gio', muc_luong: 30_000 }), BA, 0, O).luong_chinh).toBe(8 * 30_000 + 24 * 30_000 + 4 * 30_000);
-    expect(tinhLuong(muc({ loai_luong: 'ca', muc_luong: 200_000 }), BA, 0, O).luong_chinh).toBe(1_000_000);
+    expect(tinhLuong(muc({ loai_luong: 'ca', muc_luong: 200_000 }), BA, 0, O).luong_chinh).toBe(900_000); // 1 + 3 + nửa ca
+  });
+  it('theo ca: trả theo phần công đã chấm trên công của ca, không quá một ca, làm tròn một lần', () => {
+    const tra = (muc_luong: number, ...c: LanCham[]) => tinhLuong(muc({ loai_luong: 'ca', muc_luong }), c, 0, O).luong_chinh;
+    expect(tra(200_000, cham({ cong: 0.5, cong_ca: 0.5 }))).toBe(200_000);
+    expect(tra(200_000, cham({ cong: 0.5, cong_ca: 1 }))).toBe(100_000);
+    expect(tra(300_000, cham({ cong: 0.5, cong_ca: 1.5 }))).toBe(100_000);
+    expect(tra(200_000, cham({ cong: 2, cong_ca: 1 }))).toBe(200_000);
+    expect(tra(200_000, cham({ cong: 1.5, cong_ca: null }))).toBe(200_000);
+    expect(tra(200_000, cham({ cong: 0, cong_ca: 1 }))).toBe(0);
+    expect(tra(200_000, cham({ loai: 'phep', ngay: '2026-01-01', cong: 0.5, cong_ca: 1 }))).toBe(100_000);
+    expect(tra(200_000, cham({ ngay: '2026-01-01', cong: 0.5, cong_ca: 1 }))).toBe(300_000);
+    // Ba lần một phần ba ca là đúng một ca, không hụt đồng nào.
+    const motPhanBa = cham({ cong: 0.5, cong_ca: 1.5 });
+    expect(tra(100_000, motPhanBa, motPhanBa, motPhanBa)).toBe(100_000);
+    expect(tra(100_000, ...Array.from({ length: 31 }, () => motPhanBa))).toBe(1_033_333);
+    expect(tra(100_000, motPhanBa, cham({ cong: 0.25, cong_ca: 1 }), cham({ cong_ca: 0.7, cong: 0.35 }))).toBe(108_333);
   });
   it('nghỉ phép ngày lễ không được nhân; ngày nghỉ không tính ca, không tính tiền', () => {
     expect(tinhLuong(muc(), [cham({ ngay: '2026-01-01', loai: 'phep' })], 0, O).luong_chinh).toBe(240_000);
@@ -136,6 +152,15 @@ describe('lương', () => {
     expect(tinhLuong(muc({ loai_luong: 'ca' }), c, 0, O).lam_them).toBe(67_500);
     expect(tinhLuong(muc({ loai_luong: 'gio', muc_luong: 20_000 }), c, 0, O).lam_them).toBe(45_000);
     expect(tinhLuong(muc({ loai_luong: 'thang', muc_luong: 6_240_000 }), c, 0, O).lam_them).toBe(67_500);
+    // Ngày lễ hệ số 3: 30.000 đ/giờ × (1 giờ × 3 + 0,5 giờ) × 150%.
+    const le = [cham({ phut_them: 60, ngay: '2026-01-01' }), cham({ phut_them: 30 })];
+    for (const [loai_luong, muc_luong] of [
+      ['cong', 240_000],
+      ['ca', 240_000],
+      ['gio', 30_000],
+      ['thang', 6_240_000],
+    ] as const)
+      expect(tinhLuong(muc({ loai_luong, muc_luong }), le, 0, O).lam_them, loai_luong).toBe(157_500);
   });
   it('phụ cấp, giảm trừ: theo tháng chỉ ở nơi trả lương; khoản 0 đồng không hiện', () => {
     const m = muc({

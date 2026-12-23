@@ -10,7 +10,7 @@ import { demLo, type HangLo, nhanLo, nhapLo, traLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
 import { baoMatMang, gopKho, soatMatMang } from './mat-mang.ts';
 import { can, docThietLap, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
-import { canMoCa, huyCuaKhach, nguoiBan, xepNhom } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, nguoiBan, xepNhom } from './quay.ts';
 import { type BangTon, daoChungTu, ghiDiem, ghiKho, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 const TIEN_MAX = 1_000_000_000_000;
@@ -736,12 +736,14 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       );
     if (don) await giaoDon(t, don, b.dong, truCoc);
     if (khach) await ghiNo(t, { doiTac: khach.id, loai: 'ban_hang', soTien: conNo, chungTu: id, ma });
+    const caCua = goc && (await caCuaPhieuDao(t, goc.id));
     for (const x of tt.thuc) {
       await ghiQuy(t, {
         chiNhanh: c.cn,
         chieu: 'thu',
         soTien: x.soTien,
         loai: 'ban_hang',
+        caCua: x.phuongThuc === 'tien_mat' ? caCua : null,
         phuongThuc: x.phuongThuc,
         taiKhoan: x.tk,
         doiTac: khach?.id,

@@ -265,8 +265,9 @@ export async function khopTay(t: Tx, c: NguCanh, id: string, phieu: string[]) {
   const v = await layTien(t, c, id);
   if (v.bo_qua_luc) throw vuong('Khoản tiền này đang được đánh dấu bỏ qua. Bấm Mở lại trước');
   if (new Set(phieu).size !== phieu.length) throw sai('Một phiếu thu được chọn hai lần');
+  // Khóa phiếu: hóa đơn đang bị hủy dở thì chờ xong rồi mới xem còn khớp được không.
   const ds = await t.q<PhieuCho & { goc: string | null }>(
-    `select p.id, p.ma, p.so_tien, p.tai_khoan_id, p.chung_tu_id, c.ma as goc, ${DA_VE} as da_ve from phieu_quy p left join chung_tu c on c.id = p.chung_tu_id where p.id = any($1::uuid[]) and p.chi_nhanh_id = $2 and ${PHIEU_CK} order by p.ma`,
+    `select p.id, p.ma, p.so_tien, p.tai_khoan_id, p.chung_tu_id, c.ma as goc, ${DA_VE} as da_ve from phieu_quy p left join chung_tu c on c.id = p.chung_tu_id where p.id = any($1::uuid[]) and p.chi_nhanh_id = $2 and ${PHIEU_CK} order by p.ma for share of p`,
     [phieu, c.cn],
   );
   if (ds.length !== phieu.length) throw new Loi(404, 'Có phiếu thu không còn hoặc không phải chuyển khoản ở chi nhánh này');

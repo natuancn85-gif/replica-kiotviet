@@ -126,6 +126,8 @@ export interface PhieuMoi {
   nhanVien?: string | null;
   bangLuong?: string | null;
   nguoiTao: string;
+  /** Tiền mặt nằm ở ca của ai, khi không phải người lập phiếu. */
+  caCua?: string | null;
   /** Hỏi lại trước khi chi quá số đang có. Đặt true khi người chi đã bấm Vẫn chi. */
   choQuyAm?: boolean;
 }
@@ -146,8 +148,8 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
   }
   const ma = await layMa(t, p.chieu === 'thu' ? 'PT' : 'PC');
   const [r] = await t.q<{ id: string }>(
-    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
+    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id, ca_cua_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) returning id`,
     [
       p.khoaLap ?? randomUUID(),
       ma,
@@ -166,6 +168,7 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
       p.nguoiTao,
       p.nhanVien ?? null,
       p.bangLuong ?? null,
+      p.caCua ?? null,
     ],
   );
   if (p.chieu === 'chi' && p.choQuyAm === false) await hoiQuyAm(t, p, tk);
@@ -183,6 +186,21 @@ async function hoiQuyAm(t: Tx, p: PhieuMoi, tk: string) {
   throw new Loi(409, `Quỹ ${q!.ten} theo sổ chỉ còn ${tien(q!.so + p.soTien)}. Chi ${tien(p.soTien)} thì quỹ sẽ âm ${tien(-q!.so)}`, {
     quy_am: -q!.so,
   });
+}
+
+/**
+ * Tiền của phiếu còn nằm trong két của ca nào khác ca người hủy. Ca đó đã kết thì tiền đã bàn giao,
+ * nên phiếu đảo tính vào ca người hủy. Khóa dòng ca để không ai kết ca đúng lúc đang hủy.
+ */
+async function caGiuTien(t: Tx, p: BangQuy, nguoiHuy: string): Promise<string | null> {
+  const nguoi = p.ca_cua_id ?? p.nguoi_tao_id;
+  if (p.phuong_thuc !== 'tien_mat' || nguoi === nguoiHuy) return null;
+  const [ca] = await t.q('select 1 from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null and mo_luc <= $3 for share', [
+    p.chi_nhanh_id,
+    nguoi,
+    p.thoi_gian,
+  ]);
+  return ca ? nguoi : null;
 }
 
 /** Ghi phiếu ngược chiều tại thời điểm hủy; phiếu gốc giữ nguyên ngày và số tiền. */
@@ -204,6 +222,7 @@ export async function daoQuy(t: Tx, p: BangQuy, nguoiTao: string) {
     hachToan: p.hach_toan,
     nhanVien: p.nhan_vien_id,
     nguoiTao,
+    caCua: await caGiuTien(t, p, nguoiTao),
   });
 }
 

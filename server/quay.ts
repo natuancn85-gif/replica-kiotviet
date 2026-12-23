@@ -26,6 +26,15 @@ export async function canMoCa(t: Tx, c: NguCanh) {
     throw new Loi(409, 'Bạn chưa mở ca. Hãy đếm tiền trong két, bấm Mở ca rồi bán', { can_mo_ca: true });
 }
 
+/** Sửa hóa đơn: tiền cũ vừa trừ ở ca nào thì tiền mới thu cũng vào ca đó, để ca chỉ lệch đúng phần chênh. */
+export async function caCuaPhieuDao(t: Tx, hoaDon: string) {
+  const [p] = await t.q<{ ca: string }>(
+    'select ca_cua_id as ca from phieu_quy where chung_tu_id = $1 and ca_cua_id is not null and dao_cua_id is not null limit 1',
+    [hoaDon],
+  );
+  return p?.ca ?? null;
+}
+
 /** Nhóm khách có mức "tổng mua từ" thì tự xếp; khách đang ở nhóm xếp tay thì giữ nguyên. */
 export async function xepNhom(t: Tx, khach: string) {
   await t.q(

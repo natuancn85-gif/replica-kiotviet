@@ -77,6 +77,8 @@ export interface LanCham {
   phut_som: number;
   phut_them: number;
   ca_id: string | null;
+  /** Số công của trọn ca lúc chấm. Trống là chấm chung cả ngày, trọn ngày là 1 công. */
+  cong_ca?: number | null;
 }
 export interface BanCua {
   doanh_thu: number;
@@ -134,6 +136,16 @@ export function tinhLuong(
   const muc = BigInt(m.muc_luong);
   const gioK = nghin(o.gio_chuan);
   const chuanK = nghin(o.cong_chuan || 26);
+  /** Chấm chưa đủ công của ca thì trả đúng phần đã chấm; đủ hoặc hơn là một ca. Cộng bằng phân số, chỉ làm tròn ở cuối. */
+  const ca = () => {
+    let [tu, mau] = [0n, 1n];
+    for (const c of duoc) {
+      const du = nghin(c.cong_ca ?? 1);
+      tu = tu * du + beHon(nghin(c.cong), du) * hs(c) * mau;
+      mau *= du;
+    }
+    return chiaTron(tu * muc, mau * 1000n);
+  };
   const thang = () => {
     // Lương tháng theo công chuẩn, cộng phần tăng thêm của ngày lễ. Mẫu số chung: 1.000.000 × công chuẩn.
     const nen = !o.noi_tra ? 0n : o.cong_chuan ? beHon(congK, chuanK) : chuanK;
@@ -142,7 +154,7 @@ export function tinhLuong(
   const chinh = {
     cong: () => chiaTron(tongK((c) => nghin(c.cong) * hs(c)) * muc, 1_000_000n),
     gio: () => chiaTron(tongK((c) => BigInt(c.phut_lam) * hs(c)) * muc, 60_000n),
-    ca: () => chiaTron(tongK(hs) * muc, 1000n),
+    ca,
     thang,
   }[m.loai_luong]();
   /** Một giờ thường = mức lương chia cho số này (phần nghìn). */
@@ -169,7 +181,8 @@ export function tinhLuong(
     gio: Math.round((phutLam / 60) * 100) / 100,
     so_ca: duoc.length,
     luong_chinh: Number(chinh),
-    lam_them: Number(chiaTron(BigInt(tong((c) => c.phut_them)) * muc * 1000n * BigInt(m.he_so_them), 6000n * chiaGio)),
+    // Làm thêm vào ngày lễ nhân cả hệ số ngày lễ.
+    lam_them: Number(chiaTron(tongK((c) => BigInt(c.phut_them) * hs(c)) * muc * BigInt(m.he_so_them), 6000n * chiaGio)),
     phu_cap,
     thuong_muc,
     giam_tru,
