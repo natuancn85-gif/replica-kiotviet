@@ -232,15 +232,17 @@ export async function phatHanhDot(t: Tx, x: NguCanh, b: z.infer<typeof zPhatHanh
 /** Hủy một mã. Mã đã bán thì hủy cả lần bán đó và trả lại tiền, vì các mã bán cùng lúc chung một phiếu thu. */
 export async function huyVoucher(t: Tx, x: NguCanh, id: string) {
   can(x, 'khuyen_mai.sua');
-  const [v] = await t.q<{ ma: string; phieu_id: string | null; hoat_dong: boolean }>('select ma, phieu_id, hoat_dong from voucher where id = $1', [
-    id,
-  ]);
-  const ds = v
-    ? await t.q<{ id: string; ma: string; chung_tu_id: string | null; hoat_dong: boolean }>(
-        'select id, ma, chung_tu_id, hoat_dong from voucher where id = $1 or phieu_id = $2 order by id for update',
-        [id, v.phieu_id],
-      )
-    : [];
+  const khoaCung = (phieu: string | null) =>
+    t.q<{ id: string; ma: string; phieu_id: string | null; chung_tu_id: string | null; hoat_dong: boolean }>(
+      'select id, ma, phieu_id, chung_tu_id, hoat_dong from voucher where id = $1 or phieu_id = $2 order by id for update',
+      [id, phieu],
+    );
+  const [truoc] = await t.q<{ phieu_id: string | null }>('select phieu_id from voucher where id = $1', [id]);
+  let ds = await khoaCung(truoc?.phieu_id ?? null);
+  // Mã vừa được bán trong lúc chờ khóa: lấy đủ các mã của lần bán đó.
+  const phieu = ds.find((r) => r.id === id)?.phieu_id ?? null;
+  if (phieu !== (truoc?.phieu_id ?? null)) ds = await khoaCung(phieu);
+  const v = ds.find((r) => r.id === id);
   const dung = ds.find((r) => r.chung_tu_id);
   if (!v || dung?.id === id) throw vuong('Voucher đã dùng nên không hủy được');
   if (dung) throw vuong(`Voucher ${dung.ma} bán cùng lần với mã này đã được dùng, nên không hủy lần bán được`);
