@@ -156,9 +156,7 @@ export const nhomCua = (k: Pick<BangDoiTac, 'nhom' | 'nhom_phu'> | null | undefi
 /** Mọi nhóm con của các nhóm đã chọn. */
 export const cayNhom = async (t: Tx, ids: string[]) =>
   ids.length
-    ? (
-        await t.q<{ id: string }>(`select distinct n.id from unnest($1::uuid[]) g, lateral (select id from ${CAY_G} x) n`, [ids])
-      ).map((r) => r.id)
+    ? (await t.q<{ id: string }>(`select distinct n.id from unnest($1::uuid[]) g, lateral (select id from ${CAY_G} x) n`, [ids])).map((r) => r.id)
     : [];
 
 /** Sửa, hủy hóa đơn: khóa voucher của hóa đơn trước tồn kho, cùng thứ tự với lúc bán. */
