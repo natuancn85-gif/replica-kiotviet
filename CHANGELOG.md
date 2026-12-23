@@ -37,6 +37,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 **Chung**
 
+- Phiếu sửa chữa: ô tìm nằm ngay trên danh sách. Trước đây trên điện thoại hay cửa sổ hẹp phải mở Bộ lọc mới thấy.
 - Có nhiều tài khoản ngân hàng mà mạng chậm, bấm thu hay trả tiền trước khi ô Tài khoản kịp hiện: tiền vào đúng tài khoản mà app vẫn chọn sẵn (tài khoản đã khai số để nhận mã QR), không vào tài khoản có tên xếp đầu.
 - Mở app ở hai cửa sổ cùng làm việc thì không còn bị đưa ra màn đăng nhập trong khi phiên vẫn còn.
 - Đổi trang nhẹ hơn: cửa hàng chưa bật khớp tiền chuyển khoản thì app không hỏi máy chủ số khoản chưa về mỗi lần đổi trang.
