@@ -32,7 +32,8 @@ export const zDong = z.object({
   giam_gia: zTien.default(0),
   ghi_chu: zChu,
 });
-export const zDongBan = zDong.extend({ lo: zLoXuat, bao_hanh: z.number().int().min(0).max(240).nullish() });
+/** `qua_km_id`: chương trình tặng dòng hàng này. */
+export const zDongBan = zDong.extend({ lo: zLoXuat, bao_hanh: z.number().int().min(0).max(240).nullish(), qua_km_id: zId.nullish() });
 export const zTra = z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']), tai_khoan_id: zId.nullish(), so_tien: zTien });
 /** Khoản thu thêm của khách, phí trả nhà cung cấp, phí trả người khác: tên từng khoản của một ô tiền trên phiếu. */
 export const zKhoanPhu = z

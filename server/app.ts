@@ -34,6 +34,7 @@ import { routeThietLap } from './routes/thiet-lap.ts';
 import { routeThue } from './routes/thue.ts';
 import { routeNhanTien, routeTienVe } from './routes/tien-ve.ts';
 import { routeVanHanh } from './routes/van-hanh.ts';
+import { routeVoucher } from './routes/voucher.ts';
 import { routeZalo } from './routes/zalo.ts';
 import { routeTrangDiem } from './trang-diem.ts';
 import { type GoiMang, zaloGia } from './zalo-goi.ts';
@@ -50,6 +51,8 @@ const TRUNG: Record<string, string> = {
   chi_nhanh_ten_key: 'Tên chi nhánh đã có',
   tai_khoan_quy_ten_key: 'Tên tài khoản đã có',
   voucher_ma_key: 'Mã voucher đã có',
+  khuyen_mai_ma_key: 'Mã chương trình đã có',
+  dot_voucher_ma_key: 'Mã đợt voucher đã có',
   mau_in_loai_ten_key: 'Tên mẫu in đã có',
   vai_tro_ten_idx: 'Tên vai trò đã có',
   nhom_khach_ten_key: 'Tên nhóm khách đã có',
@@ -171,6 +174,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeDanhBa(app);
   routeBaoCao(app);
   routeKhuyenMai(app);
+  routeVoucher(app);
   routeNhanVien(app);
   routeGiaoHang(app);
   routeBaoHanh(app);

@@ -140,6 +140,8 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
       ]
     : [];
 
+const TT_TANG = (v: PhieuXem['voucher_tang'][number]) =>
+  v.da_dung ? `đã dùng${v.dung_o ? ` ở ${v.dung_o}` : ''}` : v.hoat_dong ? `hạn dùng ${v.den_ngay.split('-').reverse().join('/')}` : 'đã hủy';
 /** Các ô thông tin đầu phiếu; ô trống thì không hiện. */
 function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
   const nhap = ['PN', 'TN', 'DN'].includes(p.loai);
@@ -166,6 +168,7 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ],
         ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
         ['Khuyến mại', p.khuyen_mai],
+        ['Voucher tặng kèm', p.voucher_tang.map((v) => `${v.ma} (${v.ten}), ${TT_TANG(v)}`).join('; ')],
         ['Bán lúc mất mạng', p.mat_mang_luc && gio(p.mat_mang_luc)],
         [
           nhap ? 'Nhà cung cấp' : 'Khách hàng',
@@ -268,7 +271,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <tr key={d.id}>
                 <td>{d.ma}</td>
                 <td>
-                  {d.ten}
+                  {d.ten} {d.qua_km_id && <span className="the xanh">Hàng tặng</span>}
                   {d.ghi_chu && <div className="mo nho">{d.ghi_chu}</div>}
                   {d.lo && (
                     <div className="nho">

@@ -82,6 +82,12 @@ const CAU: CauHoi[] = [
       from phieu_quy p where p.loai = 'chuyen_quy' and p.chieu = 'chi' and p.dao_cua_id is null and ${CN('p.chi_nhanh_id')}`,
   },
   {
+    ma: 'ban_voucher',
+    ten: 'Phiếu thu bán voucher với các voucher đã bán',
+    sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select sum(v.gia_ban) from voucher v where v.phieu_id = p.id and v.hoat_dong = not p.da_huy), 0) as chung_tu
+      from phieu_quy p where p.loai = 'ban_voucher' and p.dao_cua_id is null and ${CN('p.chi_nhanh_id')}`,
+  },
+  {
     ma: 'can_tru',
     ten: 'Cấn trừ nợ: phía khách với phía nhà cung cấp',
     sql: `select s.ma as ten, coalesce(sum(s.so_tien) filter (where d.loai = 'khach'), 0) as so_sach, coalesce(sum(s.so_tien) filter (where d.loai = 'ncc'), 0) as chung_tu

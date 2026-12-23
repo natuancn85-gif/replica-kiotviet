@@ -356,6 +356,8 @@ export function routeDoiTac(app: Hono<Bien>) {
           b.ten,
         ]);
         await t.q(`update doi_tac set nhom_phu = array_replace(nhom_phu, $1, $2) where loai = 'khach' and $1 = any(nhom_phu)`, [cu.ten, b.ten]);
+        for (const bang of ['khuyen_mai', 'dot_voucher'])
+          await t.q(`update ${bang} set nhom_khach = array_replace(nhom_khach, $1, $2) where $1 = any(nhom_khach)`, [cu.ten, b.ten]);
       }
       await nhatKy(t, x, 'doi_tac', `Sửa nhóm khách ${b.ten}, giảm ${b.giam}%`);
     });

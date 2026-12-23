@@ -59,6 +59,17 @@ export function HopKetThuc({ p, dong, xong }: Hop1) {
   );
 }
 
+/** Trả hàng mua mà vẫn giữ quà thì cửa hàng thiệt, nên nhắc người nhận trả hỏi lại món tặng. */
+export function NhacQua({ dong }: { dong: { ten: string; qua: boolean }[] }) {
+  const qua = dong.filter((d) => d.qua);
+  if (!qua.length) return null;
+  return (
+    <p className="the vang" style={{ whiteSpace: 'normal' }}>
+      Hóa đơn này có hàng tặng: {qua.map((d) => d.ten).join(', ')}. Khách trả hàng đã mua thì hỏi nhận lại món tặng, món tặng trả lại tính 0 đ.
+    </p>
+  );
+}
+
 /** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
 export function HopTra({ p, dong, xong }: Hop1) {
   const ban = p.loai === 'HD';
@@ -139,6 +150,7 @@ export function HopTra({ p, dong, xong }: Hop1) {
               Trả tất cả
             </button>
           </div>
+          <NhacQua dong={hang.map((d) => ({ ten: d.ten, qua: !!d.qua_km_id }))} />
           <Cuon>
             <table className="the-dt the-lap">
               <thead>

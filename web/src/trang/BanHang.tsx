@@ -11,7 +11,6 @@ import {
   Printer,
   QrCode,
   Settings2,
-  Ticket,
   Trash2,
   Truck,
   Wallet,
@@ -20,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import type { DoiTac, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
@@ -36,6 +34,7 @@ import {
   type DongGio,
   type DongKhach,
   type DonVi,
+  dsVoucher,
   giamConLai,
   type HoaDon,
   khoaMoi,
@@ -45,8 +44,9 @@ import {
   tinh,
   tuKhach,
 } from './gio-hang.ts';
-import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
+import { HopDat, HopGhi, HopGia, HopGiam, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
+import { cauTang, GoiYKm, HopVoucher, OVoucher, useKm } from './QuaKm.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
 import { DongYZalo } from './Zalo.tsx';
 
@@ -97,7 +97,7 @@ export default function BanHang() {
   const { data: nguoi } = useTai<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
   const { data: taiKhoan } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy');
 
-  const { data: kms } = useTai<KhuyenMai[]>('/api/khuyen-mai/dang-chay');
+  const km = useKm(h, toi.id);
 
   // Mất mạng: hóa đơn vào hàng đợi trên máy, có mạng thì tự gửi.
   const khoCho = `sq.cho.${toi.id}.${layChiNhanh()}`;
@@ -168,7 +168,7 @@ export default function BanHang() {
         const giamCu = giamConLai({ ...c, tien_hang: c.tien_hang ?? 0 }, tl.diem_gia);
         const x: HoaDon = {
           ...moi(0),
-          dong: c.dong.map((d) => ({
+          dong: (laSua ? c.dong : c.dong.filter((d) => !d.qua_km_id)).map((d) => ({
             k: khoaMoi(),
             hang: d.hang_hoa_id,
             dv: d.don_vi_id,
@@ -177,7 +177,8 @@ export default function BanHang() {
             donVi: d.ten_don_vi,
             sl: Number(d.so_luong),
             gia: d.don_gia,
-            giam: d.giam_gia,
+            giam: d.qua_km_id ? 0 : d.giam_gia,
+            quaKm: d.qua_km_id ? { id: d.qua_km_id, ten: '' } : undefined,
             suaGia: true,
             giamTay: laSua,
             ghiChu: d.ghi_chu,
@@ -190,7 +191,8 @@ export default function BanHang() {
           kenh: c.kenh || undefined,
           giam: giamCu,
           giamTay: laSua || giamCu > 0,
-          voucher: laSua ? (c.voucher ?? undefined) : undefined,
+          voucher: laSua ? (c.voucher_ds[0] ?? c.voucher ?? undefined) : undefined,
+          voucherThem: laSua ? c.voucher_ds.slice(1) : undefined,
           thuKhac: c.phu_phi,
           ghiChu: c.ghi_chu,
           bangGia: c.bang_gia_id ?? '',
@@ -244,7 +246,8 @@ export default function BanHang() {
       .catch(baoLoi);
   }, [ts]);
 
-  const kq = useMemo(() => tinh(h, kms ?? [], donVi, tl.diem_gia), [h, kms, donVi, tl.diem_gia]);
+  const kq = useMemo(() => tinh(h, km.kms, donVi, tl.diem_gia), [h, km.kms, donVi, tl.diem_gia]);
+  const maVoucher = kq.voucher.filter((v) => v.giam).map((v) => v.ma);
   const tra0 = h.doi ? tinhDoi(h.doi, h.khach?.no ?? 0) : null;
   const truCoc = Math.min(h.don?.coc ?? 0, kq.tong);
   const phaiThu = kq.tong - truCoc;
@@ -278,7 +281,7 @@ export default function BanHang() {
     doi((x) => {
       // Quét đúng số serial hoặc số lô thì ghi luôn vào dòng hàng.
       if (r.lo) {
-        const i = x.dong.findIndex((d) => d.dv === r.don_vi_id && (d.lo?.length || r.theo_doi === 'serial'));
+        const i = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.quaKm && (d.lo?.length || r.theo_doi === 'serial'));
         const co_ = x.dong[i]?.lo ?? [];
         if (r.theo_doi === 'serial' && x.dong.some((d) => d.lo?.some((l) => l.id === r.lo!.id)))
           return (setTimeout(() => bao(`Serial ${r.lo!.so_lo} đã có trong hóa đơn`)), x);
@@ -309,7 +312,7 @@ export default function BanHang() {
           ],
         };
       }
-      const cu = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.lo?.length && !d.suaGia && !d.giam && !d.ghiChu && !d.dongDat);
+      const cu = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.lo?.length && !d.suaGia && !d.giam && !d.ghiChu && !d.dongDat && !d.quaKm);
       if (cu >= 0) return { ...x, dong: x.dong.map((d, i) => (i === cu ? { ...d, sl: d.sl + 1 } : d)) };
       return {
         ...x,
@@ -355,13 +358,14 @@ export default function BanHang() {
   };
 
   // Đơn đặt chỉ giữ phần giảm tay; khuyến mại tính lúc giao.
-  const datGoc = h.dong.reduce((a, d) => a + tienDong(d.sl, d.gia) - d.giam, 0);
+  const dongDat = h.dong.filter((d) => !d.quaKm);
+  const datGoc = dongDat.reduce((a, d) => a + tienDong(d.sl, d.gia) - d.giam, 0);
   const datGiam = h.giamPt !== null ? phanTram(datGoc, h.giamPt) : h.giam;
   const phieuTam = () => ({
     loai: 'HD',
     ma: 'Tạm tính',
     tru_coc: truCoc,
-    khuyen_mai: [...new Set([...kq.tenKm, kq.kmHd, kq.giamNhom ? `Nhóm ${h.khach!.nhom}` : '', kq.giamVoucher ? `Voucher ${h.voucher!.ma}` : ''])]
+    khuyen_mai: [...new Set([...kq.tenKm, kq.kmHd, kq.giamNhom ? `Nhóm ${h.khach!.nhom}` : '', ...maVoucher.map((m) => `Voucher ${m}`)])]
       .filter(Boolean)
       .join(', '),
     doi_tac: h.khach?.ten,
@@ -384,6 +388,7 @@ export default function BanHang() {
       giam_gia: kq.giamDong[i],
       thanh_tien: kq.dong[i]?.thanhTien,
       ghi_chu: d.ghiChu,
+      qua_km_id: d.quaKm?.id,
       theo_doi: d.theoDoi,
       lo: d.lo?.length ? d.lo : null,
     })),
@@ -416,7 +421,8 @@ export default function BanHang() {
         ghi_chu: h.ghiChu,
         thay_cho_id: h.thayCho?.id ?? null,
         don_dat_id: h.don?.id ?? null,
-        voucher: kq.giamVoucher ? h.voucher!.ma : null,
+        voucher: maVoucher[0] ?? null,
+        voucher_them: maVoucher.slice(1),
         kenh: h.kenh ?? '',
         diem_dung: kq.diem,
         giao: h.giao
@@ -430,14 +436,13 @@ export default function BanHang() {
           don_gia: d.gia,
           giam_gia: kq.giamDong[i],
           ghi_chu: d.ghiChu,
+          qua_km_id: d.quaKm?.id ?? null,
           lo: guiChon(d.lo),
         })),
       };
       const luc = new Date().toISOString();
-      const r: { id?: string; ma: string; da_co?: boolean; choGui?: boolean } = await gui<{ id: string; ma: string; da_co?: boolean }>(
-        '/api/ban-hang',
-        than,
-      ).catch((e: LoiApi) => {
+      type Xong = { id?: string; ma: string; da_co?: boolean; choGui?: boolean } & Parameters<typeof cauTang>[0];
+      const r = await gui<Xong>('/api/ban-hang', than).catch((e: LoiApi): Xong => {
         if (e.ma !== 0) return hoiCa(e);
         if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
           throw new Error(
@@ -460,7 +465,7 @@ export default function BanHang() {
         bao(`Đang mất mạng. Đã giữ hóa đơn ${vnd(kq.tong)} đ trên máy, có mạng sẽ tự gửi${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}`);
       else
         bao(
-          `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${thuHo ? `. Bên giao thu hộ ${vnd(thuHo)} đ` : ''}${truTruoc ? `. Trừ vào tiền khách trả trước ${vnd(truTruoc)} đ` : ''}${no && !thuHo && !truTruoc ? `. Còn nợ ${vnd(no)} đ` : ''}`,
+          `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${thuHo ? `. Bên giao thu hộ ${vnd(thuHo)} đ` : ''}${truTruoc ? `. Trừ vào tiền khách trả trước ${vnd(truTruoc)} đ` : ''}${no && !thuHo && !truTruoc ? `. Còn nợ ${vnd(no)} đ` : ''}${cauTang(r)}`,
         );
       await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
     });
@@ -503,13 +508,15 @@ export default function BanHang() {
         ghi_chu: h.ghiChu,
         kenh: h.kenh ?? '',
         diem_dung: kq.diem,
-        voucher: kq.giamVoucher ? h.voucher!.ma : null,
+        voucher: maVoucher[0] ?? null,
+        voucher_them: maVoucher.slice(1),
         dong: h.dong.map((x, i) => ({
           don_vi_id: x.dv,
           so_luong: x.sl,
           don_gia: x.gia,
           giam_gia: kq.giamDong[i],
           ghi_chu: x.ghiChu,
+          qua_km_id: x.quaKm?.id ?? null,
           lo: guiChon(x.lo),
         })),
       },
@@ -706,7 +713,9 @@ export default function BanHang() {
                       >
                         {d.ghiChu || 'Ghi chú'}
                       </button>
-                      {kq.tenKm[i] && <span className="the xanh">{kq.tenKm[i]}</span>}
+                      {(kq.tenKm[i] || d.quaKm) && (
+                        <span className="the xanh">{[d.quaKm && 'Hàng tặng', kq.tenKm[i]].filter(Boolean).join(': ')}</span>
+                      )}
                     </div>
                     {d.theoDoi && (
                       <NutLo
@@ -723,7 +732,7 @@ export default function BanHang() {
                   <select
                     className="dv"
                     aria-label={`Đơn vị của ${d.ten}`}
-                    disabled={!!d.dongDat}
+                    disabled={!!d.dongDat || !!d.quaKm}
                     value={d.dv}
                     onChange={(e) => {
                       const x = dv.find((y) => y.don_vi_id === e.target.value)!;
@@ -763,7 +772,7 @@ export default function BanHang() {
                   <button
                     type="button"
                     className="nut trong gia"
-                    disabled={!co('ban.giam_gia')}
+                    disabled={!co('ban.giam_gia') || !!d.quaKm}
                     onClick={() => datHop({ loai: 'gia', k: d.k })}
                     aria-label={`Giá ${d.ten}: ${vnd(d.gia)}`}
                   >
@@ -792,6 +801,7 @@ export default function BanHang() {
               );
             })}
           </section>
+          <GoiYKm h={h} km={km} donVi={donVi} tienHang={kq.tienHang} doi={doi} them={themHang} />
           {luoi && <Luoi key={napLuoi} bangGia={h.bangGia} chon={themHang} />}
           <div className="hang-nut">
             <button
@@ -936,27 +946,7 @@ export default function BanHang() {
                 <span className="the xanh">Giảm {soLe(h.khach!.giamNhom)}%</span>
               </>
             )}
-            {tl.dung_khuyen_mai && (
-              <>
-                <span>Voucher</span>
-                {h.voucher ? (
-                  <span className="hang-nut" style={{ justifyContent: 'flex-end' }}>
-                    <span className={`the ${kq.giamVoucher ? 'xanh' : 'vang'}`}>
-                      {h.voucher.ma}
-                      {kq.giamVoucher ? `, giảm ${vnd(kq.giamVoucher)}` : `, cần hóa đơn từ ${vnd(h.voucher.don_tu)}`}
-                    </span>
-                    <button type="button" className="nut trong" aria-label="Bỏ voucher" onClick={() => doi((x) => ({ ...x, voucher: undefined }))}>
-                      <X size={14} />
-                    </button>
-                  </span>
-                ) : (
-                  <button type="button" className="nut" style={{ width: 140 }} onClick={() => datHop('voucher')}>
-                    <Ticket size={16} />
-                    Nhập mã
-                  </button>
-                )}
-              </>
-            )}
+            {tl.dung_khuyen_mai && <OVoucher h={h} kq={kq} doi={doi} mo={() => datHop('voucher')} />}
             {tl.diem_gia > 0 && !!h.khach?.diem && (
               <>
                 <span>
@@ -1230,7 +1220,14 @@ export default function BanHang() {
           )}
         />
       )}
-      {hop === 'voucher' && <HopVoucher dong={() => datHop(null)} xong={(voucher) => (doi((x) => ({ ...x, voucher })), datHop(null))} />}
+      {hop === 'voucher' && (
+        <HopVoucher
+          co={dsVoucher(h)}
+          khach={h.khach?.id}
+          dong={() => datHop(null)}
+          xong={(v) => (doi((x) => (x.voucher ? { ...x, voucherThem: [...(x.voucherThem ?? []), v] } : { ...x, voucher: v })), datHop(null))}
+        />
+      )}
       {hop === 'dat' && (
         <HopDat
           tong={Math.max(0, datGoc - datGiam)}
@@ -1244,7 +1241,7 @@ export default function BanHang() {
               giam_gia: datGiam,
               ghi_chu: h.ghiChu,
               ...o,
-              dong: h.dong.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, ghi_chu: d.ghiChu })),
+              dong: dongDat.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, ghi_chu: d.ghiChu })),
             });
             bao(`Đã lập đơn đặt hàng ${r.ma}${o.coc ? `, nhận cọc ${vnd(o.coc)} đ` : ''}`);
             datHop(null);
@@ -1325,7 +1322,10 @@ export default function BanHang() {
           dong={() => datHop(null)}
           luu={(ghiChu) => (suaDong(dongDang.k, { ghiChu }), datHop(null))}
           themDong={() => (
-            doi((x) => ({ ...x, dong: [...x.dong, { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: '', lo: null, dongDat: undefined }] })),
+            doi((x) => ({
+              ...x,
+              dong: [...x.dong, { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: '', lo: null, dongDat: undefined, quaKm: undefined }],
+            })),
             datHop(null)
           )}
         />

@@ -223,7 +223,7 @@ describe('2.24 lập rồi hủy thì mọi số về như trước', () => {
     tra_nhap: 'sinh theo phiếu trả nhập (đã thử ở TN)',
     chi_phi_nhap: 'sinh theo phiếu nhập (đã thử ở PN)',
     mua_dich_vu: 'sinh theo phiếu mua dịch vụ (đã thử ở DV)',
-    ban_voucher: 'sinh theo lần bán voucher, thử ở bài của voucher',
+    ban_voucher: 'sinh theo lần bán voucher, hủy cùng voucher (thử ở truong-km.test.ts)',
     dat_coc: 'sinh theo đơn đặt (đã thử ở DH và HD giao từ đơn)',
     sua_chua: 'hủy bằng cách đổi trạng thái phiếu sửa chữa, thử riêng bên dưới',
   };
@@ -360,6 +360,9 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       await m.db.q('update hang_hoa set tao_luc = $2 where id = $1', [(await taoHang(chu, `Hàng tạo ${sl}`)).id, luc]);
       await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: b.n.nv, ngay, loai: 'lam', cong: sl / 2 });
       await chu.post('/api/lich-lam', { nhan_vien: [b.n.nv], ca_id: b.n.ca, ngay: [ngay] });
+      const d = await chu.post('/api/voucher/dot', { ten: `Đợt ${sl}`, giam: 1000, den_ngay: '2099-12-31', so_luong: 1 });
+      await chu.post('/api/voucher/phat-hanh', { dot_id: d.id, khach_id: k });
+      await m.db.q('update voucher set phat_hanh_luc = $2 where dot_id = $1', [d.id, luc]);
     }
   };
   describe('xem', () => {
@@ -379,6 +382,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
       'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),
       'GET /api/sua-chua': (x) => dem1(x.dong, Number(x.dong[0].tinh_trang.slice(4))),
+      'GET /api/voucher': (x) => dem1(x.dong, Number(x.dong[0].dot.slice(4))),
       'GET /api/nhat-ky': (x) =>
         dem1(
           x.dong.filter((d: { viec: string }) => d.viec === 'ban_hang'),

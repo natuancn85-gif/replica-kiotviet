@@ -102,7 +102,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       dong: [{ don_vi_id: b.n.hang.dv, so_luong: 1, don_gia: 1000 }],
       coc: 200,
     });
-    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen']) {
+    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen', 'POST /api/voucher/phat-hanh']) {
       const l = await chuanBi(b, d);
       await chu.post(l.url, l.body);
     }
@@ -137,6 +137,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     coc: [`update chung_tu set coc_con = coc_con + 1 where loai = 'DH'`, `update chung_tu set coc_con = coc_con - 1 where loai = 'DH'`],
     no_dich_vu: [`update chung_tu set tong = tong + 1 where loai = 'DV'`, `update chung_tu set tong = tong - 1 where loai = 'DV'`],
     chuyen_quy: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'chuyen_quy' and chieu = 'thu'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'chuyen_quy' and chieu = 'thu'`],
+    ban_voucher: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'ban_voucher'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'ban_voucher'`],
     dong: [`update chung_tu set tong = tong + 1 where loai = 'HD'`, `update chung_tu set tong = tong - 1 where loai = 'HD'`],
   }; // biome-ignore format: gọn
   it('mọi mục đối soát đều có cách làm hỏng ở đây', async () => {

@@ -280,3 +280,6 @@ end
 $$;
 -- Kiểm trùng và tìm theo số điện thoại thứ hai
 create index on doi_tac (loai, chi_nhanh_id, sdt2) where sdt2 <> '';
+-- luồng F thêm
+alter table voucher add column tang_cho_id uuid references chung_tu(id) on delete restrict; -- hóa đơn làm khách được tặng voucher này
+create index on voucher (tang_cho_id) where tang_cho_id is not null;

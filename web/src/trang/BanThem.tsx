@@ -10,6 +10,7 @@ import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
 import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
+import { NhacQua } from './HopPhieu.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
 
 export interface Giao {
@@ -39,6 +40,7 @@ export interface DongTra {
   sl: number;
   lo?: LoDong[] | null;
   nguon?: LoDong[];
+  qua?: boolean;
 }
 export interface Doi {
   id: string;
@@ -70,6 +72,7 @@ export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
         thu: d.thanh_tien - d.giam_phan_bo,
         daTra: d.tien_da_tra,
         sl: 0,
+        qua: !!d.qua_km_id,
         nguon: d.lo_con?.map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) })),
       }),
     )
@@ -92,6 +95,7 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
         <ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo {d.ma}
       </h2>
       {!d.dong.length && <p>Hóa đơn này đã trả hết hàng.</p>}
+      <NhacQua dong={d.dong.map((x) => ({ ten: x.ten, qua: !!x.qua }))} />
       {d.dong.map((x) => (
         <div key={x.id} className="hang-nut" style={{ padding: '6px 0' }}>
           <div style={{ flex: '1 1 160px' }}>

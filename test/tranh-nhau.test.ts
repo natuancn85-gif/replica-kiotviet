@@ -48,6 +48,13 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
       await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma });
       return { lenh: () => ({ url: '/api/ban-hang', body: banMau(b, { voucher: ma, giam_gia: 1000, thanh_toan: [] }) }) };
     },
+    'khuyến mại mỗi khách một lần': async (b) => {
+      const k = await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Một lần ${++dem}` });
+      const h = await taoHang(b.chu, `Tặng một lần ${dem}`, { gia_ban: 1000, ton_dau: 100, gia_von_dau: 600 });
+      const km = await b.chu.post('/api/khuyen-mai', { ten: `Một lần ${dem}`, pham_vi: 'hang', hang_hoa_id: h.id, tu_ngay: homNay(), den_ngay: homNay(), hinh_thuc: 'tang_hang', bac: [{ sl_tu: 1, qua: [h.dv] }], so_lan_khach: 1 }); // biome-ignore format: gọn
+      const dong = [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000 }, { don_vi_id: h.dv, so_luong: 1, don_gia: 1000, giam_gia: 1000, qua_km_id: km.id }]; // biome-ignore format: gọn
+      return { lenh: () => ({ url: '/api/ban-hang', body: banMau(b, { khach_id: k.id, dong }) }) };
+    },
     'hạn mức nợ chỉ còn cho một hóa đơn': async (b) => {
       const k = await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Nợ ${++dem}`, no_toi_da: 1500 });
       return { lenh: () => ({ url: '/api/ban-hang', body: banMau(b, { khach_id: k.id, thanh_toan: [] }) }) };
@@ -132,6 +139,12 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
     },
   },
   'POST /api/doi-tac/:id/dieu-chinh': { 'cùng sửa một số nợ': (b) => nhuNhau(b, 'POST /api/doi-tac/:id/dieu-chinh') },
+  'POST /api/voucher/phat-hanh': {
+    'đợt chỉ còn một mã': async (b) => {
+      const d = await b.chu.post('/api/voucher/dot', { ten: `Đợt cuối ${++dem}`, giam: 1000, den_ngay: homNay(), so_luong: 1 });
+      return { lenh: () => ({ url: '/api/voucher/phat-hanh', body: { dot_id: d.id, khach_id: b.n.khach, gia_ban: 500 } }) };
+    },
+  },
   'POST /api/doi-tac/:id/diem': { 'cùng sửa một số điểm': (b) => nhuNhau(b, 'POST /api/doi-tac/:id/diem') },
   'POST /api/so-quy/:id/huy': { 'cùng hủy một phiếu': (b) => nhuNhau(b, 'POST /api/so-quy/:id/huy') },
   'POST /api/nhan-vien/:id/tra-luong': {

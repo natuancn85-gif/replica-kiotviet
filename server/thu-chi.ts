@@ -193,6 +193,7 @@ export async function huyPhieuQuy(t: Tx, x: NguCanh, id: string) {
     throw new Loi(403, 'Bạn không có quyền hủy phiếu này');
   if (p.loai === 'tam_ung' && (await conUng(t, p.nhan_vien_id!, p.chi_nhanh_id)) < p.so_tien)
     throw vuong('Bảng lương đã chốt có trừ khoản ứng này. Bỏ chốt lương trước');
+  if (p.loai === 'ban_voucher') throw vuong('Phiếu này sinh ra từ lần bán voucher. Hãy mở màn Voucher và hủy voucher đó');
   if (p.loai === 'sua_chua') throw vuong('Phiếu này sinh ra từ phiếu sửa chữa. Hãy mở lại phiếu sửa chữa đó');
   if (p.doi_tac_id) await t.q('select 1 from doi_tac where id = $1 for update', [p.doi_tac_id]);
   const m = await daoQuy(t, p, x.nd.id);
