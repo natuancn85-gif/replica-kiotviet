@@ -4,7 +4,7 @@ import { type ReactNode, useId, useState } from 'react';
 import type { MaTen, NhanVien } from '../../../shared/kieu.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, goi, gui, LoiApi, ngayVN, useTai, vnd } from '../api.ts';
+import { bo, goi, gui, LoiApi, layChiNhanh, ngayVN, useTai, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
 import { bao, type Cot, Cuon, Hop, O, OTim, Tich, the, useChonCot, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { LOAI_LUONG } from './Luong.tsx';
@@ -199,7 +199,6 @@ function NutFile({ lai }: { lai: () => void }) {
 
 export function HoSo() {
   const co = useCo();
-  const toi = useToi();
   const { data, loi, lai } = useTai<NhanVien[]>('/api/nhan-vien');
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('lam');
@@ -228,7 +227,7 @@ export function HoSo() {
         {suaDuoc && (
           <span className="hang-nut day">
             <NutFile lai={lai} />
-            <button type="button" className="nut chinh" onClick={() => dat({ ...HO_SO_MOI, ngay_vao: ngayVN(), chi_nhanh_id: toi.chi_nhanh[0]!.id })}>
+            <button type="button" className="nut chinh" onClick={() => dat({ ...HO_SO_MOI, ngay_vao: ngayVN(), chi_nhanh_id: layChiNhanh() })}>
               <Plus size={16} />
               Thêm nhân viên
             </button>

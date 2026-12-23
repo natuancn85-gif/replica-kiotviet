@@ -343,3 +343,15 @@ test('T037 báo cáo cuối ngày đông khách: hiện trước 100 phiếu, b�
   await expect(dong).toHaveCount(130);
   await expect(page.getByText('Chỉ liệt kê')).toHaveCount(0);
 });
+
+test('T043 thêm nhân viên khi đang ở chi nhánh thứ hai thì hồ sơ nằm ở chi nhánh đó', async ({ page }) => {
+  await vao(page);
+  const { id } = await goi(page, 'post', '/api/chi-nhanh', { ten: `Kho ${Date.now()}` });
+  await page.evaluate((cn) => localStorage.setItem('sq.chi_nhanh', cn), id);
+  await page.goto('/nhan-vien/ho-so');
+  await page.getByRole('button', { name: 'Thêm nhân viên' }).click();
+  await expect(page.locator('dialog').getByLabel('Chi nhánh trả lương')).toHaveValue(id);
+  await page.getByLabel('Tên nhân viên').fill('Người ở kho hai');
+  await page.locator('dialog').getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.locator('tbody tr').filter({ hasText: 'Người ở kho hai' })).toBeVisible();
+});
