@@ -85,13 +85,15 @@ export interface BanCua {
   so_luong: number;
   hang_hoa_id: string | null;
   nhom_id: string | null;
+  /** Nhóm của hàng rồi các nhóm cha, từ gần tới xa. Không có thì chỉ xét `nhom_id`. */
+  nhom_tren?: string[];
 }
 export interface BangHoaHong {
   muc_chung: number | string;
   dong: { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number | string }[];
 }
 
-/** Hoa hồng: mức riêng của hàng, rồi mức của nhóm, rồi mức chung. Không có bảng thì theo % của nhân viên. */
+/** Hoa hồng: mức riêng của hàng, rồi mức của nhóm gần nhất, rồi mức chung. Không có bảng thì theo % của nhân viên. */
 export function tinhHoaHong(ban: BanCua[], bang: BangHoaHong | null, pt: number) {
   if (!bang) {
     const dt = ban.reduce((a, b) => a + b.doanh_thu, 0);
@@ -101,7 +103,8 @@ export function tinhHoaHong(ban: BanCua[], bang: BangHoaHong | null, pt: number)
   const tram = (m: number | string) => BigInt(Math.round(Number(m) * 100));
   let tong = 0n;
   for (const b of ban) {
-    const m = bang.dong.find((d) => d.hang_hoa_id && d.hang_hoa_id === b.hang_hoa_id) ?? bang.dong.find((d) => d.nhom_id && d.nhom_id === b.nhom_id);
+    const nhom = (b.nhom_tren ?? [b.nhom_id]).find((n) => n && bang.dong.some((d) => d.nhom_id === n));
+    const m = bang.dong.find((d) => d.hang_hoa_id && d.hang_hoa_id === b.hang_hoa_id) ?? bang.dong.find((d) => nhom && d.nhom_id === nhom);
     tong += m?.kieu === 'tien' ? tram(m.muc) * nghin(b.so_luong) : BigInt(b.doanh_thu) * tram(m?.muc ?? bang.muc_chung) * 10n;
   }
   return tong > 0n ? Number(chiaTron(tong, 100_000n)) : 0;

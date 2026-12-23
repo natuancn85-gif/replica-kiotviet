@@ -14,7 +14,9 @@ export interface KmChay extends KhuyenMai {
   so_lan_khach: number;
   nhom_khach: string[];
 }
-const COT = `k.id, k.ten, k.pham_vi, k.nhom_id, k.hang_hoa_id, k.tien_tu, k.sl_tu, k.kieu, k.muc, k.hinh_thuc, k.bac, k.kem_tien_tu, k.tu_ngay::text, k.den_ngay::text, k.thang, k.ngay, k.thu,
+const CAY_K = CAY_NHOM.replace('?', 'k.nhom_id');
+const CAY_G = CAY_NHOM.replace('?', 'g');
+const COT = `k.id, k.ten, k.pham_vi, k.nhom_id, array${CAY_K} as nhom_ids, k.hang_hoa_id, k.tien_tu, k.sl_tu, k.kieu, k.muc, k.hinh_thuc, k.bac, k.kem_tien_tu, k.tu_ngay::text, k.den_ngay::text, k.thang, k.ngay, k.thu,
   to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, k.nguoi_ban_ids, k.sinh_nhat, k.so_lan_khach, k.nhom_khach,
   (k.sinh_nhat <> '' or k.so_lan_khach > 0 or cardinality(k.nhom_khach) > 0) as can_khach`;
 
@@ -155,7 +157,7 @@ export const nhomCua = (k: Pick<BangDoiTac, 'nhom' | 'nhom_phu'> | null | undefi
 export const cayNhom = async (t: Tx, ids: string[]) =>
   ids.length
     ? (
-        await t.q<{ id: string }>(`select distinct n.id from unnest($1::uuid[]) g, lateral (select id from ${CAY_NHOM.replace('?', 'g')} x) n`, [ids])
+        await t.q<{ id: string }>(`select distinct n.id from unnest($1::uuid[]) g, lateral (select id from ${CAY_G} x) n`, [ids])
       ).map((r) => r.id)
     : [];
 

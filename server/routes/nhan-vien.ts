@@ -97,7 +97,9 @@ async function tamTinh(t: Tx, x: Pick<NguCanh, 'cn'>, thang: string, chi?: strin
     [x.cn, thang],
   );
   const ban = await t.q<BanCua & { nguoi: string }>(
-    `select v.nguoi_ban_id as nguoi, v.hang_hoa_id, h.nhom_id, sum(v.doanh_thu)::bigint as doanh_thu, sum(v.so_luong)::float8 as so_luong from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id
+    `select v.nguoi_ban_id as nguoi, v.hang_hoa_id, h.nhom_id, sum(v.doanh_thu)::bigint as doanh_thu, coalesce(sum(v.so_luong) filter (where not v.hang_tang), 0)::float8 as so_luong,
+        array(with recursive len as (select id, cha_id, 1 as cap from nhom_hang where id = h.nhom_id union all select n.id, n.cha_id, len.cap + 1 from nhom_hang n join len on n.id = len.cha_id) select id from len order by cap) as nhom_tren
+       from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id
       where v.chi_nhanh_id = $1 and v.luc >= ($2::date)::timestamp ${VN} and v.luc < ($2::date + interval '1 month') ${VN} group by 1, 2, 3`,
     [x.cn, thang],
   );
@@ -160,13 +162,14 @@ const docBang = async (t: Tx) =>
     BangHoaHong & { id: string; ten: string; hoat_dong: boolean; so_nguoi: number }
   >(`select b.*, coalesce((select json_agg(json_build_object('nhom_id', d.nhom_id, 'hang_hoa_id', d.hang_hoa_id, 'kieu', d.kieu, 'muc', d.muc, 'ten', coalesce(n.ten, h.ten)) order by n.ten, h.ten) from bang_hoa_hong_dong d left join nhom_hang n on n.id = d.nhom_id left join hang_hoa h on h.id = d.hang_hoa_id where d.bang_id = b.id), '[]') as dong,
     (select count(*)::int from nhan_vien v where v.bang_hoa_hong_id = b.id) as so_nguoi from bang_hoa_hong b order by b.ten`);
-/** Giá bán, giá vốn một đơn vị nhỏ nhất của từng hàng, và trung bình của các hàng đang bán trong từng nhóm. */
+/** Giá bán, giá vốn một đơn vị nhỏ nhất của từng hàng, và trung bình của các hàng đang bán trong từng nhóm, kể cả nhóm con. */
 async function giaHoaHong(x: NguCanh, hang: string[], nhom: string[]) {
   const r = await x.db.q<GiaHoaHong & { id: string }>(
-    `with g as (select h.id, h.nhom_id, h.hoat_dong, d.gia_ban, ${VON} as gia_von from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc
-        left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 where h.id = any($2::uuid[]) or (h.nhom_id = any($3::uuid[]) and h.hoat_dong))
+    `with recursive cay as (select id as goc, id from nhom_hang where id = any($3::uuid[]) union select cay.goc, n.id from nhom_hang n join cay on n.cha_id = cay.id),
+      g as (select h.id, h.nhom_id, h.hoat_dong, d.gia_ban, ${VON} as gia_von from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc
+        left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 where h.id = any($2::uuid[]) or (h.nhom_id in (select id from cay) and h.hoat_dong))
      select id, gia_ban::bigint as gia_ban, round(gia_von)::bigint as gia_von, 1 as so_hang from g where id = any($2::uuid[])
-     union all select nhom_id, round(avg(gia_ban))::bigint, round(avg(gia_von))::bigint, count(*)::int from g where hoat_dong and nhom_id = any($3::uuid[]) group by nhom_id`,
+     union all select cay.goc, round(avg(gia_ban))::bigint, round(avg(gia_von))::bigint, count(*)::int from g join cay on cay.id = g.nhom_id where hoat_dong group by cay.goc`,
     [x.cn, hang, nhom],
   );
   return new Map(r.map(({ id, ...g }) => [id, anVon(x, g)]));

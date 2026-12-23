@@ -27,6 +27,8 @@ export interface KhuyenMai {
   ten: string;
   pham_vi: 'hoa_don' | 'nhom' | 'hang';
   nhom_id: string | null;
+  /** Nhóm của chương trình và mọi nhóm con. Không có thì chỉ tính đúng `nhom_id`. */
+  nhom_ids?: string[];
   hang_hoa_id: string | null;
   tien_tu: number;
   sl_tu: number | string;
@@ -65,7 +67,7 @@ interface Duoc {
 
 const slGoc = (d: DongKM) => chiaTron(nghin(d.soLuong) * nghin(d.quyDoi), 1000n);
 const hopHang = (k: KhuyenMai, x: DongKM) =>
-  k.pham_vi === 'hang' ? x.hang === k.hang_hoa_id : k.pham_vi === 'nhom' && !!x.nhom && x.nhom === k.nhom_id;
+  k.pham_vi === 'hang' ? x.hang === k.hang_hoa_id : k.pham_vi === 'nhom' && !!x.nhom && (k.nhom_ids ?? [k.nhom_id]).includes(x.nhom);
 const laGiam = (k: KhuyenMai) => (k.hinh_thuc ?? 'giam') === 'giam';
 const cacBac = (k: KhuyenMai): BacKM[] =>
   k.bac?.length ? k.bac : [{ tien_tu: k.tien_tu, sl_tu: Number(k.sl_tu), kieu: k.kieu, muc: Number(k.muc) }];
