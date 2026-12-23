@@ -2,6 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.5.3 (chưa phát hành)
+
+- Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau khoảng hai đến ba tuần. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
+- Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
+
 ## 1.5.2 (24/12/2026)
 
 - Tài khoản chủ cửa hàng dùng được trên tối đa 7 máy. Máy mới của chủ vẫn chỉ gõ mật khẩu và một mã trong ứng dụng xác thực. Các tài khoản khác vẫn 2 máy.

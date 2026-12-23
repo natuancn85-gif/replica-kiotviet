@@ -19,12 +19,16 @@ done
 [[ -n "$NEN" ]] || hong "Không có bản nền nào trước $LUC"
 tam
 trap '"$MAY/pg_ctl" -D "$TAM/dl" -m immediate stop >/dev/null 2>&1 || true; don' EXIT
-mkdir -m 700 "$TAM/dl" "$TAM/wal" "$TAM/o"
+mkdir -m 700 "$TAM/dl" "$TAM/o"
 age -d -i "$KHOA_RIENG" "$NEN" | tar -C "$TAM" -xf -
 tar -C "$TAM/dl" -xf "$TAM/base.tar"
-for f in "$THU_MUC"/wal/*.age; do [[ -e "$f" ]] && age -d -i "$KHOA_RIENG" -o "$TAM/wal/$(basename "$f" .age)" "$f"; done
+# PostgreSQL gọi lay-wal.sh để mở từng đoạn khi cần, nên không phải bung hàng nghìn đoạn ra ổ cùng lúc.
+KHOA_RIENG="$(realpath "$KHOA_RIENG")"
+KHO_WAL="$(realpath "$THU_MUC")/wal"
+export KHOA_RIENG KHO_WAL
+khong_toi() { tail -20 "$TAM/nhat-ky" >&2; hong "Không phục hồi được tới $LUC. Có đoạn nhật ký ghi bị thiếu hoặc bị hỏng"; }
 cat >"$TAM/dl/postgresql.auto.conf" <<CONF
-restore_command = 'cp "$TAM/wal/%f" "%p"'
+restore_command = '"$(cd "$(dirname "$0")" && pwd)/lay-wal.sh" "%f" "%p"'
 recovery_target_time = '$LUC Asia/Ho_Chi_Minh'
 recovery_target_action = 'promote'
 archive_mode = off
@@ -32,11 +36,15 @@ CONF
 printf 'local all all trust\n' >"$TAM/dl/pg_hba.conf"
 touch "$TAM/dl/recovery.signal"
 [[ -f "$TAM/dl/postgresql.conf" ]] || : >"$TAM/dl/postgresql.conf"
-"$MAY/pg_ctl" -D "$TAM/dl" -w -t 600 -l "$TAM/nhat-ky" -o "-c hba_file='$TAM/dl/pg_hba.conf' -c ident_file='' -c listen_addresses='' -c unix_socket_directories='$TAM/o' -c port=5499 -c ssl=off" start >/dev/null ||
-  { tail -20 "$TAM/nhat-ky" >&2; hong "Không phục hồi được tới $LUC. Có thể thiếu đoạn nhật ký ghi"; }
+"$MAY/pg_ctl" -D "$TAM/dl" -w -t 600 -l "$TAM/nhat-ky" -o "-c hba_file='$TAM/dl/pg_hba.conf' -c ident_file='' -c listen_addresses='' -c unix_socket_directories='$TAM/o' -c port=5499 -c ssl=off" start >/dev/null || khong_toi
 export PGHOST="$TAM/o" PGPORT=5499
 unset PGPASSWORD
-for _ in $(seq 600); do [[ "$(psql -qAtX -d "$CSDL" -c 'select pg_is_in_recovery()')" == f ]] && break; sleep 0.5; done
+# Gặp đoạn hỏng giữa chừng thì máy tạm tự tắt: báo ngay, không đợi hết giờ.
+for _ in $(seq 600); do
+  "$MAY/pg_ctl" -D "$TAM/dl" status >/dev/null || khong_toi
+  [[ "$(psql -qAtX -d "$CSDL" -c 'select pg_is_in_recovery()' 2>/dev/null)" == f ]] && break
+  sleep 0.5
+done
 GIU_NGOAI="$NGOAI"
 NGOAI=/khong-chep THU_MUC="$THU_MUC/toi-luc" NHAT_KY="$NHAT_KY" "$(dirname "$0")/sao-luu.sh" "toi luc $LUC" 2>/dev/null
 NGOAI="$GIU_NGOAI"
