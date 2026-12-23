@@ -11,6 +11,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 - Sửa hoặc sao chép hóa đơn có voucher, có trả bằng điểm: phần giảm nào ra phần đó, không gộp thành giảm tay. Sửa hóa đơn thì giữ voucher cũ, sao chép thì không mang voucher theo.
 - **Chia nhiều phương thức:** gõ số tiền của cách thứ nhất, cách thứ hai tự nhận phần còn lại.
 - **Combo có công thợ:** combo nhận cả dịch vụ, ví dụ gói thay nhớt gồm nhớt, lọc và công. Kho chỉ trừ hàng thật, công thợ ghi tên trên hóa đơn.
+- Món đang nằm trong combo hoặc công thức sản xuất thì không đổi loại được, app nói đang nằm trong gói nào.
 - Tìm hàng: tên bắt đầu bằng chữ vừa gõ đứng trước. Dịch vụ không còn hiện Tồn 0.
 - Laptop màn thấp: nút Thanh toán luôn thấy ở cuối cột tiền.
 - Bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.

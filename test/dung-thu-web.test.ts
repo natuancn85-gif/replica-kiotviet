@@ -156,3 +156,46 @@ it('gõ chữ đầu tên hàng thì hàng tên bắt đầu bằng chữ đó �
   // Ký tự đặc biệt chỉ là chữ thường, không thành dấu thay thế.
   expect((await chu.thu('GET', '/api/hang-hoa/tim?q=%25_%5C')).status).toBe(200);
 });
+
+describe('đổi loại một món đang nằm trong combo hoặc công thức', () => {
+  const doi = async (id: string, o: object) => {
+    const h = await chu.get(`/api/hang-hoa/${id}`);
+    return chu.thu('PUT', `/api/hang-hoa/${id}`, { ...h, thanh_phan: [], ...o });
+  };
+
+  it('nằm trong combo hay công thức sản xuất thì không đổi được, câu báo nói đúng tên gói; bỏ ra rồi thì đổi được', async () => {
+    const nl = await taoHang(chu, 'Nguyên liệu đổi loại', { gia_ban: 1_000 });
+    const con = await taoHang(chu, 'Nguyên liệu giữ', { gia_ban: 1_000, ton_dau: 50, gia_von_dau: 500 });
+    const cong = await taoHang(chu, 'Công đổi loại', { loai: 'dich_vu', gia_ban: 5_000 });
+    const tp = (...ds: { id: string }[]) => ds.map((h) => ({ hang_hoa_id: h.id, so_luong: 1 }));
+    const sp = await taoHang(chu, 'Thành phẩm thử', { gia_ban: 9_000, san_xuat: true, thanh_phan: tp(nl, con) });
+    const goi = await taoHang(chu, 'Gói thử đổi', { loai: 'combo', gia_ban: 9_000, thanh_phan: tp(con, cong) });
+    for (const [h, o, ten] of [
+      [nl, { loai: 'dich_vu' }, 'Thành phẩm thử'],
+      [nl, { loai: 'combo', thanh_phan: tp(con) }, 'Thành phẩm thử'],
+      [cong, { loai: 'hang' }, 'Gói thử đổi'],
+    ] as const) {
+      const x = await doi(h.id, o);
+      expect([x.status, x.body.loi]).toEqual([409, `Món này đang nằm trong ${ten} nên không đổi loại được. Hãy bỏ món này ra khỏi đó trước`]);
+    }
+    expect((await doi(cong.id, { ten: 'Công đổi tên' })).status).toBe(200);
+    expect((await chu.thu('POST', '/api/san-xuat', { khoa_lap: khoa(), hoan_thanh: true, dong: [{ don_vi_id: sp.dv, so_luong: 1 }] })).status).toBe(
+      409,
+    );
+    expect((await doi(sp.id, { thanh_phan: tp(con) })).status).toBe(200);
+    expect((await doi(nl.id, { loai: 'dich_vu' })).status).toBe(200);
+
+    // Đã bán trong gói rồi thì bỏ ra khỏi gói cũng không đổi loại được, để lúc khách trả gói kho không mọc thêm hàng.
+    const hd = await chu.post('/api/ban-hang', {
+      khoa_lap: khoa(),
+      thanh_toan: tm(9_000),
+      dong: [{ don_vi_id: goi.dv, so_luong: 1, don_gia: 9_000 }],
+    });
+    expect((await doi(goi.id, { thanh_phan: tp(con) })).status).toBe(200);
+    expect((await doi(cong.id, { loai: 'hang' })).body.loi).toContain('đã bán trong combo');
+    const { dong } = await chu.get(`/api/chung-tu/${hd.id}`);
+    await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: hd.id, dong: [{ dong_goc_id: dong[0].id, so_luong: 1 }] });
+    expect((await ton(chu, cong.id)) ?? 0).toBe(0);
+    await khop();
+  });
+});

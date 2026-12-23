@@ -138,7 +138,8 @@ async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
   const ids = b.thanh_phan.map((p) => p.hang_hoa_id);
   if (new Set(ids).size !== ids.length) throw new Loi(400, 'Một thành phần bị nhập hai lần');
   const cua = await t.q<{ id: string; ten: string; loai: string; theo_doi: string }>(
-    'select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[])',
+    // Giữ khóa để máy khác không đổi loại của món giữa lúc đang lưu combo.
+    'select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[]) order by id for share',
     [ids],
   );
   if (cua.length !== ids.length) throw new Loi(400, 'Có thành phần không còn trong danh mục');
@@ -159,6 +160,16 @@ async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
   )
     throw vuong('Hàng không thể là thành phần của chính nó');
   for (const p of b.thanh_phan) await t.q('insert into thanh_phan values ($1,$2,$3)', [hang, p.hang_hoa_id, p.so_luong]);
+}
+/** Món đang nằm trong combo, công thức sản xuất, hoặc từng bán trong combo mà đổi loại thì kho trừ sai. */
+async function soatDangDung(t: Tx, id: string) {
+  const [g] = await t.q<{ ten: string }>(
+    `select string_agg(ten, ', ' order by ten) as ten from (select h.ten from thanh_phan p join hang_hoa h on h.id = p.hang_hoa_id where p.thanh_phan_id = $1 order by h.ten limit 3) x`,
+    [id],
+  );
+  if (g?.ten) throw vuong(`Món này đang nằm trong ${g.ten} nên không đổi loại được. Hãy bỏ món này ra khỏi đó trước`);
+  if ((await t.q('select 1 from chung_tu_tp where hang_hoa_id = $1 limit 1', [id])).length)
+    throw vuong('Món này đã bán trong combo hoặc đã dùng để sản xuất nên không đổi loại được. Hãy thêm một hàng mới');
 }
 const themCot = (b: Hang) => [b.theo_doi, b.san_xuat, b.bao_hanh, b.bao_tri, b.anh, b.cung_loai ?? null, b.thue];
 
@@ -600,6 +611,7 @@ export function routeHangHoa(app: Hono<Bien>) {
         (await t.q('select 1 from the_kho where hang_hoa_id = $1 union all select 1 from chung_tu_dong where hang_hoa_id = $1 limit 1', [id])).length
       )
         throw vuong('Hàng đã có giao dịch, không đổi loại được');
+      if (cu.loai !== b.loai) await soatDangDung(t, id);
       if (
         cu.theo_doi !== b.theo_doi &&
         (cu.theo_doi !== 'khong' || b.theo_doi === 'serial') &&
