@@ -289,11 +289,15 @@ export async function goMay(t: Tx, m: MayNguoi) {
   return d;
 }
 
+/** Lần dùng gần nhất. Máy giữ đăng nhập thì cả tháng không gõ mật khẩu, nên phải xét cả lần giữ phiên. */
+const DUNG_GAN_NHAT =
+  '(select greatest(b.dung_luc, max(p.dung_luc)) from phien p where p.thiet_bi_id = k.thiet_bi_id and p.nguoi_dung_id = k.nguoi_dung_id)';
+
 /** Chủ cửa hàng đổi sang vai trò khác: chỉ giữ các máy dùng gần nhất trong hạn của vai trò mới. Gọi sau khi đã khóa dòng người dùng. */
 export async function boMayThua(t: Tx, nguoi: string, vaiTro: string) {
   const bo = await t.q<{ thiet_bi_id: string }>(
     `delete from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is not null and thiet_bi_id not in (
-       select k.thiet_bi_id from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id where k.nguoi_dung_id = $1 and k.o_may is not null order by b.dung_luc desc, k.thiet_bi_id limit $2)
+       select k.thiet_bi_id from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id where k.nguoi_dung_id = $1 and k.o_may is not null order by ${DUNG_GAN_NHAT} desc, k.thiet_bi_id limit $2)
      returning thiet_bi_id`,
     [nguoi, soMay(vaiTro)],
   );
@@ -320,7 +324,7 @@ export interface MayXin extends MayNguoi {
 }
 export const dsMayDung = (t: Tx) =>
   t.q<MayDung & Record<string, unknown>>(
-    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, b.dung_luc, k.duyet_luc
+    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, ${DUNG_GAN_NHAT} as dung_luc, k.duyet_luc
        from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id join nguoi_dung n on n.id = k.nguoi_dung_id where k.o_may is not null order by n.ten, k.o_may`,
   );
 /** Máy đang chờ, kèm mã đã giải. Chỉ đưa cho chủ cửa hàng hoặc người ngồi tại máy chủ. */

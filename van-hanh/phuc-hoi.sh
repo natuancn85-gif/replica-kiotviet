@@ -22,7 +22,7 @@ psql -qX -d "$MOI" -c analyze
 # còn máy đã gỡ sau giờ sao lưu lại vào được. Dữ liệu đang chạy hỏng, hoặc không có máy nào của chủ, thì giữ nguyên bản sao lưu.
 giu_may() {
   psql -qX -v ON_ERROR_STOP=1 -d "$CSDL" <<SQL || return 1
-\copy (select id, bam, bam_cu, ten, tao_luc, dung_luc from thiet_bi) to '$TAM/may.csv' csv
+\copy (select id, bam, bam_cu, ten, tao_luc, greatest(dung_luc, (select max(p.dung_luc) from phien p where p.thiet_bi_id = b.id)) from thiet_bi b) to '$TAM/may.csv' csv
 \copy (select thiet_bi_id, nguoi_dung_id, o_may, duyet_luc, pin_sai from thiet_bi_nguoi where o_may is not null) to '$TAM/may-nguoi.csv' csv
 SQL
   psql -qX -1 -v ON_ERROR_STOP=1 -d "$MOI" <<SQL
@@ -35,6 +35,11 @@ delete from thiet_bi;
 alter table thiet_bi_nguoi drop constraint if exists thiet_bi_nguoi_o_may_check, add constraint thiet_bi_nguoi_o_may_check check (o_may between 1 and 7);
 insert into thiet_bi (id, bam, bam_cu, ten, tao_luc, dung_luc) select * from m1;
 insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may, duyet_luc, pin_sai) select m2.* from m2 join nguoi_dung n on n.id = m2.nguoi_dung_id where n.hoat_dong;
+-- Vai trò lấy theo bản sao lưu: ai nay là chủ mà lúc đó chưa phải thì chỉ giữ 2 máy dùng gần nhất, như SO_MAY trong server/may.ts.
+delete from thiet_bi_nguoi k using (
+  select d.thiet_bi_id, d.nguoi_dung_id, n.vai_tro, row_number() over (partition by d.nguoi_dung_id order by b.dung_luc desc, b.id) as thu
+    from thiet_bi_nguoi d join thiet_bi b on b.id = d.thiet_bi_id join nguoi_dung n on n.id = d.nguoi_dung_id
+) x where x.thiet_bi_id = k.thiet_bi_id and x.nguoi_dung_id = k.nguoi_dung_id and x.vai_tro <> 'chu' and x.thu > 2;
 do \$\$ begin
   if not exists (select 1 from thiet_bi_nguoi k join nguoi_dung n on n.id = k.nguoi_dung_id where n.vai_tro = 'chu' and k.o_may is not null) then
     raise exception 'không có máy nào của chủ';

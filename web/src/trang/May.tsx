@@ -212,7 +212,7 @@ export function MayDuocDung() {
               <tr>
                 <th>Người dùng</th>
                 <th>Máy</th>
-                <th>Vào gần nhất</th>
+                <th>Dùng gần nhất</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
@@ -221,7 +221,7 @@ export function MayDuocDung() {
                 <tr key={m.nguoi + m.thietBi}>
                   <td data-ten="Người dùng">{m.ten}</td>
                   <td data-ten="Máy">{m.may}</td>
-                  <td data-ten="Vào gần nhất">{gio(m.dung_luc)}</td>
+                  <td data-ten="Dùng gần nhất">{gio(m.dung_luc)}</td>
                   <td className="canh-phai">{m.la_may_nay ? the(['Máy này', 'xanh']) : nut(m, 'Gỡ máy')}</td>
                 </tr>
               ))}

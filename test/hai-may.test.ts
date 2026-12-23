@@ -442,11 +442,23 @@ describe('chủ cửa hàng', () => {
     const may = [];
     for (let i = 0; i < 4; i++) may.push(await them(chu, 'quanly'));
     expect(await Promise.all(may.map((x) => x.toi()))).toEqual([200, 200, 200, 200]);
+    // Máy đầu gõ mật khẩu lâu nhất nhưng vẫn giữ phiên mỗi ngày: phải tính là đang dùng, và màn An ninh ghi đúng ngày.
+    const nguoi = await id('quanly');
+    const lui = (o: number[], ngay: number) =>
+      m.db.q('update thiet_bi set dung_luc = now() - make_interval(days => $3) where id in (select thiet_bi_id from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may = any($2))', [nguoi, o, ngay]); // biome-ignore format: gọn
+    await lui([1], 20);
+    await lui([2, 3], 10);
+    await m.db.q(`update phien set dung_luc = now() - interval '10 days' where nguoi_dung_id = $1`, [nguoi]);
+    expect((await may[0]!.goi('POST', '/api/lam-moi')).ma).toBe(200);
+    const ngay = (await chu.goi('GET', '/api/may')).dung
+      .filter((d: any) => d.ten === 'quanly')
+      .map((d: any) => Date.now() - Date.parse(d.dung_luc) < 60_000);
+    expect(ngay).toEqual([true, false, false, true]);
     const doi = { ten_dang_nhap: 'quanly', ten: 'quanly', vai_tro: 'quan_ly', chi_nhanh: [m.a] };
     expect((await chu.goi('PUT', `/api/nguoi-dung/${await id('quanly')}`, doi)).ma).toBe(200);
-    expect(await Promise.all(may.map((x) => x.toi()))).toEqual([401, 401, 200, 200]);
-    expect(await may[0]!.vao('quanly')).toMatchObject({ cho_ma_may: true });
-    expect((await may[0]!.goMa('quanly', (await dsXin(chu))[0]!.ma)).loi).toContain('đủ 2 máy');
+    expect(await Promise.all(may.map((x) => x.toi()))).toEqual([200, 401, 401, 200]);
+    expect(await may[1]!.vao('quanly')).toMatchObject({ cho_ma_may: true });
+    expect((await may[1]!.goMa('quanly', (await dsXin(chu))[0]!.ma)).loi).toContain('đủ 2 máy');
   });
   it('máy đầu tiên của chủ vào thẳng đúng một lần, kể cả hai máy vào cùng lúc; máy sau phải có mã', async () => {
     const hai = [new TrinhDuyet(), new TrinhDuyet()];

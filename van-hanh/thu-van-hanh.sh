@@ -92,11 +92,14 @@ cho_may() { sql "alter table thiet_bi_nguoi drop constraint thiet_bi_nguoi_o_may
 cho_may 2 # bản sao lưu từ trước 1.5.2
 BAN="$(van-hanh/sao-luu.sh may)"
 cho_may 7
-may chu-bay chu 7
 sql "update thiet_bi set bam = 'cua-chu-moi', bam_cu = 'cua-chu' where bam = 'cua-chu'; delete from thiet_bi where bam = 'da-go'"
+may chu-bay chu 7
+# Người đang có 3 máy mà bản sao lưu ghi là thu ngân: phục hồi xong chỉ còn 2 máy dùng gần nhất.
+for o in 1 2 3; do may "tn$o" thungan "$o"; done
+sql "update thiet_bi set dung_luc = now() - interval '1 day' where bam = 'tn2'"
 sleep 1
 grep -q 'được giữ nguyên' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không giữ được máy đã duyệt"
-[[ "$(sql "select string_agg(bam || o_may, ',' order by o_may) from thiet_bi b join thiet_bi_nguoi k on k.thiet_bi_id = b.id")" == 'cua-chu-moi1,chu-bay7' ]] || sai "danh sách máy sau phục hồi không đúng"
+[[ "$(sql "select string_agg(bam || o_may, ',' order by bam) from thiet_bi b join thiet_bi_nguoi k on k.thiet_bi_id = b.id")" == 'chu-bay7,cua-chu-moi1,tn11,tn33' ]] || sai "danh sách máy sau phục hồi không đúng"
 sql "delete from thiet_bi"
 sleep 1
 grep -q 'duyet-may.sh' <<<"$(van-hanh/phuc-hoi.sh "$BAN" DONG-Y)" || sai "không nhắc cách làm khi máy lấy theo bản sao lưu"

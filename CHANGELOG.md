@@ -6,6 +6,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 - Tài khoản chủ cửa hàng dùng được trên tối đa 7 máy. Máy mới của chủ vẫn chỉ gõ mật khẩu và một mã trong ứng dụng xác thực. Các tài khoản khác vẫn 2 máy.
 - Chủ đổi sang vai trò khác thì chỉ giữ 2 máy dùng gần nhất.
+- Màn An ninh ghi đúng lần dùng gần nhất của máy đang giữ đăng nhập, để không gỡ nhầm máy đang dùng.
 - Có thay đổi cơ sở dữ liệu (0017), chỉ nới số chỗ cho máy, không đụng số liệu.
 
 ## 1.5.1 (24/12/2026)
