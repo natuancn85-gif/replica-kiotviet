@@ -690,7 +690,7 @@ export function Bang<T = Dong>({
                 {chiTiet && mo === maDong(r) && (
                   <tr>
                     <td className="chi-tiet" colSpan={cot.length}>
-                      {chiTiet(r, lai)}
+                      <div className="chi-tiet-gon">{chiTiet(r, lai)}</div>
                     </td>
                   </tr>
                 )}

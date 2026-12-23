@@ -437,3 +437,44 @@ ul.ds-voucher b {
 .khoan-ten {
   display: block;
 }
+/* Bật nhiều cột thì bảng rộng hơn màn. Phần mở ra của một dòng vẫn vừa khung và đứng yên khi trượt ngang, không phải kéo mới thấy hết. */
+@media (min-width: 641px) {
+  .cuon:has(td.chi-tiet) {
+    container-type: inline-size;
+  }
+  .chi-tiet-gon {
+    position: sticky;
+    left: 14px;
+    width: calc(100cqi - 28px);
+  }
+}
+/* Tên ô dài hai dòng thì các ô cùng hàng vẫn thẳng nhau và cao bằng nhau. */
+.o {
+  align-content: end;
+}
+@media (min-width: 1001px) {
+  /* Tiền thừa luôn thấy ngay trên nút Thanh toán, màn thấp cũng không bị nút che. */
+  .tra-tien > .cap:has([data-thua]) {
+    position: sticky;
+    bottom: 58px;
+    z-index: 1;
+    padding: 4px 0;
+    background: var(--bg);
+  }
+  /* Năm mệnh giá nằm gọn một hàng. */
+  .tra-tien .menh {
+    gap: 4px;
+  }
+  .tra-tien .menh .nut {
+    flex: 1 1 56px;
+    padding-inline: 0;
+  }
+}
+/* Bảng lương nhiều cột số: bớt khoảng trống, tên cột dài được xuống dòng, để cột Tình trạng không bị cột nút che ở màn 1366. */
+.luong th,
+.luong td {
+  padding-inline: 6px;
+}
+.luong th {
+  white-space: normal;
+}

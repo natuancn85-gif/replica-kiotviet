@@ -246,9 +246,10 @@ export function cotPhieu(loai: string, von: boolean): C[] {
         <>
           {the(TRANG_THAI[r.trang_thai]!)}
           {r.ma_tra && !don && !LA_KHO.includes(loai) && (
-            <span className="the" style={{ marginLeft: 4 }}>
-              Có trả hàng
-            </span>
+            <>
+              {' '}
+              <span className="the">Có trả hàng</span>
+            </>
           )}
         </>
       ),

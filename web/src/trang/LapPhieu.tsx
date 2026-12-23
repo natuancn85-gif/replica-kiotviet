@@ -129,6 +129,9 @@ function congTp(ds: DongPhieu[], tp: Record<string, NguyenLieu[]>) {
   return [...m.values()];
 }
 
+const AnhDong = ({ h }: { h: HangCuaPhieu | undefined }) =>
+  h?.co_anh && <img className="anh-dong" src={`/api/hang-hoa/${h.hang_hoa_id}/anh?v=${h.anh_ban}`} alt="" loading="lazy" />;
+
 /** Các món vừa đếm, món mới nhất ở trên, để người đếm nhìn lại mình vừa gõ gì. */
 function KiemGanDay({ ds, gan }: { ds: DongPhieu[]; gan: string[] }) {
   const co = gan.flatMap((dv) => ds.find((d) => d.dv === dv && d.sl !== null) ?? []);
@@ -632,9 +635,7 @@ function Lap({
                   {ds.map((d, i) => (
                     <tr key={d.dv} hidden={!!loc.dv && !loc.dv.includes(d.dv)}>
                       <td className="ca-dong">
-                        {soLieu(d)?.co_anh && (
-                          <img className="anh-dong" src={`/api/hang-hoa/${d.hang}/anh?v=${soLieu(d)!.anh_ban}`} alt="" loading="lazy" />
-                        )}
+                        <AnhDong h={soLieu(d)} />
                         <b>{d.ten}</b>
                         <PhuHang d={d} h={soLieu(d)} day={nhap} />
                         {!datNhap && (

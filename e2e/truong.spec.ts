@@ -367,3 +367,23 @@ test('ô nhập giữ đúng số sau khi lưu và tải lại trang', async ({ 
   for (const b of BIEU) await luuVaXem(page, b, sai).catch((e: Error) => sai.push(`${b.man}: ${e.message.slice(0, 300)}`));
   expect(sai).toEqual([]);
 });
+
+test('màn 1366: phần mở ra của phiếu vừa khung dù bật hết cột, Tiền thừa không bị nút Thanh toán che', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await moMan(page, '/phieu/HD', 'mọi thời gian > dòng Khách thử trường');
+  const [khung, trong] = await page
+    .locator('td.chi-tiet')
+    .evaluate((e) => [
+      e.closest('.cuon')!.getBoundingClientRect().right,
+      Math.max(...[...e.querySelectorAll('td, th, button, dd')].map((x) => x.getBoundingClientRect().right)),
+    ]);
+  expect(trong).toBeLessThanOrEqual(khung!);
+  await moMan(page, '/ban-hang', HANG);
+  const thua = page.locator('[data-thua]');
+  expect(
+    await thua.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return document.elementFromPoint(r.right - 2, r.bottom - 2) === e;
+    }),
+  ).toBe(true);
+});
