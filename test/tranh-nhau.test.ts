@@ -139,6 +139,12 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
     },
   },
   'POST /api/doi-tac/:id/dieu-chinh': { 'cùng sửa một số nợ': (b) => nhuNhau(b, 'POST /api/doi-tac/:id/dieu-chinh') },
+  'POST /api/doi-tac/:id/can-tru': {
+    'cùng cấn trừ một khoản nợ': async (b) => {
+      const { url, body } = await chuanBi(b, 'POST /api/doi-tac/:id/can-tru');
+      return { lenh: () => ({ url, body: { ...(body as object), so_tien: 5000 } }) };
+    },
+  },
   'POST /api/voucher/phat-hanh': {
     'đợt chỉ còn một mã': async (b) => {
       const d = await b.chu.post('/api/voucher/dot', { ten: `Đợt cuối ${++dem}`, giam: 1000, den_ngay: homNay(), so_luong: 1 });
