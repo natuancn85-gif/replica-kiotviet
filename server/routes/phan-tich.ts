@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { CHI_PHI_DV } from '../dich-vu.ts';
 import { type Bien, can } from '../ngu-canh.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { Loc, locNgay } from './chung.ts';
@@ -86,11 +87,15 @@ export function routePhanTich(app: Hono<Bien>) {
       l.ts,
     );
     // Chi phí theo loại phiếu quỹ có hạch toán. Phiếu hủy trừ vào đúng khoản của phiếu gốc, để tổng bằng dòng chi phí ở báo cáo Kết quả kinh doanh.
-    const p = new Loc().them('p.chi_nhanh_id = ? and p.hach_toan', x.cn);
-    locNgay(p, c, 'p.thoi_gian');
+    // Phiếu mua dịch vụ tính theo số cần thanh toán, gộp chung dòng với phiếu chi cùng loại.
+    const p = new Loc().them('u.chi_nhanh_id = ?', x.cn);
+    locNgay(p, c, 'u.luc');
     const chiPhi = await x.db.q<{ ten: string; so_tien: number }>(
-      `select case p.loai when 'khac' then coalesce(g.dien_giai, p.dien_giai) else p.loai end as ten, sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end)::bigint as so_tien
-         from phieu_quy p left join phieu_quy g on g.id = p.dao_cua_id ${p.sql} and ((p.chieu = 'chi') = (p.dao_cua_id is null)) group by 1 having sum(case p.chieu when 'chi' then p.so_tien else -p.so_tien end) <> 0 order by 2 desc`,
+      `select u.ten, sum(u.tien)::bigint as so_tien from (
+         select p.chi_nhanh_id, p.thoi_gian as luc, case p.chieu when 'chi' then p.so_tien else -p.so_tien end as tien, case p.loai when 'khac' then coalesce(l.ten, g.dien_giai, p.dien_giai) else p.loai end as ten
+           from phieu_quy p left join phieu_quy g on g.id = p.dao_cua_id left join loai_thu_chi l on l.id = p.loai_thu_chi_id where p.hach_toan and ((p.chieu = 'chi') = (p.dao_cua_id is null))
+         union all select v.chi_nhanh_id, v.luc, v.tien, v.ten from ${CHI_PHI_DV} v) u ${p.sql}
+       group by 1 having sum(u.tien) <> 0 order by 2 desc`,
       p.ts,
     );
     // Mười hai khoản lớn nhất, còn lại gộp một dòng. Khoản âm là phiếu của kỳ trước bị hủy trong kỳ này.

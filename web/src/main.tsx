@@ -31,6 +31,7 @@ const BaoHanh = tre(() => import('./trang/BaoHanh.tsx'), 'BaoHanh');
 const DoiTac = tre(() => import('./trang/DoiTac.tsx'), 'default');
 const NhomKhach = tre(() => import('./trang/NhomKhach.tsx'), 'NhomKhach');
 const SoQuy = tre(() => import('./trang/SoQuy.tsx'), 'SoQuy');
+const MuaDichVu = tre(() => import('./trang/MuaDichVu.tsx'), 'MuaDichVu');
 const GiaoHang = tre(() => import('./trang/GiaoHang.tsx'), 'GiaoHang');
 const HangHoa = tre(() => import('./trang/HangHoa.tsx'), 'default');
 const BangGia = tre(() => import('./trang/HangHoa.tsx'), 'BangGia');
@@ -92,7 +93,16 @@ const MENU: [string, Muc[]][] = [
       ['Bảo hành, sửa chữa', '/bao-hanh', ['bao_hanh.sua'], 'dung_bao_hanh'],
     ],
   ],
-  ['Mua hàng', [phieu('DN'), phieu('PN'), phieu('TN'), ['Nhà cung cấp', '/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']]]],
+  [
+    'Mua hàng',
+    [
+      phieu('DN'),
+      phieu('PN'),
+      phieu('TN'),
+      ['Mua dịch vụ', '/mua-dich-vu', LOAI.DV!.quyen],
+      ['Nhà cung cấp', '/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']],
+    ],
+  ],
   [
     'Khách hàng',
     [
@@ -434,6 +444,15 @@ function App() {
               </CanQuyen>
             }
           />
+          <Route
+            path="mua-dich-vu"
+            element={
+              <CanQuyen q={LOAI.DV!.quyen}>
+                <MuaDichVu />
+              </CanQuyen>
+            }
+          />
+          <Route path="phieu/DV" element={<Navigate to="/mua-dich-vu" replace />} />
           <Route path="phieu/:loai" element={<DanhSachPhieu />} />
           <Route path="phieu/:loai/lap" element={<LapPhieu />} />
           <Route path="doi-tac/:loai" element={<DoiTac />} />

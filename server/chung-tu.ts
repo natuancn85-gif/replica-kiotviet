@@ -364,7 +364,7 @@ export function ketThucDon(
       const [k] = await t.q<{ ten: string }>('select ten from doi_tac where id = $1 for update', [d.doi_tac_id]);
       // Không chọn tài khoản thì tiền cọc ra khỏi đúng tài khoản đã nhận.
       const [nhan] = await t.q<{ tk: string }>(
-        `select p.tai_khoan_id as tk from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 and p.loai = 'dat_coc' and p.chieu = 'thu' and k.loai = $2 and k.hoat_dong limit 1`,
+        `select p.tai_khoan_id as tk from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 and p.loai = 'dat_coc' and p.chieu = 'thu' and k.loai = $2 and k.hoat_dong and (k.chi_nhanh_ids is null or p.chi_nhanh_id = any(k.chi_nhanh_ids)) limit 1`,
         [id, LOAI_QUY[b.phuong_thuc]],
       );
       await ghiQuy(t, {
@@ -613,6 +613,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         soTien: x.soTien,
         loai: 'ban_hang',
         caCua: x.phuongThuc === 'tien_mat' ? caCua : null,
+        daNhan: matMang,
         phuongThuc: x.phuongThuc,
         taiKhoan: x.tk,
         doiTac: khach?.id,

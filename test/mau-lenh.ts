@@ -91,6 +91,15 @@ const botZalo = async (b: Bo, buoc: 'chua' | 'dan' | 'noi') => {
   if (buoc === 'noi') await b.chu.post('/api/toi/zalo/kiem', {});
 };
 
+const themLoai = async (b: Bo) => (await b.chu.post('/api/loai-thu-chi', { chieu: 'chi', ten: `Loại ${so()}` })).id as string;
+export const loaiChi = async (b: Pick<Bo, 'chu'>) => (await b.chu.get('/api/loai-thu-chi')).find((l: { chieu: string; hach_toan: boolean }) => l.chieu === 'chi' && l.hach_toan).id as string; // biome-ignore format: gọn
+/** Phiếu mua dịch vụ 5.000 đ, trả 2.000 đ, còn nợ 3.000 đ. */
+export const dvMau = (loai: string, o: object = {}) => ({ khoa_lap: khoa(), loai_thu_chi_id: loai, doi_tuong: 'ncc', tong: 5000, da_tra: 2000, cho_quy_am: true, ...o }); // biome-ignore format: gọn
+export async function haiQuy(b: Pick<Bo, 'chu'>) {
+  const ds: { id: string; loai: string }[] = await b.chu.get('/api/tai-khoan-quy');
+  return { tu_id: ds.find((k) => k.loai === 'tien_mat')!.id, den_id: ds.find((k) => k.loai === 'ngan_hang')!.id };
+}
+
 /** Lệnh ghi. Mỗi hàm tự tạo chứng từ tiền đề mới rồi trả về lệnh cần thử. */
 export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/ban-hang': (b) => ({ url: '/api/ban-hang', body: banMau(b) }),
@@ -166,6 +175,13 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     body: { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, cho_quy_am: true, dien_giai: 'Mua văn phòng phẩm' },
   }),
   'POST /api/so-quy/:id/huy': async (b) => ({ url: `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 2000, cho_quy_am: true, dien_giai: 'Sẽ hủy' })).id}/huy`, body: HUY }), // biome-ignore format: gọn
+  'POST /api/so-quy/chuyen': async (b) => ({ url: '/api/so-quy/chuyen', body: { khoa_lap: khoa(), ...(await haiQuy(b)), so_tien: 2000, cho_quy_am: true } }), // biome-ignore format: gọn
+  'POST /api/dich-vu': async (b) => ({ url: '/api/dich-vu', body: dvMau(await loaiChi(b), { nguoi_id: b.n.ncc }) }),
+  'POST /api/loai-thu-chi': () => ({ url: '/api/loai-thu-chi', body: { chieu: 'chi', ten: `Loại ${so()}` } }),
+  'PUT /api/loai-thu-chi/:id': async (b) => ({ url: `/api/loai-thu-chi/${await themLoai(b)}`, body: { ten: `Loại ${so()}`, hach_toan: false } }),
+  'DELETE /api/loai-thu-chi/:id': async (b) => ({ url: `/api/loai-thu-chi/${await themLoai(b)}` }),
+  'POST /api/nguoi-nop-nhan': () => ({ url: '/api/nguoi-nop-nhan', body: { ten: `Chủ nhà ${so()}`, sdt: '0911222333' } }),
+  'PUT /api/nguoi-nop-nhan/:id': async (b) => ({ url: `/api/nguoi-nop-nhan/${(await b.chu.post('/api/nguoi-nop-nhan', { ten: `Thợ ${so()}` })).id}`, body: { ten: `Thợ ${so()}` } }), // biome-ignore format: gọn
   'POST /api/tai-khoan-quy': () => ({ url: '/api/tai-khoan-quy', body: { loai: 'ngan_hang', ten: `Ngân hàng ${so()}` } }),
   'PUT /api/tai-khoan-quy/:id': async (b) => ({ url: `/api/tai-khoan-quy/${(await b.chu.post('/api/tai-khoan-quy', { loai: 'vi', ten: `Ví ${so()}` })).id}`, body: { loai: 'vi', ten: `Ví ${so()}` } }), // biome-ignore format: gọn
   'DELETE /api/tai-khoan-quy/:id': async (b) => ({ url: `/api/tai-khoan-quy/${(await b.chu.post('/api/tai-khoan-quy', { loai: 'vi', ten: `Ví ${so()}` })).id}` }), // biome-ignore format: gọn
@@ -371,8 +387,9 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
-      '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
-      '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
+      '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo',
+      '/api/loai-thu-chi', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung', '/api/nguoi-dung/ten', '/api/nguoi-nop-nhan', '/api/nhan-hang', '/api/nhan-vien', '/api/nhan-vien-thu-chi',
+      '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
       '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
       '/api/tai-khoan-quy', '/api/tien-ve', '/api/tien-ve/canh-bao', '/api/tien-ve/cau-hinh', '/api/tien-ve/dem', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn
@@ -389,6 +406,8 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/doi-tac': () => '/api/doi-tac?loai=khach',
   'GET /api/bang-gia/:id/gia': (b) => `/api/bang-gia/${b.n.bg}/gia`,
   'GET /api/chung-tu/:id': async (b) => `/api/chung-tu/${(await ban(b)).id}`,
+  'GET /api/so-quy/:id': async (b) =>
+    `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'thu', so_tien: 1000, dien_giai: 'Xem một phiếu' })).id}`,
   'GET /api/doi-tac/:id/so-diem': (b) => `/api/doi-tac/${b.n.khach}/so-diem`,
   'GET /api/doi-tac/:id/so-no': (b) => `/api/doi-tac/${b.n.khach}/so-no`,
   'GET /api/hang-hoa/:id': (b) => `/api/hang-hoa/${b.n.hang.id}`,

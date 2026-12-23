@@ -42,3 +42,40 @@
     white-space: normal;
   }
 }
+
+/* Phiếu thu chi, mua dịch vụ */
+.o-kem-nut {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+.o-kem-nut > .o {
+  flex: 1;
+  min-width: 0;
+}
+.da-chon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-left: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.ghi-loc {
+  margin: 0;
+}
+.o-pham-vi {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 0;
+  padding: 8px 12px;
+}
+.o-pham-vi p {
+  margin: 4px 0 0;
+}
+.o-nhom summary + .luoi2 {
+  margin-top: 10px;
+}

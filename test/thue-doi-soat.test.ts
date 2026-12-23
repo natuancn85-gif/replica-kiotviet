@@ -102,6 +102,10 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       dong: [{ don_vi_id: b.n.hang.dv, so_luong: 1, don_gia: 1000 }],
       coc: 200,
     });
+    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen']) {
+      const l = await chuanBi(b, d);
+      await chu.post(l.url, l.body);
+    }
     for (const [theo_doi, so_lo] of [
       ['lo', 'LO1'],
       ['serial', 'SK1'],
@@ -125,6 +129,8 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     quy_chung_tu: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'ban_hang'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'ban_hang'`],
     quy_no: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'thu_no'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'thu_no'`],
     coc: [`update chung_tu set coc_con = coc_con + 1 where loai = 'DH'`, `update chung_tu set coc_con = coc_con - 1 where loai = 'DH'`],
+    no_dich_vu: [`update chung_tu set tong = tong + 1 where loai = 'DV'`, `update chung_tu set tong = tong - 1 where loai = 'DV'`],
+    chuyen_quy: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'chuyen_quy' and chieu = 'thu'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'chuyen_quy' and chieu = 'thu'`],
     dong: [`update chung_tu set tong = tong + 1 where loai = 'HD'`, `update chung_tu set tong = tong - 1 where loai = 'HD'`],
   }; // biome-ignore format: gọn
   it('mọi mục đối soát đều có cách làm hỏng ở đây', async () => {
@@ -172,7 +178,7 @@ describe('1.12 số giả gửi lên không bao giờ được dùng', () => {
   beforeAll(mo);
   afterAll(() => m.don());
   const LOAI = Object.keys(GHI).filter((d) =>
-    /^POST \/api\/(ban-hang|tra-hang|doi-hang|san-xuat|nhap-hang|tra-nhap|kiem-kho|xuat-huy|chuyen-hang|dat-hang|dat-nhap)$/.test(d),
+    /^POST \/api\/(ban-hang|tra-hang|doi-hang|san-xuat|nhap-hang|tra-nhap|kiem-kho|xuat-huy|chuyen-hang|dat-hang|dat-nhap|dich-vu)$/.test(d),
   );
   // Mọi tên cột tiền của chứng từ và của dòng: gửi kèm số 1 đồng xem máy chủ có lỡ tin không.
   const gia = async () => {
@@ -186,7 +192,7 @@ describe('1.12 số giả gửi lên không bao giờ được dùng', () => {
       const r = await chu.post(l.url, l.body);
       for (const id of [r.id, r.ban?.id, r.tra?.id].filter(Boolean)) loai.add((await chu.get(`/api/chung-tu/${id}`)).loai);
     }
-    expect([...loai].sort()).toEqual(['CH', 'DH', 'DN', 'HD', 'KK', 'PN', 'SX', 'TH', 'TN', 'XH']);
+    expect([...loai].sort()).toEqual(['CH', 'DH', 'DN', 'DV', 'HD', 'KK', 'PN', 'SX', 'TH', 'TN', 'XH']);
   });
   it.each(LOAI)('%s: gửi kèm tổng, thành tiền, giá vốn, thuế giả thì kết quả y như không gửi', async (d) => {
     const g = await gia();
@@ -198,8 +204,8 @@ describe('1.12 số giả gửi lên không bao giờ được dùng', () => {
     const x = await chu.post(that.url, that.body);
     const lua = await chuanBi(b, d);
     type O = Record<string, unknown>;
-    // Chỉ chèn những ô mà lệnh không có: ô có thật (giảm giá, đơn giá, số tiền trả nhà cung cấp) là thứ người dùng gõ, có quyền riêng.
-    const doc = (x: O): O => ({ ...g.ct, ...x, ...(Array.isArray(x.dong) ? { dong: (x.dong as O[]).map((y) => ({ ...g.dong, ...y, don_gia: y.don_gia ?? undefined, giam_gia: y.giam_gia ?? undefined, ton_luc_dem: y.ton_luc_dem ?? undefined })) } : {}), giam_gia: x.giam_gia ?? undefined, tru_no: 1, tong: 1, diem_dung: undefined, ...(d.endsWith('nhap-hang') ? { da_tra: 0, chi_phi_khac: 0 } : {}) }); // biome-ignore format: gọn
+    // Chỉ chèn những ô mà lệnh không có: ô có thật (giảm giá, đơn giá, số tiền trả nhà cung cấp, số cần thanh toán của phiếu dịch vụ) là thứ người dùng gõ, có quyền riêng.
+    const doc = (x: O): O => ({ ...g.ct, ...x, ...(Array.isArray(x.dong) ? { dong: (x.dong as O[]).map((y) => ({ ...g.dong, ...y, don_gia: y.don_gia ?? undefined, giam_gia: y.giam_gia ?? undefined, ton_luc_dem: y.ton_luc_dem ?? undefined })) } : {}), giam_gia: x.giam_gia ?? undefined, tru_no: 1, tong: 1, diem_dung: undefined, ...(d.endsWith('nhap-hang') ? { da_tra: 0, chi_phi_khac: 0 } : {}), ...(d.endsWith('dich-vu') ? { tong: x.tong } : {}) }); // biome-ignore format: gọn
     const than = (d.endsWith('doi-hang') ? { ...(lua.body as O), tra: doc((lua.body as { tra: O }).tra), ban: doc((lua.body as { ban: O }).ban), tong: 1 } : doc(lua.body as O)) as O; // biome-ignore format: gọn
     const y = await chu.post(lua.url, than);
     const id = (r: O) => [r.id, (r.ban as O)?.id, (r.tra as O)?.id].filter(Boolean) as string[];

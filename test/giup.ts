@@ -167,8 +167,15 @@ export async function kiemSo(db: Db) {
   );
   await rong(`select g.id from chung_tu_dong g left join (select d.dong_goc_id, sum(d.so_luong) sl, sum(d.thanh_tien) t from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id and c.trang_thai not in ('huy','tam') where d.dong_goc_id is not null group by 1) x on x.dong_goc_id = g.id join chung_tu cha on cha.id = g.chung_tu_id
               where g.so_da_tra <> coalesce(x.sl,0) or g.tien_da_tra <> (case when cha.loai in ('DH','DN') then 0 else coalesce(x.t,0) end)`);
-  await rong(`select c.ma from chung_tu c left join phieu_quy p on p.chung_tu_id = c.id and p.loai <> 'chi_phi_nhap' where c.trang_thai <> 'tam' and c.loai in ('HD','TH','PN','TN') group by c.id
+  await rong(`select c.ma from chung_tu c left join phieu_quy p on p.chung_tu_id = c.id and p.loai <> 'chi_phi_nhap' where c.trang_thai <> 'tam' and c.loai in ('HD','TH','PN','TN','DV') group by c.id
               having abs(coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0)) <> case when c.trang_thai = 'huy' then 0 else c.da_tra - c.tru_coc end`);
+  // Phiếu mua dịch vụ: phần chưa trả nằm đúng ở nợ nhà cung cấp. Chuyển quỹ: hai phiếu bằng tiền nhau, cùng còn hoặc cùng hủy.
+  await rong(
+    `select c.ma from chung_tu c where c.loai = 'DV' and (select coalesce(sum(n.so_tien), 0) from so_no n where n.chung_tu_id = c.id) <> case when c.trang_thai = 'huy' then 0 else c.tong - c.da_tra end`,
+  );
+  await rong(
+    `select p.ma from phieu_quy p left join phieu_quy t on t.chuyen_tu_id = p.id where p.loai = 'chuyen_quy' and p.chieu = 'chi' and p.dao_cua_id is null and (t.so_tien, t.da_huy, t.chi_nhanh_id) is distinct from (p.so_tien, p.da_huy, p.chi_nhanh_id)`,
+  );
   await rong(
     `select c.ma from chung_tu c where c.loai = 'DH' and c.coc_con <> (select coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where p.chung_tu_id = c.id) - (select coalesce(sum(h.tru_coc),0) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy')`,
   );

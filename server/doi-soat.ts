@@ -62,12 +62,24 @@ const CAU: CauHoi[] = [
     ma: 'quy_chung_tu',
     ten: 'Tiền ghi trên chứng từ với phiếu thu, chi',
     sql: `select c.ma as ten, case when c.trang_thai = 'huy' then 0 when c.loai in ('HD','TN') then c.da_tra - c.tru_coc else -(c.da_tra + c.chi_phi_khac) end as so_sach, coalesce((select sum(${CO_DAU}) from phieu_quy p where p.chung_tu_id = c.id), 0) as chung_tu
-      from chung_tu c where c.loai in ('HD','TH','PN','TN') and c.trang_thai <> 'tam' and ${CN('c.chi_nhanh_id')}`,
+      from chung_tu c where c.loai in ('HD','TH','PN','TN','DV') and c.trang_thai <> 'tam' and ${CN('c.chi_nhanh_id')}`,
   },
   {
     ma: 'quy_no',
     ten: 'Phiếu thu nợ, trả nợ với sổ nợ',
     sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select abs(sum(n.so_tien)) from so_no n where n.phieu_id = p.id), 0) as chung_tu from phieu_quy p where p.loai in ('thu_no','tra_no') and ${CN('p.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'no_dich_vu',
+    ten: 'Phần còn nợ của phiếu mua dịch vụ với sổ nợ',
+    sql: `select c.ma as ten, case when c.trang_thai = 'huy' then 0 else c.tong - c.da_tra end as so_sach, coalesce((select sum(n.so_tien) from so_no n where n.chung_tu_id = c.id), 0) as chung_tu
+      from chung_tu c where c.loai = 'DV' and ${CN('c.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'chuyen_quy',
+    ten: 'Hai phiếu của mỗi lần chuyển quỹ',
+    sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select t.so_tien from phieu_quy t where t.chuyen_tu_id = p.id and t.da_huy = p.da_huy and t.chi_nhanh_id = p.chi_nhanh_id), 0) as chung_tu
+      from phieu_quy p where p.loai = 'chuyen_quy' and p.chieu = 'chi' and p.dao_cua_id is null and ${CN('p.chi_nhanh_id')}`,
   },
   {
     ma: 'coc',

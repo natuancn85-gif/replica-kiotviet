@@ -11,6 +11,9 @@ export interface TaiKhoanQuy {
   ngan_hang: string;
   chu_tai_khoan: string;
   hoat_dong: boolean;
+  /** Chi nhánh được dùng tài khoản này. Trống là mọi chi nhánh. */
+  chi_nhanh_ids: string[] | null;
+  ghi_chu: string;
 }
 
 /** Vẽ mã QR thành SVG, dùng chung cho màn hình và bản in. */

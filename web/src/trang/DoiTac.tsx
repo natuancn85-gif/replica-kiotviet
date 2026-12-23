@@ -373,6 +373,7 @@ const LOAI_NO: Record<string, string> = {
   tra_hang: 'Trả hàng',
   nhap_hang: 'Nhập hàng',
   tra_nhap: 'Trả hàng nhập',
+  mua_dich_vu: 'Mua dịch vụ',
   thu_no: 'Thu nợ',
   tra_no: 'Trả nợ',
   dieu_chinh: 'Điều chỉnh',
@@ -417,6 +418,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
               ? [
                   ['PN', 'Nhập hàng'],
                   ['TN', 'Trả hàng nhập'],
+                  ['DV', 'Mua dịch vụ'],
                 ]
               : []) as [string, string][]),
           ['no', khach ? 'Nợ cần thu' : giao ? 'Sổ quyết toán' : 'Nợ cần trả'],
@@ -452,7 +454,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
           {khach && r.sdt && <DongYZalo key={r.sdt} id={r.id} />}
         </div>
       )}
-      {['HD', 'TH', 'PN', 'TN'].includes(tab) && (
+      {['HD', 'TH', 'PN', 'TN', 'DV'].includes(tab) && (
         <Bang<PhieuTrongDanhSach>
           url="/api/chung-tu"
           loc={{ loai: tab, doi_tac: r.id }}
