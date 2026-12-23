@@ -2,7 +2,7 @@
 // và số tồn, số nợ, số quỹ bằng đúng số do bài thử tự cộng riêng bằng tay (2.21).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doiSoat } from '../server/doi-soat.ts';
-import { dung, HUY, khoa, kiemSo, type May, type Nguoi, taoHang } from './giup.ts';
+import { dung, HUY, homNay, khoa, kiemSo, type May, type Nguoi, taoHang } from './giup.ts';
 
 const BUOC = Number(process.env.NGAU_NHIEN_BUOC ?? 300);
 const HAT = (process.env.NGAU_NHIEN_HAT ?? '20261222,7').split(',').map(Number);
@@ -53,6 +53,9 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
     const ncc: string[] = [];
     for (let i = 0; i < 2; i++) ncc.push((await chu.post('/api/doi-tac', { loai: 'ncc', ten: `Nguồn ${i}` })).id);
 
+    const qua = await taoHang(chu, 'Quà tặng', { gia_ban: 7000, ton_dau: 40, gia_von_dau: 5000 });
+    const km = (await chu.post('/api/khuyen-mai', { ten: 'Tặng quà', pham_vi: 'hoa_don', hinh_thuc: 'tang_hang', tu_ngay: homNay(), den_ngay: homNay(), bac: [{ tien_tu: 60_000, qua: [qua.dv], so_luong: 1 }] })).id; // biome-ignore format: gọn
+
     const may = await taoHang(chu, 'Máy có số khung', { gia_ban: 1_500_000, theo_doi: 'serial' });
     let soKhung = 0;
     await m.db.q(`insert into nguoi_dung_chi_nhanh select id, $1 from nguoi_dung where ten_dang_nhap = 'chu'`, [m.b]);
@@ -60,7 +63,7 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
     const tonKia = new Map<string, number>();
 
     // Sổ tay của bài thử, cộng độc lập với máy chủ. Số lượng theo phần nghìn.
-    const ton = new Map([...hang.map((h) => [h.id, 40_000] as const), [may.id, 0]]);
+    const ton = new Map([...[...hang, qua].map((h) => [h.id, 40_000] as const), [may.id, 0]]);
     const no = new Map([...khach, ...ncc].map((k) => [k, 0]));
     let quy = 0;
     const phieu: Phieu[] = [];
@@ -82,7 +85,10 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
         const giam = r() < 0.3 ? so(0, Math.min(tienHang, 5000)) : 0;
         const tong = tienHang - giam;
         const dua = k ? so(0, tong) : tong + so(0, 3) * 1000;
-        const x = await chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), khach_id: k, giam_gia: giam, dong, thanh_toan: dua ? [{ phuong_thuc: 'tien_mat', so_tien: dua }] : [] }); // biome-ignore format: gọn
+        const tang = tienHang >= 60_000 && r() < 0.7;
+        if (tang) ds.push({ h: qua, sl: 1 });
+        const guiQua = tang ? [{ don_vi_id: qua.dv, so_luong: 1, don_gia: 7000, giam_gia: 7000, qua_km_id: km }] : [];
+        const x = await chu.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), khach_id: k, giam_gia: giam, dong: [...dong, ...guiQua], thanh_toan: dua ? [{ phuong_thuc: 'tien_mat', so_tien: dua }] : [] }); // biome-ignore format: gọn
         if (x.status === 200) {
           const thu = Math.min(dua, tong);
           const p = { id: x.body.id, loai: 'HD', ton: luong(ds, -1), no: k ? ([k, tong - thu] as [string, number]) : undefined, quy: thu };

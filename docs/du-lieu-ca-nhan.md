@@ -8,6 +8,7 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 | Khách hàng, ô không bắt buộc | Ngày sinh, giới tính, số căn cước, ảnh | Chúc sinh nhật, lập hợp đồng hoặc hóa đơn cần căn cước, nhận mặt khách quen | Chỉ người có quyền khách hàng hoặc quyền xuất dữ liệu | Tới khi khách yêu cầu xóa |
 | Khách hàng, thông tin xuất hóa đơn | Tên người mua, tên công ty, mã số thuế, địa chỉ, số căn cước, số hộ chiếu, email, điện thoại, ngân hàng, số tài khoản | Xuất hóa đơn theo yêu cầu của khách | Như trên | Tới khi khách yêu cầu xóa |
 | Khách hàng, nơi nhận hàng khác | Người nhận, điện thoại, địa chỉ của tối đa 20 nơi | Giao hàng | Như trên | Tới khi khách yêu cầu xóa |
+| Khách được tặng, mua voucher | Mã voucher gắn với khách | Biết đã phát mã cho ai | Người có quyền sửa khuyến mại, chỉ thấy khách của chi nhánh đang xem | Mã giữ lại; tên khách mất khi khách yêu cầu xóa |
 | Người nhận hàng | Tên, điện thoại, địa chỉ | Giao hàng | Người có quyền giao hàng | Như trên |
 | Nhà cung cấp, bên giao hàng | Tên, điện thoại, địa chỉ, email, tên công ty, mã số thuế, số căn cước, ảnh | Mua hàng, công nợ | Người có quyền nhập hàng; số căn cước, ảnh chỉ người có quyền sửa nhà cung cấp hoặc quyền xuất dữ liệu | Khi còn làm ăn, sau đó 10 năm theo chứng từ |
 | Nhân viên | Tên, điện thoại, email, ngày làm, lương | Chấm công, trả lương, phân quyền | Người có quyền chấm công, lương | 10 năm sau khi nghỉ, theo chứng từ lương |

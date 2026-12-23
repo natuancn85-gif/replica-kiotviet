@@ -65,7 +65,7 @@ export function KhuyenMai() {
         <OTim gt={q} doi={datQ} goiY="Tìm theo mã hoặc tên" />
         <select aria-label="Lọc tình trạng" style={{ width: 'auto' }} value={tt} onChange={(e) => datTt(e.target.value)}>
           <option value="">Mọi tình trạng</option>
-          <option value="chay">Đang chạy</option>
+          <option value="chay">Còn trong hạn</option>
           <option value="chua_toi">Chưa tới ngày</option>
           <option value="het_han">Hết hạn</option>
           <option value="dung">Đã dừng</option>
