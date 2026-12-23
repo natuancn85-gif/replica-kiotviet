@@ -1,4 +1,6 @@
 // Luật ở quầy: hóa đơn ghi cho ai, đã mở ca chưa, khách đủ mức mua thì vào nhóm nào.
+import type { z } from 'zod';
+import type { zGiao } from './chung-tu.ts';
 import type { BangChungTu, Tx } from './db.ts';
 import { Loi, sai } from './loi.ts';
 import type { NguCanh } from './ngu-canh.ts';
@@ -33,6 +35,14 @@ export async function caCuaPhieuDao(t: Tx, hoaDon: string) {
     [hoaDon],
   );
   return p?.ca ?? null;
+}
+
+/** Ghi đơn giao đi kèm hóa đơn vừa bán. */
+export async function luuGiao(t: Tx, hoaDon: string, g: z.infer<typeof zGiao>, thuHo: number) {
+  await t.q(
+    `insert into giao_hang (chung_tu_id, doi_tac_id, nguoi_nhan, sdt, dia_chi, ma_van_don, phi, thu_ho, hen_giao, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [hoaDon, g.doi_tac_id ?? null, g.nguoi_nhan, g.sdt, g.dia_chi, g.ma_van_don, g.phi, g.thu_ho ? thuHo : 0, g.hen_giao ?? null, g.ghi_chu],
+  );
 }
 
 /** Nhóm khách có mức "tổng mua từ" thì tự xếp; khách đang ở nhóm xếp tay thì giữ nguyên. */

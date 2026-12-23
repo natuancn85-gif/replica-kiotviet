@@ -23,7 +23,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import type { DoiTac, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
-import { menhGia, phanTram, tienDong, tinhThanhToan } from '../../../shared/tinh.ts';
+import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
 import { doiChiNhanh, gio, gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { boCho, danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang, xoaNho } from '../mat-mang.ts';
@@ -185,7 +185,7 @@ export default function BanHang() {
           nguoiBan: laSua ? (c.nguoi_ban_id ?? '') : '',
           ...(laSua
             ? {
-                thayCho: { id: c.id, ma: c.ma },
+                thayCho: { id: c.id, ma: c.ma, no: c.tong - c.da_tra },
                 tuNhap: true,
                 tra: c.quy
                   .filter((q) => q.chieu === 'thu')
@@ -250,6 +250,9 @@ export default function BanHang() {
     loiTra = (e as Error).message;
   }
   const no = phaiThu - tt.daTra;
+  const thuHo = h.giao?.thu_ho ? tienThuHo(no, (h.khach?.no ?? 0) - (h.thayCho?.no ?? 0)) : 0;
+  // Khách đã trả trước thì bên giao chỉ thu phần còn thiếu thật.
+  const truTruoc = h.giao?.thu_ho && no > 0 ? no - thuHo : 0;
   const chenh = tra0 ? kq.tong - h.doi!.ghiNo - tra0.hoan : 0;
   const quaNo = !!h.khach?.noToiDa && no > 0 && !tra0 && h.khach.no + no > h.khach.noToiDa;
   const ck = h.doi
@@ -359,7 +362,7 @@ export default function BanHang() {
     ghi_chu: h.ghiChu,
     kenh: h.kenh,
     diem_dung: kq.diem,
-    giao: h.giao && { ...h.giao, doi_tac: h.giao.ten, thu_ho: h.giao.thu_ho ? Math.max(0, no) : 0 },
+    giao: h.giao && { ...h.giao, doi_tac: h.giao.ten, thu_ho: thuHo },
     dong: h.dong.map((d, i) => ({
       ten: d.ten,
       ten_don_vi: d.donVi,
@@ -405,7 +408,7 @@ export default function BanHang() {
         kenh: h.kenh ?? '',
         diem_dung: kq.diem,
         giao: h.giao
-          ? { ...h.giao, doi_tac_id: h.giao.doi_tac_id || null, hen_giao: h.giao.hen_giao || null, thu_ho: h.giao.thu_ho && no > 0, ten: undefined }
+          ? { ...h.giao, doi_tac_id: h.giao.doi_tac_id || null, hen_giao: h.giao.hen_giao || null, thu_ho: thuHo > 0, ten: undefined }
           : null,
         thanh_toan: tra.filter((t) => t.so_tien > 0).map((t) => roTaiKhoan(taiKhoan, t)),
         dong: h.dong.map((d, i) => ({
@@ -445,7 +448,7 @@ export default function BanHang() {
         bao(`Đang mất mạng. Đã giữ hóa đơn ${vnd(kq.tong)} đ trên máy, có mạng sẽ tự gửi${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}`);
       else
         bao(
-          `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${no ? `. ${h.giao?.thu_ho ? 'Bên giao thu hộ' : 'Còn nợ'} ${vnd(no)} đ` : ''}`,
+          `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${thuHo ? `. Bên giao thu hộ ${vnd(thuHo)} đ` : ''}${truTruoc ? `. Trừ vào tiền khách trả trước ${vnd(truTruoc)} đ` : ''}${no && !thuHo && !truTruoc ? `. Còn nợ ${vnd(no)} đ` : ''}`,
         );
       await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
     });
@@ -1097,9 +1100,15 @@ export default function BanHang() {
                 Chia nhiều phương thức
               </button>
               <div className="cap">
+                {truTruoc > 0 && (
+                  <>
+                    <span>Trừ vào tiền khách trả trước</span>
+                    <b>{vnd(truTruoc)}</b>
+                  </>
+                )}
                 <b>{no > 0 ? (h.giao?.thu_ho ? 'Bên giao thu hộ' : 'Còn nợ') : 'Tiền thừa'}</b>
                 <b className={no > 0 ? 'am' : ''} data-thua>
-                  {vnd(no > 0 ? no : tt.thua)}
+                  {vnd(no > 0 ? no - truTruoc : tt.thua)}
                 </b>
               </div>
             </>

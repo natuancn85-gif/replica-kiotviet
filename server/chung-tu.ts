@@ -3,14 +3,26 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../shared/khuyen-mai.ts';
-import { chiaTron, docThapPhan, ghiThapPhan, nghin, phanBo, phanTram, thueTrong, tienTraDong, tinhHoaDon, tinhThanhToan } from '../shared/tinh.ts';
+import {
+  chiaTron,
+  docThapPhan,
+  ghiThapPhan,
+  nghin,
+  phanBo,
+  phanTram,
+  thueTrong,
+  tienThuHo,
+  tienTraDong,
+  tinhHoaDon,
+  tinhThanhToan,
+} from '../shared/tinh.ts';
 import type { BangChungTu, BangDoiTac, BangDong, Tx } from './db.ts';
 import { soatKiemKho } from './kiem-kho.ts';
 import { demLo, type HangLo, nhanLo, nhapLo, traLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
 import { baoMatMang, gopKho, soatMatMang } from './mat-mang.ts';
 import { can, docThietLap, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
-import { caCuaPhieuDao, canMoCa, huyCuaKhach, nguoiBan, xepNhom } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, xepNhom } from './quay.ts';
 import { type BangTon, daoChungTu, ghiDiem, ghiKho, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 const TIEN_MAX = 1_000_000_000_000;
@@ -643,13 +655,14 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       .join(', ');
     const daTra = tt.daTra + truCoc;
     const conNo = kq.tong - daTra;
+    const thuHo = tienThuHo(conNo, khach?.no ?? 0);
     if (conNo > 0 && !khach) throw vuong('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
     if (conNo > 0) can(c, 'ban.no', 'Bạn không có quyền cho khách nợ');
     if (!matMang && conNo > 0 && khach!.no_toi_da && khach!.no + conNo > khach!.no_toi_da)
       throw vuong(`Khách ${khach!.ten} đang nợ ${tien(khach!.no)}, thêm ${tien(conNo)} là vượt hạn mức ${tien(khach!.no_toi_da)}`);
     if (b.giao) {
-      if (b.giao.thu_ho && (!b.giao.doi_tac_id || conNo <= 0))
-        throw sai(conNo > 0 ? 'Chọn bên giao hàng để nhờ thu hộ' : 'Khách đã trả đủ nên không có tiền thu hộ');
+      if (b.giao.thu_ho && (!b.giao.doi_tac_id || !thuHo))
+        throw sai(thuHo ? 'Chọn bên giao hàng để nhờ thu hộ' : 'Khách đã trả đủ nên không có tiền thu hộ');
       if (b.giao.doi_tac_id) await kiemDoiTac(t, c, b.giao.doi_tac_id, 'giao_hang');
       else if (b.giao.phi) throw sai('Chọn bên giao hàng để ghi phí giao');
     }
@@ -723,22 +736,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       for (const p of tp) await xuatLo(t, cho, p, p.sl, null, matMang ? 'ban_mem' : 'ban');
     }
     if (vc?.so_lan === 1) await t.q('update voucher set chung_tu_id = $2 where id = $1', [vc.id, id]);
-    if (b.giao)
-      await t.q(
-        `insert into giao_hang (chung_tu_id, doi_tac_id, nguoi_nhan, sdt, dia_chi, ma_van_don, phi, thu_ho, hen_giao, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [
-          id,
-          b.giao.doi_tac_id ?? null,
-          b.giao.nguoi_nhan,
-          b.giao.sdt,
-          b.giao.dia_chi,
-          b.giao.ma_van_don,
-          b.giao.phi,
-          b.giao.thu_ho ? conNo : 0,
-          b.giao.hen_giao ?? null,
-          b.giao.ghi_chu,
-        ],
-      );
+    if (b.giao) await luuGiao(t, id, b.giao, thuHo);
     if (don) await giaoDon(t, don, b.dong, truCoc);
     if (khach) await ghiNo(t, { doiTac: khach.id, loai: 'ban_hang', soTien: conNo, chungTu: id, ma });
     const caCua = goc && (await caCuaPhieuDao(t, goc.id));

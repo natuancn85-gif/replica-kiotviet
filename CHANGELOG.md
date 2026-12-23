@@ -27,6 +27,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 **Giao hàng, báo cáo**
 
+- Khách đã trả trước tiền thì số nhờ bên giao thu hộ tự trừ phần trả trước, màn bán ghi rõ dòng **Trừ vào tiền khách trả trước**. Trước đây app ghi thu hộ cả hóa đơn, đến lúc bấm Đã giao xong lại báo số thu hộ sai.
 - Bấm vào đơn giao thấy người nhận, điện thoại, địa chỉ. Bấm **Đã giao xong** thì luôn hỏi lại.
 - Phân tích theo kênh bán: hàng trả tính vào đúng kênh của hóa đơn, tổng các kênh không còn vượt 100%.
 

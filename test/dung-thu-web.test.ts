@@ -178,6 +178,32 @@ it('gõ đủ tên, mã hay số điện thoại khách thì khách đó đứng
   );
 });
 
+it('khách đã trả trước: bên giao chỉ thu hộ phần còn thiếu thật, giao xong không báo lệch; trả trước đủ thì không có thu hộ', async () => {
+  const h = await taoHang(chu, 'Hàng giao trả trước', { gia_ban: 100_000, ton_dau: 20 });
+  const b = await chu.post('/api/doi-tac', { loai: 'giao_hang', ten: 'Bên giao trả trước' });
+  const lam = async (traTruoc: number) => {
+    const k = await chu.post('/api/doi-tac', { loai: 'khach', ten: `Khách trả trước ${traTruoc}` });
+    await chu.post(`/api/doi-tac/${k.id}/thanh-toan`, { khoa_lap: khoa(), so_tien: traTruoc, cho_tra_truoc: true });
+    const giao = { doi_tac_id: b.id, nguoi_nhan: 'A', sdt: '', dia_chi: 'B', phi: 0, thu_ho: true };
+    const r = await chu.thu('POST', '/api/ban-hang', {
+      khoa_lap: khoa(),
+      khach_id: k.id,
+      giao,
+      dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 100_000 }],
+    });
+    return { k, r };
+  };
+  const { k, r } = await lam(15_000);
+  expect(r.status).toBe(200);
+  expect((await chu.get(`/api/chung-tu/${r.body.id}`)).giao.thu_ho).toBe(185_000);
+  expect((await chu.thu('POST', `/api/giao-hang/${r.body.id}/trang-thai`, { trang_thai: 'da_giao' })).status).toBe(200);
+  const no = async (id: string) => (await m.db.q<{ no: number }>('select no from doi_tac where id = $1', [id]))[0]!.no;
+  expect([await no(k.id), await no(b.id)]).toEqual([0, -185_000]);
+  const du = await lam(200_000);
+  expect([du.r.status, du.r.body.loi]).toEqual([400, 'Khách đã trả đủ nên không có tiền thu hộ']);
+  await khop();
+});
+
 describe('đổi loại một món đang nằm trong combo hoặc công thức', () => {
   const doi = async (id: string, o: object) => {
     const h = await chu.get(`/api/hang-hoa/${id}`);

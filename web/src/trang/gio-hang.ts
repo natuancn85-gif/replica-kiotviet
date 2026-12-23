@@ -79,7 +79,8 @@ export interface HoaDon {
   ghiChu: string;
   bangGia: string;
   nguoiBan: string;
-  thayCho?: { id: string; ma: string };
+  /** Hóa đơn cũ đang sửa; no là phần khách còn thiếu của nó, sẽ được bỏ ra khi hóa đơn cũ bị hủy. */
+  thayCho?: { id: string; ma: string; no?: number };
   don?: { id: string; ma: string; coc: number };
   giamTay?: boolean;
   /** Chia hai cách trả: người bán đã tự gõ số tiền của cách thứ hai. */

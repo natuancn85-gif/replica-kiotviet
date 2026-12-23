@@ -151,6 +151,8 @@ export const boDau = (s: string): string =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+/** Tiền nhờ bên giao thu hộ: phần khách còn thiếu của hóa đơn, sau khi trừ tiền khách đã trả trước (nợ đang âm). */
+export const tienThuHo = (conThieu: number, noTruoc: number) => Math.max(0, Math.min(conThieu, noTruoc + conThieu));
 /** Những người, món có tên chứa chữ đang gõ ở ô tìm, không phân biệt dấu. */
 export const locTen = <T extends { ten: string }>(ds: T[] | undefined, q: string) => ds?.filter((n) => boDau(n.ten).includes(boDau(q)));
 
