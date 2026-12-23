@@ -24,7 +24,19 @@ import {
   maNgan,
   taoMatKhau,
 } from '../mat-khau.ts';
-import { canVuaXin, conDuocDung, DANG_XUAT_XA, doiDau, duyetMay, guiMaChoChu, type KetQuaMay, khopMa, MAY_DA_DUYET, xinVao } from '../may.ts';
+import {
+  baoDuMay,
+  canVuaXin,
+  conDuocDung,
+  DANG_XUAT_XA,
+  doiDau,
+  duyetMay,
+  guiMaChoChu,
+  type KetQuaMay,
+  khopMa,
+  MAY_DA_DUYET,
+  xinVao,
+} from '../may.ts';
 import { type Bien, docThietLap, type NguoiDung, nhatKy } from '../ngu-canh.ts';
 import { xepHang } from '../xep-hang.ts';
 import { body, type C, zId } from './chung.ts';
@@ -246,6 +258,8 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     }
     return { n, quen: !!quen };
   };
+  /** Tin báo cho chủ, không bắt người đăng nhập đợi Zalo trả lời. */
+  const baoNgam = (kq: KetQuaMay) => void guiMaChoChu(db, ch.khoaMaHoa, kq).catch(() => undefined);
   const vaoBangMatKhau = async (c: Context, b: z.infer<typeof zVao>) => {
     const ip = ipCua(c);
     const { n, quen } = await soMatKhauVao(c, b, ip);
@@ -258,7 +272,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     const bamMoi = canBamLai(n.mat_khau) ? await taoMatKhau(b.mat_khau) : null;
     const tenM = tenMay(c.req.header('user-agent') ?? '');
     let mayMoi: string | undefined;
-    const { xong, kq } = await db.tx(async (t): Promise<{ xong?: () => void; kq: KetQuaMay }> => {
+    const vaoTrongTx = async (t: Tx): Promise<{ xong?: () => void; kq: KetQuaMay }> => {
       if (bamMoi) await t.q('update nguoi_dung set mat_khau = $2 where id = $1', [n.id, bamMoi]);
       // Vào từ máy quen thì giữ nguyên số lần sai của máy lạ, để người đang dò không được đếm lại từ đầu.
       if (!quen) await t.q('update nguoi_dung set sai_lien_tiep = 0, khoa_den = null where id = $1', [n.id]);
@@ -283,10 +297,14 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       mayMoi ??= await vaoMay(t, c, n.id, may as string);
       await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
       return { kq, xong: await capPhien(t, c, n.id, may as string, b.duy_tri) };
+    };
+    const { xong, kq } = await db.tx(vaoTrongTx).catch(async (e) => {
+      if (n.ma2_bat && e instanceof Loi && e.trangThai === 409) baoNgam(await db.tx((t) => baoDuMay(t, { nguoi: n.id, ten: n.ten, may: tenM, ip })));
+      throw e;
     });
     giuMay(c, mayMoi);
-    const daGui = await guiMaChoChu(db, ch.khoaMaHoa, kq);
-    if (!xong) return c.json({ cho_ma_may: true, nguoi_dung_id: n.id, da_gui_zalo: daGui });
+    if (!xong) return c.json({ cho_ma_may: true, nguoi_dung_id: n.id, da_gui_zalo: await guiMaChoChu(db, ch.khoaMaHoa, kq) });
+    baoNgam(kq);
     xong();
     return c.json({ ok: true, co_pin: !!n.pin });
   };

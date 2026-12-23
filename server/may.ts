@@ -106,7 +106,7 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
         ip: m.ip,
         nang: true,
       });
-      if (!(await daNoiZalo(t)) || (await demGio(t, `tin_ma_may|${m.nguoi}`)) > TIN_GIO) return { duoc: true };
+      if (!(await conTinZalo(t, m.nguoi))) return { duoc: true };
       return {
         duoc: true,
         tin: `Sổ Quầy: ${n.ten} (${n.ten_dang_nhap}) vừa vào máy mới bằng mã hai bước.\nMáy: ${m.may}\nLúc: ${luc()}\nKhông phải bạn thì vào Thiết lập, An ninh gỡ máy này và đổi mật khẩu ngay.`,
@@ -128,15 +128,8 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
         and thiet_bi_id not in (select thiet_bi_id from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is null and xin_luc is not null order by xin_luc desc limit $2)`,
     [m.nguoi, CHO_TOI_DA],
   );
-  if (!d.xin_luc) {
-    const lan = await demGio(t, `bao_ma_may|${m.nguoi}`);
-    const bao =
-      lan <= TIN_GIO
-        ? `${n.ten} xin vào trên máy mới: ${m.may}`
-        : `Tài khoản của ${n.ten} bị xin vào từ hơn ${TIN_GIO} máy trong một giờ. Nếu không phải ${n.ten}, hãy đổi mật khẩu của tài khoản này`;
-    if (lan <= TIN_GIO + 1) await suKien(t, 'may_la', bao, { nguoi: m.nguoi, ip: m.ip, nang: true });
-  }
-  if (!gui || !(await daNoiZalo(t)) || (await demGio(t, `tin_ma_may|${m.nguoi}`)) > TIN_GIO) return { duoc: false };
+  if (!d.xin_luc) await baoXin(t, m, n.ten, `${n.ten} xin vào trên máy mới: ${m.may}`);
+  if (!gui || !(await conTinZalo(t, m.nguoi))) return { duoc: false };
   const [{ dang }] = (await t.q<{ dang: number }>('select count(*)::int as dang from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is not null', [
     m.nguoi,
   ])) as [{ dang: number }];
@@ -152,6 +145,29 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
     ].join('\n'),
   };
 }
+
+/** Ghi báo động có máy xin vào. Quá hạn mỗi giờ thì gộp thành một dòng cuối. */
+async function baoXin(t: Tx, m: { nguoi: string; ip: string }, ten: string, cau: string) {
+  const lan = await demGio(t, `bao_ma_may|${m.nguoi}`);
+  const bao =
+    lan <= TIN_GIO
+      ? cau
+      : `Tài khoản của ${ten} bị xin vào từ hơn ${TIN_GIO} máy trong một giờ. Nếu không phải ${ten}, hãy đổi mật khẩu của tài khoản này`;
+  if (lan <= TIN_GIO + 1) await suKien(t, 'may_la', bao, { nguoi: m.nguoi, ip: m.ip, nang: true });
+}
+
+/**
+ * Chủ gõ đúng mật khẩu và mã hai bước ở máy thứ ba nên bị chặn. Gọi sau khi giao dịch đăng nhập đã hủy, nếu không báo động mất theo.
+ * Trả về tin cần gửi về Zalo.
+ */
+export async function baoDuMay(t: Tx, m: { nguoi: string; ten: string; may: string; ip: string }): Promise<KetQuaMay> {
+  const cau = `${m.ten} gõ đúng mật khẩu và mã hai bước trên máy lạ ${m.may}, bị chặn vì đã đủ ${SO_MAY} máy`;
+  await baoXin(t, m, m.ten, `${cau}. Nếu không phải bạn thì đổi mật khẩu và bật lại mã hai bước`);
+  if (!(await conTinZalo(t, m.nguoi))) return { duoc: false };
+  return { duoc: false, tin: `Sổ Quầy: ${cau}.\nLúc: ${luc()}\nKhông phải bạn thì đổi mật khẩu và bật lại mã hai bước ngay.` };
+}
+
+const conTinZalo = async (t: Tx, nguoi: string) => (await daNoiZalo(t)) && (await demGio(t, `tin_ma_may|${nguoi}`)) <= TIN_GIO;
 
 /** Cộng một lần vào bộ đếm một giờ, trả về số lần tính cả lần này. */
 async function demGio(t: Tx, khoa: string) {

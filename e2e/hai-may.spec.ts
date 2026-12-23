@@ -164,5 +164,14 @@ test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; m
   await moi.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc));
   await moi.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(moi.getByText('Giỏ hàng trống')).toBeVisible();
-  for (const p of [dt, hai, ba, moi]) await p.context().close();
+  // Máy thứ ba của chủ: nói rõ phải gỡ một máy, và xóa mã đã dùng khỏi ô để không bấm lại mã cũ.
+  const chuBa = await mayKhac(browser);
+  await nhap(chuBa, 'chu');
+  await chuBa.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc + 1));
+  await chuBa.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(chuBa.getByRole('alert')).toContainText('gỡ một máy cũ');
+  await expect(chuBa.getByLabel(/^Mã 6 số trong ứng dụng/)).toHaveValue('');
+  await sach(chuBa);
+  await chup(chuBa, '9-chu-du-hai-may');
+  for (const p of [dt, hai, ba, moi, chuBa]) await p.context().close();
 });

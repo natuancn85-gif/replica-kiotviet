@@ -71,8 +71,9 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
       await viec();
     } catch (x) {
       datLoi((x as Error).message);
-      // Mất mạng, hay chờ chủ gỡ máy cũ: mã vẫn đúng, để nguyên cho bấm lại.
-      if (![0, 409].includes((x as LoiApi).ma)) datMa('');
+      // Mất mạng, hay chờ chủ gỡ máy cũ: mã vẫn đúng, để nguyên cho bấm lại. Mã hai bước thì máy chủ đã nhận là hết dùng.
+      const ma = (x as LoiApi).ma;
+      if (ma !== 0 && (ma !== 409 || buoc === 'ma2')) datMa('');
     } finally {
       datDang(false);
     }

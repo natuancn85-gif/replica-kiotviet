@@ -29,6 +29,7 @@ beforeEach(async () => {
   await m.db.q('delete from su_kien');
   await m.db.q('delete from chan_thu');
   await m.db.q('delete from zalo_bot');
+  await m.db.q('update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_buoc = 0, ma2_sai = 0');
   z.da.gui.length = 0;
   z.da.den.length = 0;
   z.da.hong = false;
@@ -190,7 +191,6 @@ describe('máy lạ', () => {
     expect(await dsXin(chu)).toEqual([]);
     expect(await la.vao('ketoan', MK, { ma2: ma2Buoc(k, buoc + 1) })).toMatchObject({ cho_ma_may: true });
     expect((await la.goMa('ketoan', (await dsXin(chu))[0]!.ma)).ma).toBe(200);
-    await m.db.q('update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_buoc = 0');
   });
   it('chủ gõ đúng mã hai bước thì vào máy mới luôn, chỉ một lần hỏi mã; vẫn trong hạn 2 máy và vẫn được báo', async () => {
     const chu = await chuVao();
@@ -215,6 +215,12 @@ describe('máy lạ', () => {
     expect(du.ma).toBe(409);
     expect(du.chu).toContain('gỡ một máy cũ');
     expect(await ba.toi()).toBe(401);
+    // Bị chặn thì chủ vẫn được báo, và không bị ngập khi thử nhiều lần.
+    const chan = () => m.db.q(`select mo_ta from su_kien where nang and mo_ta like '%bị chặn vì đã đủ 2 máy%'`);
+    expect(await chan()).toHaveLength(1);
+    for (let i = 0; i < 7; i++) expect((await ba.vao('chu', MK, await maMoi())).ma).toBe(409);
+    expect(await chan()).toHaveLength(5);
+    expect(await m.db.q(`select 1 from su_kien where mo_ta like '%từ hơn 5 máy trong một giờ%'`)).toHaveLength(1);
     const may = (await chu.goi('GET', '/api/may')).dung.find((d: any) => d.may.includes('iPhone'));
     expect((await chu.goi('POST', '/api/may/go', { nguoi: may.nguoi, thietBi: may.thietBi })).ma).toBe(200);
     expect(await ba.vao('chu', MK, await maMoi())).toMatchObject({ ok: true });
@@ -228,7 +234,6 @@ describe('máy lạ', () => {
     await m.db.q(`update nguoi_dung set ma2_bat = true where ten_dang_nhap = 'chu'`);
     expect(await ba.vao('chu', MK, await maMoi())).toMatchObject({ ok: true });
     expect(await dsXin(chu)).toEqual([]);
-    await m.db.q('update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_buoc = 0');
   });
   it('một tài khoản giữ nhiều nhất 5 máy đang xin', async () => {
     const chu = await chuVao();
@@ -506,6 +511,23 @@ describe('Zalo', () => {
     }
     expect(dong.length).toBeGreaterThan(5);
     for (const k of [...ma, KHOA_BOT]) expect(dong.join('\n')).not.toMatch(new RegExp(`(?<![\\w-])${k}(?![\\w-])`));
+  });
+  it('chủ vào máy mới bằng mã hai bước, hay bị chặn vì đủ máy: có tin Zalo, tin không kèm mã nào', async () => {
+    const chu = await chuVao();
+    z.nhan(await noi(chu));
+    await chu.goi('POST', '/api/toi/zalo/kiem');
+    const { khoa: k } = await chu.goi('POST', '/api/toi/ma2/bat-dau', { mat_khau: MK });
+    biMat(k);
+    expect((await chu.goi('POST', '/api/toi/ma2/bat', { ma: ma2Buoc(k) })).ma).toBe(200);
+    z.da.gui.length = 0;
+    for (const [i, ma] of [200, 409].entries()) {
+      await m.db.q('update nguoi_dung set ma2_buoc = 0');
+      expect((await new TrinhDuyet().vao('chu', MK, { ma2: ma2Buoc(k) })).ma).toBe(ma);
+      await expect.poll(() => z.da.gui.length).toBe(i + 1);
+    }
+    expect(z.da.gui[0]!.text).toContain('vừa vào máy mới bằng mã hai bước');
+    expect(z.da.gui[1]!.text).toContain('bị chặn vì đã đủ 2 máy');
+    for (const t of z.da.gui) expect(t.text).not.toMatch(/\d{6}/);
   });
   it('Zalo hỏng thì đăng nhập không hỏng: mã vẫn hiện trong app và chủ thấy lỗi', async () => {
     const chu = await chuVao();
