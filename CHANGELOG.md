@@ -9,6 +9,7 @@ Ba chỗ tính tiền đổi theo lựa chọn của chủ cửa hàng. Bảng l
 - **Lương theo ca:** chấm chưa đủ công của ca thì trả đúng phần đã chấm, nửa công là nửa ca. Trước đây chấm nửa công vẫn trả đủ một ca. Ca đặt sẵn 0,5 công làm đủ vẫn là một ca. Chấm nhiều hơn công của ca vẫn trả một ca.
 - **Làm thêm ngày lễ:** tiền làm thêm cũng nhân hệ số ngày lễ.
 - **Kết ca:** người khác hủy hay sửa phiếu tiền mặt mà ca đã ghi phiếu đó còn mở thì tiền trừ hay cộng đúng ở ca đó. Ca đã kết rồi thì tính vào ca người hủy, như trước. Báo cáo cuối ngày của thu ngân tính theo cùng cách.
+- Bật **Dùng ca làm việc**, bán ở máy này đúng lúc kết ca ở máy kia thì hóa đơn vào đúng ca đó, hoặc app nhắc mở ca. Trước đây hóa đơn có thể không vào ca nào.
 - Khớp tay chuyển khoản đúng lúc hóa đơn vừa bị hủy thì báo rõ phiếu không còn, không báo lỗi máy chủ.
 
 ## 1.4.0 (23/12/2026)

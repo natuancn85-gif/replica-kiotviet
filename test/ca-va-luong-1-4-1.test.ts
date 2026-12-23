@@ -112,6 +112,21 @@ describe('hủy, sửa hóa đơn tiền mặt của người khác', () => {
       await thuNgan.post('/api/ca', { tien_dau_ca: 50_000 });
     }
   });
+
+  it('bật dùng ca, bán ở máy hai đúng lúc kết ca ở máy một: hóa đơn vào ca đó, hoặc bị báo chưa mở ca', async () => {
+    await chu.put('/api/thiet-lap', { bat_ca: true });
+    try {
+      for (let i = 0; i < 30; i++) {
+        const [b] = await Promise.all([thuNgan.thu('POST', '/api/ban-hang', hoaDon()), ket(thuNgan)]);
+        expect([200, 409]).toContain(b.status);
+        if (b.status === 409) expect(b.body.can_mo_ca).toBe(true);
+        expect(Number((await thuNgan.get('/api/ca')).dong[0].tien_phai_co)).toBe(b.status === 200 ? 150_000 : 50_000);
+        await thuNgan.post('/api/ca', { tien_dau_ca: 50_000 });
+      }
+    } finally {
+      await chu.put('/api/thiet-lap', { bat_ca: false });
+    }
+  });
 });
 
 describe('lương theo ca và làm thêm ngày lễ', () => {

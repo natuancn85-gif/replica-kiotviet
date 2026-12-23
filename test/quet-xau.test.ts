@@ -92,7 +92,7 @@ it('mã số trên đường dẫn và tham số xem bị phá', async () => {
   }
   expect(lot).toEqual([]);
   expect((await m.db.q('select count(*)::int as n from chung_tu'))[0]!.n).toBeGreaterThan(0);
-});
+}, 240_000); // bài nặng nhất: máy chậm có đo độ phủ từng quá 120 giây
 
 it('đường công khai: dữ liệu xấu, quá lớn, không phải JSON', async () => {
   const lot: string[] = [];

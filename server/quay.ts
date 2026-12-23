@@ -20,16 +20,16 @@ export async function nguoiBan(t: Tx, c: NguCanh, id: string | null | undefined,
   return id;
 }
 
-/** Cửa hàng dùng ca thì phải mở ca rồi mới bán, để cuối ca tiền trong két so được với sổ. */
+/** Cửa hàng dùng ca thì phải mở ca rồi mới bán, để cuối ca tiền trong két so được với sổ. Khóa dòng ca để không kết ca được giữa lúc đang bán. */
 export async function canMoCa(t: Tx, c: NguCanh) {
-  if (!(await t.q('select 1 from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null', [c.cn, c.nd.id])).length)
+  if (!(await t.q('select 1 from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null for share', [c.cn, c.nd.id])).length)
     throw new Loi(409, 'Bạn chưa mở ca. Hãy đếm tiền trong két, bấm Mở ca rồi bán', { can_mo_ca: true });
 }
 
 /** Sửa hóa đơn: tiền cũ vừa trừ ở ca nào thì tiền mới thu cũng vào ca đó, để ca chỉ lệch đúng phần chênh. */
 export async function caCuaPhieuDao(t: Tx, hoaDon: string) {
   const [p] = await t.q<{ ca: string }>(
-    'select ca_cua_id as ca from phieu_quy where chung_tu_id = $1 and ca_cua_id is not null and dao_cua_id is not null limit 1',
+    'select ca_cua_id as ca from phieu_quy where chung_tu_id = $1 and ca_cua_id is not null and dao_cua_id is not null order by ma limit 1',
     [hoaDon],
   );
   return p?.ca ?? null;
