@@ -27,7 +27,8 @@ export async function nho(cn: string, url: string, kq: unknown) {
   if (co() && (NHO.has(url) || url.startsWith(DM_HANG) || url === DM_KHACH))
     await (await caches.open(KHO)).put(khoa(cn, url), new Response(JSON.stringify(kq)));
 }
-const doc = async <T>(cn: string, url: string): Promise<T | undefined> => (await (await caches.open(KHO)).match(khoa(cn, url)))?.json();
+/** Đọc mà không mở kho: mở là tạo lại kho rỗng sau khi đã xóa. */
+const doc = async <T>(cn: string, url: string): Promise<T | undefined> => (await caches.match(khoa(cn, url), { cacheName: KHO }))?.json();
 /** Người dùng app trên máy này lần cuối, theo bản lưu để mở app lúc mất mạng. */
 export const nguoiLuu = async () => (co() ? (await doc<{ id?: string }>('', '/api/toi'))?.id : undefined);
 export const xoaNho = async () => void (co() && (await caches.delete(KHO)));

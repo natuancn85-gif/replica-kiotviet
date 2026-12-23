@@ -4,8 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
+import { ma2Buoc } from '../server/mat-khau.ts';
 import { KHOA_BOT, moZaloGia } from '../test/zalo-gia.ts';
-import { expect, mayMoi, soiMan, test, tranNgang, vao } from './giup.ts';
+import { expect, goi, mayMoi, soiMan, test, tranNgang, vao } from './giup.ts';
 
 const CONG = Number(process.env.E2E_PORT ?? 3210) + 1;
 const GOC = `http://localhost:${CONG}`;
@@ -153,5 +154,15 @@ test('máy mới phải có mã chủ đọc; đủ 2 máy thì gỡ máy cũ; m
   await chup(hai, '8-hoa-don-con-lai');
   await hai.getByRole('button', { name: 'Duyệt và gửi' }).click();
   await expect(hai.getByText(/Đã duyệt và gửi hóa đơn/)).toBeVisible();
-  for (const p of [dt, hai, ba]) await p.context().close();
+
+  // Chủ đã bật mã hai bước vào máy mới: chỉ gõ một mã trong ứng dụng xác thực rồi vào thẳng.
+  const { khoa } = await goi(page, 'post', '/api/toi/ma2/bat-dau', { mat_khau: 'chaythu123' });
+  const buoc = Math.floor(Date.now() / 30_000);
+  await goi(page, 'post', '/api/toi/ma2/bat', { ma: ma2Buoc(khoa, buoc - 1) });
+  const moi = await mayKhac(browser, 1366, 768);
+  await nhap(moi, 'chu');
+  await moi.getByLabel(/^Mã 6 số trong ứng dụng/).fill(ma2Buoc(khoa, buoc));
+  await moi.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(moi.getByText('Giỏ hàng trống')).toBeVisible();
+  for (const p of [dt, hai, ba, moi]) await p.context().close();
 });

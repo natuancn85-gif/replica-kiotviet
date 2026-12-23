@@ -175,6 +175,9 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
                   : 'Mã 6 số đang hiện trong app của chủ cửa hàng, ở đầu trang sau khi đăng nhập.'}{' '}
                 Hãy gọi chủ cửa hàng đọc mã rồi gõ vào đây. Lần sau vào máy này không phải hỏi lại.
               </p>
+              <p>
+                <b>Đây không phải mã trong Microsoft Authenticator hay Google Authenticator.</b>
+              </p>
               <O ten="Mã chủ cửa hàng đọc cho">
                 <input
                   autoFocus

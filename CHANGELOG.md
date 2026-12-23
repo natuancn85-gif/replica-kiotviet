@@ -2,6 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.4.3 (23/12/2026)
+
+- Chủ cửa hàng đăng nhập ở máy mới chỉ phải gõ một mã: mã 6 số trong ứng dụng xác thực. Trước đây gõ xong còn bị hỏi thêm mã duyệt máy. Nhân viên vẫn phải có mã chủ đọc, và mỗi tài khoản vẫn chỉ dùng 2 máy.
+- Màn "Máy này chưa được duyệt" ghi rõ mã cần gõ không phải mã trong Microsoft Authenticator hay Google Authenticator.
+
 ## 1.4.2 (23/12/2026)
 
 - Mở app từ internet bằng địa chỉ `http://` thì tự chuyển sang `https://`, để mật khẩu luôn được mã hóa trên đường đi. Gửi mật khẩu qua `http://` thì app từ chối.

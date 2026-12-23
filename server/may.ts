@@ -1,5 +1,6 @@
 // Mỗi tài khoản chỉ vào được trên tối đa 2 máy đã duyệt. "Máy" là một trình duyệt trên một thiết bị, nhận ra bằng cookie `may`.
 // Máy lạ gõ đúng mật khẩu thì app sinh một mã 6 số cho CHỦ cửa hàng; chủ đọc mã cho nhân viên gõ vào, đó chính là duyệt.
+// Riêng tài khoản chủ đã gõ đúng mã hai bước thì được duyệt luôn, vẫn trong hạn 2 máy.
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { SAI_TOI_DA, suKien } from './an-ninh.ts';
 import { daNoiZalo, nhanChu } from './bot-zalo.ts';
@@ -44,14 +45,18 @@ const docDong = async (t: Tx, m: MayNguoi) =>
   )[0];
 
 /** Xếp máy vào một chỗ còn trống. Cơ sở dữ liệu cũng chặn máy thứ ba bằng ràng buộc duy nhất. */
-async function capCho(t: Tx, m: MayNguoi) {
+async function capCho(
+  t: Tx,
+  m: MayNguoi,
+  cauDu = `Tài khoản này đã dùng đủ ${SO_MAY} máy. Nhờ chủ cửa hàng gỡ một máy cũ ở Thiết lập, An ninh rồi bấm lại`,
+) {
   const [o] = await t.q<{ o: number }>(
     `update thiet_bi_nguoi set duyet_luc = now(), xin_luc = null, ma_xin = null, ma_xin_het = null, ma_xin_sai = 0,
             o_may = (select x from generate_series(1, $3::int) x where not exists (select 1 from thiet_bi_nguoi k where k.nguoi_dung_id = $2 and k.o_may = x) order by x limit 1)
       where thiet_bi_id = $1 and nguoi_dung_id = $2 and (select count(*) from thiet_bi_nguoi k where k.nguoi_dung_id = $2 and k.o_may is not null) < $3::int returning o_may as o`,
     [m.thietBi, m.nguoi, SO_MAY],
   );
-  if (!o) throw vuong(`Tài khoản này đã dùng đủ ${SO_MAY} máy. Nhờ chủ cửa hàng gỡ một máy cũ ở Thiết lập, An ninh rồi bấm lại`);
+  if (!o) throw vuong(cauDu);
 }
 
 /** Chặn dò mã: đổi máy, xóa cookie cũng không được thử thêm. */
@@ -64,10 +69,13 @@ async function canConLuot(t: Tx, nguoi: string) {
 const luc = () => new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); // biome-ignore format: gọn
 
 /** Kết quả khi một người gõ đúng mật khẩu: máy đã duyệt thì vào, máy lạ thì phải chờ mã. `tin` là tin cần gửi về Zalo của chủ. */
-export type KetQuaMay = { duoc: true } | { duoc: false; tin?: string };
+export interface KetQuaMay {
+  duoc: boolean;
+  tin?: string;
+}
 
-/** Gọi sau khi đã đúng mật khẩu (và mã hai bước nếu có), trong cùng giao dịch với việc cấp phiên. */
-export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; ip: string }): Promise<KetQuaMay> {
+/** Gọi sau khi đã đúng mật khẩu (và mã hai bước nếu có, `ma2` là đã gõ đúng mã đó), trong cùng giao dịch với việc cấp phiên. */
+export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; ip: string; ma2?: boolean }): Promise<KetQuaMay> {
   const [n] = await t.q<{ ten: string; ten_dang_nhap: string; vai_tro: string }>(
     'select ten, ten_dang_nhap, vai_tro from nguoi_dung where id = $1 for update',
     [m.nguoi],
@@ -85,6 +93,24 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
       await capCho(t, m);
       await suKien(t, 'may_la', `${n.ten} dùng máy đầu tiên: ${m.may}`, { nguoi: m.nguoi, ip: m.ip, nang: true });
       return { duoc: true };
+    }
+    // Mã duyệt máy là để chủ đồng ý. Chủ vừa gõ đúng mã hai bước của chính mình thì đã là đồng ý, không hỏi thêm mã nữa.
+    if (m.ma2) {
+      await capCho(
+        t,
+        m,
+        `Tài khoản này đã dùng đủ ${SO_MAY} máy. Mở Sổ Quầy ở máy vẫn dùng, vào Thiết lập, An ninh, gỡ một máy cũ, rồi quay lại đây gõ mã mới trong ứng dụng xác thực`,
+      );
+      await suKien(t, 'may_la', `${n.ten} dùng máy mới bằng mã hai bước: ${m.may}. Nếu không phải bạn thì gỡ máy này và đổi mật khẩu`, {
+        nguoi: m.nguoi,
+        ip: m.ip,
+        nang: true,
+      });
+      if (!(await daNoiZalo(t)) || (await demGio(t, `tin_ma_may|${m.nguoi}`)) > TIN_GIO) return { duoc: true };
+      return {
+        duoc: true,
+        tin: `Sổ Quầy: ${n.ten} (${n.ten_dang_nhap}) vừa vào máy mới bằng mã hai bước.\nMáy: ${m.may}\nLúc: ${luc()}\nKhông phải bạn thì vào Thiết lập, An ninh gỡ máy này và đổi mật khẩu ngay.`,
+      };
     }
   }
   await canConLuot(t, m.nguoi);
@@ -275,4 +301,4 @@ export async function dsMayXin(t: Tx, khoa: Buffer): Promise<MayXin[]> {
   return ds.map(({ ma_xin, ...d }) => ({ ...d, ma: giaiMa(ma_xin, khoa) }));
 }
 
-export const guiMaChoChu = (db: Db, khoa: Buffer, kq: KetQuaMay) => (!kq.duoc && kq.tin ? nhanChu(db, khoa, kq.tin) : Promise.resolve(false));
+export const guiMaChoChu = (db: Db, khoa: Buffer, kq: KetQuaMay) => (kq.tin ? nhanChu(db, khoa, kq.tin) : Promise.resolve(false));

@@ -10,12 +10,12 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 2. Gõ **Tên đăng nhập** và **Mật khẩu**. Bấm hình con mắt nếu muốn xem mình gõ đúng chưa.
 3. Máy của cửa hàng thì đánh dấu **Duy trì đăng nhập**. Máy của người khác thì bỏ dấu này.
 4. Bấm **Bán hàng** để mở quầy, hoặc **Quản lý** để xem hàng hóa, báo cáo.
-5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại.
+5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại. Chủ gõ xong mã này là vào được, kể cả ở máy mới.
 
 **Máy hiện "Máy này chưa được duyệt":** mỗi tài khoản chỉ dùng được trên 2 máy, thường là một máy ở công ty và một điện thoại. Máy mới thì làm như sau:
 
 1. Để nguyên màn hình đó, gọi cho chủ cửa hàng.
-2. Chủ cửa hàng đọc cho bạn 6 số. Gõ vào ô **Mã chủ cửa hàng đọc cho**, bấm **Vào máy này**.
+2. Chủ cửa hàng đọc cho bạn 6 số. Gõ vào ô **Mã chủ cửa hàng đọc cho**, bấm **Vào máy này**. Mã này do Sổ Quầy đưa cho chủ, không phải mã trong Microsoft Authenticator hay Google Authenticator.
 3. Từ lần sau, vào máy này chỉ cần mật khẩu hoặc PIN như thường.
 
 Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **Lấy mã mới** rồi hỏi lại chủ cửa hàng. Đừng xóa dữ liệu trình duyệt và đừng mở app ở cửa sổ ẩn danh, vì app sẽ coi đó là máy mới. Chrome và Safari trên cùng một điện thoại cũng tính là hai máy, nên hãy chọn một cái và dùng mãi cái đó.

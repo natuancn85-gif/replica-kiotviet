@@ -274,17 +274,19 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
         'insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id) values ($1,$2) on conflict (thiet_bi_id, nguoi_dung_id) do update set pin_sai = 0, mk_sai = 0, mk_khoa_den = null',
         [may, n.id],
       );
+      let kq: KetQuaMay = { duoc: true };
       if (ch.gioiHanMay) {
-        const kq = await xinVao(t, ch.khoaMaHoa, { thietBi: may as string, nguoi: n.id, may: tenM, ip });
+        kq = await xinVao(t, ch.khoaMaHoa, { thietBi: may as string, nguoi: n.id, may: tenM, ip, ma2: n.ma2_bat });
         if (!kq.duoc) return { kq };
       } else if (!quen && tung) await suKien(t, 'may_la', `${n.ten} đăng nhập lần đầu trên máy ${tenM}`, { nguoi: n.id, ip, nang: true });
       await nhatKy(t, { nd: { id: n.id } }, 'dang_nhap', `${n.ten} đăng nhập`);
       mayMoi ??= await vaoMay(t, c, n.id, may as string);
       await t.q('update thiet_bi set dung_luc = now() where id = $1', [may]);
-      return { kq: { duoc: true }, xong: await capPhien(t, c, n.id, may as string, b.duy_tri) };
+      return { kq, xong: await capPhien(t, c, n.id, may as string, b.duy_tri) };
     });
     giuMay(c, mayMoi);
-    if (!xong) return c.json({ cho_ma_may: true, nguoi_dung_id: n.id, da_gui_zalo: await guiMaChoChu(db, ch.khoaMaHoa, kq) });
+    const daGui = await guiMaChoChu(db, ch.khoaMaHoa, kq);
+    if (!xong) return c.json({ cho_ma_may: true, nguoi_dung_id: n.id, da_gui_zalo: daGui });
     xong();
     return c.json({ ok: true, co_pin: !!n.pin });
   };

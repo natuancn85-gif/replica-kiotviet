@@ -42,7 +42,7 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 Làm ngay tại máy chủ. Người ở nơi khác không dùng được cách này.
 
-1. Trên máy mới, mở app, gõ tên đăng nhập và mật khẩu của chủ. Để nguyên màn hình "Máy này chưa được duyệt".
+1. Trên máy mới, mở app, gõ tên đăng nhập và mật khẩu của chủ. Để nguyên màn hình "Máy này chưa được duyệt". Nếu app hỏi mã trong ứng dụng xác thực thì gõ mã đó; gõ xong mà app báo đã dùng đủ 2 máy thì làm bước 2 đến 4 để gỡ máy đã mất, rồi gõ mã mới trong ứng dụng xác thực là vào được.
 2. Ở máy chủ, làm như mục **Trước khi gõ lệnh nào**, rồi gõ:
    ```
    van-hanh/duyet-may.sh

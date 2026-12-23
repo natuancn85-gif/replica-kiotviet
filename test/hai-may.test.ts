@@ -192,6 +192,44 @@ describe('máy lạ', () => {
     expect((await la.goMa('ketoan', (await dsXin(chu))[0]!.ma)).ma).toBe(200);
     await m.db.q('update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_buoc = 0');
   });
+  it('chủ gõ đúng mã hai bước thì vào máy mới luôn, chỉ một lần hỏi mã; vẫn trong hạn 2 máy và vẫn được báo', async () => {
+    const chu = await chuVao();
+    const { khoa: k } = await chu.goi('POST', '/api/toi/ma2/bat-dau', { mat_khau: MK });
+    biMat(k);
+    const buoc = Math.floor(Date.now() / 30_000);
+    expect((await chu.goi('POST', '/api/toi/ma2/bat', { ma: ma2Buoc(k, buoc) })).ma).toBe(200);
+    const maMoi = async () => {
+      await m.db.q('update nguoi_dung set ma2_buoc = 0');
+      return { ma2: ma2Buoc(k) };
+    };
+    const hai = new TrinhDuyet(DIEN_THOAI);
+    expect(await hai.vao('chu')).toMatchObject({ can_ma2: true });
+    expect(await hai.vao('chu', MK, { ma2: '000000' })).toMatchObject({ ma: 401 });
+    expect(await hai.vao('chu', MK, await maMoi())).toMatchObject({ ok: true });
+    expect(await hai.toi()).toBe(200);
+    expect(await dsXin(chu)).toEqual([]);
+    expect(await m.db.q(`select 1 from su_kien where nang and mo_ta like '%dùng máy mới bằng mã hai bước%'`)).toHaveLength(1);
+    // Máy thứ ba: không hỏi mã duyệt, nói rõ phải gỡ một máy. Gỡ xong thì vào được.
+    const ba = new TrinhDuyet();
+    const du = await ba.vao('chu', MK, await maMoi());
+    expect(du.ma).toBe(409);
+    expect(du.chu).toContain('gỡ một máy cũ');
+    expect(await ba.toi()).toBe(401);
+    const may = (await chu.goi('GET', '/api/may')).dung.find((d: any) => d.may.includes('iPhone'));
+    expect((await chu.goi('POST', '/api/may/go', { nguoi: may.nguoi, thietBi: may.thietBi })).ma).toBe(200);
+    expect(await ba.vao('chu', MK, await maMoi())).toMatchObject({ ok: true });
+    expect(await hai.toi()).toBe(401);
+    // Máy đang chờ mã duyệt từ trước khi bật hai bước thì cũng vào luôn, không còn chờ nữa.
+    await m.db.q('delete from thiet_bi_nguoi where thiet_bi_id <> $1', [
+      (await chu.goi('GET', '/api/may')).dung.find((d: any) => d.la_may_nay).thietBi,
+    ]);
+    await m.db.q('update nguoi_dung set ma2_bat = false');
+    expect(await ba.vao('chu')).toMatchObject({ cho_ma_may: true });
+    await m.db.q(`update nguoi_dung set ma2_bat = true where ten_dang_nhap = 'chu'`);
+    expect(await ba.vao('chu', MK, await maMoi())).toMatchObject({ ok: true });
+    expect(await dsXin(chu)).toEqual([]);
+    await m.db.q('update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_buoc = 0');
+  });
   it('một tài khoản giữ nhiều nhất 5 máy đang xin', async () => {
     const chu = await chuVao();
     for (let i = 0; i < 8; i++) await new TrinhDuyet().vao('thungan');
