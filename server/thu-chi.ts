@@ -104,7 +104,9 @@ export function cheNguoi<T extends CoNguoi>(x: NguCanh, r: T, nhom: string): T {
       : nhom === 'khac'
         ? co(x, 'quy.xem') || co(x, 'quy.lap')
         : xuat || co(x, 'ncc.sua') || co(x, 'nhap.tao') || co(x, 'giao_hang.sua');
-  return duoc ? r : { ...r, sdt_nguoi: '', dia_chi_nguoi: '' };
+  if (!duoc) return { ...r, sdt_nguoi: '', dia_chi_nguoi: '' };
+  // Nhà cung cấp, bên giao hàng: che số như ở danh sách của họ.
+  return nhom === 'ncc' || nhom === 'giao_hang' ? { ...r, sdt_nguoi: cheSdt(x, r.sdt_nguoi) } : r;
 }
 
 // ---------------------------------------------------------------- chuyển quỹ

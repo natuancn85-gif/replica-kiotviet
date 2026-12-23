@@ -143,3 +143,27 @@ describe('khuyến mại', () => {
     await ngungKm();
   });
 });
+
+describe('quyền xem', () => {
+  it('người không xem được giá vốn không suy ra được giá trị phiếu kho từ ô nào của danh sách, chi tiết, dòng tổng', async () => {
+    const h = await hang({ gia_von_dau: 6543 });
+    const phieu = (o: object) => ({ khoa_lap: khoa(), hoan_thanh: true, dong: [{ don_vi_id: h.dv, so_luong: 1 }], ...o });
+    const ds = [
+      await chu.post('/api/chuyen-hang', phieu({ chi_nhanh_den_id: m.b })),
+      await chu.post('/api/xuat-huy', phieu({ ly_do: 'Vỡ' })),
+      await chu.post('/api/kiem-kho', phieu({ dong: [{ don_vi_id: h.dv, so_luong: 97, ton_luc_dem: 98 }] })),
+    ];
+    for (const u of ['CH', 'XH', 'KK'].map((l) => `/api/chung-tu?loai=${l}`).concat(ds.map((p) => `/api/chung-tu/${p.id}`)))
+      expect(JSON.stringify(await thuKho.get(u)), u).not.toContain('6543');
+  });
+
+  it('số điện thoại nhà cung cấp trên phiếu mua dịch vụ che như ở danh sách nhà cung cấp', async () => {
+    const n = await them('ncc', { sdt: '0944000444' });
+    const [l] = (await chu.get('/api/loai-thu-chi')).filter((x: { chieu: string }) => x.chieu === 'chi');
+    const p = await chu.post('/api/dich-vu', { khoa_lap: khoa(), loai_thu_chi_id: l.id, doi_tuong: 'ncc', nguoi_id: n.id, tong: 5000, da_tra: 0 });
+    for (const u of ['/api/doi-tac?loai=ncc', '/api/dich-vu', `/api/chung-tu/${p.id}`]) {
+      expect(JSON.stringify(await thuKho.get(u)), u).not.toContain('0944000444');
+      expect(JSON.stringify(await chu.get(u)), u).toContain('0944000444');
+    }
+  });
+});
