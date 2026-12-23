@@ -74,6 +74,10 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
       body: chu,
     });
   let r: Response;
+  let kq: Dong & { loi?: string };
+  // Máy chủ báo xong mà thân trả lời không về hết (mạng đứt giữa chừng) thì phải coi như mất mạng. Coi là rỗng thì màn hình hỏng,
+  // bản lưu để bán lúc mất mạng thành rỗng, và lệnh ghi mất khóa nên bấm lại là ghi hai lần.
+  const doc = (x: Response) => x.json().catch((e) => (x.ok ? Promise.reject(e) : {}));
   try {
     let truoc = lucLamMoi();
     r = await gui1();
@@ -84,6 +88,13 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
     }
     // Cổng HTTPS còn chạy mà app đang tắt: cổng tự trả lời thay. Với người bán thì cũng như mất mạng.
     if (r.status >= 502 && r.status <= 504 && !r.headers.get('content-type')?.includes('json')) throw new Error('app đang tắt');
+    try {
+      kq = await doc(r);
+    } catch (e) {
+      if (method !== 'GET') throw e;
+      r = await gui1();
+      kq = await doc(r);
+    }
   } catch {
     window.dispatchEvent(new CustomEvent('mang', { detail: false }));
     const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);
@@ -91,13 +102,12 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
     throw new LoiApi(0, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại');
   }
   window.dispatchEvent(new CustomEvent('mang', { detail: true }));
-  const kq = await r.json().catch(() => ({}));
   // Máy chủ đã trả lời dứt khoát thì bỏ khóa. Lỗi 5xx có thể là đã ghi rồi mới đứt, nên giữ khóa cho lần gửi lại.
   if (r.status < 500) dangCho.delete(lenh);
   if (r.status === 401 && !CONG_KHAI.has(url) && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
   if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại', kq);
   if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
-  return kq;
+  return kq as T;
 }
 export const lay = <T = Dong>(url: string) => goi<T>('GET', url);
 export const gui = <T = Dong>(url: string, b: unknown = {}) => goi<T>('POST', url, b);

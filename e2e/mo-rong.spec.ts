@@ -412,3 +412,33 @@ test('một màn bị lỗi: menu vẫn dùng được, sang màn khác là ch�
   await expect(page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' })).toHaveCount(0);
   await page.context().close();
 });
+
+test('mạng đứt giữa lúc nhận trả lời: đọc thì tự gọi lại, ghi thì báo lỗi và bấm lại không ghi hai lần', async ({ page }) => {
+  await vao(page);
+  // Mã 200 nhưng thân bị cắt cụt, một lần cho mỗi đường.
+  const cat = async (duong: string, method: string) => {
+    let con = 1;
+    await page.route(duong, async (r) => {
+      if (r.request().method() !== method || con-- <= 0) return r.fallback();
+      const that = await r.fetch();
+      const chu = await that.text();
+      return r.fulfill({ status: that.status(), contentType: 'application/json', body: chu.slice(0, chu.length >> 1) });
+    });
+  };
+  await cat('**/api/doi-tac?*', 'GET');
+  await page.goto('/doi-tac/khach');
+  await expect(page.getByRole('button', { name: 'Thêm khách hàng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' })).toHaveCount(0);
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+
+  await cat('**/api/doi-tac', 'POST');
+  await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
+  const hop = page.locator('dialog[open]');
+  await hop.getByLabel('Tên', { exact: true }).fill('Khách mạng chập chờn');
+  await hop.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText(/Không kết nối được máy chủ/).first()).toBeVisible();
+  await hop.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(hop).toHaveCount(0);
+  const { dong } = await goi(page, 'get', `/api/doi-tac?loai=khach&q=${encodeURIComponent('Khách mạng chập chờn')}`);
+  expect(dong).toHaveLength(1);
+});
