@@ -183,6 +183,20 @@ describe('giấu với người không có quyền', () => {
     expect(d.dia_chi_khac[0].sdt).toBe('•••••••004');
     await m.db.q(`delete from doi_tac where ma like 'DAXEM%'`);
   });
+  it('người chỉ sửa nhà cung cấp: thấy đủ số của nhà cung cấp nên lưu lại được, số của khách vẫn che', async () => {
+    await m.db.q(`insert into vai_tro (ma, ten, quyen) values ('chi_ncc', 'Chỉ sửa nhà cung cấp', $1)`, [['ncc.sua', 'ban.tao']]);
+    await m.db.q(`update nguoi_dung set vai_tro = 'chi_ncc' where ten_dang_nhap = 'thukho'`);
+    const suaNcc = await m.vao('thukho');
+    const o = { loai: 'ncc', ten: 'Nguồn sửa số', sdt: '0915000071', sdt2: '0915000072', xuat_hd: { sdt: '0915000073' }, dia_chi_khac: [{ ten: 'Kho', sdt: '0915000074', dia_chi: 'A', khu_vuc: '', phuong_xa: '' }] }; // biome-ignore format: gọn
+    const n = await them(o);
+    const d = await doc(n.ma, suaNcc, 'ncc');
+    expect(d).toMatchObject(o);
+    const gui = Object.fromEntries(Object.keys(o).map((k) => [k, (d as any)[k]]));
+    expect((await suaNcc.thu('PUT', `/api/doi-tac/${n.id}`, { ...gui, ghi_chu: 'Đã sửa' })).status).toBe(200);
+    expect(await doc(n.ma, chu, 'ncc')).toMatchObject({ ...o, ghi_chu: 'Đã sửa' });
+    expect(await doc(k.ma, suaNcc)).toMatchObject({ sdt: '•••••••001', sdt2: '•••••••002', xuat_hd: {}, dia_chi_khac: [] });
+    await m.db.q(`update nguoi_dung set vai_tro = 'chi_kho' where ten_dang_nhap = 'thukho'`);
+  });
   it('người ở chi nhánh khác không mở được ảnh, không nối, không cấn trừ', async () => {
     const kia = await m.vao('chu', m.b);
     expect((await kia.thu('GET', `/api/doi-tac/${k.id}/anh`)).status).toBe(404);

@@ -1,7 +1,7 @@
 // Khuyến mại và voucher lúc ghi hóa đơn: khách nào được hưởng, quà nào đúng chương trình, voucher nào dùng được, và ghi lại đã áp gì.
-import { dungSinhNhat, type duocTang, gioVN, type KhuyenMai, locKm } from '../shared/khuyen-mai.ts';
-import { nghin, tienDong } from '../shared/tinh.ts';
-import type { BangChungTu, BangDoiTac, Tx } from './db.ts';
+import { type DongKM, dungSinhNhat, duocTang, gioVN, type KhuyenMai, locKm } from '../shared/khuyen-mai.ts';
+import { chiaTron, nghin, tienDong } from '../shared/tinh.ts';
+import type { BangChungTu, BangDoiTac, BangDong, Tx } from './db.ts';
 import { CAY_NHOM } from './hang.ts';
 import { Loi, sai, vuong } from './loi.ts';
 import { can, type NguCanh, tien } from './ngu-canh.ts';
@@ -163,6 +163,61 @@ export const cayNhom = async (t: Tx, ids: string[]) =>
 export const khoaVoucherCua = (t: Tx, hoaDon: string) =>
   t.q('select 1 from voucher where chung_tu_id = $1 or tang_cho_id = $1 order by id for update', [hoaDon]);
 
+export const CAU_TANG_HET = (ma: string) =>
+  `Voucher ${ma} được tặng kèm một hóa đơn. Khách đã trả hàng nên hóa đơn đó không còn đủ mức được tặng, voucher này không dùng được nữa`;
+
+/**
+ * Voucher tặng kèm hóa đơn nào đã hết hiệu lực vì khách trả hàng: phần còn lại của hóa đơn không còn đủ mức được tặng.
+ * Tính lúc cần chứ không ghi vào voucher, nên hủy phiếu trả thì voucher tự dùng lại được.
+ */
+export async function voucherTangHet(t: Tx, hoaDon: string): Promise<Set<string>> {
+  const dong = await t.q<
+    Pick<BangDong, 'hang_hoa_id' | 'don_vi_id' | 'quy_doi' | 'don_gia' | 'thanh_tien' | 'so_luong' | 'so_da_tra' | 'qua_km_id'> & {
+      nhom: string | null;
+    }
+  >(
+    `select d.hang_hoa_id, d.don_vi_id, d.quy_doi, d.don_gia, d.thanh_tien, d.so_luong, d.so_da_tra, d.qua_km_id, h.nhom_id as nhom
+      from chung_tu_dong d join hang_hoa h on h.id = d.hang_hoa_id where d.chung_tu_id = $1 and exists (select 1 from chung_tu c where c.goc_id = $1 and c.loai = 'TH' and c.trang_thai <> 'huy') order by d.id`,
+    [hoaDon],
+  );
+  if (!dong.length) return new Set();
+  // Mã đã dùng xếp trước: hóa đơn còn đủ mức cho một mã thì mã chưa dùng mới là mã hết hiệu lực.
+  const ds = await t.q<{ id: string; dot_id: string | null }>(
+    'select id, dot_id from voucher where tang_cho_id = $1 order by chung_tu_id is null, ma',
+    [hoaDon],
+  );
+  const kms = await kmCuaHoaDon(t, hoaDon);
+  const con = (d: (typeof dong)[number]) => nghin(d.so_luong) - nghin(d.so_da_tra);
+  const suat = (sl: (d: (typeof dong)[number]) => bigint) => {
+    const gio = dong.map(
+      (d): DongKM => ({
+        hang: d.hang_hoa_id,
+        nhom: d.nhom,
+        dv: d.don_vi_id,
+        soLuong: Number(sl(d)) / 1000,
+        quyDoi: Number(d.quy_doi),
+        donGia: d.don_gia,
+        qua: !!d.qua_km_id,
+      }),
+    );
+    const tienHang = dong.reduce((a, d) => a + Number(chiaTron(BigInt(d.thanh_tien) * sl(d), nghin(d.so_luong))), 0);
+    return duocTang('tang_voucher', kms, gio.filter((d) => d.soLuong > 0), tienHang).map((x) => x.bac.dot_id); // biome-ignore format: gọn
+  };
+  const [luc, nay] = [suat((d) => nghin(d.so_luong)), suat(con)];
+  const conHang = dong.some((d) => !d.qua_km_id && con(d) > 0n);
+  const het = new Set<string>();
+  for (const dot of new Set(ds.map((v) => v.dot_id))) {
+    const cua = ds.filter((v) => v.dot_id === dot);
+    const dem = (x: typeof luc) => x.filter((i) => i === dot).length;
+    // Chương trình đã đổi mức sau ngày bán thì không so lại được: còn giữ hàng đã mua thì vẫn cho dùng.
+    const duoc = dem(luc) >= cua.length ? dem(nay) : conHang ? cua.length : 0;
+    for (const v of cua.slice(duoc)) het.add(v.id);
+  }
+  return het;
+}
+export const tangHetHieuLuc = async (t: Tx, v: Pick<VoucherDung, 'id' | 'tang_cho_id'>) =>
+  !!v.tang_cho_id && (await voucherTangHet(t, v.tang_cho_id)).has(v.id);
+
 async function kiemVoucher(
   t: Tx,
   c: NguCanh,
@@ -177,6 +232,7 @@ async function kiemVoucher(
   if (o.tienHang < v.don_tu) throw vuong(`Voucher ${v.ma} chỉ dùng cho hóa đơn từ ${tien(v.don_tu)}`);
   const cau = o.giuCu ? '' : vuongDot(v, c.cn, nhomCua(o.khach));
   if (cau) throw vuong(cau);
+  if (!o.giuCu && (await tangHetHieuLuc(t, v))) throw vuong(CAU_TANG_HET(v.ma));
   if (!v.nhom_ids.length && !v.hang_ids.length) return;
   const nhom = await cayNhom(t, v.nhom_ids);
   if (!o.hang.some((h) => v.hang_ids.includes(h.hang) || (h.nhom && nhom.includes(h.nhom))))
@@ -321,12 +377,14 @@ export async function voucherCuaHoaDon(t: Tx, cn: string, hoaDon: string) {
     `select ${COT_VOUCHER}, m.giam as giam_that from chung_tu_voucher m join voucher v on v.id = m.voucher_id left join dot_voucher o on o.id = v.dot_id where m.chung_tu_id = $1 order by m.giam desc, v.ma`,
     [hoaDon],
   );
+  const tang = await t.q<{ id: string; da_dung: boolean }>(
+    `select v.id, v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o
+      from voucher v left join chung_tu h on h.id = v.chung_tu_id where v.tang_cho_id = $1 order by v.ma`,
+    [hoaDon, cn],
+  );
+  const het = tang.length ? await voucherTangHet(t, hoaDon) : new Set();
   return {
     voucher_ds: await Promise.all(ds.map(async (v) => ({ ...(await phieuVoucher(t, v)), giam_that: v.giam_that }))),
-    voucher_tang: await t.q(
-      `select v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o
-        from voucher v left join chung_tu h on h.id = v.chung_tu_id where v.tang_cho_id = $1 order by v.ma`,
-      [hoaDon, cn],
-    ),
+    voucher_tang: tang.map(({ id, ...v }) => ({ ...v, het_vi_tra: !v.da_dung && het.has(id) })),
   };
 }

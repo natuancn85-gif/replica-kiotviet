@@ -136,7 +136,7 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
             ve: (v) => (v.da_ban ? vnd(v.gia_ban) : ''),
             csv: (v) => (v.da_ban ? v.gia_ban : null),
           },
-          { ten: 'Tặng kèm hóa đơn', an: true, ve: (v) => v.tang_kem },
+          { ten: 'Tặng kèm hóa đơn', an: true, ve: (v) => (v.tang_kem && v.kem_da_tra ? `${v.tang_kem}, có trả hàng` : v.tang_kem) },
           {
             ten: 'Trạng thái của đợt',
             an: true,

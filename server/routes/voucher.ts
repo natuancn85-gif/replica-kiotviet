@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { HAN_CHO, huyVoucher, maNgau, phatHanhDot, suaDot, taoDot, themMa, zDau, zDotMoi, zDotSua, zPhatHanh, zThemMa } from '../dot-voucher.ts';
-import { COT_VOUCHER, nhomCua, phieuVoucher, type VoucherDung, vuongDot } from '../khuyen-mai-ban.ts';
+import { CAU_TANG_HET, COT_VOUCHER, nhomCua, phieuVoucher, tangHetHieuLuc, type VoucherDung, vuongDot } from '../khuyen-mai-ban.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { zTien } from '../phieu-chung.ts';
@@ -51,6 +51,7 @@ async function danhSach(c: C) {
         o.ma as ma_dot, coalesce(o.hieu_luc_ngay, 0) as hieu_luc_ngay, coalesce(o.ghi_chu, '') as ghi_chu, case when o.id is null then null else o.hoat_dong end as dot_chay, u.ten as nguoi_tao,
         v.chung_tu_id is not null as da_het, case when h.chi_nhanh_id = $1 then h.id end as chung_tu_id, case when h.chi_nhanh_id = $1 then h.ma end as ma_hoa_don, h.thoi_gian as dung_luc,
         case when k.chi_nhanh_id = $1 then k.ten end as nguoi_mua, v.khach_id is not null as co_khach, case when g.chi_nhanh_id = $1 then g.ma end as tang_kem,
+        exists (select 1 from chung_tu r where r.goc_id = g.id and r.loai = 'TH' and r.trang_thai <> 'huy') as kem_da_tra,
         v.phieu_id is not null as da_ban, v.den_ngay < ${NAY} as het_han
       ${tu} ${sx} ${trang(c)}`,
     l.ts,
@@ -110,6 +111,7 @@ export function routeVoucher(app: Hono<Bien>) {
       : [];
     const cau = vuongDot(v, x.cn, nhomCua(k));
     if (cau) throw vuong(cau);
+    if (await tangHetHieuLuc(x.db, v)) throw vuong(CAU_TANG_HET(v.ma));
     return c.json(await phieuVoucher(x.db, v));
   });
   app.post('/api/voucher', async (c) => {

@@ -88,6 +88,78 @@ describe('voucher', () => {
     await ngungKm();
     await sach();
   });
+
+  /** Một đợt voucher 30.000 tặng kèm hóa đơn từ 100.000; khách mua hai món 100.000 và được tặng một mã. */
+  const muaDuocTang = async (tien_tu = 100_000) => {
+    const [h, k] = [await hang({ gia_ban: 100_000 }), await them('khach')];
+    const dot = await taoDot({ giam: 30_000, so_luong: 5 });
+    await taoKm({ hinh_thuc: 'tang_voucher', bac: [{ tien_tu, dot_id: dot.id }] });
+    const x = await chu.post('/api/ban-hang', hd([d1(h, 2, 100_000)], { khach_id: k.id, thanh_toan: tm(200_000) }));
+    const ma = x.voucher_tang[0].ma as string;
+    const dong = (await xem(x.id)).dong[0].id as string;
+    const tra = (sl: number) => chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: x.id, dong: [{ dong_goc_id: dong, so_luong: sl }] });
+    const lan2 = (o: object = {}) => hd([d1(h, 1, 100_000)], { khach_id: k.id, voucher: ma, giam_gia: 30_000, thanh_toan: tm(70_000), ...o });
+    const dung = () => chu.thu('POST', '/api/ban-hang', lan2());
+    const tang = async () => (await xem(x.id)).voucher_tang[0];
+    const tra1 = async () => (await chu.thu('GET', `/api/voucher/tra?ma=${ma}`)).status;
+    return { x, ma, dong, tra, lan2, dung, tang, tra1 };
+  };
+  it('khách trả hàng: hóa đơn còn đủ mức thì voucher tặng kèm còn dùng được, hết đủ mức thì không; hủy phiếu trả thì dùng lại được', async () => {
+    const { ma, x, tra, dung, tang, tra1 } = await muaDuocTang();
+    await tra(1); // còn 100.000, vừa đủ mức
+    expect([await tra1(), (await tang()).het_vi_tra]).toEqual([200, false]);
+    const t2 = await tra(1);
+    expect([await tra1(), (await tang()).het_vi_tra]).toEqual([409, true]);
+    const r = await dung();
+    expect([r.status, r.body.loi]).toEqual([409, expect.stringContaining(ma)]);
+    expect((await chu.get(`/api/voucher?q=${ma}`)).dong[0]).toMatchObject({ tang_kem: x.ma, kem_da_tra: true });
+    await chu.post(`/api/chung-tu/${t2.id}/huy`, HUY);
+    expect([await tra1(), (await tang()).het_vi_tra, (await dung()).status]).toEqual([200, false, 200]);
+    // Voucher đã dùng rồi thì vẫn nhận trả hàng; hóa đơn cũ ghi rõ mã đã dùng ở đâu, hóa đơn đã dùng nó vẫn sửa được.
+    await tra(1);
+    expect(await tang()).toMatchObject({ da_dung: true, het_vi_tra: false, dung_o: expect.stringMatching(/^HD/) });
+    const dungO = (await m.db.q<{ id: string }>('select chung_tu_id as id from voucher where ma = $1', [ma]))[0]!.id;
+    const cu = await xem(dungO);
+    expect((await chu.thu('POST', '/api/ban-hang', hd([{ don_vi_id: cu.dong[0].don_vi_id, so_luong: 1, don_gia: 100_000 }], { khach_id: cu.doi_tac_id, voucher: ma, giam_gia: 30_000, thanh_toan: tm(70_000), thay_cho_id: dungO }))).status).toBe(200); // biome-ignore format: gọn
+    await ngungKm();
+    await sach();
+  });
+  it('đổi hàng: trả hết hàng cũ thì hóa đơn mới không dùng được voucher tặng kèm hóa đơn cũ', async () => {
+    const { x, dong, lan2 } = await muaDuocTang();
+    const doi = (sl: number) =>
+      chu.thu('POST', '/api/doi-hang', { tra: { khoa_lap: khoa(), hoa_don_id: x.id, dong: [{ dong_goc_id: dong, so_luong: sl }] }, ban: lan2({ thanh_toan: [] }), chenh: 70_000 - sl * 100_000 }); // biome-ignore format: gọn
+    const l = await doi(2);
+    expect([l.status, l.body.loi, (await xem(x.id)).tra.length]).toEqual([409, expect.stringContaining('voucher này không dùng được'), 0]);
+    const r = await doi(1);
+    expect([r.status, r.body.loi]).toEqual([200, undefined]);
+    await ngungKm();
+    await sach();
+  });
+  it('chương trình đổi mức hoặc đã xóa sau ngày bán: còn giữ hàng thì voucher vẫn dùng được, trả hết thì không', async () => {
+    const { tra, tra1 } = await muaDuocTang();
+    await m.db.q(`update khuyen_mai set bac = jsonb_set(bac, '{0,tien_tu}', '900000') where hoat_dong and hinh_thuc = 'tang_voucher'`);
+    await tra(1);
+    expect(await tra1()).toBe(200);
+    await tra(1);
+    expect(await tra1()).toBe(409);
+    await ngungKm();
+    await sach();
+  });
+  it.skipIf(!process.env.TEST_DATABASE_URL)('trả hàng đúng lúc máy khác đang dùng voucher tặng kèm: chỉ một thứ tự, sổ vẫn khớp', async () => {
+    const { ma, tra, dung } = await muaDuocTang();
+    let t!: Promise<unknown>;
+    let d!: Promise<{ status: number }>;
+    await giu('select 1 from voucher where ma = $1 for update', [ma], async () => {
+      t = tra(2);
+      await nghi(300);
+      d = dung();
+      await nghi(300);
+    });
+    await t;
+    expect((await d).status).toBe(409);
+    await ngungKm();
+    await sach();
+  });
 });
 
 describe('khuyến mại', () => {

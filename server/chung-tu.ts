@@ -671,6 +671,8 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
     if (hd && han_tra_ngay && Date.now() - new Date(hd.thoi_gian).getTime() > han_tra_ngay * 86400_000)
       can(c, 'chung_tu.huy', `Hóa đơn đã quá hạn trả hàng ${han_tra_ngay} ngày. Cần người có quyền hủy chứng từ làm giúp`);
     const khach = await kiemDoiTac(t, c, hd ? hd.doi_tac_id : b.khach_id, 'khach');
+    // Giữ voucher tặng kèm hóa đơn, để máy khác không dùng nó đúng lúc hàng đang được trả.
+    if (hd) await khoaVoucherCua(t, hd.id);
     const ma = await layMa(t, 'TH');
 
     const goc = new Map((hd ? await t.q<BangDong>('select * from chung_tu_dong where chung_tu_id = $1', [hd.id]) : []).map((d) => [d.id, d]));

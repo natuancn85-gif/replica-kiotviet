@@ -43,9 +43,11 @@ export interface Doi {
   conHoan?: number;
   ghiNo: number;
   dong: DongTra[];
+  /** Voucher đã tặng kèm hóa đơn đang đổi. Hóa đơn giữ từ bản cũ chưa có. */
+  tang?: PhieuDayDu['voucher_tang'];
 }
 
-export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong' | 'phu_phi' | 'tra'>): Doi => ({
+export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong' | 'phu_phi' | 'tra' | 'voucher_tang'>): Doi => ({
   id: p.id,
   ma: p.ma,
   khoa: khoaNgau(),
@@ -53,6 +55,7 @@ export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong' | 'phu_phi' | 'tr
   hoan: 0,
   conHoan: conHoan(p),
   ghiNo: 0,
+  tang: p.voucher_tang,
   dong: p.dong
     .map(
       (d): DongTra => ({
@@ -91,7 +94,7 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
         <ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo {d.ma}
       </h2>
       {!d.dong.length && <p>Hóa đơn này đã trả hết hàng.</p>}
-      <NhacQua dong={d.dong.map((x) => ({ ten: x.ten, qua: !!x.qua }))} />
+      <NhacQua dong={d.dong.map((x) => ({ ten: x.ten, qua: !!x.qua }))} tang={d.tang ?? []} />
       {d.dong.map((x) => (
         <div key={x.id} className="hang-nut" style={{ padding: '6px 0' }}>
           <div style={{ flex: '1 1 160px' }}>

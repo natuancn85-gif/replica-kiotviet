@@ -18,6 +18,7 @@ Bổ sung ô nhập, cột và ô lọc còn thiếu, cùng hai màn mới: **Mu
 - Chọn khách đang có nợ quá hạn thì quầy báo số ngày và số tiền. Chỉ báo, không chặn bán.
 - Đơn đặt ghi kênh bán, nơi giao, bên giao, cân nặng, kích thước, khai giá; lúc giao tự điền lại. Tắt được việc nhận đặt hàng khi đã hết tồn.
 - Giao hàng thêm tỉnh, phường, cân nặng, kích thước, khai giá, dịch vụ, người giao, giờ giao xong.
+- Trả hàng, đổi hàng: nhắc món tặng và voucher đã tặng kèm hóa đơn. Hàng còn lại không đủ mức được tặng thì voucher tặng kèm hết dùng được, hủy phiếu trả thì dùng lại được.
 - Trả hàng, đổi hàng: thêm ô **Thu khác hoàn lại** để trả lại khách tiền công, tiền giao đã thu. Không hoàn quá số đã thu, điểm và báo cáo trừ theo.
 - Sửa lỗi: gõ tiếp trong lúc hóa đơn trước đang in có khi mất chữ vừa gõ.
 

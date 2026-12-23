@@ -48,6 +48,8 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D31 ASSUMED: đổi người bán của hóa đơn bị chặn khi tháng đó đã chốt lương hoặc đã khóa sổ
 - D32 ASSUMED: căn cước, số tài khoản, nợ và tạm ứng của nhân viên chỉ hiện với người có quyền xem lương
 - D33 ASSUMED: cấn trừ nợ không có nút hủy, sửa bằng điều chỉnh nợ
+- D34 ASSUMED: khách trả hàng tới mức phần còn lại của hóa đơn không đủ điều kiện được tặng voucher thì voucher tặng kèm chưa dùng hết dùng được; hủy phiếu trả thì dùng lại được. Voucher đã dùng rồi thì màn trả hàng nhắc, không chặn. Hàng tặng cũng chỉ nhắc
+- D35 ASSUMED: người có quyền sửa nhà cung cấp, bên giao hàng thì thấy đủ số điện thoại của họ; số của khách vẫn theo quyền sửa khách
 
 ## open
 

@@ -60,14 +60,23 @@ export function HopKetThuc({ p, dong, xong }: Hop1) {
 }
 
 /** Trả hàng mua mà vẫn giữ quà thì cửa hàng thiệt, nên nhắc người nhận trả hỏi lại món tặng. */
-export function NhacQua({ dong }: { dong: { ten: string; qua: boolean }[] }) {
+export function NhacQua({ dong, tang }: { dong: { ten: string; qua: boolean }[]; tang: PhieuXem['voucher_tang'] }) {
   const qua = dong.filter((d) => d.qua);
-  if (!qua.length) return null;
-  return (
-    <p className="the vang" style={{ whiteSpace: 'normal' }}>
-      Hóa đơn này có hàng tặng: {qua.map((d) => d.ten).join(', ')}. Khách trả hàng đã mua thì hỏi nhận lại món tặng, món tặng trả lại tính 0 đ.
+  const chua = tang.filter((v) => !v.da_dung && v.hoat_dong && !v.het_vi_tra);
+  const da = tang.filter((v) => v.da_dung);
+  const cau = [
+    qua.length &&
+      `Hóa đơn này có hàng tặng: ${qua.map((d) => d.ten).join(', ')}. Khách trả hàng đã mua thì hỏi nhận lại món tặng, món tặng trả lại tính 0 đ.`,
+    chua.length &&
+      `Khách được tặng voucher ${chua.map((v) => v.ma).join(', ')} kèm hóa đơn này. Hàng còn lại không đủ mức được tặng thì voucher không dùng được nữa, nhớ báo cho khách.`,
+    da.length &&
+      `Khách đã dùng voucher tặng kèm hóa đơn này: ${da.map((v) => `${v.ma}${v.dung_o ? ` ở ${v.dung_o}` : ''}`).join(', ')}. Hãy xem lại trước khi trả đủ tiền.`,
+  ].filter((x) => typeof x === 'string');
+  return cau.map((c) => (
+    <p key={c} className="the vang" style={{ whiteSpace: 'normal' }}>
+      {c}
     </p>
-  );
+  ));
 }
 
 /** Tiền thu khác của hóa đơn còn có thể hoàn lại khách. */
@@ -156,7 +165,7 @@ export function HopTra({ p, dong, xong }: Hop1) {
               Trả tất cả
             </button>
           </div>
-          <NhacQua dong={hang.map((d) => ({ ten: d.ten, qua: !!d.qua_km_id }))} />
+          <NhacQua dong={hang.map((d) => ({ ten: d.ten, qua: !!d.qua_km_id }))} tang={p.voucher_tang} />
           <Cuon>
             <table className="the-dt the-lap">
               <thead>

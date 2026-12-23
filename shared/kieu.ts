@@ -354,7 +354,7 @@ export interface PhieuDayDu extends Phieu {
   /** Mọi voucher khách đã đưa cho hóa đơn này. */
   voucher_ds: (PhieuGiam & { giam_that: number })[];
   /** Voucher cửa hàng tặng kèm hóa đơn này. */
-  voucher_tang: { ma: string; ten: string; den_ngay: string; hoat_dong: boolean; da_dung: boolean; dung_o: string | null }[];
+  voucher_tang: { ma: string; ten: string; den_ngay: string; hoat_dong: boolean; da_dung: boolean; dung_o: string | null; het_vi_tra: boolean }[];
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
   dich_vu?: ChiTietDichVu | null;
@@ -413,6 +413,8 @@ export interface DongVoucher {
   chung_tu_id: string | null;
   ma_hoa_don: string | null;
   tang_kem: string | null;
+  /** Hóa đơn được tặng kèm voucher này đã có phiếu trả hàng. */
+  kem_da_tra: boolean;
   nguoi_tao: string | null;
   ghi_chu: string;
 }

@@ -145,7 +145,13 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
     : [];
 
 const TT_TANG = (v: PhieuXem['voucher_tang'][number]) =>
-  v.da_dung ? `đã dùng${v.dung_o ? ` ở ${v.dung_o}` : ''}` : v.hoat_dong ? `hạn dùng ${v.den_ngay.split('-').reverse().join('/')}` : 'đã hủy';
+  v.da_dung
+    ? `đã dùng${v.dung_o ? ` ở ${v.dung_o}` : ''}`
+    : !v.hoat_dong
+      ? 'đã hủy'
+      : v.het_vi_tra
+        ? 'không dùng được nữa vì khách đã trả hàng'
+        : `hạn dùng ${v.den_ngay.split('-').reverse().join('/')}`;
 /** Các ô thông tin đầu phiếu; ô trống thì không hiện. */
 function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
   const nhap = ['PN', 'TN', 'DN'].includes(p.loai);

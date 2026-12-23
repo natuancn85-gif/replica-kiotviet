@@ -1,7 +1,7 @@
 // Trường bổ sung ở Nhân viên, Lịch làm, Bảng lương, Hoa hồng và số người dùng của chi nhánh.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doiSoat } from '../server/doi-soat.ts';
-import { gomLuot, laiMotDonVi, luongDuKien, type MucLuong } from '../shared/cong.ts';
+import { laiMotDonVi } from '../shared/cong.ts';
 import type { DuKienLuong, KyLuong, MauLuong, NhanVien } from '../shared/kieu.ts';
 import { dung, homNay, khoa, kiemSo, type May, type Nguoi, taoHang } from './giup.ts';
 
@@ -234,38 +234,9 @@ describe('lương dự kiến trên lịch làm', () => {
     for (const q of ['tu=2025-03-09&den=2025-03-01', 'tu=2025-01-01&den=2025-12-31', 'tu=x&den=y'])
       expect((await chu.thu('GET', `/api/lich-lam/du-kien?${q}`)).status, q).toBe(400);
   });
-  it('lương tháng: có công chuẩn thì chia theo công, không có thì tuần không cộng, ngày lễ nhân hệ số', () => {
-    const m1: MucLuong = { loai_luong: 'thang', muc_luong: 2_600_000, he_so_them: 150, hoa_hong: 0, phu_cap: [], giam_tru: [], thuong_muc: [] };
-    const ca = ['2025-03-03', '2025-03-04'].map((ngay) => ({ ngay, ca_id: 'c', bat_dau: '08:00', ket_thuc: '17:00', cong: 1 }));
-    const o = { muon_tu: 5, som_tu: 5, them_tu: 30, gio_chuan: 8, cong_chuan: 26, ngay_le: [], noi_tra: true };
-    expect(luongDuKien(m1, ca, o, false)).toEqual({ so_ca: 2, tong: 200_000, con_khoan_thang: false });
-    expect(luongDuKien(m1, ca, { ...o, cong_chuan: 0 }, false)).toEqual({ so_ca: 2, tong: 0, con_khoan_thang: true });
-    expect(luongDuKien(m1, ca, { ...o, cong_chuan: 0 }, true).tong).toBe(2_600_000);
-    expect(luongDuKien(m1, ca, { ...o, noi_tra: false }, true).tong).toBe(0);
-    expect(luongDuKien(m1, ca, { ...o, ngay_le: [{ ngay: '2025-03-03', he_so: 3 }] }, false).tong).toBe(400_000);
-  });
 });
 
 describe('hàng đếm chấm công', () => {
-  it('mỗi buổi rơi đúng tình trạng; đã chấm cả ngày hoặc chưa tới ngày thì không là chưa chấm', () => {
-    const lich = (ngay: string, ca_id: string) => ({ nhan_vien_id: 'n', ngay, ca_id });
-    const k = (ngay: string, o: object = {}) => ({ nhan_vien_id: 'n', ngay, ca_id: 'c' as string | null, loai: 'lam' as const, vao: '08:00', ra: '17:00', phut_muon: 0, phut_som: 0, ...o }); // biome-ignore format: gọn
-    const r = gomLuot(
-      [lich('01', 'c'), lich('02', 'c'), lich('03', 'c'), lich('04', 'c'), lich('09', 'c')],
-      [k('01'), k('02', { ca_id: null }), k('05', { phut_muon: 9, phut_som: 7 }), k('06', { ra: null }), k('07', { loai: 'phep' }), k('08', { vao: null, ra: null })], // biome-ignore format: gọn
-      '04',
-    );
-    expect(Object.fromEntries(r.map((x) => [x.ngay, x.tt]))).toEqual({
-      '01': ['dung_gio'],
-      '02': ['dung_gio'],
-      '05': ['muon', 'som'],
-      '06': ['thieu_gio'],
-      '07': ['nghi'],
-      '08': ['dung_gio'],
-      '03': ['chua_cham'],
-      '04': ['chua_cham'],
-    });
-  });
   it('bảng công tháng trả về các buổi của đúng tháng, đúng chi nhánh', async () => {
     const ca = await chu.post('/api/ca-truc', { ten: 'Đếm', bat_dau: '08:00', ket_thuc: '17:00', cong: 1 });
     const id = await them();

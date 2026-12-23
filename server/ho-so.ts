@@ -125,8 +125,9 @@ export async function hoSo<T extends DongHoSo>(x: NguCanh, ds: T[]): Promise<T[]
     ...(loai === 'khach' ? { email: '', ma_so_thue: '', khu_vuc: '', phuong_xa: '', ten_cong_ty: '' } : {}),
   };
   const bo = xemDu(x, loai) ? ds : ds.map((d) => ({ ...d, ...giau }));
-  // Nhà cung cấp, bên giao hàng không tính vào mức xem khách mỗi ngày.
-  return loai === 'khach' ? xemKhach(x, bo, (d) => d.id) : bo.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) ?? '', sdt2: cheSdt(x, d.sdt2) ?? '' }));
+  if (loai === 'khach') return xemKhach(x, bo, (d) => d.id);
+  // Nhà cung cấp, bên giao hàng không tính vào mức xem khách mỗi ngày. Người sửa được hồ sơ thì thấy đủ số, để lưu lại không gửi số đã che.
+  return xemDu(x, loai) ? bo : bo.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) ?? '', sdt2: cheSdt(x, d.sdt2) ?? '' }));
 }
 
 // ---------------------------------------------------------------- ghi
