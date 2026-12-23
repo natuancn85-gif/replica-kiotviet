@@ -155,6 +155,7 @@ POST /api/kiem-kho: chu quan_ly kho
 POST /api/lich-lam: chu quan_ly
 POST /api/lich-lam/xoa: chu quan_ly
 POST /api/loai-thu-chi: chu quan_ly ke_toan
+POST /api/loi-man: chu quan_ly thu_ngan ke_toan kho
 POST /api/mau-in: chu
 POST /api/mau-luong: chu ke_toan
 POST /api/mau-luong/:id/ap-lai: chu ke_toan

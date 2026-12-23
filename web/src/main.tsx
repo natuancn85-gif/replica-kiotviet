@@ -285,9 +285,11 @@ function Khung() {
       )}
       {co('quy.xem') && <BaoTienVe />}
       {toi.chay_thu && <p className="dai-bao thu">Bản chạy thử, dữ liệu mẫu. Đừng ghi sổ thật ở đây.</p>}
-      <Suspense fallback={<p className="trong-rong">Đang mở</p>}>
-        <Outlet />
-      </Suspense>
+      <ChanLoi duong={pathname}>
+        <Suspense fallback={<p className="trong-rong">Đang mở</p>}>
+          <Outlet />
+        </Suspense>
+      </ChanLoi>
       {mk && <TaiKhoanCuaToi dong={() => datMk(false)} />}
     </>
   );
@@ -503,11 +505,20 @@ function App() {
   );
 }
 
-/** Một trang bị lỗi thì báo rõ và cho đường ra, không để màn hình trắng. */
-class ChanLoi extends Component<{ children: ReactNode }, { loi: boolean }> {
+/** Một trang bị lỗi thì báo rõ và cho đường ra, không để màn hình trắng. Có `duong` thì sang trang khác là dùng lại được. */
+class ChanLoi extends Component<{ children: ReactNode; duong?: string }, { loi: boolean }> {
   override state = { loi: false };
   static getDerivedStateFromError() {
     return { loi: true };
+  }
+  /** Gửi về máy chủ để biết lỗi gì, ở màn nào. Không gửi phần sau dấu hỏi của đường dẫn vì có thể có tên khách. */
+  override componentDidCatch(e: unknown) {
+    const x = e instanceof Error ? e : new Error(String(e));
+    const vet = (x.stack ?? '').slice(0, 1500);
+    void gui('/api/loi-man', { man: location.pathname.slice(0, 200), loi: x.message.slice(0, 500), vet }).catch(() => undefined);
+  }
+  override componentDidUpdate(truoc: { duong?: string }) {
+    if (this.state.loi && truoc.duong !== this.props.duong) this.setState({ loi: false });
   }
   override render() {
     if (!this.state.loi) return this.props.children;

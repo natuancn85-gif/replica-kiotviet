@@ -358,6 +358,7 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/zalo/gui-thu': async (b) => (await sanZalo(b), { url: '/api/zalo/gui-thu', body: { sdt: '0900000001' } }),
   'PUT /api/zalo/khach/:id/dong-y': (b) => ({ url: `/api/zalo/khach/${b.n.khach}/dong-y`, body: { dong_y: true } }),
   'POST /api/zalo/khach/:id/duong-dan': (b) => ({ url: `/api/zalo/khach/${b.n.khach}/duong-dan`, body: { doi: true } }),
+  'POST /api/loi-man': () => ({ url: '/api/loi-man', body: { man: '/hang-hoa', loi: 'Bài thử', vet: '' } }),
   'POST /api/an-ninh/da-xem': () => ({ url: '/api/an-ninh/da-xem', body: {} }),
   // Tiền chuyển khoản về ngân hàng. Khoản tiền mẫu luôn khớp dở với phiếu thu của chi nhánh này, nên chi nhánh kia không thấy.
   'POST /api/tien-ve/dan': async (b) => (

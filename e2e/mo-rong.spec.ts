@@ -1,5 +1,5 @@
 import type { BrowserContext } from '@playwright/test';
-import { batIn, chonKhach, daIn, expect, goi, taoHang, test, them, vao } from './giup.ts';
+import { batIn, chonKhach, daIn, expect, goi, mayMoi, taoHang, test, them, vao } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
   await vao(page);
@@ -392,4 +392,23 @@ test('ra vào quầy liên tục không tải lại cả danh mục, tải lại
   expect(lan).toBe(1);
   await page.reload();
   await expect.poll(() => lan).toBe(2);
+});
+
+test('một màn bị lỗi: menu vẫn dùng được, sang màn khác là chạy tiếp, lỗi được gửi về máy chủ', async ({ browser, baseURL }) => {
+  // Trang riêng, vì khung thử coi mọi lỗi trong console là hỏng, mà bài này cố ý làm lỗi.
+  const page = await (await browser.newContext({ baseURL, locale: 'vi-VN', extraHTTPHeaders: { 'x-forwarded-for': mayMoi() } })).newPage();
+  await vao(page);
+  // Máy chủ trả dữ liệu hỏng cho riêng danh sách khách.
+  await page.route('**/api/doi-tac?*', (r) => r.fulfill({ json: { dong: [null], tong_so: 1, tong: {} } }));
+  const bao = page.waitForRequest((r) => r.url().endsWith('/api/loi-man'));
+  await page.goto('/doi-tac/khach');
+  await expect(page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' })).toBeVisible();
+  const than = (await bao).postDataJSON();
+  expect(than.man).toBe('/doi-tac/khach');
+  expect(than.loi).not.toBe('');
+  await page.unroute('**/api/doi-tac?*');
+  await page.getByRole('link', { name: 'Sổ quỹ', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sổ quỹ' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' })).toHaveCount(0);
+  await page.context().close();
 });

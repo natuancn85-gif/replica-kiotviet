@@ -3,11 +3,12 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { DoLuong } from '../chan.ts';
 import { caLech, doiSoat, kiemNhatKy } from '../doi-soat.ts';
+import { ghiMay } from '../ghi-may.ts';
 import { BAN_DUOC, COT_DAT, DON_MO, NANG } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { nhatKyThayDoi, PHIEN_BAN } from '../phien-ban.ts';
-import { trang, zId } from './chung.ts';
+import { body, trang, zId } from './chung.ts';
 
 const chiChu = (x: NguCanh) => {
   if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng xem được mục này');
@@ -28,6 +29,13 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
     const x = c.get('ctx');
     chiChu(x);
     await x.db.q('update su_kien set da_xem = true where not da_xem');
+    return c.json({ ok: true });
+  });
+  /** Màn hình ở máy người dùng bị lỗi: ghi vào nhật ký kỹ thuật để biết mà sửa, không đụng sổ sách. */
+  app.post('/api/loi-man', async (c) => {
+    const x = c.get('ctx');
+    const b = await body(c, z.object({ man: z.string().max(200), loi: z.string().max(500), vet: z.string().max(1500) }));
+    ghiMay('canh_bao', 'loi_man', { man: b.man, loi: b.loi, vet: b.vet.split('\n').slice(0, 8), nguoi: x.nd.id, ban: PHIEN_BAN });
     return c.json({ ok: true });
   });
   app.get('/api/nhat-ky/kiem', async (c) => {

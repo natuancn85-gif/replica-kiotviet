@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 263 đường dẫn.
+Tổng cộng 264 đường dẫn.
 
 ## server/routes/bang-gia.ts
 
@@ -1176,6 +1176,11 @@ Tổng cộng 263 đường dẫn.
 ### `POST /api/an-ninh/da-xem`
 
 - Ai dùng được: chu
+
+### `POST /api/loi-man`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+- Thân: `z.object({ man: z.string().max(200), loi: z.string().max(500), vet: z.string().max(1500) })`
 
 ### `GET /api/nhat-ky/kiem`
 
