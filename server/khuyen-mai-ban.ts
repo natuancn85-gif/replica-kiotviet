@@ -316,7 +316,7 @@ export async function phieuVoucher(t: Tx, v: VoucherDung) {
 /** Voucher khách đã đưa và voucher được tặng kèm hóa đơn này. */
 export async function voucherCuaHoaDon(t: Tx, cn: string, hoaDon: string) {
   const ds = await t.q<VoucherDung & { giam_that: number }>(
-    `select ${COT_VOUCHER}, m.giam as giam_that from chung_tu_voucher m join voucher v on v.id = m.voucher_id left join dot_voucher o on o.id = v.dot_id where m.chung_tu_id = $1 order by v.ma`,
+    `select ${COT_VOUCHER}, m.giam as giam_that from chung_tu_voucher m join voucher v on v.id = m.voucher_id left join dot_voucher o on o.id = v.dot_id where m.chung_tu_id = $1 order by m.giam desc, v.ma`,
     [hoaDon],
   );
   return {
