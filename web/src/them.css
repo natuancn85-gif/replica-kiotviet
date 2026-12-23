@@ -33,3 +33,12 @@
   gap: 6px;
   align-items: center;
 }
+/* Phiếu có nhiều cột: tên hàng giữ đủ chỗ, tiêu đề cột được xuống dòng. */
+@media (min-width: 641px) {
+  .phieu .the-lap td.ca-dong {
+    min-width: 180px;
+  }
+  .phieu .the-lap th {
+    white-space: normal;
+  }
+}

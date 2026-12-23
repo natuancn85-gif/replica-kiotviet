@@ -1,9 +1,9 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { KhoanPhu, KhoanPhuPhieu, LoaiKhoan } from '../../../shared/kieu.ts';
-import { phanTram } from '../../../shared/tinh.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { type KhoanChon, tuDanhMuc } from './dong-phieu.ts';
 
 const TEN_LOAI: Record<LoaiKhoan, string> = {
   thu_khac: 'Thu thêm của khách',
@@ -164,16 +164,6 @@ export const KhoanChi = () => (
     loai={['chi_phi_ncc', 'chi_phi_khac']}
   />
 );
-
-/** Khoản đang chọn trên phiếu. `pt`: tính theo phần trăm tiền hàng cho tới khi người dùng gõ số tiền. */
-export interface KhoanChon extends KhoanPhuPhieu {
-  pt?: number;
-}
-export const tuDanhMuc = (k: KhoanPhu): KhoanChon =>
-  k.kieu === 'phan_tram' ? { ten: k.ten, loai: k.loai, so_tien: 0, pt: Number(k.muc) } : { ten: k.ten, loai: k.loai, so_tien: Number(k.muc) };
-/** Số tiền của các khoản khi tiền hàng là `goc`. */
-export const tinhKhoan = (ds: KhoanChon[], goc: number): KhoanPhuPhieu[] =>
-  ds.map(({ pt, ...k }) => (pt === undefined ? k : { ...k, so_tien: phanTram(goc, pt) }));
 
 /** Ô tiền của phiếu có thể tách thành nhiều khoản có tên. Chưa tách thì gõ thẳng một số như trước. */
 export function OKhoanPhu({

@@ -1,16 +1,28 @@
 import { FileSpreadsheet, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { DoiTac, Hang, HangCuaPhieu, KhoanPhu, LoaiKhoan, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
+import type { DoiTac, Hang, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
 import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
 import { gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { LOAI, TEN_NGUOI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { coTheoDoi, type DongPhieu, doiDong, giamChia, lechDong, truocThue, tuHang } from './dong-phieu.ts';
+import {
+  congKhoan,
+  coTheoDoi,
+  type DongPhieu,
+  doiDong,
+  giamChia,
+  type KhoanChon,
+  lechDong,
+  tinhKhoan,
+  truocThue,
+  tuDanhMuc,
+  tuHang,
+} from './dong-phieu.ts';
 import { Lech } from './HopPhieu.tsx';
-import { type KhoanChon, OKhoanPhu, tinhKhoan, tuDanhMuc } from './KhoanPhu.tsx';
+import { OKhoanPhu } from './KhoanPhu.tsx';
 import { KiemExcel } from './KiemExcel.tsx';
 import { guiChon, guiNhap, NutLo } from './Lo.tsx';
 import { ONguoi } from './OChung.tsx';
@@ -57,8 +69,6 @@ function useSoLieu(hang: string[], den: string) {
   }, [thieu, den]);
   return (d: DongPhieu) => (m[den + d.hang] ?? m[d.hang])?.find((k) => k.don_vi_id === d.dv);
 }
-const congKhoan = (ds: { loai: LoaiKhoan; so_tien: number }[], loai: LoaiKhoan, khong: number) =>
-  ds.some((k) => k.loai === loai) ? ds.reduce((a, k) => a + (k.loai === loai ? k.so_tien : 0), 0) : khong;
 
 /** Kho đổi trong lúc đang đếm: hỏi từng món đã đếm trước hay sau lúc đó, để phần đã bán không bị trừ hai lần. */
 function HopKhoDoi({ ds, dong, xong }: { ds: KhoDoi[]; dong: () => void; xong: (chon: Record<string, 'truoc' | 'sau'>) => Promise<void> }) {
@@ -155,7 +165,7 @@ function GiaNhap({ d, thue, doi }: { d: DongPhieu; thue: boolean; doi: (x: Parti
             <select
               value={d.thue}
               aria-label={`Thuế GTGT ${d.ten}`}
-              style={{ minWidth: 84 }}
+              style={{ minWidth: 108 }}
               onChange={(e) => doi({ thue: e.target.value, gia: themThue(d.chuaThue, e.target.value) })}
             >
               <option value="">Không ghi</option>

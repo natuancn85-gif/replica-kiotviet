@@ -1,5 +1,6 @@
 // Dòng hàng đang soạn trên phiếu nhập, phiếu kho và phiếu trả nhanh.
-import { giamLanNhan, thueTrong, tienDong } from '../../../shared/tinh.ts';
+import type { KhoanPhu, KhoanPhuPhieu, LoaiKhoan } from '../../../shared/kieu.ts';
+import { giamLanNhan, phanTram, thueTrong, tienDong } from '../../../shared/tinh.ts';
 import type { HangTim } from '../ui.tsx';
 import type { LoDong } from './Lo.tsx';
 
@@ -60,3 +61,16 @@ export const doiDong = (d: DongPhieu, x: Partial<DongPhieu>): DongPhieu => {
 };
 /** Số đếm khác số trên sổ, theo đơn vị của dòng. */
 export const lechDong = (d: DongPhieu) => (d.sl === null ? null : d.sl - d.ton / d.quyDoi);
+
+/** Khoản đang chọn trên phiếu. `pt`: tính theo phần trăm tiền hàng cho tới khi người dùng gõ số tiền. */
+export interface KhoanChon extends KhoanPhuPhieu {
+  pt?: number;
+}
+export const tuDanhMuc = (k: KhoanPhu): KhoanChon =>
+  k.kieu === 'phan_tram' ? { ten: k.ten, loai: k.loai, so_tien: 0, pt: Number(k.muc) } : { ten: k.ten, loai: k.loai, so_tien: Number(k.muc) };
+/** Số tiền của các khoản khi tiền hàng là `goc`. */
+export const tinhKhoan = (ds: KhoanChon[], goc: number): KhoanPhuPhieu[] =>
+  ds.map(({ pt, ...k }) => (pt === undefined ? k : { ...k, so_tien: phanTram(goc, pt) }));
+/** Tổng các khoản của một loại; phiếu chưa tách khoản nào thì là số gõ thẳng vào ô. */
+export const congKhoan = (ds: { loai: LoaiKhoan; so_tien: number }[], loai: LoaiKhoan, goThang: number) =>
+  ds.some((k) => k.loai === loai) ? ds.reduce((a, k) => a + (k.loai === loai ? k.so_tien : 0), 0) : goThang;
