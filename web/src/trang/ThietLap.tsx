@@ -5,13 +5,14 @@ import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, gio, goi, gui, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, gio, goi, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
+import { NhomHang } from './NhomHang.tsx';
 import { Zalo } from './Zalo.tsx';
 
 /** Biểu mẫu thêm thì chưa có mã. */
@@ -23,12 +24,6 @@ interface DongChiNhanh {
   sdt: string;
   hoat_dong: boolean;
   khoa_so: string | null;
-}
-/** Nhóm hàng có mã; thương hiệu, vị trí chỉ là chữ ghi trên hàng. */
-interface NhanHang {
-  id?: string;
-  ten: string;
-  so_hang: number;
 }
 interface DongNhatKy {
   stt: number;
@@ -72,7 +67,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
   [
     'Hàng hóa',
     [
-      ['nhom-hang', 'Nhóm, thương hiệu, vị trí', NhomHang],
+      ['nhom-hang', 'Nhóm, thuộc tính, đơn vị', NhomHang],
       ['bang-gia', 'Bảng giá', BangGiaDs],
     ],
   ],
@@ -582,114 +577,6 @@ function KhoaSo() {
         />
       )}
     </Khoi>
-  );
-}
-
-function NhomHang() {
-  const nhom = useTai<NhanHang[]>('/api/nhom-hang');
-  const nhan = useTai<Record<'thuong_hieu' | 'vi_tri', NhanHang[]>>('/api/nhan-hang');
-  const [hop, datHop] = useState<{ loai: 'nhom' | 'thuong_hieu' | 'vi_tri'; id?: string; cu?: string; ten: string } | null>(null);
-  const [xoa, datXoa] = useState<{ cau: string; lam: () => Promise<unknown> } | null>(null);
-  const l = useLenh();
-  const lai = () => (nhom.lai(), nhan.lai());
-  const TEN = { nhom: 'nhóm hàng', thuong_hieu: 'thương hiệu', vi_tri: 'vị trí' };
-  const bang = (loai: 'nhom' | 'thuong_hieu' | 'vi_tri', ds?: NhanHang[]) => (
-    <Cuon>
-      <table>
-        <thead>
-          <tr>
-            <th>Tên</th>
-            <th className="so">Số hàng</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ds?.map((n) => (
-            <tr key={n.id ?? n.ten}>
-              <td>
-                <b>{n.ten}</b>
-              </td>
-              <td className="so">{n.so_hang}</td>
-              <td>
-                <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
-                  <button type="button" className="nut" onClick={() => datHop({ loai, id: n.id, cu: n.ten, ten: n.ten })}>
-                    Đổi tên
-                  </button>
-                  <button
-                    type="button"
-                    className="nut nguy"
-                    onClick={() =>
-                      datXoa(
-                        loai === 'nhom'
-                          ? { cau: `Xóa nhóm ${n.ten}? Chỉ xóa được nhóm không còn hàng.`, lam: () => bo(`/api/nhom-hang/${n.id}`) }
-                          : {
-                              cau: `Bỏ ${TEN[loai]} ${n.ten} khỏi ${n.so_hang} hàng?`,
-                              lam: () => sua('/api/nhan-hang', { loai, cu: n.ten, moi: '' }),
-                            },
-                      )
-                    }
-                  >
-                    Xóa
-                  </button>
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {ds?.length === 0 && <div className="trong-rong">Chưa có {TEN[loai]} nào</div>}
-    </Cuon>
-  );
-  return (
-    <>
-      <Khoi ten="Nhóm hàng">
-        <div>
-          <button type="button" className="nut chinh" onClick={() => datHop({ loai: 'nhom', ten: '' })}>
-            <Plus size={16} />
-            Thêm nhóm hàng
-          </button>
-        </div>
-        {bang('nhom', nhom.data)}
-      </Khoi>
-      <Khoi ten="Thương hiệu" mo="Thương hiệu và vị trí tạo ngay khi nhập hàng hóa. Ở đây để đổi tên hàng loạt.">
-        {bang('thuong_hieu', nhan.data?.thuong_hieu)}
-      </Khoi>
-      <Khoi ten="Vị trí để hàng">{bang('vi_tri', nhan.data?.vi_tri)}</Khoi>
-      {hop && (
-        <Hop
-          ten={hop.cu ? `Đổi tên ${TEN[hop.loai]}` : 'Thêm nhóm hàng'}
-          dong={() => datHop(null)}
-          duoi={
-            <button
-              type="button"
-              className="nut chinh"
-              disabled={l.dang || !hop.ten.trim()}
-              onClick={() =>
-                l.chay(
-                  async () => (
-                    await (hop.loai !== 'nhom'
-                      ? sua('/api/nhan-hang', { loai: hop.loai, cu: hop.cu, moi: hop.ten })
-                      : hop.id
-                        ? sua(`/api/nhom-hang/${hop.id}`, { ten: hop.ten })
-                        : gui('/api/nhom-hang', { ten: hop.ten })),
-                    datHop(null),
-                    lai(),
-                    bao('Đã lưu')
-                  ),
-                )
-              }
-            >
-              Lưu
-            </button>
-          }
-        >
-          <O ten="Tên" bat>
-            <input value={hop.ten} onChange={(e) => datHop({ ...hop, ten: e.target.value })} />
-          </O>
-        </Hop>
-      )}
-      {xoa && <XacNhan cau={xoa.cau} nut="Xóa" dong={() => datXoa(null)} lam={async () => (await xoa.lam(), lai(), bao('Đã xóa'))} />}
-    </>
   );
 }
 

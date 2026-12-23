@@ -7,7 +7,38 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 201 đường dẫn.
+Tổng cộng 203 đường dẫn.
+
+## server/routes/bang-gia.ts
+
+### `GET /api/bang-gia`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+
+### `POST /api/bang-gia`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100) })`
+
+### `PUT /api/bang-gia/:id`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100), hoat_dong: z.boolean().default(true) })`
+
+### `GET /api/bang-gia/gia`
+
+- Ai dùng được: chu quan_ly
+- Tham số trên địa chỉ: `bang`, `q`, `nhom`, `ton`, `so_gia`, `so_phep`, `so_voi`, `co`, `trang`
+
+### `PUT /api/bang-gia/:id/gia`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ don_vi_id: zId, gia: zTien.nullable() })`
+
+### `POST /api/bang-gia/:id/cong-thuc`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ thu: z.boolean(), goc: z.enum(['chung', 'bang', 'von', 'nhap_cuoi']), kieu: z.enum(['phan_tram', 'tien']), muc: z.number().min(-1e9).max(1e9), tron: z.union([z.literal(1), z.literal(100), z.literal(500), z.literal(1000)]).default(1), loc: zLocGia}).refine((b) => (b.kieu === 'tien' ? Number.isInteger(b.muc) : b.muc >= -100 && b.muc <= 1000 && Math.abs(b.muc * 100 - Math.round(b.muc * 100)) < 1e-6), 'Mức đổi không hợp lệ: phần trăm từ -100 đến 1.000, tối đa 2 số lẻ; số tiền là số nguyên')`
 
 ## server/routes/bao-cao.ts
 
@@ -230,6 +261,35 @@ Tổng cộng 201 đường dẫn.
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
 
+## server/routes/danh-muc-hang.ts
+
+### `GET /api/nhom-hang`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+
+### `POST /api/nhom-hang`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100), cha_id: zId.nullish()})`
+
+### `PUT /api/nhom-hang/:id`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100), cha_id: zId.nullish()})`
+
+### `DELETE /api/nhom-hang/:id`
+
+- Ai dùng được: chu quan_ly
+
+### `GET /api/nhan-hang`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+
+### `PUT /api/nhan-hang`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z .object({ loai: z.enum(['thuong_hieu', 'vi_tri', 'don_vi', 'thuoc_tinh', 'gia_tri']), thuoc_tinh: z.string().max(50).default(''), cu: z.string().min(1).max(300), moi: z.string().trim().max(300)}) .refine((v) => v.loai !== 'don_vi' \|\| v.moi.length <= 40, 'Tên đơn vị dài quá 40 chữ') .refine((v) => v.loai !== 'thuoc_tinh' \|\| (v.moi.length <= 50 && !/[:;]/.test(v.moi)), 'Tên thuộc tính tối đa 50 chữ, không có dấu hai chấm, chấm phẩy') .refine((v) => v.loai !== 'gia_tri' \|\| (v.moi.length <= 200 && !v.moi.includes(';')), 'Giá trị thuộc tính tối đa 200 chữ, không có dấu chấm phẩy')`
+
 ## server/routes/doi-tac.ts
 
 ### `GET /api/doi-tac`
@@ -339,7 +399,7 @@ Tổng cộng 201 đường dẫn.
 ### `GET /api/hang-hoa/tim`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-- Tham số trên địa chỉ: `q`, `bang_gia`, `nhom`, `kho`, `san_xuat`, `co`, `trang`
+- Tham số trên địa chỉ: `q`, `bang_gia`, `nhom`, `ban`, `kho`, `san_xuat`, `co`, `trang`
 
 ### `POST /api/hang-hoa/don-vi`
 
@@ -349,7 +409,7 @@ Tổng cộng 201 đường dẫn.
 ### `GET /api/hang-hoa`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-- Tham số trên địa chỉ: `q`, `thuong_hieu`, `vi_tri`, `nhom`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `q`, `thuong_hieu`, `vi_tri`, `nhom`, `thuoc_tinh`, `gia_tri`, `truc_tiep`, `du_kien`, `ncc`, `tu`, `den`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
 
 ### `GET /api/hang-hoa/:id`
 
@@ -358,6 +418,7 @@ Tổng cộng 201 đường dẫn.
 ### `GET /api/hang-hoa/:id/anh`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+- Tham số trên địa chỉ: `thu`
 
 ### `GET /api/hang-hoa/:id/the-kho`
 
@@ -381,7 +442,7 @@ Tổng cộng 201 đường dẫn.
 ### `POST /api/hang-hoa`
 
 - Ai dùng được: chu quan_ly
-- Thân: `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP').default(''), cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})`
+- Thân: `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach, ban_truc_tiep: z.boolean().default(true), gia_bang: zGiaBang})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: zAnh.default(''), anh_phu: z.array(zAnh.min(1, 'Ảnh đang trống')).max(4, 'Mỗi hàng tối đa 5 ảnh').default([]), trong_luong: z.coerce.number().min(0).max(100_000_000).refine(le3, 'Trọng lượng chỉ được tối đa 3 số lẻ').default(0), ban_truc_tiep: z.boolean().default(true), goc_truc_tiep: z.boolean().default(true), tich_diem: z.boolean().default(true), mau_ghi_chu: z.string().trim().max(500, 'Mẫu ghi chú tối đa 500 chữ').default(''), thuoc_tinh: zThuocTinh.default([]), chi_nhanh_ids: z.array(zId).min(1, 'Chọn ít nhất một chi nhánh được bán').max(500).nullish(), gia_bang: zGiaBang, cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})`
 
 ### `POST /api/hang-hoa/nhap-file`
 
@@ -391,67 +452,21 @@ Tổng cộng 201 đường dẫn.
 ### `PUT /api/hang-hoa/:id`
 
 - Ai dùng được: chu quan_ly
-- Thân: `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP').default(''), cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})`
+- Thân: `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach, ban_truc_tiep: z.boolean().default(true), gia_bang: zGiaBang})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: zAnh.default(''), anh_phu: z.array(zAnh.min(1, 'Ảnh đang trống')).max(4, 'Mỗi hàng tối đa 5 ảnh').default([]), trong_luong: z.coerce.number().min(0).max(100_000_000).refine(le3, 'Trọng lượng chỉ được tối đa 3 số lẻ').default(0), ban_truc_tiep: z.boolean().default(true), goc_truc_tiep: z.boolean().default(true), tich_diem: z.boolean().default(true), mau_ghi_chu: z.string().trim().max(500, 'Mẫu ghi chú tối đa 500 chữ').default(''), thuoc_tinh: zThuocTinh.default([]), chi_nhanh_ids: z.array(zId).min(1, 'Chọn ít nhất một chi nhánh được bán').max(500).nullish(), gia_bang: zGiaBang, cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})`
 
 ### `POST /api/hang-hoa/:id/trang-thai`
 
 - Ai dùng được: chu quan_ly
 - Thân: `z.object({ hoat_dong: z.boolean() })`
 
+### `POST /api/hang-hoa/nhieu`
+
+- Ai dùng được: chu quan_ly
+- Thân: `z.object({ hang: z.array(zId).min(1, 'Chưa chọn hàng nào').max(1000, 'Mỗi lần làm tối đa 1.000 hàng'), viec: z.enum(['nhom', 'ngung', 'mo', 'bat_truc_tiep', 'tat_truc_tiep', 'bat_diem', 'tat_diem', 'xoa']), nhom_id: zId.nullish()})`
+
 ### `DELETE /api/hang-hoa/:id`
 
 - Ai dùng được: chu quan_ly
-
-### `GET /api/nhom-hang`
-
-- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-
-### `POST /api/nhom-hang`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100) })`
-
-### `PUT /api/nhom-hang/:id`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100) })`
-
-### `DELETE /api/nhom-hang/:id`
-
-- Ai dùng được: chu quan_ly
-
-### `GET /api/nhan-hang`
-
-- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-
-### `PUT /api/nhan-hang`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ loai: z.enum(['thuong_hieu', 'vi_tri']), cu: z.string().min(1), moi: z.string().trim().max(300) })`
-
-### `GET /api/bang-gia`
-
-- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-
-### `POST /api/bang-gia`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100) })`
-
-### `PUT /api/bang-gia/:id`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100), hoat_dong: z.boolean().default(true) })`
-
-### `GET /api/bang-gia/:id/gia`
-
-- Ai dùng được: chu quan_ly
-- Tham số trên địa chỉ: `q`, `co`, `trang`
-
-### `PUT /api/bang-gia/:id/gia`
-
-- Ai dùng được: chu quan_ly
-- Thân: `z.object({ don_vi_id: zId, gia: zTien.nullable() })`
 
 ## server/routes/khuyen-mai.ts
 
@@ -1012,20 +1027,26 @@ Tổng cộng 201 đường dẫn.
 | `zTraHang` | server/chung-tu.ts | `z.object({ khoa_lap: zId, hoa_don_id: zId.nullish(), khach_id: zId.nullish(), phi_tra: zTien.default(0), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), ghi_chu: zChu, dong: nhieuDong( z.object({ dong_goc_id: zId.nullish(), don_vi_id: zId.nullish(), so_luong: zSl, don_gia: zTien.default(0), lo: zLoXuat, lo_moi: zLoNhap }))})` |
 | `zTraNhap` | server/chung-tu.ts | `z.object({ khoa_lap: zId, phieu_nhap_id: zId, dong: nhieuDong(z.object({ dong_goc_id: zId, so_luong: zSl, lo: zLoXuat })), phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'), tai_khoan_id: zId.nullish(), ghi_chu: zChu})` |
 | `zXuat` | server/chung-tu.ts | `zPhieuKho.extend({ ly_do: z.string().trim().min(1, 'Phải ghi lý do xuất').max(500), dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat }))})` |
+| `zCongThuc` | server/routes/bang-gia.ts | `z.object({ thu: z.boolean(), goc: z.enum(['chung', 'bang', 'von', 'nhap_cuoi']), kieu: z.enum(['phan_tram', 'tien']), muc: z.number().min(-1e9).max(1e9), tron: z.union([z.literal(1), z.literal(100), z.literal(500), z.literal(1000)]).default(1), loc: zLocGia}).refine((b) => (b.kieu === 'tien' ? Number.isInteger(b.muc) : b.muc >= -100 && b.muc <= 1000 && Math.abs(b.muc * 100 - Math.round(b.muc * 100)) < 1e-6), 'Mức đổi không hợp lệ: phần trăm từ -100 đến 1.000, tối đa 2 số lẻ; số tiền là số nguyên')` |
+| `zLocGia` | server/routes/bang-gia.ts | `z.object({ q: z.string().max(200).default(''), nhom: zId.or(z.literal('')).default(''), ton: z.enum(['', 'con', 'het', 'duoi_min', 'vuot_max']).default(''), so_gia: zId.or(z.enum(['', 'chung'])).default(''), so_phep: z.enum(['', 'nho', 'nho_bang', 'bang', 'lon_bang', 'lon']).default(''), so_voi: z.enum(['von', 'nhap_cuoi']).default('von')})` |
 | `zSc` | server/routes/bao-hanh.ts | `z.object({ doi_tac_id: zId.nullish(), dong_id: zId.nullish(), ten_hang: z.string().trim().min(1, 'Chưa nhập tên máy, tên hàng').max(300), serial: chu, tinh_trang: z.string().trim().min(1, 'Chưa ghi tình trạng hỏng').max(1000), ket_qua: chu, trong_bao_hanh: z.boolean().default(false), ky_thuat_id: zId.nullish(), hen_tra: z.iso.date().nullish(), phi: zTien.default(0)})` |
 | `zId` | server/routes/chung.ts | `z.uuid()` |
 | `zNgay` | server/routes/chung.ts | `z.iso.date()` |
 | `zMayCho` | server/routes/dang-nhap.ts | `z.object({ nguoi_dung_id: zId, ma: z.string().trim().max(10), duy_tri: z.boolean().default(false) })` |
 | `zVao` | server/routes/dang-nhap.ts | `z.object({ ten_dang_nhap: z.string().trim().toLowerCase().min(1, 'Chưa nhập tên đăng nhập').max(60), mat_khau: z.string().min(1, 'Chưa nhập mật khẩu').max(200), duy_tri: z.boolean().default(false), ma2: z.string().trim().max(20).nullish()})` |
+| `zNhom` | server/routes/danh-muc-hang.ts | `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100), cha_id: zId.nullish()})` |
 | `zDt` | server/routes/doi-tac.ts | `z.object({ loai: zLoai, ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên').max(200), sdt: z .string() .trim() .max(20) .regex(/^[0-9+ .-]*$/, 'Số điện thoại chỉ gồm số') .default('') .transform((s) => s.replace(/[ .-]/g, '')), dia_chi: chu, email: chu, ma_so_thue: chu, nhom: chu, ghi_chu: chu, no_toi_da: zTien.default(0)})` |
 | `zLoai` | server/routes/doi-tac.ts | `z.enum(['khach', 'ncc', 'giao_hang'])` |
 | `zNhom` | server/routes/doi-tac.ts | `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100), giam: z.coerce.number().min(0).max(100).default(0), bang_gia_id: zId.nullish(), mua_tu: zTien.default(0), ghi_chu: chu})` |
 | `zPt` | server/routes/doi-tac.ts | `z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat')` |
 | `zTk` | server/routes/doi-tac.ts | `z.object({ loai: z.enum(['ngan_hang', 'vi']), ten: z.string().trim().min(1, 'Chưa nhập tên tài khoản').max(100), so_tai_khoan: z .string() .trim() .max(30) .regex(/^[0-9A-Za-z]*$/, 'Số tài khoản chỉ gồm chữ và số') .default(''), ngan_hang: z .string() .regex(/^(\\d{6})?$/, 'Mã ngân hàng gồm 6 số') .default(''), chu_tai_khoan: chu, hoat_dong: z.boolean().default(true)})` |
 | `zTt` | server/routes/giao-hang.ts | `z.enum(['cho_giao', 'dang_giao', 'da_giao', 'dang_hoan', 'da_hoan'])` |
-| `zHang` | server/routes/hang-hoa.ts | `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP').default(''), cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})` |
-| `zNhom` | server/routes/hang-hoa.ts | `z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100) })` |
-| `zO` | server/routes/hang-hoa.ts | `z.object({ ma: chuO(40), ten: chuO(300).pipe(z.string().min(1, 'đang trống')), nhom: chuO(100), don_vi: chuO(40), gia_ban: so(1e11), gia_von: so(1e11, null), ton: so(1e6, 3), ma_vach: chuO(60).pipe(z.string().regex(/^[\\x21-\\x7e]*$/, 'chỉ gồm chữ không dấu và số')), thuong_hieu: chuO(300), vi_tri: chuO(300)})` |
+| `zAnh` | server/routes/hang-hoa.ts | `z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP')` |
+| `zGiaBang` | server/routes/hang-hoa.ts | `z .array(z.object({ bang_gia_id: zId, gia: zTien.nullable() })) .max(200) .nullish()` |
+| `zHang` | server/routes/hang-hoa.ts | `z.object({ ma: z.string().trim().max(40).default(''), ten: z.string().trim().min(1, 'Chưa nhập tên hàng').max(300), loai: z.enum(['hang', 'dich_vu', 'combo']).default('hang'), nhom_id: zId.nullish(), thuong_hieu: chu, vi_tri: chu, mo_ta: z.string().trim().max(3000).default(''), ton_min: soLuong, ton_max: soLuong, don_vi: z.string().trim().min(1, 'Chưa nhập đơn vị').max(40), gia_ban: zTien, ma_vach: maVach, don_vi_phu: z .array( z.object({ id: zId.nullish(), ten: z.string().trim().min(1, 'Chưa nhập tên đơn vị phụ').max(40), quy_doi: z.coerce.number().gt(1, 'Quy đổi phải lớn hơn 1').max(100_000).refine(le3, 'Quy đổi chỉ được tối đa 3 số lẻ'), gia_ban: zTien, ma_vach: maVach, ban_truc_tiep: z.boolean().default(true), gia_bang: zGiaBang})) .max(10) .default([]), ton_dau: soLuong, gia_von_dau: zTien.default(0), theo_doi: z.enum(['khong', 'lo', 'serial']).default('khong'), san_xuat: z.boolean().default(false), bao_hanh: z.number().int().min(0).max(240).default(0), bao_tri: z.number().int().min(0).max(240).default(0), thue: z.enum(THUE).default(''), anh: zAnh.default(''), anh_phu: z.array(zAnh.min(1, 'Ảnh đang trống')).max(4, 'Mỗi hàng tối đa 5 ảnh').default([]), trong_luong: z.coerce.number().min(0).max(100_000_000).refine(le3, 'Trọng lượng chỉ được tối đa 3 số lẻ').default(0), ban_truc_tiep: z.boolean().default(true), goc_truc_tiep: z.boolean().default(true), tich_diem: z.boolean().default(true), mau_ghi_chu: z.string().trim().max(500, 'Mẫu ghi chú tối đa 500 chữ').default(''), thuoc_tinh: zThuocTinh.default([]), chi_nhanh_ids: z.array(zId).min(1, 'Chọn ít nhất một chi nhánh được bán').max(500).nullish(), gia_bang: zGiaBang, cung_loai: zId.nullish(), thanh_phan: z .array( z.object({ hang_hoa_id: zId, so_luong: z.coerce .number() .positive('Số lượng thành phần phải lớn hơn 0') .max(1_000_000) .refine(le3, 'Số lượng thành phần chỉ được tối đa 3 số lẻ')})) .max(100) .default([])})` |
+| `zNhieu` | server/routes/hang-hoa.ts | `z.object({ hang: z.array(zId).min(1, 'Chưa chọn hàng nào').max(1000, 'Mỗi lần làm tối đa 1.000 hàng'), viec: z.enum(['nhom', 'ngung', 'mo', 'bat_truc_tiep', 'tat_truc_tiep', 'bat_diem', 'tat_diem', 'xoa']), nhom_id: zId.nullish()})` |
+| `zO` | server/routes/hang-hoa.ts | `z.object({ ma: chuO(40), ten: chuO(300).pipe(z.string().min(1, 'đang trống')), nhom: chuO(100), don_vi: chuO(40), gia_ban: so(1e11), gia_von: so(1e11, null), ton: so(1e6, 3), ma_vach: chuO(60).pipe(z.string().regex(/^[\\x21-\\x7e]*$/, 'chỉ gồm chữ không dấu và số')), thuong_hieu: chuO(300), vi_tri: chuO(300), loai: chuO(40), ton_min: so(1e6, 3), ton_max: so(1e6, 3), trong_luong: so(1e8, 3), thuoc_tinh: oThuocTinh, ban_truc_tiep: coKhong, tich_diem: coKhong, chi_nhanh: chuO(3000), mau_ghi_chu: chuO(500), mo_ta: chuO(3000)})` |
+| `zThuocTinh` | server/routes/hang-hoa.ts | `z .array( z.object({ ten: z .string() .trim() .min(1, 'Chưa nhập tên thuộc tính') .max(50, 'Tên thuộc tính tối đa 50 chữ') .regex(/^[^:;]*$/, 'Tên thuộc tính không dùng dấu hai chấm, chấm phẩy'), gia_tri: z .string() .trim() .min(1, 'Chưa nhập giá trị của thuộc tính') .max(200, 'Giá trị thuộc tính tối đa 200 chữ') .regex(/^[^;]*$/, 'Giá trị thuộc tính không dùng dấu chấm phẩy')})) .max(10, 'Mỗi hàng tối đa 10 thuộc tính') .refine((ds) => new Set(ds.map((d) => d.ten.toLowerCase())).size === ds.length, 'Một thuộc tính bị nhập hai lần')` |
 | `zKm` | server/routes/khuyen-mai.ts | `z .object({ ten: z.string().trim().min(1, 'Chưa nhập tên chương trình').max(200), pham_vi: z.enum(['hoa_don', 'nhom', 'hang']), nhom_id: zId.nullish(), hang_hoa_id: zId.nullish(), tien_tu: zTien.default(0), sl_tu: z.coerce.number().min(0).max(1_000_000).default(0), kieu: z.enum(['phan_tram', 'tien']), muc: z.coerce.number().positive('Mức giảm phải lớn hơn 0').max(1e11), tu_ngay: z.iso.date(), den_ngay: z.iso.date(), chi_nhanh_id: zId.nullish(), hoat_dong: z.boolean().default(true)}) .refine((b) => b.den_ngay >= b.tu_ngay, 'Ngày kết thúc phải sau ngày bắt đầu') .refine((b) => b.kieu !== 'phan_tram' \|\| b.muc <= 100, 'Giảm nhiều nhất 100%') .refine((b) => b.pham_vi !== 'nhom' \|\| b.nhom_id, 'Chưa chọn nhóm hàng') .refine((b) => b.pham_vi !== 'hang' \|\| b.hang_hoa_id, 'Chưa chọn hàng')` |
 | `zMk` | server/routes/may.ts | `z.object({ mat_khau: z.string().max(200) })` |
 | `zGio` | server/routes/nguoi-dung.ts | `z.string().regex(/^([01]\\d\|2[0-3]):[0-5]\\d$/, 'Giờ chưa đúng')` |

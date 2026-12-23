@@ -17,6 +17,7 @@ import {
   tinhThanhToan,
 } from '../shared/tinh.ts';
 import type { BangChungTu, BangDoiTac, BangDong, Tx } from './db.ts';
+import { soatBanDuoc } from './hang.ts';
 import { soatKiemKho } from './kiem-kho.ts';
 import { demLo, type HangLo, nhanLo, nhapLo, traLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
@@ -185,6 +186,7 @@ type Dv = HangLo & {
   loai: string;
   nhom_id: string | null;
   thue: string;
+  tich_diem: boolean;
   hoat_dong: boolean;
 };
 interface Voucher {
@@ -203,7 +205,7 @@ export type KetQuaLap = { id: string; ma: string; da_co?: true };
 
 async function layDonVi(t: Tx, ids: string[]): Promise<Map<string, Dv>> {
   const r = await t.q<Dv>(
-    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, h.nhom_id, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.thue, (h.hoat_dong and d.hoat_dong) as hoat_dong
+    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, h.nhom_id, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.thue, h.tich_diem, (h.hoat_dong and d.hoat_dong) as hoat_dong
        from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id where d.id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
@@ -408,6 +410,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
     }
     if (b.coc > kq.tong) throw sai('Tiền cọc lớn hơn giá trị đơn');
     if (loai === 'DH') {
+      await soatBanDuoc(t, c.cn, dv.keys());
       const gia = new Map(
         b.bang_gia_id
           ? (
@@ -588,6 +591,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       throw sai('Giờ bán lúc mất mạng không hợp lệ. Hãy xem lại đồng hồ của máy');
     // Bán lúc mất mạng thì hàng đã giao cho khách, nên vẫn nhận dù hàng vừa ngừng bán.
     if (!matMang) for (const d of b.dong) if (!dv.get(d.don_vi_id)!.hoat_dong) throw vuong(`${dv.get(d.don_vi_id)!.ten_hang} đã ngừng bán`);
+    if (!matMang) await soatBanDuoc(t, c.cn, dv.keys());
     const dat = don ? await dongDat(t, don, b.dong) : null;
 
     // Khuyến mại và voucher do máy chủ tính lại; phần giảm nằm trong mức này thì không cần quyền giảm giá.
@@ -727,6 +731,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         thue: maThue[i],
         tien_thue: tienThue[i],
         gia_tri_von: ghiThapPhan(von, 4),
+        khong_diem: !u.tich_diem,
         ghi_chu: d.ghi_chu,
         dong_goc_id: dat ? d.dong_dat_id : null,
       });
