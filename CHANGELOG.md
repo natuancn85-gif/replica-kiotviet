@@ -14,7 +14,7 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 - Món đang nằm trong combo hoặc công thức sản xuất thì không đổi loại được, app nói đang nằm trong gói nào.
 - Tìm hàng: tên bắt đầu bằng chữ vừa gõ đứng trước. Dịch vụ không còn hiện Tồn 0.
 - Laptop màn thấp: nút Thanh toán luôn thấy ở cuối cột tiền.
-- Tìm khách: gõ đủ tên, mã hay số điện thoại thì khách đó đứng đầu gợi ý, kể cả khi đông khách.
+- Tìm khách, nhà cung cấp: gõ đủ tên, mã hay số điện thoại thì người đó đứng đầu gợi ý, kể cả khi đông khách.
 - Bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.
 
 **Hàng hóa, kho**
@@ -29,6 +29,10 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 - Bấm vào đơn giao thấy người nhận, điện thoại, địa chỉ. Bấm **Đã giao xong** thì luôn hỏi lại.
 - Phân tích theo kênh bán: hàng trả tính vào đúng kênh của hóa đơn, tổng các kênh không còn vượt 100%.
+
+**Nhân viên**
+
+- Lịch làm, bảng công tháng, bảng lương và hộp xếp lịch có ô tìm nhân viên. Đang tìm thì nút Chọn hết chỉ chọn những người đang hiện.
 
 **Chung**
 

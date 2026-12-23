@@ -151,6 +151,8 @@ export const boDau = (s: string): string =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+/** Những người, món có tên chứa chữ đang gõ ở ô tìm, không phân biệt dấu. */
+export const locTen = <T extends { ten: string }>(ds: T[] | undefined, q: string) => ds?.filter((n) => boDau(n.ten).includes(boDau(q)));
 
 /** "123.4500" -> BigInt theo số chữ số lẻ. */
 export function docThapPhan(s: string | number, le: number): bigint {

@@ -3,11 +3,12 @@ import { Plus, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { MucLuong } from '../../../shared/cong.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
+import { locTen } from '../../../shared/tinh.ts';
 import { bo, goi, gui, ngayVN, soLe, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, the, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, the, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
@@ -288,12 +289,14 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
   const { data, loi, lai } = useTai<LuongThang[]>(`/api/nhan-vien/luong?thang=${thang}`);
   const [hop, datHop] = useState<{ viec: Viec; n: LuongHien } | { viec: 'het' } | null>(null);
   const [boQua, datBoQua] = useState<{ ten: string; ly_do: string }[]>([]);
+  const [q, datQ] = useState('');
   const l = useLenh();
   const xong = () => (datHop(null), lai());
   const dong = () => datHop(null);
   const ds = data?.map(
     (n): LuongHien => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }),
   );
+  const hien = locTen(ds, q);
   const tong = (k: CotLuong) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
   const nut = (viec: Viec, chu: string, n: LuongHien, lop = '') => (
     <button type="button" className={`nut ${lop}`} onClick={() => datHop({ viec, n })}>
@@ -304,6 +307,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
     <section className="khoi cot">
       <div className="hang-nut">
         {oThang}
+        <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
         <span className="hang-nut day">
           <button
             type="button"
@@ -349,7 +353,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
           <tbody>
             {!!ds?.length && (
               <tr className="tong">
-                <td className="ca-dong">Tổng</td>
+                <td className="ca-dong">Tổng {ds.length} người</td>
                 {COT.map(([k, t]) => (
                   <td key={k} className="so" data-ten={t}>
                     {k === 'cong' ? soLe(tong(k)) : vnd(tong(k))}
@@ -359,7 +363,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
                 <td />
               </tr>
             )}
-            {ds?.map((n) => (
+            {hien?.map((n) => (
               <tr key={n.id}>
                 <td className="ca-dong ten">
                   <b>{n.ten}</b> {!n.hoat_dong && the(['Đã nghỉ', 'do'])}
@@ -394,7 +398,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
             ))}
           </tbody>
         </table>
-        {ds?.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
+        {hien?.length === 0 && <div className="trong-rong">{ds?.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}</div>}
       </Cuon>
       {hop?.viec === 'bo' && (
         <XacNhan

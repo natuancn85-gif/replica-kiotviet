@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import type { LoaiCong, MucLuong } from '../../../shared/cong.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { boDau } from '../../../shared/tinh.ts';
+import { boDau, locTen } from '../../../shared/tinh.ts';
 import { bo, goi, gui, LoiApi, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
 import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
@@ -812,6 +812,8 @@ function Lich() {
   const tenNgay = (d: string) => `${THU[new Date(d).getUTCDay()]} ${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
   const [boQua, datBoQua] = useState('');
   const [trung, datTrung] = useState('');
+  const [q, datQ] = useState('');
+  const nguoi = locTen(data?.nguoi, q);
   const sangTuan = (n: number) => (datDau(cong(dau, n)), datBoQua(''), datTrung(''));
   return (
     <section className="khoi cot">
@@ -825,6 +827,7 @@ function Lich() {
         <button type="button" className="nut" aria-label="Tuần sau" onClick={() => sangTuan(7)}>
           <ChevronRight size={16} />
         </button>
+        <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
         {co && (
           <span className="hang-nut day">
             <button
@@ -885,19 +888,19 @@ function Lich() {
             </tr>
           </thead>
           <tbody>
-            {data?.nguoi.map((n) => (
+            {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td className="ca-dong">
                   <b>{n.ten}</b>
                   <div className="mo nho">{n.chuc_danh}</div>
                 </td>
                 {ngay.map((d) => {
-                  const id = [...new Set([...data.lich, ...data.cham].filter((x) => x.nhan_vien_id === n.id && x.ngay === d).map((x) => x.ca_id))];
+                  const id = [...new Set([...data!.lich, ...data!.cham].filter((x) => x.nhan_vien_id === n.id && x.ngay === d).map((x) => x.ca_id))];
                   return (
                     <td key={d} data-ten={`${tenNgay(d)}${d === homNay ? ', hôm nay' : ''}`}>
                       {id.map((i) => {
                         const c = ca?.find((x) => x.id === i) ?? null;
-                        const k = data.cham.find((x) => x.nhan_vien_id === n.id && x.ngay === d && x.ca_id === i);
+                        const k = data!.cham.find((x) => x.nhan_vien_id === n.id && x.ngay === d && x.ca_id === i);
                         const [chu, mau] = chuCham(k, d, id.includes(null));
                         return (
                           <button
@@ -929,7 +932,9 @@ function Lich() {
             ))}
           </tbody>
         </table>
-        {data?.nguoi.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
+        {nguoi?.length === 0 && (
+          <div className="trong-rong">{data?.nguoi.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}</div>
+        )}
       </Cuon>
       {xep && data && ca && (
         <XepLich
@@ -964,6 +969,10 @@ function XepLich({
   const [ngay, datNgay] = useState(san.ngay);
   const [caId, datCa] = useState(ca[0]?.id ?? '');
   const [lap, datLap] = useState('');
+  const [q, datQ] = useState('');
+  // Đang gõ tìm thì nút Chọn hết chỉ tính những người đang hiện.
+  const hien = locTen(nguoi, q) ?? [];
+  const du = hien.length > 0 && hien.every((n) => ng.includes(n.id));
   const l = useLenh();
   const doi = (ds: string[], k: string, v: boolean) => (v ? [...ds, k] : ds.filter((x) => x !== k));
   return (
@@ -1004,11 +1013,17 @@ function XepLich({
       <fieldset className="o-nhom">
         <legend>Nhân viên</legend>
         <div className="hang-nut" style={{ marginBottom: 6 }}>
-          <button type="button" className="nut" onClick={() => datNg(ng.length === nguoi.length ? [] : nguoi.map((n) => n.id))}>
-            {ng.length === nguoi.length ? 'Bỏ chọn hết' : 'Chọn hết'}
+          <button
+            type="button"
+            className="nut"
+            onClick={() => datNg([...ng.filter((x) => !hien.some((n) => n.id === x)), ...(du ? [] : hien.map((n) => n.id))])}
+          >
+            {du ? 'Bỏ chọn hết' : 'Chọn hết'}
           </button>
+          {nguoi.length > 10 && <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />}
+          <span className="mo">Đã chọn {ng.length} người</span>
         </div>
-        {nguoi.map((n) => (
+        {hien.map((n) => (
           <Tich key={n.id} ten={n.ten} co={ng.includes(n.id)} doi={(v) => datNg(doi(ng, n.id, v))} />
         ))}
       </fieldset>
@@ -1142,6 +1157,8 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const soCong = (k: string) => sua1[k] ?? goc.get(k)?.cong ?? 0;
   const tong = (n: MaTen, f: 'cong' | 'phut_muon' | 'phut_them') =>
     ngay.reduce((a, d) => a + (f === 'cong' ? soCong(`${n.id}|${d}`) : (goc.get(`${n.id}|${d}`)?.[f] ?? 0)), 0);
+  const [q, datQ] = useState('');
+  const nguoi = locTen(data?.nguoi, q);
   const hangCho = useRef<Promise<void>>(Promise.resolve());
   const [dangLuu, datDangLuu] = useState(0);
   const [luuTot, datLuuTot] = useState<boolean | null>(null);
@@ -1188,6 +1205,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
     <section className="khoi cot">
       <div className="hang-nut">
         {oThang}
+        <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
         <span role="status" className="mo">
           {dangLuu ? 'Đang lưu' : luuTot ? 'Đã lưu' : luuTot === false ? 'Lần bấm vừa rồi chưa lưu được' : ''}
         </span>
@@ -1237,7 +1255,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
             </tr>
           </thead>
           <tbody>
-            {data?.nguoi.map((n) => (
+            {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td>
                   <b>{n.ten}</b>
@@ -1271,7 +1289,9 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
             ))}
           </tbody>
         </table>
-        {data?.nguoi.length === 0 && <div className="trong-rong">Chi nhánh này chưa có nhân viên</div>}
+        {nguoi?.length === 0 && (
+          <div className="trong-rong">{data?.nguoi.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}</div>
+        )}
       </Cuon>
       {hoi && <XacNhan cau={`${hoi.cau}.`} nut={hoi.nut} dong={() => datHoi(null)} lam={hoi.lam} />}
     </section>

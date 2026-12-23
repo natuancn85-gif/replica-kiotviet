@@ -229,6 +229,40 @@ test('T043 chấm công, đặt mức lương, ứng tiền, chốt rồi trả 
   await expect(page.getByText(`Trả lương ${nguoi}`).first()).toBeVisible();
 });
 
+test('đông nhân viên thì lịch làm, bảng công, bảng lương có ô tìm; Chọn hết chỉ lấy người đang hiện', async ({ page }) => {
+  await vao(page);
+  const { chi_nhanh } = await goi(page, 'get', '/api/toi');
+  for (let i = 1; i <= 12; i++) await goi(page, 'post', '/api/nhan-vien', { ten: `Tổ ${i % 2 ? 'Sửa' : 'Rửa'} ${i}`, chi_nhanh_id: chi_nhanh[0].id });
+  await goi(page, 'post', '/api/ca-truc', {
+    ten: 'Ca tìm người',
+    bat_dau: '07:00',
+    ket_thuc: '17:00',
+    cong: 1,
+    moi_chi_nhanh: true,
+    hoat_dong: true,
+  });
+  const o = page.getByRole('searchbox', { name: 'Tìm nhân viên' });
+  for (const [trang, dong] of [
+    ['/nhan-vien/cham-cong', '.cham tbody tr'],
+    ['/nhan-vien/luong', 'tbody tr:not(.tong)'],
+    ['/nhan-vien/lich', '.lich tbody tr'],
+  ] as const) {
+    await page.goto(trang);
+    await o.fill('to sua');
+    await expect(page.locator(dong)).toHaveCount(6);
+    await o.fill('khong co ai');
+    await expect(page.getByText('Không có nhân viên nào khớp')).toBeVisible();
+  }
+  await o.fill('');
+  await page.getByRole('button', { name: 'Xếp lịch' }).click();
+  const hop = page.locator('dialog');
+  await hop.getByRole('searchbox', { name: 'Tìm nhân viên' }).fill('to rua');
+  await hop.getByRole('button', { name: 'Chọn hết' }).click();
+  await expect(hop.getByText('Đã chọn 6 người')).toBeVisible();
+  await hop.getByRole('button', { name: 'Xếp lịch' }).click();
+  await expect(page.getByText('Đã xếp 6 buổi')).toBeVisible();
+});
+
 test('T045 tạo mẫu in A4 có chữ ký, in hóa đơn theo mẫu mới', async ({ page }) => {
   await batIn(page);
   await vao(page);
