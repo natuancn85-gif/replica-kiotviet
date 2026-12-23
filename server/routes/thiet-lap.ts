@@ -5,7 +5,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { Dong } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, co, docThietLap, motLan, nhatKy, type ThietLap, tien } from '../ngu-canh.ts';
+import { type Bien, can, co, docThietLap, motLan, nhatKy, O_BAT_BUOC, type ThietLap, tien } from '../ngu-canh.ts';
 import { chuThietLap, TEN_THIET_LAP } from '../ten-thiet-lap.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
@@ -31,6 +31,9 @@ const zThietLap = z
       .min(1, 'Cần ít nhất một kênh bán')
       .max(30)
       .refine((x) => new Set(x.map((k) => k.toLowerCase())).size === x.length, 'Tên kênh bán bị trùng'),
+    khach_bat_buoc: z.array(z.enum(O_BAT_BUOC)).max(O_BAT_BUOC.length),
+    no_canh_bao_ngay: z.number().int().min(0).max(3650),
+    dat_het_ton: z.boolean(),
     dung_dat_hang: z.boolean(),
     dung_giao_hang: z.boolean(),
     dung_khuyen_mai: z.boolean(),

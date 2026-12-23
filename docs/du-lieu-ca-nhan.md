@@ -12,7 +12,7 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 | Người dùng app | Tên đăng nhập, mật khẩu đã băm, địa chỉ mạng, tên máy | Đăng nhập, báo máy lạ | Chính họ và chủ cửa hàng | Phiên hết hạn và máy xin vào mà không được duyệt bị dọn hằng ngày; máy đã duyệt giữ tới khi bị gỡ; nhật ký thao tác giữ từ 10 năm |
 | Khách nhận tin Zalo | Có đồng ý không, lúc nào, ai ghi; tin nào đã gửi | Nhắn cảm ơn, báo điểm | Người có quyền khách hàng; danh sách tin chỉ chủ xem | Đồng ý: tới khi khách yêu cầu xóa. Tin đã gửi: 1 năm |
 
-Bảng có dữ liệu cá nhân: `chi_nhanh`, `doi_tac`, `giao_hang`, `nguoi_dung`, `nhan_vien`, `phien`, `su_kien`, `thiet_bi_nguoi`. Bài thử báo đỏ khi có bảng mới chứa điện thoại, địa chỉ, email mà chưa ghi vào dòng này.
+Bảng có dữ liệu cá nhân: `chi_nhanh`, `doi_tac`, `giao_hang`, `nguoi_dung`, `nguoi_nop_nhan`, `nhan_vien`, `phien`, `su_kien`, `thiet_bi_nguoi`. Bài thử báo đỏ khi có bảng mới chứa điện thoại, địa chỉ, email mà chưa ghi vào dòng này.
 
 Khi chủ cửa hàng nối Zalo, tên nhân viên, tên đăng nhập, loại máy, giờ và mã 6 số của lần xin vào máy mới được gửi qua dịch vụ Zalo Bot về Zalo của chủ. Không gửi dữ liệu khách hàng. Không muốn gửi thì bấm **Bỏ nối Zalo** ở **Thiết lập, An ninh**.
 

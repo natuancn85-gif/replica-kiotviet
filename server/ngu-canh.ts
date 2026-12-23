@@ -56,6 +56,8 @@ export function can(c: NguCanh, q: Quyen, cau = 'Bạn không có quyền làm v
   if (!co(c, q)) throw new Loi(403, cau);
 }
 
+export const O_BAT_BUOC = ['sdt', 'dia_chi', 'khu_vuc', 'ngay_sinh', 'gioi_tinh', 'email', 'nhom'] as const;
+type OBatBuoc = (typeof O_BAT_BUOC)[number];
 export const THIET_LAP_MAC_DINH = {
   ten_cua_hang: 'Cửa hàng của tôi',
   dia_chi: '',
@@ -72,6 +74,9 @@ export const THIET_LAP_MAC_DINH = {
   nhac_han_ngay: 30, // báo trước khi lô hàng hết hạn
   in_qr: true, // in mã QR chuyển khoản khi khách còn thiếu tiền
   kenh_ban: ['Tại quầy', 'Điện thoại', 'Zalo', 'Facebook'],
+  khach_bat_buoc: [] as OBatBuoc[], // ô phải nhập khi thêm, sửa khách; tên thì luôn bắt buộc
+  no_canh_bao_ngay: 0, // khách nợ quá số ngày này thì quầy báo, 0 là không báo
+  dat_het_ton: true, // cho đặt hàng khi số có thể bán không đủ
   dung_dat_hang: true,
   dung_giao_hang: true,
   dung_khuyen_mai: true,

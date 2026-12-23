@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Download, ListFilter, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Columns3, Download, ListFilter, Search, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DongTong } from '../../shared/kieu.ts';
@@ -452,6 +452,8 @@ export interface Cot<T = Dong> {
   sap?: string;
   tong?: (t: DongTong) => ReactNode;
   csv?: (r: T) => string | number | null | undefined;
+  /** Cột phụ: không hiện sẵn, người dùng bật ở nút Chọn cột. File xuất ra luôn có đủ mọi cột. */
+  an?: boolean;
 }
 
 const oFile = <T,>(c: Cot<T>, r: T) => {
@@ -465,10 +467,37 @@ export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
     dong.map((r) => cot.map((c) => oFile(c, r))),
   );
 
+/** Cột đang hiện của một bảng, nhớ riêng trên từng máy. */
+function useChonCot<T>(ten: string, cot: Cot<T>[]) {
+  const khoa = `sq.cot.${ten}`;
+  const [chon, dat] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(khoa) ?? '{}'));
+  const hien = (c: Cot<T>, i: number) => i === 0 || (chon[c.ten] ?? !c.an);
+  const luu = (m: Record<string, boolean>) => (dat(m), localStorage.setItem(khoa, JSON.stringify(m)));
+  return {
+    cot: cot.filter(hien),
+    chon: (
+      <details className="chon-cot" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
+        <summary className="nut">
+          <Columns3 size={16} />
+          Chọn cột
+        </summary>
+        <div className="khoi">
+          {cot.map((c, i) => (
+            <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
+          ))}
+          <button type="button" className="nut" onClick={() => luu({})}>
+            Về như ban đầu
+          </button>
+        </div>
+      </details>
+    ),
+  };
+}
+
 export function Bang<T = Dong>({
   url,
   loc,
-  cot,
+  cot: moiCot,
   chiTiet,
   khoa = 'id',
   rong = 'Chưa có dữ liệu',
@@ -489,6 +518,7 @@ export function Bang<T = Dong>({
   lamMoi?: number;
   toanThoiGian?: () => void;
 }) {
+  const { cot, chon } = useChonCot(file ?? url.split('?')[0]!, moiCot);
   const [trang, datTrang] = useState(1);
   const [co, datCo] = useState(() => Number(localStorage.getItem('sq.co')) || 15);
   const [sap, datSap] = useState('');
@@ -645,6 +675,7 @@ export function Bang<T = Dong>({
           <span className="mo">
             {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
           </span>
+          {moiCot.some((c) => c.an) && chon}
           {file && duocXuat('du_lieu.xuat') && (
             <button
               type="button"
@@ -659,7 +690,7 @@ export function Bang<T = Dong>({
                     het.push(...dong);
                     if (dong.length < 5000) break;
                   }
-                  taiBang(file, cot, het);
+                  taiBang(file, moiCot, het);
                 })
               }
             >
