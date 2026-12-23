@@ -78,9 +78,9 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   // Máy chủ báo xong mà thân trả lời không về hết (mạng đứt giữa chừng) thì phải coi như mất mạng. Coi là rỗng thì màn hình hỏng,
   // bản lưu để bán lúc mất mạng thành rỗng, và lệnh ghi mất khóa nên bấm lại là ghi hai lần.
   const doc = (x: Response) => x.json().catch((e) => (x.ok ? Promise.reject(e) : {}));
-  try {
+  const thu = async () => {
     let truoc = lucLamMoi();
-    r = await gui1();
+    let r = await gui1();
     // Lệnh gửi lại có thể trúng đúng lúc thẻ khác đổi mã, nên thử thêm vài lần trước khi coi là hết phiên.
     for (let lan = 0; lan < 3 && r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi(truoc)); lan++) {
       truoc = lucLamMoi();
@@ -88,13 +88,18 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
     }
     // Cổng HTTPS còn chạy mà app đang tắt: cổng tự trả lời thay. Với người bán thì cũng như mất mạng.
     if (r.status >= 502 && r.status <= 504 && !r.headers.get('content-type')?.includes('json')) throw new Error('app đang tắt');
-    try {
-      kq = await doc(r);
-    } catch (e) {
-      if (method !== 'GET') throw e;
-      r = await gui1();
-      kq = await doc(r);
-    }
+    return [r, (await doc(r)) as Dong & { loi?: string }] as const;
+  };
+  const bat = Date.now();
+  // Tra đơn vị gửi bằng POST vì danh sách hàng dài, nhưng chỉ đọc.
+  const chiDoc = method === 'GET' || url === '/api/hang-hoa/don-vi';
+  try {
+    [r, kq] = await thu().catch(async (e) => {
+      // Mạng chớp một cái khi đang đọc: gọi lại một lần rồi mới dùng bản lưu trên máy, vì giá trong bản lưu có thể đã cũ.
+      if (!chiDoc || !navigator.onLine || Date.now() - bat > 3000) throw e;
+      await new Promise((x) => setTimeout(x, 300));
+      return thu();
+    });
   } catch {
     window.dispatchEvent(new CustomEvent('mang', { detail: false }));
     const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);

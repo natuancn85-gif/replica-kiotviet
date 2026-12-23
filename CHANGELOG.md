@@ -10,6 +10,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau khoảng hai đến ba tuần. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
 - Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
 - Sửa lỗi: mạng đứt đúng lúc đang nhận trả lời của máy chủ thì app coi dữ liệu là rỗng, làm màn hình báo lỗi. Nay app tự gọi lại; với lệnh ghi thì báo không kết nối được, bấm lại không bị ghi hai lần.
+- Sửa lỗi: mạng chớp một cái đúng lúc quầy đang tìm hàng thì quầy lấy giá trong bản lưu trên máy, có thể đã cũ vài phút. Nay app gọi lại máy chủ một lần rồi mới dùng bản lưu, nên hàng vào giỏ đúng giá của bảng giá đang chọn.
 - Một màn bị lỗi thì chỉ màn đó hiện báo lỗi, thanh menu vẫn dùng được và sang màn khác là làm tiếp, không phải tải lại. Lỗi gì, ở màn nào được ghi vào nhật ký máy chủ để tìm ra mà sửa; trước đây không ghi lại.
 - Báo cáo bán hàng, màn Tổng quan và đối soát nhanh hơn nhiều khi sổ dài: chỉ đọc hóa đơn của chi nhánh và kỳ đang xem, không chép hết sổ ra ổ đĩa trước rồi mới lọc. Số liệu ra giống hệt.
 - Có thay đổi cơ sở dữ liệu (0018), chỉ thêm chỉ mục và cách đọc, không đụng số liệu.

@@ -442,3 +442,35 @@ test('mạng đứt giữa lúc nhận trả lời: đọc thì tự gọi lại
   const { dong } = await goi(page, 'get', `/api/doi-tac?loai=khach&q=${encodeURIComponent('Khách mạng chập chờn')}`);
   expect(dong).toHaveLength(1);
 });
+
+test('mạng chớp một cái lúc đang tìm hàng: giá lấy lại từ máy chủ, không lấy bản lưu đã cũ', async ({ page }) => {
+  await vao(page);
+  await taoHang(page, { ten: 'Hàng đổi giá sỉ', gia_ban: 69_500 });
+  const [h] = await goi(page, 'get', `/api/hang-hoa/tim?q=${encodeURIComponent('Hàng đổi giá sỉ')}`);
+  const { id } = await goi(page, 'post', '/api/bang-gia', { ten: 'Giá sỉ mạng chớp' });
+  await page.goto('/ban-hang');
+  // Quầy đã giữ bản lưu của bảng giá này, trong đó còn giá cũ.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (i) => (await (await caches.open('sq-du-lieu')).keys()).some((k) => decodeURIComponent(k.url).includes(`bang_gia=${i}`)),
+        id,
+      ),
+    )
+    .toBe(true);
+  await goi(page, 'put', `/api/bang-gia/${id}/gia`, { don_vi_id: h.don_vi_id, gia: 66_000 });
+  let dut = 0;
+  await page.route('**/api/hang-hoa/tim?*', (r) => (dut++ ? r.fallback() : r.abort('internetdisconnected')));
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá sỉ mạng chớp' });
+  await them(page, 'Hàng đổi giá sỉ');
+  await expect(page.locator('[data-tong]')).toHaveText('66.000');
+  expect(dut).toBeGreaterThan(1);
+
+  // Đổi về giá chung rồi quay lại đúng lúc mạng chớp: hàng trong giỏ cũng phải theo giá mới.
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá chung' });
+  await expect(page.locator('[data-tong]')).toHaveText('69.500');
+  let lan = 0;
+  await page.route('**/api/hang-hoa/don-vi', (r) => (lan++ < 2 ? r.abort('internetdisconnected') : r.fallback()));
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá sỉ mạng chớp' });
+  await expect(page.locator('[data-tong]')).toHaveText('66.000');
+});
