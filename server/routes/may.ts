@@ -6,7 +6,7 @@ import { luuKhoaBot, nhanChu, timChuNoi, tinhTrangZalo } from '../bot-zalo.ts';
 import type { CauHinh } from '../cau-hinh.ts';
 import { hoiMatKhau } from '../hoi-mat-khau.ts';
 import { Loi, vuong } from '../loi.ts';
-import { dsMayDung, dsMayXin, goMay, SO_MAY } from '../may.ts';
+import { dsMayDung, dsMayXin, goMay, SO_MAY, SO_MAY_CHU } from '../may.ts';
 import { type Bien, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { body, zId } from './chung.ts';
 
@@ -21,6 +21,7 @@ export function routeMay(app: Hono<Bien>, ch: CauHinh) {
     const dung = await dsMayDung(x.db);
     return c.json({
       toi_da: ch.gioiHanMay ? SO_MAY : 0,
+      toi_da_chu: ch.gioiHanMay ? SO_MAY_CHU : 0,
       xin: await dsMayXin(x.db, ch.khoaMaHoa),
       dung: dung.map((d) => ({ ...d, la_may_nay: d.thietBi === x.thietBi && d.nguoi === x.nd.id })),
       zalo: await tinhTrangZalo(x.db),

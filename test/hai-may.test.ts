@@ -1,4 +1,4 @@
-// Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt; máy lạ phải gõ mã chủ cửa hàng đọc cho; mã gửi qua Zalo Bot.
+// Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt, chủ cửa hàng 7 máy; máy lạ phải gõ mã chủ cửa hàng đọc cho; mã gửi qua Zalo Bot.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { datGocZalo } from '../server/bot-zalo.ts';
@@ -53,12 +53,22 @@ class TrinhDuyet {
   goMa = async (ten: string, ma: string) => this.goi('POST', '/api/may-moi/ma', { nguoi_dung_id: await id(ten), ma });
 }
 const id = async (ten: string) => (await m.db.q('select id from nguoi_dung where ten_dang_nhap = $1', [ten]))[0]!.id as string;
+/** Thêm máy đã duyệt thẳng vào cơ sở dữ liệu cho tới khi tài khoản có đủ `so` máy. */
+const lapDay = async (ten: string, so: number) => {
+  const nguoi = await id(ten);
+  for (let o = 1; o <= so; o++)
+    await m.db.q(
+      `with b as (insert into thiet_bi (bam, ten) select $1, 'Máy đã duyệt' where not exists (select 1 from thiet_bi_nguoi where nguoi_dung_id = $2 and o_may = $3) returning id)
+       insert into thiet_bi_nguoi (thiet_bi_id, nguoi_dung_id, o_may) select id, $2, $3 from b`,
+      [randomUUID(), nguoi, o],
+    );
+};
 const chuVao = async () => {
   const chu = new TrinhDuyet();
   expect(await chu.vao('chu')).toMatchObject({ ma: 200, ok: true });
   return chu;
 };
-const dsXin = async (chu: TrinhDuyet) => (await chu.goi('GET', '/api/may/xin')).goc as { ten: string; ma: string; may: string; nguoi: string; thietBi: string; du_may: boolean }[]; // biome-ignore format: gọn
+const dsXin = async (chu: TrinhDuyet) => (await chu.goi('GET', '/api/may/xin')).goc as { ten: string; ma: string; may: string; nguoi: string; thietBi: string; toi_da: number; du_may: boolean }[]; // biome-ignore format: gọn
 const sai = (ma: string) => (ma === '000000' ? '111111' : '000000');
 /** Vào một máy mới và gõ mã chủ đọc cho. */
 const them = async (chu: TrinhDuyet, ten: string, ua?: string) => {
@@ -192,7 +202,7 @@ describe('máy lạ', () => {
     expect(await la.vao('ketoan', MK, { ma2: ma2Buoc(k, buoc + 1) })).toMatchObject({ cho_ma_may: true });
     expect((await la.goMa('ketoan', (await dsXin(chu))[0]!.ma)).ma).toBe(200);
   });
-  it('chủ gõ đúng mã hai bước thì vào máy mới luôn, chỉ một lần hỏi mã; vẫn trong hạn 2 máy và vẫn được báo', async () => {
+  it('chủ gõ đúng mã hai bước thì vào máy mới luôn, chỉ một lần hỏi mã; tối đa 7 máy và vẫn được báo', async () => {
     const chu = await chuVao();
     const { khoa: k } = await chu.goi('POST', '/api/toi/ma2/bat-dau', { mat_khau: MK });
     biMat(k);
@@ -209,14 +219,26 @@ describe('máy lạ', () => {
     expect(await hai.toi()).toBe(200);
     expect(await dsXin(chu)).toEqual([]);
     expect(await m.db.q(`select 1 from su_kien where nang and mo_ta like '%dùng máy mới bằng mã hai bước%'`)).toHaveLength(1);
-    // Máy thứ ba: không hỏi mã duyệt, nói rõ phải gỡ một máy. Gỡ xong thì vào được.
+    // Đủ bảy máy, máy nào cũng đang dùng được.
+    const them5 = Array.from({ length: 5 }, () => new TrinhDuyet());
+    for (const x of them5) expect(await x.vao('chu', MK, { ...(await maMoi()), duy_tri: true })).toMatchObject({ ok: true });
+    for (const x of [chu, hai, ...them5]) expect(await x.toi()).toBe(200);
+    // Máy có chọn Duy trì đăng nhập: phiên dài 30 ngày, và lấy mã vào mới được khi mã cũ hết hạn.
+    expect(await m.db.q(`select 1 from phien where duy_tri and het_han > now() + interval '29 days'`)).toHaveLength(5);
+    await m.db.q(`update phien set vao_het = now() - interval '1 minute', het_han = het_han - interval '20 days' where duy_tri`);
+    for (const x of them5) {
+      expect(await x.toi()).toBe(401);
+      expect((await x.goi('POST', '/api/lam-moi')).ma).toBe(200);
+      expect(await x.toi()).toBe(200);
+    }
+    // Máy thứ tám: không hỏi mã duyệt, nói rõ phải gỡ một máy. Gỡ xong thì vào được.
     const ba = new TrinhDuyet();
     const du = await ba.vao('chu', MK, await maMoi());
     expect(du.ma).toBe(409);
     expect(du.chu).toContain('gỡ một máy cũ');
     expect(await ba.toi()).toBe(401);
     // Bị chặn thì chủ vẫn được báo, và không bị ngập khi thử nhiều lần.
-    const chan = () => m.db.q(`select mo_ta from su_kien where nang and mo_ta like '%bị chặn vì đã đủ 2 máy%'`);
+    const chan = () => m.db.q(`select mo_ta from su_kien where nang and mo_ta like '%bị chặn vì đã đủ 7 máy%'`);
     expect(await chan()).toHaveLength(1);
     for (let i = 0; i < 7; i++) expect((await ba.vao('chu', MK, await maMoi())).ma).toBe(409);
     expect(await chan()).toHaveLength(5);
@@ -258,6 +280,7 @@ describe('hai máy', () => {
     expect(await ba.toi()).toBe(401);
     const { dung: ds, toi_da } = await chu.goi('GET', '/api/may');
     expect(toi_da).toBe(2);
+    expect(xin!.toi_da).toBe(2);
     const cua = ds.filter((d: any) => d.nguoi === uid);
     expect(cua.map((d: any) => d.may)).toEqual(['Windows, Chrome', 'iPhone, iPad, Safari']);
     expect((await chu.goi('POST', '/api/may/go', { nguoi: uid, thietBi: cua[0].thietBi })).ma).toBe(200);
@@ -269,7 +292,7 @@ describe('hai máy', () => {
     expect((await ba.goMa('thungan', xin!.ma)).ma).toBe(200);
     expect(await mot.vao('thungan')).toMatchObject({ cho_ma_may: true });
   });
-  it('nhiều máy cùng gõ mã một lúc cũng chỉ hai máy vào; cơ sở dữ liệu cũng chặn máy thứ ba', async () => {
+  it('nhiều máy cùng gõ mã một lúc cũng chỉ hai máy vào; cơ sở dữ liệu cũng chặn trùng chỗ và chỗ thứ tám', async () => {
     const chu = await chuVao();
     const may = Array.from({ length: 5 }, () => new TrinhDuyet());
     const ma: string[] = [];
@@ -279,7 +302,7 @@ describe('hai máy', () => {
     }
     const kq = await Promise.all(may.map((x, i) => x.goMa('thungan', ma[i]!)));
     expect(kq.map((r) => r.ma).sort()).toEqual([200, 200, 409, 409, 409]);
-    await expect(m.db.q('update thiet_bi_nguoi set o_may = 3 where o_may is null')).rejects.toMatchObject({ code: '23514' });
+    await expect(m.db.q('update thiet_bi_nguoi set o_may = 8 where o_may is null')).rejects.toMatchObject({ code: '23514' });
     await expect(m.db.q('update thiet_bi_nguoi set o_may = 1 where o_may is null')).rejects.toMatchObject({ code: '23505' });
   });
   it('phiên đang mở trên máy chưa duyệt không dùng được, dù cookie còn hạn', async () => {
@@ -397,6 +420,46 @@ describe('hai máy', () => {
 });
 
 describe('chủ cửa hàng', () => {
+  it('chủ chưa bật hai bước: máy lạ vẫn chờ mã duyệt, 7 máy là đủ; nhiều máy tranh một chỗ thì chỉ một máy vào', async () => {
+    const chu = await chuVao();
+    await lapDay('chu', 6);
+    const may = Array.from({ length: 4 }, () => new TrinhDuyet());
+    const ma: string[] = [];
+    for (const x of may) {
+      expect(await x.vao('chu')).toMatchObject({ cho_ma_may: true });
+      ma.push((await dsXin(chu))[0]!.ma);
+    }
+    expect((await dsXin(chu))[0]).toMatchObject({ du_may: false, toi_da: 7 });
+    const kq = await Promise.all(may.map((x, i) => x.goMa('chu', ma[i]!)));
+    expect(kq.map((r) => r.ma).sort()).toEqual([200, 409, 409, 409]);
+    expect(kq.find((r) => r.ma === 409)!.loi).toContain('đủ 7 máy');
+    expect((await dsXin(chu))[0]).toMatchObject({ du_may: true });
+    expect(await chu.goi('GET', '/api/may')).toMatchObject({ toi_da: 2, toi_da_chu: 7 });
+  });
+  it('chủ đổi sang vai trò khác thì chỉ giữ 2 máy dùng gần nhất, máy còn lại rơi ngay', async () => {
+    const chu = await chuVao();
+    await m.db.q(`update nguoi_dung set vai_tro = 'chu' where ten_dang_nhap = 'quanly'`);
+    const may = [];
+    for (let i = 0; i < 4; i++) may.push(await them(chu, 'quanly'));
+    expect(await Promise.all(may.map((x) => x.toi()))).toEqual([200, 200, 200, 200]);
+    // Máy đầu gõ mật khẩu lâu nhất nhưng vẫn giữ phiên mỗi ngày: phải tính là đang dùng, và màn An ninh ghi đúng ngày.
+    const nguoi = await id('quanly');
+    const lui = (o: number[], ngay: number) =>
+      m.db.q('update thiet_bi set dung_luc = now() - make_interval(days => $3) where id in (select thiet_bi_id from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may = any($2))', [nguoi, o, ngay]); // biome-ignore format: gọn
+    await lui([1], 20);
+    await lui([2, 3], 10);
+    await m.db.q(`update phien set dung_luc = now() - interval '10 days' where nguoi_dung_id = $1`, [nguoi]);
+    expect((await may[0]!.goi('POST', '/api/lam-moi')).ma).toBe(200);
+    const ngay = (await chu.goi('GET', '/api/may')).dung
+      .filter((d: any) => d.ten === 'quanly')
+      .map((d: any) => Date.now() - Date.parse(d.dung_luc) < 60_000);
+    expect(ngay).toEqual([true, false, false, true]);
+    const doi = { ten_dang_nhap: 'quanly', ten: 'quanly', vai_tro: 'quan_ly', chi_nhanh: [m.a] };
+    expect((await chu.goi('PUT', `/api/nguoi-dung/${await id('quanly')}`, doi)).ma).toBe(200);
+    expect(await Promise.all(may.map((x) => x.toi()))).toEqual([200, 401, 401, 200]);
+    expect(await may[1]!.vao('quanly')).toMatchObject({ cho_ma_may: true });
+    expect((await may[1]!.goMa('quanly', (await dsXin(chu))[0]!.ma)).loi).toContain('đủ 2 máy');
+  });
   it('máy đầu tiên của chủ vào thẳng đúng một lần, kể cả hai máy vào cùng lúc; máy sau phải có mã', async () => {
     const hai = [new TrinhDuyet(), new TrinhDuyet()];
     const kq = await Promise.all(hai.map((x) => x.vao('chu')));
@@ -521,12 +584,13 @@ describe('Zalo', () => {
     expect((await chu.goi('POST', '/api/toi/ma2/bat', { ma: ma2Buoc(k) })).ma).toBe(200);
     z.da.gui.length = 0;
     for (const [i, ma] of [200, 409].entries()) {
+      if (i) await lapDay('chu', 7);
       await m.db.q('update nguoi_dung set ma2_buoc = 0');
       expect((await new TrinhDuyet().vao('chu', MK, { ma2: ma2Buoc(k) })).ma).toBe(ma);
       await expect.poll(() => z.da.gui.length).toBe(i + 1);
     }
     expect(z.da.gui[0]!.text).toContain('vừa vào máy mới bằng mã hai bước');
-    expect(z.da.gui[1]!.text).toContain('bị chặn vì đã đủ 2 máy');
+    expect(z.da.gui[1]!.text).toContain('bị chặn vì đã đủ 7 máy');
     for (const t of z.da.gui) expect(t.text).not.toMatch(/\d{6}/);
   });
   it('Zalo hỏng thì đăng nhập không hỏng: mã vẫn hiện trong app và chủ thấy lỗi', async () => {

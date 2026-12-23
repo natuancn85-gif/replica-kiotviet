@@ -12,7 +12,7 @@ Dành cho người bán hàng, thủ kho, kế toán và quản lý. Khi app h�
 4. Bấm **Bán hàng** để mở quầy, hoặc **Quản lý** để xem hàng hóa, báo cáo.
 5. Chủ, quản lý, kế toán được hỏi thêm mã 6 số lấy từ ứng dụng xác thực trên điện thoại. Chủ gõ xong mã này là vào được, kể cả ở máy mới.
 
-**Máy hiện "Máy này chưa được duyệt":** mỗi tài khoản chỉ dùng được trên 2 máy, thường là một máy ở công ty và một điện thoại. Máy mới thì làm như sau:
+**Máy hiện "Máy này chưa được duyệt":** mỗi tài khoản chỉ dùng được trên 2 máy, thường là một máy ở công ty và một điện thoại; riêng chủ cửa hàng 7 máy. Máy mới thì làm như sau:
 
 1. Để nguyên màn hình đó, gọi cho chủ cửa hàng.
 2. Chủ cửa hàng đọc cho bạn 6 số. Gõ vào ô **Mã chủ cửa hàng đọc cho**, bấm **Vào máy này**. Mã này do Sổ Quầy đưa cho chủ, không phải mã trong Microsoft Authenticator hay Google Authenticator.
@@ -163,7 +163,7 @@ Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn s�
 
 Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
 
-**Mất cả hai máy của chủ:** làm theo mục **Chủ không vào được app vì mất cả hai máy** trong `so-tay-su-co.md`.
+**Mất hết máy của chủ:** làm theo mục **Chủ không vào được app vì mất hết máy** trong `so-tay-su-co.md`.
 
 ## Việc của chủ cửa hàng
 

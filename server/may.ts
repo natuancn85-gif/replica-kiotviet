@@ -1,6 +1,6 @@
-// Mỗi tài khoản chỉ vào được trên tối đa 2 máy đã duyệt. "Máy" là một trình duyệt trên một thiết bị, nhận ra bằng cookie `may`.
+// Mỗi tài khoản chỉ vào được trên tối đa 2 máy đã duyệt, riêng chủ cửa hàng 7 máy. "Máy" là một trình duyệt trên một thiết bị, nhận ra bằng cookie `may`.
 // Máy lạ gõ đúng mật khẩu thì app sinh một mã 6 số cho CHỦ cửa hàng; chủ đọc mã cho nhân viên gõ vào, đó chính là duyệt.
-// Riêng tài khoản chủ đã gõ đúng mã hai bước thì được duyệt luôn, vẫn trong hạn 2 máy.
+// Riêng tài khoản chủ đã gõ đúng mã hai bước thì được duyệt luôn, vẫn trong hạn 7 máy.
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { SAI_TOI_DA, suKien } from './an-ninh.ts';
 import { daNoiZalo, nhanChu } from './bot-zalo.ts';
@@ -9,6 +9,8 @@ import { Loi, vuong } from './loi.ts';
 import { bamMa, giaiMa, maHoa, maMoi } from './mat-khau.ts';
 
 export const SO_MAY = 2;
+export const SO_MAY_CHU = 7;
+const soMay = (vaiTro: string) => (vaiTro === 'chu' ? SO_MAY_CHU : SO_MAY);
 const MA_PHUT = 15;
 /** Số lần gõ sai mã máy của một tài khoản trong một giờ, cộng mọi máy lạ. */
 const MA_SAI_GIO = 15;
@@ -44,17 +46,18 @@ const docDong = async (t: Tx, m: MayNguoi) =>
     )
   )[0];
 
-/** Xếp máy vào một chỗ còn trống. Cơ sở dữ liệu cũng chặn máy thứ ba bằng ràng buộc duy nhất. */
+/** Xếp máy vào một chỗ còn trống. Người gọi phải khóa dòng người dùng trước, để vai trò và số máy không đổi giữa chừng. */
 async function capCho(
   t: Tx,
   m: MayNguoi,
-  cauDu = `Tài khoản này đã dùng đủ ${SO_MAY} máy. Nhờ chủ cửa hàng gỡ một máy cũ ở Thiết lập, An ninh rồi bấm lại`,
+  toiDa: number,
+  cauDu = `Tài khoản này đã dùng đủ ${toiDa} máy. Nhờ chủ cửa hàng gỡ một máy cũ ở Thiết lập, An ninh rồi bấm lại`,
 ) {
   const [o] = await t.q<{ o: number }>(
     `update thiet_bi_nguoi set duyet_luc = now(), xin_luc = null, ma_xin = null, ma_xin_het = null, ma_xin_sai = 0,
             o_may = (select x from generate_series(1, $3::int) x where not exists (select 1 from thiet_bi_nguoi k where k.nguoi_dung_id = $2 and k.o_may = x) order by x limit 1)
       where thiet_bi_id = $1 and nguoi_dung_id = $2 and (select count(*) from thiet_bi_nguoi k where k.nguoi_dung_id = $2 and k.o_may is not null) < $3::int returning o_may as o`,
-    [m.thietBi, m.nguoi, SO_MAY],
+    [m.thietBi, m.nguoi, toiDa],
   );
   if (!o) throw vuong(cauDu);
 }
@@ -83,6 +86,7 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
   const d = await docDong(t, m);
   if (!n || !d) throw new Loi(401, 'Bạn cần đăng nhập');
   if (d.o_may) return { duoc: true };
+  const toiDa = soMay(n.vai_tro);
   if (n.vai_tro === 'chu') {
     // Chưa chủ cửa hàng nào có máy thì chưa ai đọc được mã: máy đầu tiên của chủ được vào thẳng, đúng một lần.
     await t.q(`select pg_advisory_xact_lock(hashtextextended('may_dau_cua_chu', 1))`);
@@ -90,7 +94,7 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
       `select 1 from thiet_bi_nguoi k join nguoi_dung c on c.id = k.nguoi_dung_id where c.vai_tro = 'chu' and c.hoat_dong and k.o_may is not null limit 1`,
     );
     if (!co) {
-      await capCho(t, m);
+      await capCho(t, m, toiDa);
       await suKien(t, 'may_la', `${n.ten} dùng máy đầu tiên: ${m.may}`, { nguoi: m.nguoi, ip: m.ip, nang: true });
       return { duoc: true };
     }
@@ -99,7 +103,8 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
       await capCho(
         t,
         m,
-        `Tài khoản này đã dùng đủ ${SO_MAY} máy. Mở Sổ Quầy ở máy vẫn dùng, vào Thiết lập, An ninh, gỡ một máy cũ, rồi quay lại đây gõ mã mới trong ứng dụng xác thực`,
+        toiDa,
+        `Tài khoản này đã dùng đủ ${toiDa} máy. Mở Sổ Quầy ở máy vẫn dùng, vào Thiết lập, An ninh, gỡ một máy cũ, rồi quay lại đây gõ mã mới trong ứng dụng xác thực`,
       );
       await suKien(t, 'may_la', `${n.ten} dùng máy mới bằng mã hai bước: ${m.may}. Nếu không phải bạn thì gỡ máy này và đổi mật khẩu`, {
         nguoi: m.nguoi,
@@ -140,7 +145,7 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
       `Máy: ${m.may}`,
       `Lúc: ${luc()}`,
       `Mã: ${ma}, dùng trong ${MA_PHUT} phút.`,
-      ...(dang >= SO_MAY ? [`Tài khoản này đã đủ ${SO_MAY} máy. Hãy gỡ một máy cũ ở Thiết lập, An ninh trước khi đọc mã.`] : []),
+      ...(dang >= toiDa ? [`Tài khoản này đã đủ ${toiDa} máy. Hãy gỡ một máy cũ ở Thiết lập, An ninh trước khi đọc mã.`] : []),
       'Đúng người của cửa hàng thì đọc mã cho họ. Không phải thì đừng đọc mã, và hãy đổi mật khẩu của tài khoản đó.',
     ].join('\n'),
   };
@@ -157,11 +162,11 @@ async function baoXin(t: Tx, m: { nguoi: string; ip: string }, ten: string, cau:
 }
 
 /**
- * Chủ gõ đúng mật khẩu và mã hai bước ở máy thứ ba nên bị chặn. Gọi sau khi giao dịch đăng nhập đã hủy, nếu không báo động mất theo.
+ * Chủ gõ đúng mật khẩu và mã hai bước ở máy thứ tám nên bị chặn. Gọi sau khi giao dịch đăng nhập đã hủy, nếu không báo động mất theo.
  * Trả về tin cần gửi về Zalo.
  */
 export async function baoDuMay(t: Tx, m: { nguoi: string; ten: string; may: string; ip: string }): Promise<KetQuaMay> {
-  const cau = `${m.ten} gõ đúng mật khẩu và mã hai bước trên máy lạ ${m.may}, bị chặn vì đã đủ ${SO_MAY} máy`;
+  const cau = `${m.ten} gõ đúng mật khẩu và mã hai bước trên máy lạ ${m.may}, bị chặn vì đã đủ ${SO_MAY_CHU} máy`;
   await baoXin(t, m, m.ten, `${cau}. Nếu không phải bạn thì đổi mật khẩu và bật lại mã hai bước`);
   if (!(await conTinZalo(t, m.nguoi))) return { duoc: false };
   return { duoc: false, tin: `Sổ Quầy: ${cau}.\nLúc: ${luc()}\nKhông phải bạn thì đổi mật khẩu và bật lại mã hai bước ngay.` };
@@ -264,10 +269,10 @@ export async function khopMa(db: Db, khoa: Buffer, m: MayNguoi & { ip: string },
 
 /** Mã đã khớp: xếp chỗ cho máy. `maXin` là mã đã khớp ở bước trước; mã vừa bị thay hay máy vừa bị từ chối thì dừng. */
 export async function duyetMay(t: Tx, m: MayNguoi & { maXin: string; ip: string; may: string }) {
-  const [n] = await t.q<{ ten: string }>('select ten from nguoi_dung where id = $1 and hoat_dong for update', [m.nguoi]);
+  const [n] = await t.q<{ ten: string; vai_tro: string }>('select ten, vai_tro from nguoi_dung where id = $1 and hoat_dong for update', [m.nguoi]);
   const d = await docDong(t, m);
   if (!n || d?.ma_xin !== m.maXin) throw new Loi(401, 'Mã không còn dùng được. Hãy đăng nhập lại');
-  await capCho(t, m);
+  await capCho(t, m, soMay(n.vai_tro));
   await suKien(t, 'may_la', `${n.ten} đã gõ đúng mã và được dùng máy ${m.may}`, { nguoi: m.nguoi, ip: m.ip });
 }
 
@@ -284,6 +289,21 @@ export async function goMay(t: Tx, m: MayNguoi) {
   return d;
 }
 
+/** Lần dùng gần nhất. Máy giữ đăng nhập thì cả tháng không gõ mật khẩu, nên phải xét cả lần giữ phiên. */
+const DUNG_GAN_NHAT =
+  '(select greatest(b.dung_luc, max(p.dung_luc)) from phien p where p.thiet_bi_id = k.thiet_bi_id and p.nguoi_dung_id = k.nguoi_dung_id)';
+
+/** Chủ cửa hàng đổi sang vai trò khác: chỉ giữ các máy dùng gần nhất trong hạn của vai trò mới. Gọi sau khi đã khóa dòng người dùng. */
+export async function boMayThua(t: Tx, nguoi: string, vaiTro: string) {
+  const bo = await t.q<{ thiet_bi_id: string }>(
+    `delete from thiet_bi_nguoi where nguoi_dung_id = $1 and o_may is not null and thiet_bi_id not in (
+       select k.thiet_bi_id from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id where k.nguoi_dung_id = $1 and k.o_may is not null order by ${DUNG_GAN_NHAT} desc, k.thiet_bi_id limit $2)
+     returning thiet_bi_id`,
+    [nguoi, soMay(vaiTro)],
+  );
+  await t.q('delete from phien where nguoi_dung_id = $1 and thiet_bi_id = any($2::uuid[])', [nguoi, bo.map((d) => d.thiet_bi_id)]);
+}
+
 export interface MayDung extends MayNguoi {
   ten: string;
   ten_dang_nhap: string;
@@ -298,21 +318,24 @@ export interface MayXin extends MayNguoi {
   ip: string;
   xin_luc: string;
   ma: string;
+  /** Số máy nhiều nhất của tài khoản này. */
+  toi_da: number;
   du_may: boolean;
 }
 export const dsMayDung = (t: Tx) =>
   t.q<MayDung & Record<string, unknown>>(
-    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, b.dung_luc, k.duyet_luc
+    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, ${DUNG_GAN_NHAT} as dung_luc, k.duyet_luc
        from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id join nguoi_dung n on n.id = k.nguoi_dung_id where k.o_may is not null order by n.ten, k.o_may`,
   );
 /** Máy đang chờ, kèm mã đã giải. Chỉ đưa cho chủ cửa hàng hoặc người ngồi tại máy chủ. */
 export async function dsMayXin(t: Tx, khoa: Buffer): Promise<MayXin[]> {
   const ds = await t.q<MayXin & { ma_xin: string } & Record<string, unknown>>(
-    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, k.ip, k.xin_luc, k.ma_xin,
-            (select count(*) from thiet_bi_nguoi d where d.nguoi_dung_id = n.id and d.o_may is not null) >= $2 as du_may
+    `select k.thiet_bi_id as "thietBi", k.nguoi_dung_id as nguoi, n.ten, n.ten_dang_nhap, b.ten as may, k.ip, k.xin_luc, k.ma_xin, h.toi_da,
+            (select count(*) from thiet_bi_nguoi d where d.nguoi_dung_id = n.id and d.o_may is not null) >= h.toi_da as du_may
        from thiet_bi_nguoi k join thiet_bi b on b.id = k.thiet_bi_id join nguoi_dung n on n.id = k.nguoi_dung_id and n.hoat_dong
+            cross join lateral (select case when n.vai_tro = 'chu' then $3::int else $2::int end as toi_da) h
       where k.o_may is null and k.ma_xin is not null and k.ma_xin_het > now() and k.ma_xin_sai < $1 order by k.xin_luc desc`,
-    [SAI_TOI_DA, SO_MAY],
+    [SAI_TOI_DA, SO_MAY, SO_MAY_CHU],
   );
   return ds.map(({ ma_xin, ...d }) => ({ ...d, ma: giaiMa(ma_xin, khoa) }));
 }

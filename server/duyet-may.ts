@@ -1,4 +1,4 @@
-// Đường cứu của chủ cửa hàng, chạy ngay trên máy chủ: xem mã của máy đang xin vào, gỡ máy cũ khi đã đủ 2 máy.
+// Đường cứu của chủ cửa hàng, chạy ngay trên máy chủ: xem mã của máy đang xin vào, gỡ máy cũ khi tài khoản đã đủ máy.
 // Ai mở được lệnh này là người đang ngồi tại máy chủ, nên không hỏi mật khẩu của app.
 import { createInterface } from 'node:readline/promises';
 import { suKien } from './an-ninh.ts';
@@ -19,7 +19,7 @@ console.log('\nMÁY ĐANG XIN VÀO');
 if (!xin.length) console.log('  Không có máy nào. Hãy đăng nhập trên máy mới trước, rồi chạy lại lệnh này.');
 for (const m of xin)
   console.log(
-    `  ${m.ten} (${m.ten_dang_nhap}), ${m.may}, lúc ${gio(m.xin_luc)}\n    MÃ: ${m.ma}${m.du_may ? '   Tài khoản này đã đủ 2 máy, hãy gỡ một máy ở dưới trước' : ''}`,
+    `  ${m.ten} (${m.ten_dang_nhap}), ${m.may}, lúc ${gio(m.xin_luc)}\n    MÃ: ${m.ma}${m.du_may ? `   Tài khoản này đã đủ ${m.toi_da} máy, hãy gỡ một máy ở dưới trước` : ''}`,
   );
 const dung = await dsMayDung(db);
 console.log('\nMÁY ĐƯỢC DÙNG');

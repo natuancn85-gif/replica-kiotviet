@@ -4,10 +4,17 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.5.3 (chưa phát hành)
 
-- Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau 16 ngày. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
+- Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau khoảng hai đến ba tuần. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
 - Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
 
-## 1.5.1 (chưa phát hành)
+## 1.5.2 (24/12/2026)
+
+- Tài khoản chủ cửa hàng dùng được trên tối đa 7 máy. Máy mới của chủ vẫn chỉ gõ mật khẩu và một mã trong ứng dụng xác thực. Các tài khoản khác vẫn 2 máy.
+- Chủ đổi sang vai trò khác thì chỉ giữ 2 máy dùng gần nhất.
+- Màn An ninh ghi đúng lần dùng gần nhất của máy đang giữ đăng nhập, để không gỡ nhầm máy đang dùng.
+- Có thay đổi cơ sở dữ liệu (0017), chỉ nới số chỗ cho máy, không đụng số liệu.
+
+## 1.5.1 (24/12/2026)
 
 - Sửa lỗi: gõ đường dẫn không có thật (ví dụ mở dấu trang cũ) thì hiện "Không có trang này" thay vì trang báo lỗi.
 - Sửa lỗi: mở In tem từ trang hàng hóa lúc mạng chậm rồi thêm món khác ngay thì món vừa thêm bị mất.
