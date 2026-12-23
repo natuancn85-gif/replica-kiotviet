@@ -51,6 +51,9 @@ const nhap = (b: Bo) => b.chu.post('/api/nhap-hang', nhapMau(b));
 const chuyen = (b: Bo, kia = false) => ({ khoa_lap: khoa(), hoan_thanh: true, chi_nhanh_den_id: kia ? b.cn : b.kia, dong: [{ don_vi_id: b.n.hang.dv, so_luong: 1 }] }); // biome-ignore format: gọn
 const giaoMau = (b: Bo, o: object = {}) => ({ doi_tac_id: b.n.giao, nguoi_nhan: 'Người nhận', dia_chi: 'Số 1', phi: 0, thu_ho: false, ...o });
 const ghiChu = { ghi_chu: 'Bài thử' };
+const nhomNcc = async (b: Bo) => (await b.chu.post('/api/nhom-ncc', { ten: `Nhóm nguồn ${so()}` })).id as string;
+const dieuKien = () => ({ ten: `Điều kiện ${so()}`, dieu_kien: { no_tu: 1, sinh_nhat: 'thang', khu_vuc: 'Hà Nội', tao_tu: homNay() }, ghi_chu: '' });
+const nhomDk = async (b: Bo) => (await b.chu.post('/api/nhom-dieu-kien', dieuKien())).id as string;
 const goc = async (b: Bo, id: string) => (await b.chu.get(`/api/chung-tu/${id}`)).dong[0].id as string;
 const nguoiMoi = (b: Bo) => ({ ten_dang_nhap: `nguoi${so()}`, ten: 'Người mới', vai_tro: 'thu_ngan', chi_nhanh: [b.cn], mat_khau: MK });
 const themNguoi = async (b: Bo) => {
@@ -162,6 +165,27 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/nhom-khach': () => ({ url: '/api/nhom-khach', body: { ten: `Nhóm khách ${so()}` } }),
   'PUT /api/nhom-khach/:id': async (b) => ({ url: `/api/nhom-khach/${(await b.chu.post('/api/nhom-khach', { ten: `Nhóm khách ${so()}` })).id}`, body: { ten: `Nhóm khách ${so()}` } }), // biome-ignore format: gọn
   'DELETE /api/nhom-khach/:id': async (b) => ({ url: `/api/nhom-khach/${(await b.chu.post('/api/nhom-khach', { ten: `Nhóm khách ${so()}` })).id}` }),
+  'POST /api/nhom-ncc': () => ({ url: '/api/nhom-ncc', body: { ten: `Nhóm nguồn ${so()}`, ghi_chu: '' } }),
+  'PUT /api/nhom-ncc/:id': async (b) => ({ url: `/api/nhom-ncc/${await nhomNcc(b)}`, body: { ten: `Nhóm nguồn ${so()}`, ghi_chu: 'Đổi tên' } }),
+  'DELETE /api/nhom-ncc/:id': async (b) => ({ url: `/api/nhom-ncc/${await nhomNcc(b)}` }),
+  'POST /api/nhom-dieu-kien': () => ({ url: '/api/nhom-dieu-kien', body: dieuKien() }),
+  'PUT /api/nhom-dieu-kien/:id': async (b) => ({ url: `/api/nhom-dieu-kien/${await nhomDk(b)}`, body: dieuKien() }),
+  'DELETE /api/nhom-dieu-kien/:id': async (b) => ({ url: `/api/nhom-dieu-kien/${await nhomDk(b)}` }),
+  'POST /api/doi-tac/nhap-file': () => ({
+    url: '/api/doi-tac/nhap-file',
+    body: { loai: 'khach', thu: false, trung: 'cap_nhat', dong: [{ ten: `Khách từ tệp ${so()}`, ngay_sinh: '25/12/1990', gioi_tinh: 'Nam' }] },
+  }),
+  'POST /api/doi-tac/:id/cung-la': async (b) => {
+    const k = await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Hai vai ${so()}` });
+    const n = await b.chu.post('/api/doi-tac', { loai: 'ncc', ten: `Hai vai ${so()}` });
+    return { url: `/api/doi-tac/${k.id}/cung-la`, body: { ncc_id: n.id, tao_moi: false } };
+  },
+  'POST /api/doi-tac/:id/can-tru': async (b) => {
+    const k = await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Hai vai ${so()}` });
+    const n = await b.chu.post(`/api/doi-tac/${k.id}/cung-la`, { tao_moi: true });
+    for (const id of [k.id, n.id]) await b.chu.post(`/api/doi-tac/${id}/dieu-chinh`, { no_cu: 0, no_moi: 5000, ...ghiChu });
+    return { url: `/api/doi-tac/${k.id}/can-tru`, body: { so_tien: 2000, ...ghiChu } };
+  },
   'POST /api/hang-hoa': () => ({
     url: '/api/hang-hoa',
     body: { ten: `Hàng mới ${so()}`, don_vi: 'cái', gia_ban: 1000, ton_dau: 5, gia_von_dau: 500 },
@@ -362,7 +386,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     [
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
       '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
-      '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
+      '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/nhom-ncc', '/api/nhom-dieu-kien', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
       '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
       '/api/tai-khoan-quy', '/api/tien-ve', '/api/tien-ve/canh-bao', '/api/tien-ve/cau-hinh', '/api/tien-ve/dem', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn
@@ -379,6 +403,8 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/doi-tac': () => '/api/doi-tac?loai=khach',
   'GET /api/bang-gia/:id/gia': (b) => `/api/bang-gia/${b.n.bg}/gia`,
   'GET /api/chung-tu/:id': async (b) => `/api/chung-tu/${(await ban(b)).id}`,
+  'GET /api/doi-tac/:id/anh': async (b) =>
+    `/api/doi-tac/${(await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Có ảnh ${so()}`, anh: ANH })).id}/anh`,
   'GET /api/doi-tac/:id/so-diem': (b) => `/api/doi-tac/${b.n.khach}/so-diem`,
   'GET /api/doi-tac/:id/so-no': (b) => `/api/doi-tac/${b.n.khach}/so-no`,
   'GET /api/hang-hoa/:id': (b) => `/api/hang-hoa/${b.n.hang.id}`,

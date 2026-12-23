@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
+import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -9,22 +10,6 @@ import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
 import { body, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const chu = z.string().trim().max(300).default('');
-/** Loại ảnh xét theo mấy byte đầu của nội dung, không tin tên hay loại do trình duyệt khai. */
-export function laAnh(s: string): boolean {
-  if (!s) return true;
-  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(s);
-  if (!m) return false;
-  const b = Buffer.from(m[2] ?? '', 'base64');
-  const loai =
-    b.subarray(0, 3).toString('hex') === 'ffd8ff'
-      ? 'jpeg'
-      : b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-        ? 'png'
-        : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP'
-          ? 'webp'
-          : '';
-  return loai === m[1];
-}
 const maVach = z
   .string()
   .trim()
@@ -65,7 +50,7 @@ export const zHang = z.object({
   bao_hanh: z.number().int().min(0).max(240).default(0),
   bao_tri: z.number().int().min(0).max(240).default(0),
   thue: z.enum(THUE).default(''),
-  anh: z.string().max(200_000, 'Ảnh quá lớn').refine(laAnh, 'Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WEBP').default(''),
+  anh: zAnh.default(''),
   cung_loai: zId.nullish(),
   thanh_phan: z
     .array(
@@ -373,13 +358,9 @@ export function routeHangHoa(app: Hono<Bien>) {
   // Ảnh tải riêng để danh sách hàng luôn nhẹ, kể cả bản lưu trên máy lúc mất mạng.
   app.get('/api/hang-hoa/:id/anh', async (c) => {
     const [a] = await c.get('ctx').db.q<{ anh: string }>('select anh from hang_hoa where id = $1', [zId.parse(c.req.param('id'))]);
-    const m = /^data:(image\/\w+);base64,(.+)$/.exec(a?.anh ?? '');
+    const m = moAnh(a?.anh);
     if (!m) throw new Loi(404, 'Hàng này chưa có ảnh');
-    return c.body(Uint8Array.from(Buffer.from(m[2]!, 'base64')), 200, {
-      'content-type': m[1]!,
-      'cache-control': 'private, max-age=60',
-      'x-content-type-options': 'nosniff',
-    });
+    return c.body(m.than, 200, m.dau);
   });
 
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {

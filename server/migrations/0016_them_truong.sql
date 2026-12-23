@@ -278,3 +278,5 @@ begin
   raise exception 'Dòng của chứng từ đã ghi không sửa, không xóa được' using errcode = 'P0S02';
 end
 $$;
+-- luồng B thêm: kiểm trùng và tìm theo số điện thoại thứ hai
+create index on doi_tac (loai, chi_nhanh_id, sdt2) where sdt2 <> '';

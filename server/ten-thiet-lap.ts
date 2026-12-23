@@ -1,4 +1,5 @@
 // Tên tiếng Việt của từng ô thiết lập, đúng nhãn trên màn, để Lịch sử thao tác ai đọc cũng hiểu.
+import { TEN_O_KHACH } from '../shared/ho-so.ts';
 import type { ThietLap } from './ngu-canh.ts';
 
 export const TEN_THIET_LAP: Record<keyof ThietLap, string> = {
@@ -43,6 +44,7 @@ export function chuThietLap<K extends keyof ThietLap>(k: K, v: ThietLap[K]): str
   if (typeof v === 'number') return v.toLocaleString('vi-VN');
   if (k === 'kho_in') return v === 'A5' ? 'Giấy A5' : 'Giấy cuộn 80 mm';
   if (typeof v === 'string') return v || 'để trống';
+  if (k === 'khach_bat_buoc') return (v as string[]).map((o) => TEN_O_KHACH[o]).join('; ') || 'không có';
   const ds = (v as (string | ThietLap['ngay_le'][number])[]).map((n) =>
     typeof n === 'string' ? n : `${n.ten} ${n.ngay.split('-').reverse().join('/')} hệ số ${n.he_so.toLocaleString('vi-VN')}`,
   );

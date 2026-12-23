@@ -216,6 +216,32 @@ export interface PhieuDayDu extends Phieu {
   tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];
 }
 
+/** Thông tin riêng để xuất hóa đơn; ô không ghi thì không có. */
+export type XuatHd = Partial<
+  Record<
+    | 'ten_nguoi_mua'
+    | 'ten_cong_ty'
+    | 'ma_so_thue'
+    | 'dia_chi'
+    | 'khu_vuc'
+    | 'phuong_xa'
+    | 'cccd'
+    | 'ho_chieu'
+    | 'email'
+    | 'sdt'
+    | 'ngan_hang'
+    | 'so_tai_khoan',
+    string
+  >
+>;
+/** Một nơi nhận hàng khác của khách. */
+export interface NoiNhan {
+  ten: string;
+  sdt: string;
+  dia_chi: string;
+  khu_vuc: string;
+  phuong_xa: string;
+}
 /** Khách, nhà cung cấp hoặc bên giao hàng. */
 export interface DoiTac {
   id: string;
@@ -234,9 +260,81 @@ export interface DoiTac {
   no_toi_da: number;
   hoat_dong: boolean;
   tao_luc: string;
+  sdt2: string;
+  ngay_sinh: string | null;
+  gioi_tinh: string;
+  facebook: string;
+  khu_vuc: string;
+  phuong_xa: string;
+  loai_khach: string;
+  ten_cong_ty: string;
+  cccd: string;
+  phu_trach_id: string | null;
+  nguoi_tao_id: string | null;
+  /** Nhóm thêm, chỉ để lọc và xem; giảm giá, bảng giá vẫn theo `nhom`. */
+  nhom_phu: string[];
+  xuat_hd: XuatHd;
+  dia_chi_khac: NoiNhan[];
+  /** Ghi ở hồ sơ khách: người này cũng là nhà cung cấp nào. */
+  cung_la_id: string | null;
+  co_anh: boolean;
+  /** Đổi mỗi lần đổi ảnh, gắn vào địa chỉ ảnh để trình duyệt không giữ ảnh cũ. */
+  anh_ban: string;
   nhom_giam: string | null;
   nhom_bang_gia: string | null;
   tong_mua: number;
+}
+/** Người vừa là khách vừa là nhà cung cấp: hồ sơ bên kia. */
+export interface HoSoBenKia {
+  id: string;
+  ma: string;
+  ten: string;
+  no: number;
+}
+/** Một dòng của danh sách đối tác, kèm các ô tính ra. */
+export interface DoiTacTrongDanhSach extends DoiTac {
+  nguoi_tao: string | null;
+  phu_trach: string | null;
+  gd_cuoi: string | null;
+  so_ngay_no: number | null;
+  tong_ban: number;
+  /** Tổng bán trong khoảng ngày đang lọc; không lọc theo ngày thì không có. */
+  ban_ky?: number;
+  cung_la: HoSoBenKia | null;
+}
+/** Điều kiện lọc danh sách khách, nhà cung cấp; nhóm theo điều kiện lưu đúng bộ này. */
+export interface DieuKienKhach {
+  nhom?: string;
+  no_tu?: number;
+  no_den?: number;
+  ngay_no_tu?: number;
+  ngay_no_den?: number;
+  mua_tu?: number;
+  mua_den?: number;
+  mua_tu_ngay?: string;
+  mua_den_ngay?: string;
+  tao_tu?: string;
+  tao_den?: string;
+  gd_tu?: string;
+  gd_den?: string;
+  nguoi_tao?: string;
+  phu_trach?: string;
+  loai_khach?: string;
+  gioi_tinh?: string;
+  sinh_nhat?: string;
+  khu_vuc?: string;
+  mua_trong_ngay?: number;
+  vang_ngay?: number;
+  moi_trong_ngay?: number;
+}
+/** Nhóm khách theo điều kiện. Mẫu có sẵn thì `mau` là true và không sửa được. */
+export interface NhomDieuKien {
+  id: string;
+  ten: string;
+  dieu_kien: DieuKienKhach;
+  ghi_chu: string;
+  mau: boolean;
+  so_khach: number | null;
 }
 
 /** Một mặt hàng trong danh sách. */
