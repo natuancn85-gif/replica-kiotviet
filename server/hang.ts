@@ -1,5 +1,5 @@
 // Phần dùng chung quanh hàng hóa: cây nhóm hàng, số khách đặt, đặt nhà cung cấp, sức bán, giá nhập cuối, và luật hàng nào được bán ở đâu.
-import { ghiThapPhan, nghin } from '../shared/tinh.ts';
+import { ghiThapPhan } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { vuong } from './loi.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
@@ -67,21 +67,22 @@ export async function soatBanDuoc(t: Tx, cn: string, donVi: Iterable<string>) {
   if (cau) throw vuong(cau);
 }
 
-/** Cửa hàng tắt Đặt hàng khi hết tồn: mỗi hàng chỉ được đặt tới số tồn trừ đi phần các đơn khác đang chờ giao. `nghin` là phần nghìn đơn vị cơ bản. */
+/** Số `sl` của các hàng trong bảng `tu` tên là y (hang_hoa_id, sl), quy về hàng có tồn: combo thì tính vào từng thành phần, dịch vụ thì bỏ. */
+const RA_KHO = (tu: string) =>
+  `(select m.id, sum(y.sl * coalesce(p.so_luong, 1)) as sl from ${tu} join hang_hoa g on g.id = y.hang_hoa_id left join thanh_phan p on g.loai = 'combo' and p.hang_hoa_id = g.id
+     join hang_hoa m on m.id = coalesce(p.thanh_phan_id, g.id) and m.loai = 'hang' group by m.id)`;
+const CAN_DAT = RA_KHO('unnest($2::uuid[], $3::numeric[]) as y(hang_hoa_id, sl)');
+const DANG_DAT = RA_KHO(`(select v.hang_hoa_id, v.khach as sl from ${DON_MO} v where v.khach > 0) y`);
+/** Cửa hàng tắt Đặt hàng khi hết tồn: mỗi hàng chỉ được đặt tới số tồn trừ đi phần các đơn khác đang chờ giao, kể cả phần nằm trong combo. `nghin` là phần nghìn đơn vị cơ bản. */
 export async function soatConDat(t: Tx, cn: string, dong: { hang: string; nghin: bigint }[]) {
-  const can = new Map<string, bigint>();
-  for (const d of dong) can.set(d.hang, (can.get(d.hang) ?? 0n) + d.nghin);
-  const r = await t.q<{ id: string; ten: string; don_vi: string; con: string }>(
-    `select h.id, h.ten, (select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc) as don_vi, round(${TON} - coalesce(o.khach, 0), 3) as con
-       from hang_hoa h left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join ${DON_MO} o on o.hang_hoa_id = h.id
-      where h.id = any($2::uuid[]) and h.loai <> 'dich_vu' order by h.ten_tim, h.id`,
-    [cn, [...can.keys()]],
+  const r = await t.q<{ ten: string; don_vi: string; con: string }>(
+    `select h.ten, (select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc) as don_vi, round(coalesce(k.so_luong, 0) - coalesce(o.sl, 0), 3) as con
+       from ${CAN_DAT} x join hang_hoa h on h.id = x.id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join ${DANG_DAT} o on o.id = h.id
+      where x.sl > round(coalesce(k.so_luong, 0) - coalesce(o.sl, 0), 3) order by h.ten_tim, h.id limit 1`,
+    [cn, dong.map((d) => d.hang), dong.map((d) => ghiThapPhan(d.nghin, 3))],
   );
-  for (const h of r) {
-    const con = nghin(h.con);
-    if (can.get(h.id)! > con)
-      throw vuong(
-        `${h.ten} chỉ còn đặt được ${gonSo(ghiThapPhan(con > 0n ? con : 0n, 3))} ${h.don_vi}, sau khi trừ số khách khác đã đặt. Cửa hàng đang tắt Đặt hàng khi hết tồn`,
-      );
-  }
+  for (const h of r)
+    throw vuong(
+      `${h.ten} chỉ còn đặt được ${gonSo(String(Math.max(0, Number(h.con))))} ${h.don_vi}, sau khi trừ số khách khác đã đặt. Cửa hàng đang tắt Đặt hàng khi hết tồn`,
+    );
 }
