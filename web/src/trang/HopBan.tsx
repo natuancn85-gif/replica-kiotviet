@@ -267,6 +267,7 @@ export function HopDat({
   tong,
   khach,
   kenh: kenh0,
+  giao,
   hang,
   donVi,
   dong,
@@ -275,6 +276,8 @@ export function HopDat({
   tong: number;
   khach: Khach;
   kenh: string;
+  /** Hộp Giao hàng của hóa đơn này đã điền thì đơn đặt lấy luôn. */
+  giao?: GiaoDat;
   hang: DongGio[];
   donVi: DonVi[];
   dong: () => void;
@@ -285,7 +288,11 @@ export function HopDat({
   const tra = useTraBang('tien_mat');
   const [hen, datHen] = useState('');
   const [kenh, datKenh] = useState(kenh0);
-  const [noi, datNoi] = useState(NOI_TRONG);
+  const [noi, datNoi] = useState<GiaoDat>(() =>
+    giao
+      ? { nguoi_nhan: giao.nguoi_nhan, sdt: giao.sdt, dia_chi: giao.dia_chi, khu_vuc: giao.khu_vuc ?? '', phuong_xa: giao.phuong_xa ?? '' }
+      : NOI_TRONG,
+  );
   const l = useLenh();
   const qua = tl.dat_het_ton ? [] : quaConDat(hang, donVi);
   const coNoi = Object.values(noi).some((v) => v.trim());
@@ -338,43 +345,45 @@ export function HopDat({
           </O>
         )}
       </div>
-      <details className="o-nhom">
+      <details className="o-nhom" open={!!giao}>
         <summary>Nơi giao ghi trên đơn</summary>
-        <button
-          type="button"
-          className="nut"
-          style={{ justifySelf: 'start' }}
-          onClick={() =>
-            datNoi({
-              nguoi_nhan: khach.ten,
-              sdt: /^\d+$/.test(khach.sdt) ? khach.sdt : '',
-              dia_chi: khach.diaChi ?? '',
-              khu_vuc: khach.khuVuc ?? '',
-              phuong_xa: khach.phuongXa ?? '',
-            })
-          }
-        >
-          Lấy từ hồ sơ khách
-        </button>
-        <ChonNoiNhan
-          khachId={khach.id}
-          chon={(n) =>
-            datNoi((x) => ({
-              nguoi_nhan: n.ten || x.nguoi_nhan || khach.ten,
-              sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
-              dia_chi: n.dia_chi,
-              khu_vuc: n.khu_vuc,
-              phuong_xa: n.phuong_xa,
-            }))
-          }
-        />
-        <div className="luoi2">
-          {o('nguoi_nhan', 'Người nhận', 200)}
-          {o('sdt', 'Điện thoại người nhận', 20)}
-        </div>
-        {o('dia_chi', 'Địa chỉ giao', 500)}
-        <div className="luoi2">
-          <OKhuVuc gt={noi} doi={datNoi} />
+        <div className="cot">
+          <button
+            type="button"
+            className="nut"
+            style={{ justifySelf: 'start' }}
+            onClick={() =>
+              datNoi({
+                nguoi_nhan: khach.ten,
+                sdt: /^\d+$/.test(khach.sdt) ? khach.sdt : '',
+                dia_chi: khach.diaChi ?? '',
+                khu_vuc: khach.khuVuc ?? '',
+                phuong_xa: khach.phuongXa ?? '',
+              })
+            }
+          >
+            Lấy từ hồ sơ khách
+          </button>
+          <ChonNoiNhan
+            khachId={khach.id}
+            chon={(n) =>
+              datNoi((x) => ({
+                nguoi_nhan: n.ten || x.nguoi_nhan || khach.ten,
+                sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
+                dia_chi: n.dia_chi,
+                khu_vuc: n.khu_vuc,
+                phuong_xa: n.phuong_xa,
+              }))
+            }
+          />
+          <div className="luoi2">
+            {o('nguoi_nhan', 'Người nhận', 200)}
+            {o('sdt', 'Điện thoại người nhận', 20)}
+          </div>
+          {o('dia_chi', 'Địa chỉ giao', 500)}
+          <div className="luoi2">
+            <OKhuVuc gt={noi} doi={datNoi} />
+          </div>
         </div>
       </details>
       <div className="cap">

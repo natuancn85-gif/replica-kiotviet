@@ -227,3 +227,6 @@ td.co-chon {
   min-height: 24px;
   padding: 0 6px;
 }
+.khoan-ten {
+  display: block;
+}

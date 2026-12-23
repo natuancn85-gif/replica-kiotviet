@@ -819,6 +819,11 @@ export default function BanHang() {
               <button type="button" className="nut trong nho nut-phu" onClick={() => datHop('khoan')}>
                 Chọn khoản
               </button>
+              {kq.khoan.map((k, i) => (
+                <span key={i} className="mo nho khoan-ten">
+                  {k.ten} {vnd(k.so_tien)}
+                </span>
+              ))}
             </span>
             {kq.khoan.length ? (
               <button type="button" className="nut" style={{ width: 140, justifyContent: 'flex-end' }} onClick={() => datHop('khoan')}>
@@ -826,11 +831,6 @@ export default function BanHang() {
               </button>
             ) : (
               <OSo gt={h.thuKhac} toiDa={1e11} doi={(n) => doi((x) => ({ ...x, thuKhac: n, khoan: [] }))} aria-label="Thu khác" />
-            )}
-            {kq.khoan.length > 0 && (
-              <span className="mo nho" style={{ gridColumn: '1 / -1' }}>
-                {kq.khoan.map((k) => `${k.ten} ${vnd(k.so_tien)}`).join(', ')}
-              </span>
             )}
             <b>Khách phải trả</b>
             <span className="tong-lon" data-tong>
@@ -1091,6 +1091,7 @@ export default function BanHang() {
           tong={Math.max(0, datGoc - datGiam)}
           khach={h.khach}
           kenh={h.kenh ?? tl.kenh_ban[0] ?? ''}
+          giao={h.giao}
           hang={h.dong}
           donVi={donVi}
           dong={() => datHop(null)}
