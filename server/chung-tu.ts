@@ -18,7 +18,7 @@ import {
   tinhThanhToan,
 } from '../shared/tinh.ts';
 import type { BangChungTu, BangDong, Tx } from './db.ts';
-import { soatBanDuoc } from './hang.ts';
+import { soatBanDuoc, soatConDat } from './hang.ts';
 import { nhapLo, traLo, xuatLo } from './lo.ts';
 import { sai, vuong } from './loi.ts';
 import { baoMatMang, gopKho, soatMatMang } from './mat-mang.ts';
@@ -60,23 +60,11 @@ import {
   zTien,
   zTra,
 } from './phieu-chung.ts';
-import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, xepNhom } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, soatNguoiGiao, xepNhom, zGiao } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
 
-/** Giao hàng: thu_ho là nhờ bên giao thu phần tiền còn thiếu. */
-export const zGiao = z.object({
-  doi_tac_id: zId.nullish(),
-  nguoi_nhan: z.string().trim().min(1, 'Chưa nhập người nhận').max(200),
-  sdt: z.string().trim().max(20).default(''),
-  dia_chi: z.string().trim().min(1, 'Chưa nhập địa chỉ giao').max(500),
-  phi: zTien.default(0),
-  thu_ho: z.boolean().default(false),
-  hen_giao: z.iso.date().nullish(),
-  ma_van_don: z.string().trim().max(60).default(''),
-  ghi_chu: zChu,
-});
 export const zBan = z.object({
   khoa_lap: zId,
   khach_id: zId.nullish(),
@@ -278,6 +266,14 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       );
       if (b.giam_gia || b.dong.some((d) => d.giam_gia || d.don_gia !== (gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban)))
         can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
+      if (b.hoan_thanh && !(await docThietLap(t)).dat_het_ton) {
+        await khoaTon(t, c.cn, hangKho(dv.values()));
+        await soatConDat(
+          t,
+          c.cn,
+          b.dong.map((d) => ({ hang: dv.get(d.don_vi_id)!.hang_hoa_id, nghin: coBan(d.so_luong, dv.get(d.don_vi_id)!.quy_doi) })),
+        );
+      }
     }
     // Thuế của nhà cung cấp chỉ ghi trên đơn đặt hàng nhập; đơn của khách tính thuế lúc giao.
     const thue = kq.dong.map((d, i) => (loai === 'DN' ? thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue) : 0));
@@ -533,6 +529,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         throw sai(thuHo ? 'Chọn bên giao hàng để nhờ thu hộ' : 'Khách đã trả đủ nên không có tiền thu hộ');
       if (b.giao.doi_tac_id) await kiemDoiTac(t, c, b.giao.doi_tac_id, 'giao_hang');
       else if (b.giao.phi) throw sai('Chọn bên giao hàng để ghi phí giao');
+      await soatNguoiGiao(t, c.cn, b.giao.nguoi_giao_id, b.thay_cho_id);
     }
 
     // Giá đã gồm thuế; tiền thuế của dòng tính trên số tiền sau khi trừ mọi khoản giảm.

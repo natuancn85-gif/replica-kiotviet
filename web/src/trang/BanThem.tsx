@@ -5,25 +5,16 @@ import type { DoiTac, MaTen, PhieuDayDu, PhieuTrongDanhSach } from '../../../sha
 import { tienTraDong } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { gio, gui, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { diaChiDu, GIAO_TRONG, type Giao, taGoi } from '../giao.ts';
 import { khoaNgau } from '../khoa.ts';
 import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
 import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
+import { OKhuVuc } from './OChung.tsx';
+import { OGoiHang } from './OGiao.tsx';
 
-export interface Giao {
-  doi_tac_id: string;
-  ten: string;
-  nguoi_nhan: string;
-  sdt: string;
-  dia_chi: string;
-  phi: number;
-  thu_ho: boolean;
-  hen_giao: string;
-  ma_van_don: string;
-  ghi_chu: string;
-}
 export interface DongTra {
   id: string;
   hang: string;
@@ -155,31 +146,22 @@ export function HopGiao({
   san,
   coKhach,
   khachId,
+  nang,
   dong,
   luu,
 }: {
   cu?: Giao;
-  san: { nguoi_nhan?: string; sdt?: string; dia_chi?: string };
+  /** Điền sẵn từ đơn đặt hoặc hồ sơ khách. */
+  san: Partial<Giao>;
   coKhach: boolean;
   khachId?: string;
+  /** Cân nặng của hàng trong giỏ, gam. */
+  nang: number;
   dong: () => void;
   luu: (g: Giao | undefined) => void;
 }) {
   const co = useCo();
-  const [b, dat] = useState<Giao>(
-    cu ?? {
-      doi_tac_id: '',
-      ten: '',
-      nguoi_nhan: san.nguoi_nhan ?? '',
-      sdt: san.sdt ?? '',
-      dia_chi: san.dia_chi ?? '',
-      phi: 0,
-      thu_ho: false,
-      hen_giao: '',
-      ma_van_don: '',
-      ghi_chu: '',
-    },
-  );
+  const [b, dat] = useState<Giao>({ ...GIAO_TRONG, ...(cu ?? san) });
   const { data } = useTai<{ dong: DoiTac[] }>('/api/doi-tac?loai=giao_hang&co=200');
   const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string, bat = false) => (
     <O ten={ten} bat={bat}>
@@ -217,7 +199,9 @@ export function HopGiao({
         chon={(n) =>
           dat((x) => ({
             ...x,
-            dia_chi: [n.dia_chi, n.phuong_xa, n.khu_vuc].filter(Boolean).join(', '),
+            dia_chi: n.dia_chi,
+            phuong_xa: n.phuong_xa,
+            khu_vuc: n.khu_vuc,
             nguoi_nhan: n.ten || x.nguoi_nhan,
             sdt: /^\d+$/.test(n.sdt) ? n.sdt : x.sdt,
           }))
@@ -225,6 +209,7 @@ export function HopGiao({
       />
       {o('dia_chi', 'Địa chỉ giao', true)}
       <div className="luoi2">
+        <OKhuVuc gt={b} doi={dat} />
         <O ten="Bên giao hàng">
           <select
             value={b.doi_tac_id}
@@ -257,6 +242,7 @@ export function HopGiao({
           <p className="mo">Muốn nhờ thu hộ thì phải chọn khách hàng trước{co('ban.no') ? '' : ' và có quyền cho khách nợ'}.</p>
         ))}
       {o('ghi_chu', 'Ghi chú cho người giao')}
+      <OGoiHang gt={b} nang={nang} doi={(x) => dat((y) => ({ ...y, ...x }))} />
       <p className="mo" style={{ margin: 0 }}>
         Muốn khách trả thêm tiền ship thì gõ vào ô Thu khác ở màn hình bán. Theo dõi đơn giao trong mục Đơn hàng, Giao hàng.
       </p>
@@ -304,9 +290,10 @@ export function TomGiao({ g, sua, bo }: { g: Giao; sua: () => void; bo: () => vo
       <div style={{ minWidth: 0 }}>
         <b>Giao cho {g.nguoi_nhan}</b>
         <div className="nho">
-          {g.dia_chi}. {g.ten || 'Cửa hàng tự giao'}
+          {diaChiDu(g)}. {g.ten || 'Cửa hàng tự giao'}
           {g.phi > 0 && `, phí ${vnd(g.phi)}`}
           {g.thu_ho && ', có thu hộ'}
+          {taGoi({ ...g, trong_luong: null }).map(([t, v]) => `. ${t}: ${v}`)}
         </div>
       </div>
       <button type="button" className="nut day" onClick={sua}>

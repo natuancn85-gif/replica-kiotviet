@@ -3,11 +3,11 @@ import type { HangCuaPhieu } from '../../../shared/kieu.ts';
 import { type DongPhieu, tuHang } from './dong-phieu.ts';
 
 export const COT_KIEM = ['Mã hàng', 'Mã vạch', 'Số đếm'];
-const gon = (s: unknown) =>
+export const gon = (s: unknown) =>
   String(s ?? '')
     .normalize('NFC')
     .trim();
-const thuong = (s: unknown) => gon(s).toLowerCase();
+export const thuong = (s: unknown) => gon(s).toLowerCase();
 export interface DongTep {
   so: number;
   ma: string;
@@ -20,7 +20,7 @@ export interface KetQua {
 }
 
 /** Ô kiểu số, hoặc chữ viết số thường như 12 hay 12,5. Chữ có dấu chấm thì không đoán là nghìn hay số lẻ. */
-function docSo(v: unknown): number | null {
+export function docSo(v: unknown): number | null {
   const n = typeof v === 'number' ? v : /^\d+(,\d{1,3})?$/.test(gon(v)) ? Number(gon(v).replace(',', '.')) : -1;
   return n >= 0 && n <= 1e6 && Number.isInteger(Number((n * 1000).toPrecision(12))) ? n : null;
 }

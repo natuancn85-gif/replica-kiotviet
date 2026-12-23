@@ -1,9 +1,9 @@
 // Luật ở quầy: hóa đơn ghi cho ai, đã mở ca chưa, khách đủ mức mua thì vào nhóm nào.
-import type { z } from 'zod';
-import type { zGiao } from './chung-tu.ts';
+import { z } from 'zod';
 import type { BangChungTu, Tx } from './db.ts';
 import { Loi, sai } from './loi.ts';
 import type { NguCanh } from './ngu-canh.ts';
+import { le3, zChu, zId, zTien } from './phieu-chung.ts';
 import { ghiDiem, tinhLaiDiem } from './so-cai.ts';
 
 /** Tìm một người dùng và xem người đó còn làm ở chi nhánh này không. Không thấy thì báo theo tên ô đang chọn. */
@@ -51,11 +51,65 @@ export async function caCuaPhieuDao(t: Tx, hoaDon: string) {
   return p?.ca ?? null;
 }
 
+const mot = (x: number) => Math.abs(x * 10 - Math.round(x * 10)) < 1e-6;
+const zDai = z.number().min(0).max(10_000, 'Kích thước tối đa 10.000 cm').refine(mot, 'Kích thước tối đa 1 số lẻ');
+/** Phần tả gói hàng và người giao. Để tách riêng vì lúc sửa, ô nào không gửi lên thì giữ số cũ. */
+export const zGoiHang = z.object({
+  khu_vuc: z.string().trim().max(100),
+  phuong_xa: z.string().trim().max(100),
+  /** gam */
+  trong_luong: z.number().min(0).max(999_999_999).refine(le3, 'Trọng lượng tối đa 3 số lẻ'),
+  dai: zDai,
+  rong: zDai,
+  cao: zDai,
+  khai_gia: zTien,
+  dich_vu: z.enum(['thuong', 'nhanh', 'trong_ngay']),
+  nguoi_giao_id: zId.nullable(),
+});
+const o = zGoiHang.shape;
+/** Giao hàng: thu_ho là nhờ bên giao thu phần tiền còn thiếu. Không ô nào của gói hàng làm đổi phí, thu hộ hay nợ. */
+export const zGiao = z.object({
+  doi_tac_id: zId.nullish(),
+  nguoi_nhan: z.string().trim().min(1, 'Chưa nhập người nhận').max(200),
+  sdt: z.string().trim().max(20).default(''),
+  dia_chi: z.string().trim().min(1, 'Chưa nhập địa chỉ giao').max(500),
+  phi: zTien.default(0),
+  thu_ho: z.boolean().default(false),
+  hen_giao: z.iso.date().nullish(),
+  ma_van_don: z.string().trim().max(60).default(''),
+  ghi_chu: zChu,
+  khu_vuc: o.khu_vuc.default(''),
+  phuong_xa: o.phuong_xa.default(''),
+  trong_luong: o.trong_luong.default(0),
+  dai: o.dai.default(0),
+  rong: o.rong.default(0),
+  cao: o.cao.default(0),
+  khai_gia: o.khai_gia.default(0),
+  dich_vu: o.dich_vu.default('thuong'),
+  nguoi_giao_id: o.nguoi_giao_id.default(null),
+});
+
+/** Nhân viên đang làm và có làm ở chi nhánh $1. `n` là dòng nhan_vien. */
+export const NV_O_DAY = `n.hoat_dong and (n.chi_nhanh_id = $1 or exists (select 1 from nhan_vien_chi_nhanh k where k.nhan_vien_id = n.id and k.chi_nhanh_id = $1))`;
+/** Người giao phải là nhân viên đang làm ở chi nhánh. Đơn giao cũ đã ghi người đó thì giữ được, dù nay đã nghỉ. */
+export async function soatNguoiGiao(t: Tx, cn: string, id: string | null, donCu?: string | null) {
+  if (!id) return;
+  const [n] = await t.q<{ duoc: boolean }>(
+    `select ${NV_O_DAY} or exists (select 1 from giao_hang v where v.chung_tu_id = $3 and v.nguoi_giao_id = n.id) as duoc from nhan_vien n where n.id = $2`,
+    [cn, id, donCu ?? null],
+  );
+  if (!n?.duoc) throw sai('Người giao không còn làm ở chi nhánh này. Hãy chọn người khác');
+}
+
 /** Ghi đơn giao đi kèm hóa đơn vừa bán. */
 export async function luuGiao(t: Tx, hoaDon: string, g: z.infer<typeof zGiao>, thuHo: number) {
   await t.q(
-    `insert into giao_hang (chung_tu_id, doi_tac_id, nguoi_nhan, sdt, dia_chi, ma_van_don, phi, thu_ho, hen_giao, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-    [hoaDon, g.doi_tac_id ?? null, g.nguoi_nhan, g.sdt, g.dia_chi, g.ma_van_don, g.phi, g.thu_ho ? thuHo : 0, g.hen_giao ?? null, g.ghi_chu],
+    `insert into giao_hang (chung_tu_id, doi_tac_id, nguoi_nhan, sdt, dia_chi, ma_van_don, phi, thu_ho, hen_giao, ghi_chu, khu_vuc, phuong_xa, trong_luong, dai, rong, cao, khai_gia, dich_vu, nguoi_giao_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+    [
+      ...[hoaDon, g.doi_tac_id ?? null, g.nguoi_nhan, g.sdt, g.dia_chi, g.ma_van_don, g.phi, g.thu_ho ? thuHo : 0, g.hen_giao ?? null, g.ghi_chu],
+      ...[g.khu_vuc, g.phuong_xa, g.trong_luong, g.dai, g.rong, g.cao, g.khai_gia, g.dich_vu, g.nguoi_giao_id],
+    ],
   );
 }
 

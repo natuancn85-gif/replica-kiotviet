@@ -290,7 +290,7 @@ export function routeChungTu(app: Hono<Bien>) {
     const [giao] =
       ct.loai === 'HD'
         ? await x.db.q(
-            'select g.*, g.hen_giao::text, d.ten as doi_tac from giao_hang g left join doi_tac d on d.id = g.doi_tac_id where g.chung_tu_id = $1',
+            'select g.*, g.hen_giao::text, d.ten as doi_tac, v.ten as nguoi_giao from giao_hang g left join doi_tac d on d.id = g.doi_tac_id left join nhan_vien v on v.id = g.nguoi_giao_id where g.chung_tu_id = $1',
             [id],
           )
         : [];

@@ -1,10 +1,12 @@
 // Hóa đơn đang bán trên màn hình: hình dạng dữ liệu và phép tính, không dính tới giao diện để thử riêng được.
 
 import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
-import type { DoiTac } from '../../../shared/kieu.ts';
+import type { DoiTac, GiaoDat, HangTim, KhoanPhuPhieu } from '../../../shared/kieu.ts';
 import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
+import type { Giao } from '../giao.ts';
 import { khoaNgau } from '../khoa.ts';
-import type { Doi, Giao } from './BanThem.tsx';
+import type { Doi } from './BanThem.tsx';
+import { congKhoan, type KhoanChon, tinhKhoan } from './dong-phieu.ts';
 import type { LoDong } from './Lo.tsx';
 
 export interface DongGio {
@@ -20,6 +22,8 @@ export interface DongGio {
   suaGia?: boolean;
   giamTay?: boolean;
   ghiChu: string;
+  /** Mẫu ghi chú của hàng, tự điền khi thêm vào giỏ. */
+  mau?: string;
   theoDoi?: string;
   quyDoi?: number;
   /** Tên đơn vị nhỏ nhất, để hộp chọn lô ghi đúng "kg" khi hàng bán theo bao. */
@@ -38,6 +42,8 @@ export interface Khach {
   bangGia?: string | null;
   noToiDa?: number;
   diaChi?: string;
+  khuVuc?: string;
+  phuongXa?: string;
 }
 export interface Phieu {
   ma: string;
@@ -48,7 +54,7 @@ export interface Phieu {
 }
 /** Dòng khách từ máy chủ; khách vừa thêm chưa có điểm và ưu đãi của nhóm. */
 export type DongKhach = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'> &
-  Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'dia_chi'>>;
+  Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'dia_chi' | 'khu_vuc' | 'phuong_xa'>>;
 export const tuKhach = (k: DongKhach): Khach => ({
   id: k.id,
   ten: k.ten,
@@ -60,6 +66,8 @@ export const tuKhach = (k: DongKhach): Khach => ({
   bangGia: k.nhom_bang_gia,
   noToiDa: k.no_toi_da ?? 0,
   diaChi: k.dia_chi,
+  khuVuc: k.khu_vuc,
+  phuongXa: k.phuong_xa,
 });
 export interface Tra {
   phuong_thuc: string;
@@ -73,7 +81,10 @@ export interface HoaDon {
   khach: Khach | null;
   giam: number;
   giamPt: number | null;
+  /** Thu khác gõ thẳng một số, dùng khi không chọn khoản nào. */
   thuKhac: number;
+  /** Các khoản thu khác. Chưa có ô này: hóa đơn mới, lấy những khoản đặt sẵn Tự đưa vào phiếu mới. */
+  khoan?: KhoanChon[];
   tra: Tra[];
   tuNhap: boolean;
   ghiChu: string;
@@ -89,6 +100,8 @@ export interface HoaDon {
   kenh?: string;
   diem?: number;
   giao?: Giao;
+  /** Nơi giao ghi trên đơn đặt, để điền sẵn hộp Giao hàng. */
+  giaoDat?: GiaoDat | null;
   doi?: Doi;
 }
 export type DonVi = {
@@ -100,6 +113,10 @@ export type DonVi = {
   gia_ban: number;
   ton: string;
   nhom_id: string | null;
+  ban_duoc?: boolean;
+  dat_khach?: string;
+  /** Gam một đơn vị cơ bản. */
+  trong_luong?: string;
 };
 
 export const moi = (so: number): HoaDon => ({
@@ -121,8 +138,61 @@ export const giamConLai = (c: { giam_gia: number; tien_hang: number; diem_dung: 
   Math.max(0, c.giam_gia - c.diem_dung * diemGia - (c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0));
 export const khoaMoi = () => khoaNgau().slice(0, 8);
 
-/** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
-export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number) {
+/** Thêm một món vừa quét, vừa chọn, hoặc một dòng của tệp Excel vào giỏ. Không đổi giá, giảm giá, ghi chú thì cộng vào dòng đang có. */
+export function themDong(dong: DongGio[], r: HangTim, o: { sl?: number; gia?: number; giam?: number; ghiChu?: string } = {}): DongGio[] {
+  const { sl = 1, gia = r.gia_ban, giam = 0 } = o;
+  const mau = r.mau_ghi_chu ?? '';
+  const ghiChu = o.ghiChu || mau;
+  const suaGia = gia !== r.gia_ban;
+  const cu =
+    suaGia || giam || ghiChu !== mau
+      ? -1
+      : dong.findIndex((d) => d.dv === r.don_vi_id && !d.lo?.length && !d.suaGia && !d.giam && d.ghiChu === (d.mau ?? '') && !d.dongDat);
+  if (cu >= 0) return dong.map((d, i) => (i === cu ? { ...d, sl: congSl(d.sl, sl) } : d));
+  return [...dong, { ...dongMoi(r), sl, gia, giam, ghiChu, ...(suaGia ? { suaGia } : {}), ...(giam ? { giamTay: true } : {}) }];
+}
+/** Cộng hai số lượng tới 3 số lẻ mà không dính sai số nhị phân. */
+const congSl = (a: number, b: number) => Number((a + b).toPrecision(12));
+export const dongMoi = (r: HangTim): DongGio => ({
+  k: khoaMoi(),
+  hang: r.hang_hoa_id,
+  dv: r.don_vi_id,
+  ma: r.ma,
+  ten: r.ten,
+  donVi: r.don_vi,
+  sl: 1,
+  gia: r.gia_ban,
+  giam: 0,
+  ghiChu: r.mau_ghi_chu ?? '',
+  mau: r.mau_ghi_chu ?? '',
+  theoDoi: r.theo_doi,
+  quyDoi: Number(r.quy_doi),
+  goc: r.don_vi_goc,
+});
+/** Cân nặng cả giỏ, gam. */
+export const nangGio = (dong: DongGio[], donVi: DonVi[]) =>
+  dong.reduce((a, d) => {
+    const u = donVi.find((x) => x.don_vi_id === d.dv);
+    return congSl(a, Number((d.sl * (d.quyDoi ?? 1) * Number(u?.trong_luong ?? 0)).toPrecision(12)));
+  }, 0);
+/** Các món đang đặt quá số còn đặt được: tồn trừ phần khách khác đã đặt. Số theo đơn vị cơ bản, giống máy chủ. */
+export function quaConDat(dong: DongGio[], donVi: DonVi[]): { ten: string; con: number; goc: string }[] {
+  const can = new Map<string, { d: DongGio; sl: number }>();
+  for (const d of dong) can.set(d.hang, { d, sl: congSl(can.get(d.hang)?.sl ?? 0, d.sl * (d.quyDoi ?? 1)) });
+  return [...can.values()].flatMap(({ d, sl }) => {
+    const u = donVi.find((x) => x.hang_hoa_id === d.hang);
+    if (!u || u.loai === 'dich_vu') return [];
+    const con = congSl(Number(u.ton), -Number(u.dat_khach ?? 0));
+    return sl > con ? [{ ten: d.ten, con: Math.max(0, con), goc: d.goc ?? '' }] : [];
+  });
+}
+
+/**
+ * Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm.
+ * `tuDong`: các khoản thu khác tự đưa vào hóa đơn mới; người bán đã đụng tới ô Thu khác thì thôi.
+ */
+export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number, tuDong: KhoanChon[] = []) {
+  const chonKhoan = h.khoan ?? (h.dong.length && !h.thuKhac ? tuDong : []);
   const giamDat = (d: DongGio) => (d.dongDat ? giamTheoSl(d.dongDat.giam, d.sl, d.dongDat.sl) : 0);
   const km = giamTheoDong(
     h.dong.map((d) => {
@@ -155,7 +225,9 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
     // Điểm dùng không quá số khách có và không quá số tiền còn lại.
     if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, diemToiDa(hang - giam, diemGia));
     giam += chung.diem * diemGia;
-    return { ...tinhHoaDon(dong, giam, h.thuKhac), ...chung, giam, loi: '' };
+    const khoan = tinhKhoan(chonKhoan, hang - giam);
+    const thuKhac = congKhoan(khoan, 'thu_khac', h.thuKhac);
+    return { ...tinhHoaDon(dong, giam, thuKhac), ...chung, giam, khoan, chonKhoan, thuKhac, loi: '' };
   } catch (e) {
     const thanh = dong.map((d) => tienDong(d.soLuong, d.donGia) - d.giamGia);
     return {
@@ -164,6 +236,9 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
       tienHang: thanh.reduce((a, t) => a + Math.max(0, t), 0),
       tong: 0,
       giam: h.giam,
+      khoan: [] as KhoanPhuPhieu[],
+      chonKhoan,
+      thuKhac: h.thuKhac,
       loi: (e as Error).message,
     };
   }

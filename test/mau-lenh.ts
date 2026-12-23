@@ -251,6 +251,12 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     const h = await ban(b, { khach_id: b.n.khach, thanh_toan: [], giao: giaoMau(b, { phi: 3000, thu_ho: true }) });
     return { url: `/api/giao-hang/${h.id}/trang-thai`, body: { trang_thai: 'da_giao' } };
   },
+  'PUT /api/giao-hang/:id/giao-luc': async (b) => {
+    const h = await ban(b, { khach_id: b.n.khach, giao: giaoMau(b) });
+    await b.chu.post(`/api/giao-hang/${h.id}/trang-thai`, { trang_thai: 'da_giao' });
+    return { url: `/api/giao-hang/${h.id}/giao-luc`, body: { giao_luc: new Date().toISOString() } };
+  },
+  'POST /api/ban-hang/tra-ma': (b) => ({ url: '/api/ban-hang/tra-ma', body: { ma: ['khong-co'], hang: [b.n.hang.id] } }),
   'POST /api/sua-chua': (b) => ({ url: '/api/sua-chua', body: suaChua(b) }),
   'PUT /api/sua-chua/:id': async (b) => ({ url: `/api/sua-chua/${(await lam.nhan(b)).id}`, body: { ...suaChua(b), ket_qua: 'Thay chổi than' } }),
   'POST /api/sua-chua/:id/trang-thai': async (b) => ({ url: `/api/sua-chua/${(await lam.nhan(b)).id}/trang-thai`, body: { trang_thai: 'da_tra' } }),
@@ -413,7 +419,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
-      '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo',
+      '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/giao-hang/nguoi', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo',
       '/api/loai-thu-chi', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung', '/api/nguoi-dung/ten', '/api/nguoi-nop-nhan', '/api/nhan-hang', '/api/nhan-vien', '/api/nhan-vien-thu-chi',
       '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-dieu-kien', '/api/nhom-hang', '/api/nhom-khach', '/api/nhom-ncc', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
       '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
@@ -437,6 +443,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/doi-tac/:id/anh': async (b) =>
     `/api/doi-tac/${(await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Có ảnh ${so()}`, anh: ANH })).id}/anh`,
   'GET /api/doi-tac/:id/so-diem': (b) => `/api/doi-tac/${b.n.khach}/so-diem`,
+  'GET /api/ban-hang/no-qua-han/:id': (b) => `/api/ban-hang/no-qua-han/${b.n.khach}`,
   'GET /api/doi-tac/:id/so-no': (b) => `/api/doi-tac/${b.n.khach}/so-no`,
   'GET /api/hang-hoa/:id': (b) => `/api/hang-hoa/${b.n.hang.id}`,
   'GET /api/hang-hoa/:id/anh': async (b) => `/api/hang-hoa/${(await taoHang(b.chu, `Có ảnh ${so()}`, { anh: ANH })).id}/anh`,

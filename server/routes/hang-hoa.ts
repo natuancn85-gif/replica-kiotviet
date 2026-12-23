@@ -4,7 +4,7 @@ import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
-import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, TON, VON } from '../hang.ts';
+import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -498,9 +498,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const b = await body(c, z.object({ hang: z.array(zId).max(1000), bang_gia_id: zId.nullish() }));
     return c.json(
       await x.db.q(
-        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.loai, h.theo_doi, d.ten as don_vi, d.quy_doi, ${GOC} as don_vi_goc, coalesce(g.gia, d.gia_ban) as gia_ban, ${BAN_DUOC} as ban_duoc, ${TON} as ton
+        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.loai, h.theo_doi, d.ten as don_vi, d.quy_doi, ${GOC} as don_vi_goc, coalesce(g.gia, d.gia_ban) as gia_ban, ${BAN_DUOC} as ban_duoc, ${TON} as ton, ${COT_DAT}, ${NANG} as trong_luong
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
-         left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1
+         left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1 left join ${DON_MO} o on o.hang_hoa_id = d.hang_hoa_id
         where d.hang_hoa_id = any($2::uuid[]) and d.hoat_dong order by d.quy_doi`,
         [x.cn, b.hang, b.bang_gia_id ?? null],
       ),
