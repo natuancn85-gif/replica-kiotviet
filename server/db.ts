@@ -47,7 +47,8 @@ export async function moDb(o: { url?: string; thuMuc?: string; toi?: string } = 
 
 function moMayChu(url: string): Db {
   pg.types.setTypeParser(20, soLon);
-  const pool = new pg.Pool({ connectionString: url, max: 20 });
+  // Tắt biên dịch trước truy vấn (jit): báo cáo ở cỡ cửa hàng chạy dưới 0,3 giây mà riêng việc biên dịch đã mất 0,5 giây.
+  const pool = new pg.Pool({ connectionString: url, max: 20, options: '-c jit=off' });
   pool.on('error', (e) => ghiMay('loi', 'mat_ket_noi_csdl', chiTietLoi(e)));
   return {
     q: async (sql, ts) => (await pool.query(sql, ts)).rows,

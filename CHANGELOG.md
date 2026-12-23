@@ -9,6 +9,8 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Ra vào quầy bán hàng liên tục không còn tải lại toàn bộ danh mục hàng của từng bảng giá mỗi lần mở. Bản lưu để bán lúc mất mạng vẫn mới lại sau tối đa 10 phút.
 - Sao lưu tới từng phút nhẹ đi nhiều: nhật ký ghi được nén trước khi mã hóa, và bản chép ra ngoài cũng được dọn sau khoảng hai đến ba tuần. Trước đây bản ngoài không bao giờ được dọn, để lâu sẽ đầy ổ.
 - Phục hồi tới từng phút chỉ mở đoạn nhật ký nào cần tới, không bung hết ra ổ. Các đoạn đã cất trước bản này vẫn dùng được.
+- Báo cáo bán hàng, màn Tổng quan và đối soát nhanh hơn nhiều khi sổ dài: chỉ đọc hóa đơn của chi nhánh và kỳ đang xem, không chép hết sổ ra ổ đĩa trước rồi mới lọc. Số liệu ra giống hệt.
+- Có thay đổi cơ sở dữ liệu (0018), chỉ thêm chỉ mục và cách đọc, không đụng số liệu.
 
 ## 1.5.2 (24/12/2026)
 
