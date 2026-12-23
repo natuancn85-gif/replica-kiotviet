@@ -79,8 +79,8 @@ export interface HoaDon {
   ghiChu: string;
   bangGia: string;
   nguoiBan: string;
-  /** Hóa đơn cũ đang sửa; no là phần khách còn thiếu của nó, sẽ được bỏ ra khi hóa đơn cũ bị hủy. */
-  thayCho?: { id: string; ma: string; no?: number };
+  /** Hóa đơn cũ đang sửa; no là phần khách của hóa đơn đó (khach) còn thiếu, sẽ được bỏ ra khi hóa đơn cũ bị hủy. */
+  thayCho?: { id: string; ma: string; no?: number; khach?: string | null };
   don?: { id: string; ma: string; coc: number };
   giamTay?: boolean;
   /** Chia hai cách trả: người bán đã tự gõ số tiền của cách thứ hai. */
@@ -168,3 +168,7 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
     };
   }
 }
+
+/** Nợ của khách đang chọn trước khi tính hóa đơn này. Đang sửa hóa đơn cũ thì bỏ phần nợ của hóa đơn cũ ra, nhưng chỉ khi vẫn là khách đó: đổi sang khách khác thì nợ cũ không nằm trong sổ của người mới. */
+export const noTruocHoaDon = (h: Pick<HoaDon, 'khach' | 'thayCho'>): number =>
+  (h.khach?.no ?? 0) - (h.khach && h.khach.id === h.thayCho?.khach ? (h.thayCho.no ?? 0) : 0);

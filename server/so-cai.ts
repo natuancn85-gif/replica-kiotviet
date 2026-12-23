@@ -149,8 +149,9 @@ export const LOAI_QUY: Record<string, string> = { tien_mat: 'tien_mat', chuyen_k
 /** Nơi duy nhất chọn tài khoản cho một phiếu quỹ. Phiếu đảo luôn về đúng tài khoản của phiếu gốc. */
 async function chonTaiKhoan(t: Tx, p: PhieuMoi, pt: string): Promise<string> {
   if (!p.taiKhoan) {
+    // Cùng thứ tự với ô Tài khoản trên màn hình (tkMacDinh): tài khoản đã khai số để hiện mã QR đứng trước, rồi mới theo tên.
     const [r] = await t.q<{ id: string }>(
-      'select id from tai_khoan_quy where loai = $1 and hoat_dong and (chi_nhanh_ids is null or $2 = any(chi_nhanh_ids)) order by ten limit 1',
+      "select id from tai_khoan_quy where loai = $1 and hoat_dong and (chi_nhanh_ids is null or $2 = any(chi_nhanh_ids)) order by ngan_hang <> '' and so_tai_khoan <> '' desc, ten limit 1",
       [LOAI_QUY[pt], p.chiNhanh],
     );
     if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');

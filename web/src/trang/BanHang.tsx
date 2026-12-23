@@ -32,7 +32,19 @@ import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, use
 import { ChoDuyetGui, HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { type DongGio, type DongKhach, type DonVi, giamConLai, type HoaDon, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
+import {
+  type DongGio,
+  type DongKhach,
+  type DonVi,
+  giamConLai,
+  type HoaDon,
+  khoaMoi,
+  moi,
+  noTruocHoaDon,
+  type Tra,
+  tinh,
+  tuKhach,
+} from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
@@ -185,7 +197,7 @@ export default function BanHang() {
           nguoiBan: laSua ? (c.nguoi_ban_id ?? '') : '',
           ...(laSua
             ? {
-                thayCho: { id: c.id, ma: c.ma, no: c.tong - c.da_tra },
+                thayCho: { id: c.id, ma: c.ma, no: c.tong - c.da_tra, khach: c.doi_tac_id },
                 tuNhap: true,
                 tra: c.quy
                   .filter((q) => q.chieu === 'thu')
@@ -250,11 +262,11 @@ export default function BanHang() {
     loiTra = (e as Error).message;
   }
   const no = phaiThu - tt.daTra;
-  const thuHo = h.giao?.thu_ho ? tienThuHo(no, (h.khach?.no ?? 0) - (h.thayCho?.no ?? 0)) : 0;
+  const thuHo = h.giao?.thu_ho ? tienThuHo(no, noTruocHoaDon(h)) : 0;
   // Khách đã trả trước thì bên giao chỉ thu phần còn thiếu thật.
   const truTruoc = h.giao?.thu_ho && no > 0 ? no - thuHo : 0;
   const chenh = tra0 ? kq.tong - h.doi!.ghiNo - tra0.hoan : 0;
-  const quaNo = !!h.khach?.noToiDa && no > 0 && !tra0 && h.khach.no + no > h.khach.noToiDa;
+  const quaNo = !!h.khach?.noToiDa && no > 0 && !tra0 && noTruocHoaDon(h) + no > h.khach.noToiDa;
   const ck = h.doi
     ? h.tra[0]!.phuong_thuc === 'chuyen_khoan' && chenh > 0
       ? { tk: h.tra[0]!.tai_khoan_id, tien: chenh }

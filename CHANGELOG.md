@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.5.0 (chưa phát hành)
+
+Bổ sung ô nhập, cột và ô lọc còn thiếu. Có thay đổi cơ sở dữ liệu (0016), chỉ thêm, không sửa số liệu cũ. Cách tính tiền, kho, nợ, quỹ của các việc đang làm giữ nguyên.
+
 ## 1.4.4 (23/12/2026)
 
 Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng thật. Không đổi cơ sở dữ liệu. Cách tính tiền hàng, nợ, quỹ và quyền giữ nguyên.
@@ -37,7 +41,9 @@ Sửa những chỗ tìm được khi bấm thử từng màn trên cửa hàng 
 
 **Chung**
 
+- Có nhiều tài khoản ngân hàng mà mạng chậm, bấm thu hay trả tiền trước khi ô Tài khoản kịp hiện: tiền vào đúng tài khoản mà app vẫn chọn sẵn (tài khoản đã khai số để nhận mã QR), không vào tài khoản có tên xếp đầu.
 - Mở app ở hai cửa sổ cùng làm việc thì không còn bị đưa ra màn đăng nhập trong khi phiên vẫn còn.
+- Đổi trang nhẹ hơn: cửa hàng chưa bật khớp tiền chuyển khoản thì app không hỏi máy chủ số khoản chưa về mỗi lần đổi trang.
 - Hộp xác nhận mà bị lỗi thì báo ngay trong hộp. Gõ số quá lớn thì có câu báo, không lặng lẽ đổi số. Enter lưu được các hộp ngắn.
 - Bấm **Xem ngay** ở dải báo động an ninh thì báo động nằm trên cùng.
 - Cập nhật bản mới xong, máy nào mở app cũng nhận đúng bản mới, không trắng màn hình vì tệp cũ.
