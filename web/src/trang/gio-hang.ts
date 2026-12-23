@@ -1,7 +1,7 @@
 // Hóa đơn đang bán trên màn hình: hình dạng dữ liệu và phép tính, không dính tới giao diện để thử riêng được.
 
-import { giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
-import type { DoiTac } from '../../../shared/kieu.ts';
+import { chiaVoucher, type DongKM, giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
+import type { DoiTac, PhieuGiam } from '../../../shared/kieu.ts';
 import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { Doi, Giao } from './BanThem.tsx';
@@ -26,6 +26,8 @@ export interface DongGio {
   goc?: string;
   lo?: LoDong[] | null;
   dongDat?: { id: string; sl: number; giam: number };
+  /** Dòng hàng tặng của chương trình này: luôn được giảm đúng bằng thành tiền. */
+  quaKm?: { id: string; ten: string };
 }
 export interface Khach {
   id: string;
@@ -39,13 +41,7 @@ export interface Khach {
   noToiDa?: number;
   diaChi?: string;
 }
-export interface Phieu {
-  ma: string;
-  kieu: string;
-  giam: number;
-  giam_toi_da: number;
-  don_tu: number;
-}
+export type Phieu = PhieuGiam;
 /** Dòng khách từ máy chủ; khách vừa thêm chưa có điểm và ưu đãi của nhóm. */
 export type DongKhach = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'> &
   Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'dia_chi'>>;
@@ -86,6 +82,8 @@ export interface HoaDon {
   /** Chia hai cách trả: người bán đã tự gõ số tiền của cách thứ hai. */
   goHai?: boolean;
   voucher?: Phieu;
+  /** Các voucher dùng chung với voucher đầu tiên. */
+  voucherThem?: Phieu[];
   kenh?: string;
   diem?: number;
   giao?: Giao;
@@ -117,30 +115,57 @@ export const moi = (so: number): HoaDon => ({
   nguoiBan: '',
 });
 /** Mở lại hóa đơn cũ: tách phần giảm nhờ voucher và nhờ điểm ra khỏi ô Giảm giá, để hai phần đó không biến thành giảm tay. */
-export const giamConLai = (c: { giam_gia: number; tien_hang: number; diem_dung: number; voucher: Phieu | null }, diemGia: number) =>
-  Math.max(0, c.giam_gia - c.diem_dung * diemGia - (c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0));
+export const giamConLai = (
+  c: { giam_gia: number; tien_hang: number; diem_dung: number; voucher: Phieu | null; voucher_ds?: { giam_that: number }[] },
+  diemGia: number,
+) => {
+  const voucher =
+    c.voucher_ds && c.voucher_ds.length > 1 ? c.voucher_ds.reduce((a, v) => a + v.giam_that, 0) : c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0;
+  return Math.max(0, c.giam_gia - c.diem_dung * diemGia - voucher);
+};
 export const khoaMoi = () => khoaNgau().slice(0, 8);
+
+export const dsVoucher = (h: Pick<HoaDon, 'voucher' | 'voucherThem'>): Phieu[] => (h.voucher ? [h.voucher, ...(h.voucherThem ?? [])] : []);
+/** Vì sao voucher chưa giảm được cho giỏ này; trống là dùng được. */
+function vuongVoucher(v: Phieu, tienHang: number, gio: DongKM[]): string {
+  if (tienHang < v.don_tu) return 'chưa đủ tiền hàng';
+  if (!v.hang_ids?.length && !v.nhom_ids?.length) return '';
+  return gio.some((d) => !d.qua && (v.hang_ids?.includes(d.hang) || (d.nhom && v.nhom_ids?.includes(d.nhom)))) ? '' : 'cần có hàng của đợt này';
+}
+const giamDat = (d: DongGio) => (d.dongDat ? giamTheoSl(d.dongDat.giam, d.sl, d.dongDat.sl) : 0);
+/** Giỏ hàng theo hình dạng mà phép tính khuyến mại cần. */
+export const gioKm = (h: Pick<HoaDon, 'dong'>, donVi: DonVi[]): DongKM[] =>
+  h.dong.map((d) => {
+    const u = donVi.find((x) => x.don_vi_id === d.dv);
+    return {
+      hang: d.hang,
+      nhom: u?.nhom_id,
+      dv: d.dv,
+      soLuong: d.sl,
+      quyDoi: u?.quy_doi ?? 1,
+      donGia: d.gia,
+      giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0,
+      qua: !!d.quaKm,
+    };
+  });
 
 /** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */
 export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: number) {
-  const giamDat = (d: DongGio) => (d.dongDat ? giamTheoSl(d.dongDat.giam, d.sl, d.dongDat.sl) : 0);
-  const km = giamTheoDong(
-    h.dong.map((d) => {
-      const u = donVi.find((x) => x.don_vi_id === d.dv);
-      return {
-        hang: d.hang,
-        nhom: u?.nhom_id,
-        soLuong: d.sl,
-        quyDoi: u?.quy_doi ?? 1,
-        donGia: d.gia,
-        giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0,
-      };
-    }),
-    kms,
-  );
-  const giamDong = h.dong.map((d, i) => d.giam || giamDat(d) || km[i]!.giam);
+  const gio = gioKm(h, donVi);
+  const km = giamTheoDong(gio, kms);
+  const giamDong = h.dong.map((d, i) => (d.quaKm ? tienDong(d.sl, d.gia) : d.giam || giamDat(d) || km[i]!.giam));
   const dong = h.dong.map((d, i) => ({ soLuong: d.sl, donGia: d.gia, giamGia: giamDong[i]! }));
-  const chung = { giamDong, tenKm: km.map((k) => k.ten), kmHd: '', giamVoucher: 0, giamNhom: 0, diem: 0 };
+  const vouchers = dsVoucher(h);
+  const chung = {
+    giamDong,
+    tenKm: km.map((k, i) => h.dong[i]!.quaKm?.ten ?? k.ten),
+    kmHd: '',
+    giamVoucher: 0,
+    /** Từng voucher: giảm được bao nhiêu, hoặc vì sao chưa giảm được. */
+    voucher: vouchers.map((v) => ({ ma: v.ma, giam: 0, vuong: '' })),
+    giamNhom: 0,
+    diem: 0,
+  };
   try {
     const hang = tinhHoaDon(dong).tienHang;
     let giam = h.giamPt !== null ? phanTram(hang, h.giamPt) : h.giam;
@@ -150,7 +175,10 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
       if (h.khach?.giamNhom) chung.giamNhom = Math.min(phanTram(hang, h.khach.giamNhom), hang - giam);
       giam += chung.giamNhom;
     }
-    if (h.voucher && hang >= h.voucher.don_tu) chung.giamVoucher = Math.min(giamVoucher(h.voucher, hang), hang - giam);
+    chung.voucher = vouchers.map((v) => ({ ma: v.ma, giam: 0, vuong: vuongVoucher(v, hang, gio) }));
+    const dung = vouchers.filter((_, i) => !chung.voucher[i]!.vuong);
+    for (const [i, g] of chiaVoucher(dung, hang, hang - giam).entries()) chung.voucher[vouchers.indexOf(dung[i]!)]!.giam = g;
+    chung.giamVoucher = chung.voucher.reduce((a, v) => a + v.giam, 0);
     giam += chung.giamVoucher;
     // Điểm dùng không quá số khách có và không quá số tiền còn lại.
     if (h.diem && diemGia) chung.diem = Math.min(h.diem, h.khach?.diem ?? 0, diemToiDa(hang - giam, diemGia));

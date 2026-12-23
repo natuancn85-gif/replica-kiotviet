@@ -76,6 +76,7 @@ const mauLuong = () => ({
 const suaChua = (b: Bo) => ({ doi_tac_id: b.n.khach, ten_hang: 'Máy khoan', tinh_trang: 'Không lên điện', phi: 5000 });
 const lam = { nhan: async (b: Bo) => b.chu.post('/api/sua-chua', suaChua(b)) };
 const km = () => ({ ten: `Giảm ${so()}`, pham_vi: 'hoa_don', tien_tu: 1e11, kieu: 'tien', muc: 1, tu_ngay: homNay(), den_ngay: homNay() });
+const dot = (o: object = {}) => ({ ten: `Đợt ${so()}`, giam: 1000, den_ngay: homNay(), so_luong: 5, ...o });
 const mauIn = () => ({ loai: 'HD', ten: `Mẫu ${so()}`, mac_dinh: false, cau_hinh: { kho: 'K80', co_chu: 12, tieu_de: '', dau: '', cuoi: '', hien: [] } }); // biome-ignore format: gọn
 const khoanPhu = () => ({ loai: 'chi_phi_ncc', ten: `Bốc vác ${so()}`, muc: 1000 });
 const hh = () => ({ ten: `Hoa hồng ${so()}`, muc_chung: 1, dong: [] });
@@ -245,6 +246,16 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'POST /api/khuyen-mai': () => ({ url: '/api/khuyen-mai', body: km() }),
   'PUT /api/khuyen-mai/:id': async (b) => ({ url: `/api/khuyen-mai/${(await b.chu.post('/api/khuyen-mai', km())).id}`, body: km() }),
   'POST /api/voucher': () => ({ url: '/api/voucher', body: { so_luong: 1, giam: 1000, den_ngay: homNay(), ma: `PHIEU${so()}` } }),
+  'POST /api/voucher/dot': () => ({ url: '/api/voucher/dot', body: dot() }),
+  'PUT /api/voucher/dot/:id': async (b) => ({
+    url: `/api/voucher/dot/${(await b.chu.post('/api/voucher/dot', dot())).id}`,
+    body: { ...dot(), so_luong: undefined },
+  }),
+  'POST /api/voucher/dot/:id/them-ma': async (b) => ({
+    url: `/api/voucher/dot/${(await b.chu.post('/api/voucher/dot', dot())).id}/them-ma`,
+    body: { so_luong: 2 },
+  }),
+  'POST /api/voucher/phat-hanh': async (b) => ({ url: '/api/voucher/phat-hanh', body: { dot_id: (await b.chu.post('/api/voucher/dot', dot())).id, so_luong: 2, khach_id: b.n.khach, gia_ban: 700 } }), // biome-ignore format: gọn
   'POST /api/voucher/:id/huy': async (b) => {
     const ma = `HUY${so()}`;
     await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma });
@@ -429,7 +440,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
       '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo',
       '/api/loai-thu-chi', '/api/mau-in', '/api/mau-luong', '/api/may', '/api/may/xin', '/api/nguoi-dung', '/api/nguoi-dung/ten', '/api/nguoi-nop-nhan', '/api/nhan-hang', '/api/nhan-vien', '/api/nhan-vien-thu-chi',
       '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-dieu-kien', '/api/nhom-hang', '/api/nhom-khach', '/api/nhom-ncc', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
-      '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
+      '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/voucher/dot', '/api/zalo', '/api/zalo/tin',
       '/api/tai-khoan-quy', '/api/tien-ve', '/api/tien-ve/canh-bao', '/api/tien-ve/cau-hinh', '/api/tien-ve/dem', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',
     ].map((u) => [`GET ${u}`, () => u]), // biome-ignore format: gọn
   ),
@@ -472,6 +483,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   },
   'GET /api/zalo/khach/:id': (b) => `/api/zalo/khach/${b.n.khach}`,
   'GET /api/tien-ve/:id/goi-y': async (b) => `/api/tien-ve/${(await tienDo(b)).id}/goi-y`,
+  'GET /api/khuyen-mai/cua-khach': (b) => `/api/khuyen-mai/cua-khach?khach=${b.n.khach}`,
   'GET /api/voucher/tra': async (b) => {
     const ma = `TRA${so()}`;
     await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma });

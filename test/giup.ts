@@ -183,6 +183,15 @@ export async function kiemSo(db: Db) {
   await rong(
     `select c.ma from chung_tu c where c.loai = 'DH' and c.coc_con <> (select coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where p.chung_tu_id = c.id) - (select coalesce(sum(h.tru_coc),0) from chung_tu h where h.goc_id = c.id and h.trang_thai <> 'huy')`,
   );
+  // Tiền bán voucher khớp với các voucher đã bán; phiếu đã hủy thì mọi voucher của phiếu phải ngừng.
+  await rong(
+    `select p.ma from phieu_quy p left join voucher v on v.phieu_id = p.id where p.loai = 'ban_voucher' and p.dao_cua_id is null group by p.id having p.so_tien <> coalesce(sum(v.gia_ban) filter (where v.hoat_dong = not p.da_huy), 0)`,
+  );
+  // Hàng tặng luôn 0 đồng; voucher ghi trên hóa đơn còn hiệu lực thì đúng là voucher đang bị hóa đơn đó giữ.
+  await rong(`select id from chung_tu_dong where qua_km_id is not null and (thanh_tien <> 0 or giam_phan_bo <> 0)`);
+  await rong(
+    `select v.ma from chung_tu_voucher x join voucher v on v.id = x.voucher_id and v.so_lan = 1 join chung_tu c on c.id = x.chung_tu_id where c.trang_thai <> 'huy' and v.chung_tu_id is distinct from c.id`,
+  );
   await rong(
     `select d.ten from doi_tac d left join (select doi_tac_id, sum(diem) t from so_diem group by 1) s on s.doi_tac_id = d.id where d.diem <> coalesce(s.t,0)`,
   );

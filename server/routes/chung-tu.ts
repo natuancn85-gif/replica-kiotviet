@@ -20,6 +20,7 @@ import {
 } from '../chung-tu.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
 import { chiTietDichVu, QUYEN_DV } from '../dich-vu.ts';
+import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
@@ -295,12 +296,14 @@ export function routeChungTu(app: Hono<Bien>) {
           )
         : [];
     const [voucher] = ct.voucher_id ? await x.db.q('select ma, kieu, giam, giam_toi_da, don_tu from voucher where id = $1', [ct.voucher_id]) : [];
+    const vc = ct.loai === 'HD' ? await voucherCuaHoaDon(x.db, x.cn, id) : { voucher_ds: [], voucher_tang: [] };
     const [doi] = await x.db.q('select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 limit 1', [ct.doi_cung_id, id]);
     const [khach] = await xemKhach(x, [{ id: ct.doi_tac_id, sdt: ct.doi_tac_sdt }], (k) => k.id);
     return c.json({
       ...anVon(x, { ...ct, doi_tac_sdt: khach!.sdt }),
       giao: giao ?? null,
       voucher: voucher ?? null,
+      ...vc,
       doi_cung: doi ?? null,
       dong: dong.map((d) => (co(x, 'gia_von.xem') ? d : { ...d, gia_tri_von: undefined })),
       quy,

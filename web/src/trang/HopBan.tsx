@@ -3,9 +3,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
-import { lay, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { soLe, thamSo, useTai, vnd } from '../api.ts';
 import { type HangTim, Hop, O, OSo, useLenh } from '../ui.tsx';
-import type { DongGio, Phieu } from './gio-hang.ts';
+import type { DongGio } from './gio-hang.ts';
 import { type CachTra, useTraBang } from './TraBang.tsx';
 
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
@@ -174,32 +174,6 @@ export function HopGhi({ chu, dong, luu, themDong }: { chu: string; dong: () => 
     >
       <O ten="Ghi chú, in ra hóa đơn">
         <input value={s} maxLength={500} onChange={(e) => dat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && luu(s.trim())} />
-      </O>
-    </Hop>
-  );
-}
-
-export function HopVoucher({ dong, xong }: { dong: () => void; xong: (v: Phieu) => void }) {
-  const [ma, dat] = useState('');
-  const l = useLenh();
-  const tra = () => l.chay(async () => xong(await lay<Phieu>(`/api/voucher/tra?${thamSo({ ma })}`)));
-  return (
-    <Hop
-      ten="Dùng voucher"
-      dong={dong}
-      duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !ma.trim()} onClick={tra}>
-          Dùng mã này
-        </button>
-      }
-    >
-      <O ten="Mã voucher">
-        <input
-          value={ma}
-          autoCapitalize="characters"
-          onChange={(e) => dat(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && ma.trim() && void tra()}
-        />
       </O>
     </Hop>
   );

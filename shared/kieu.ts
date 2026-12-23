@@ -50,6 +50,8 @@ export interface DongPhieu {
   lo_tam: { id?: string; so_lo?: string; han_dung?: string | null; so_luong: number }[] | null;
   thue: string;
   tien_thue: number;
+  /** Dòng hàng tặng theo chương trình khuyến mại này. */
+  qua_km_id: string | null;
   ma: string;
   ten: string;
   loai_hang: string;
@@ -312,10 +314,97 @@ export interface PhieuDayDu extends Phieu {
   giao: GiaoCuaPhieu | null;
   doi_cung: { id: string; ma: string; loai: string } | null;
   voucher: { ma: string; kieu: string; giam: number; giam_toi_da: number; don_tu: number } | null;
+  /** Mọi voucher khách đã đưa cho hóa đơn này. */
+  voucher_ds: (PhieuGiam & { giam_that: number })[];
+  /** Voucher cửa hàng tặng kèm hóa đơn này. */
+  voucher_tang: { ma: string; ten: string; den_ngay: string; hoat_dong: boolean; da_dung: boolean; dung_o: string | null }[];
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
   dich_vu?: ChiTietDichVu | null;
   tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];
+}
+
+/** Voucher tra ở quầy. Voucher thuộc đợt thì có thêm bốn ô cuối. */
+export interface PhieuGiam {
+  ma: string;
+  kieu: string;
+  giam: number;
+  giam_toi_da: number;
+  don_tu: number;
+  dot?: string;
+  gop?: boolean;
+  /** Trong đơn phải có một trong các hàng, nhóm hàng này; cả hai trống là không cần. */
+  hang_ids?: string[];
+  nhom_ids?: string[];
+}
+/** Món được tặng hoặc được giảm giá của một chương trình khuyến mại. */
+export interface MonKm {
+  don_vi_id: string;
+  hang_hoa_id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  con_ban: boolean;
+}
+export interface DongVoucher {
+  id: string;
+  ma: string;
+  dot: string;
+  dot_id: string | null;
+  ma_dot: string | null;
+  dot_chay: boolean | null;
+  kieu: string;
+  giam: number;
+  giam_toi_da: number;
+  don_tu: number;
+  tu_ngay: string | null;
+  /** Trống là tính từ ngày phát hành, mà mã này chưa phát hành. */
+  den_ngay: string | null;
+  hieu_luc_ngay: number;
+  so_lan: number;
+  da_dung: number;
+  da_het: boolean;
+  hoat_dong: boolean;
+  het_han: boolean;
+  phat_hanh_luc: string | null;
+  dung_luc: string | null;
+  gia_ban: number;
+  da_ban: boolean;
+  /** Tên khách và mã hóa đơn chỉ có khi thuộc chi nhánh đang xem. */
+  nguoi_mua: string | null;
+  co_khach: boolean;
+  chung_tu_id: string | null;
+  ma_hoa_don: string | null;
+  tang_kem: string | null;
+  nguoi_tao: string | null;
+  ghi_chu: string;
+}
+export interface DotVoucher {
+  id: string;
+  ma: string;
+  ten: string;
+  kieu: 'tien' | 'phan_tram';
+  giam: number;
+  giam_toi_da: number;
+  don_tu: number;
+  tu_ngay: string | null;
+  den_ngay: string | null;
+  hieu_luc_ngay: number;
+  nhom_ids: string[];
+  hang_ids: string[];
+  nhom_khach: string[];
+  chi_nhanh_ids: string[] | null;
+  gop: boolean;
+  ghi_chu: string;
+  hoat_dong: boolean;
+  het_han: boolean;
+  nguoi_tao: string | null;
+  so_luong: number;
+  da_phat: number;
+  da_dung: number;
+  con_lai: number;
+  hang: { id: string; ma: string; ten: string }[];
+  nhom: { id: string; ten: string }[];
 }
 
 /** Thông tin riêng để xuất hóa đơn; ô không ghi thì không có. */

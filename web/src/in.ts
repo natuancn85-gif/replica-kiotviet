@@ -41,6 +41,7 @@ export interface DongIn {
   ton_luc_dem?: number | string | null;
   lo?: { so_lo: string; han_dung?: ChuCo; so_luong: number | string }[] | null;
   thanh_phan?: { ten: string; so_luong: number | string }[] | null;
+  qua_km_id?: ChuCo;
 }
 /** Phiếu để in: phiếu đã lưu, phiếu tạm tính, phiếu chờ gửi hoặc phiếu ví dụ. */
 export interface PhieuIn {
@@ -127,7 +128,7 @@ export function mauIn(
       ? ''
       : `<br><span class="nho">${d.theo_doi === 'serial' ? 'Serial' : 'Lô'}: ${d.lo.map((l, _, ds) => `${an(l.so_lo)}${l.han_dung ? ` hạn ${ngay(l.han_dung)}` : ''}${ds.length > 1 && d.theo_doi !== 'serial' ? ` (${soLe(l.so_luong)})` : ''}`).join(', ')}</span>`;
   const ghi = (d: DongIn) =>
-    `${d.thanh_phan ? `<br><span class="nho">${p.loai === 'SX' ? 'Dùng' : 'Gồm'}: ${d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${an(x.ten)}`).join(', ')}</span>` : ''}${lo(d)}${co('bao_hanh') && p.loai === 'HD' && d.bao_hanh ? `<br><span class="nho">Bảo hành ${d.bao_hanh} tháng</span>` : ''}${co('ghi_chu') && d.ghi_chu ? `<br><i class="nho">${an(d.ghi_chu)}</i>` : ''}`;
+    `${d.qua_km_id ? '<br><span class="nho">Hàng tặng</span>' : ''}${d.thanh_phan ? `<br><span class="nho">${p.loai === 'SX' ? 'Dùng' : 'Gồm'}: ${d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${an(x.ten)}`).join(', ')}</span>` : ''}${lo(d)}${co('bao_hanh') && p.loai === 'HD' && d.bao_hanh ? `<br><span class="nho">Bảo hành ${d.bao_hanh} tháng</span>` : ''}${co('ghi_chu') && d.ghi_chu ? `<br><i class="nho">${an(d.ghi_chu)}</i>` : ''}`;
   const thieu = p.loai !== 'HD' || p.trang_thai === 'huy' ? 0 : o.tamTinh ? tong - tru_coc : tong - da_tra;
   // Giấy to thì kẻ cột, giấy cuộn thì xếp hai tầng.
   const bang = to

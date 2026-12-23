@@ -63,6 +63,7 @@ GET /api/hoa-hong: chu ke_toan
 GET /api/hoa-hong/gia: chu ke_toan
 GET /api/khoan-phu: chu quan_ly thu_ngan ke_toan kho
 GET /api/khuyen-mai: chu quan_ly
+GET /api/khuyen-mai/cua-khach: chu quan_ly thu_ngan
 GET /api/khuyen-mai/dang-chay: chu quan_ly thu_ngan ke_toan kho
 GET /api/lich-lam: chu quan_ly ke_toan
 GET /api/lich-lam/du-kien: chu ke_toan
@@ -108,6 +109,7 @@ GET /api/toi: chu quan_ly thu_ngan ke_toan kho
 GET /api/toi/phien: chu quan_ly thu_ngan ke_toan kho
 GET /api/vai-tro: chu
 GET /api/voucher: chu quan_ly
+GET /api/voucher/dot: chu quan_ly
 GET /api/voucher/tra: chu quan_ly thu_ngan
 GET /api/zalo: chu
 GET /api/zalo/khach/:id: chu quan_ly thu_ngan
@@ -201,6 +203,9 @@ POST /api/tra-nhap: chu quan_ly kho
 POST /api/vai-tro: chu
 POST /api/voucher: chu quan_ly
 POST /api/voucher/:id/huy: chu quan_ly
+POST /api/voucher/dot: chu quan_ly
+POST /api/voucher/dot/:id/them-ma: chu quan_ly
+POST /api/voucher/phat-hanh: chu quan_ly
 POST /api/xuat-huy: chu quan_ly kho
 POST /api/zalo/gui-thu: chu
 POST /api/zalo/khach/:id/duong-dan: chu quan_ly thu_ngan
@@ -235,6 +240,7 @@ PUT /api/thiet-lap: chu
 PUT /api/thue/hoa-don/:id: chu quan_ly ke_toan
 PUT /api/tien-ve/cau-hinh: chu
 PUT /api/vai-tro/:ma: chu
+PUT /api/voucher/dot/:id: chu quan_ly
 PUT /api/zalo/bat: chu
 PUT /api/zalo/ket-noi: chu
 PUT /api/zalo/khach/:id/dong-y: chu quan_ly thu_ngan

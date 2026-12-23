@@ -316,3 +316,95 @@ td.co-chon {
 .tieu-de-luong h2 {
   margin: 0;
 }
+
+.goi-y-km {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.goi-y-km svg {
+  vertical-align: -3px;
+}
+.ds-voucher {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+span.ds-voucher {
+  justify-items: end;
+}
+ul.ds-voucher b {
+  font-size: 1.2em;
+  letter-spacing: 0.04em;
+}
+.ds-the {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.the-chon {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 2px;
+  white-space: normal;
+}
+.the-chon button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.chon-so {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chon-so legend {
+  padding: 0 0 4px;
+  font-weight: 600;
+}
+.chon-so .nut {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 4px 6px;
+  justify-content: center;
+}
+.chon-so .nut.chon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.muc-km {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.muc-km legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.them-km > summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}

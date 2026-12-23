@@ -37,7 +37,7 @@ const HangHoa = tre(() => import('./trang/HangHoa.tsx'), 'default');
 const BangGia = tre(() => import('./trang/BangGia.tsx'), 'BangGia');
 const InTem = tre(() => import('./trang/InTem.tsx'), 'InTem');
 const KhuyenMai = tre(() => import('./trang/KhuyenMai.tsx'), 'KhuyenMai');
-const Voucher = tre(() => import('./trang/KhuyenMai.tsx'), 'Voucher');
+const Voucher = tre(() => import('./trang/Voucher.tsx'), 'Voucher');
 const NhanVien = tre(() => import('./trang/NhanVien.tsx'), 'NhanVien');
 const PhanTich = tre(() => import('./trang/PhanTich.tsx'), 'PhanTich');
 const DanhSachPhieu = tre(() => import('./trang/Phieu.tsx'), 'default');
