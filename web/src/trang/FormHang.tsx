@@ -196,6 +196,9 @@ export function FormHang({
       (e) => (baoLoi(e), dong()),
     );
   }, [id]);
+  useEffect(() => {
+    if (san && id) oTen.current?.focus();
+  }, [san, id]);
   const chu = (k: 'ten' | 'ma' | 'ma_vach' | 'don_vi' | 'thuong_hieu' | 'vi_tri', ten: string, goiY = '') => (
     <O ten={ten} bat={k === 'ten' || k === 'don_vi'}>
       <input ref={k === 'ten' ? oTen : undefined} value={b[k]} placeholder={goiY} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
@@ -236,10 +239,18 @@ export function FormHang({
     (!(combo || b.san_xuat) || (b.thanh_phan.length > 0 && b.thanh_phan.every((t) => t.so_luong > 0)));
   const vonTp = b.thanh_phan.every((t) => t.gia_von !== undefined) ? b.thanh_phan.reduce((a, t) => a + t.so_luong * t.gia_von!, 0) : null;
   const suaTp = (i: number, so_luong: number) => dat((x) => ({ ...x, thanh_phan: x.thanh_phan.map((t, j) => (j === i ? { ...t, so_luong } : t)) }));
+  const ten = moi ? 'Thêm hàng hóa' : 'Sửa hàng hóa';
+  // Chưa có dữ liệu thì chưa cho nhập: lúc dữ liệu về sẽ ghi đè lên phần vừa nhập.
+  if (!san)
+    return (
+      <Hop rong ten={ten} dong={dong}>
+        <p className="mo">Đang tải</p>
+      </Hop>
+    );
   return (
     <Hop
       rong
-      ten={moi ? 'Thêm hàng hóa' : 'Sửa hàng hóa'}
+      ten={ten}
       dong={dong}
       duoi={
         <>
@@ -248,7 +259,7 @@ export function FormHang({
               Lưu và thêm tiếp
             </button>
           )}
-          <button type="button" className="nut chinh" disabled={l.dang || !du || !san} onClick={() => luu(false)}>
+          <button type="button" className="nut chinh" disabled={l.dang || !du} onClick={() => luu(false)}>
             Lưu
           </button>
         </>

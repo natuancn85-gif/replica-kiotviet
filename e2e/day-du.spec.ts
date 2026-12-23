@@ -315,6 +315,25 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
   for (const c of chi_nhanh) await goi(page, 'put', `/api/chi-nhanh/${c.id}/khoa-so`, { den_ngay: null });
 });
 
+test('mạng chậm: form Sửa hàng đợi đủ dữ liệu mới cho nhập, nên không mất phần vừa nhập', async ({ page }) => {
+  await vao(page);
+  await page.goto('/hang-hoa');
+  await page.getByRole('searchbox').first().fill('gang tay');
+  await expect(page.locator('tr.bam')).toHaveCount(1);
+  await dong1(page).click();
+  await expect(page.locator('td.chi-tiet').getByRole('button', { name: 'Sửa', exact: true })).toBeVisible();
+  let tha = () => {};
+  const cho = new Promise<void>((xong) => (tha = xong));
+  await page.route(/\/api\/hang-hoa\/[0-9a-f-]{36}$/, async (r) => (await cho, r.continue()));
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await expect(hop(page)).toBeVisible();
+  await expect(hop(page).getByText('Đang tải')).toBeVisible();
+  await expect(hop(page).locator('input, select, textarea')).toHaveCount(0);
+  tha();
+  await expect(hop(page).getByLabel('Tên hàng')).toHaveValue(/Găng tay/);
+  await expect(hop(page).getByLabel('Tên hàng')).toBeFocused();
+});
+
 test('T056 thêm ảnh hàng, ảnh hiện ở danh sách và lưới bán', async ({ page }) => {
   await vao(page);
   await page.goto('/hang-hoa');

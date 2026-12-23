@@ -28,6 +28,7 @@ Bổ sung ô nhập, cột và ô lọc còn thiếu, cùng hai màn mới: **Mu
 - Tắt được Bán trực tiếp, Tích điểm; chọn chi nhánh kinh doanh cho từng hàng.
 - Đánh dấu nhiều hàng để đổi nhóm, ngừng bán, xóa. Lọc theo thuộc tính, nhà cung cấp, thời gian tạo, dự kiến hết hàng.
 - Bảng giá: xem 5 bảng cạnh nhau, đổi giá hàng loạt theo công thức. File Excel nhận thêm 10 cột; ô để trống thì giữ số cũ.
+- Sửa lỗi: bấm Sửa hàng lúc mạng chậm rồi nhập ngay thì phần vừa nhập có thể mất. Nay form đợi tải đủ mới cho nhập.
 
 **Khách hàng, nhà cung cấp**
 
