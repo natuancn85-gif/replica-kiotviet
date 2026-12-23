@@ -1,5 +1,6 @@
 import { Download, Printer } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DongTong, Phieu } from '../../../shared/kieu.ts';
 import { gio, KY, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
@@ -490,6 +491,40 @@ const luong = <K extends string>(ten: string, k: K): Cot<CoO<K>> => ({
   csv: (r) => Number(r[k]),
 });
 
+/** Máy chủ liệt kê nhiều nhất từng này dòng ở báo cáo cuối ngày. */
+const LIET_KE = 1000;
+/** Danh sách dài trong báo cáo: hiện trước 100 dòng cho nhẹ máy, bấm thì hiện đủ, còn in ra giấy luôn đủ. */
+function DongDai<T>({ ds, ve, cot }: { ds: T[]; ve: (r: T) => ReactNode; cot: number }) {
+  const [du, datDu] = useState(false);
+  useEffect(() => {
+    const f = () => flushSync(() => datDu(true));
+    addEventListener('beforeprint', f);
+    return () => removeEventListener('beforeprint', f);
+  }, []);
+  const an = du ? 0 : Math.max(0, ds.length - 100);
+  return (
+    <>
+      {(an ? ds.slice(0, 100) : ds).map(ve)}
+      {an > 0 && (
+        <tr>
+          <td className="ca-dong" colSpan={cot}>
+            <button type="button" className="nut" onClick={() => datDu(true)}>
+              Hiện thêm {vnd(an)} dòng
+            </button>
+          </td>
+        </tr>
+      )}
+      {!an && ds.length >= LIET_KE && (
+        <tr>
+          <td className="ca-dong mo" colSpan={cot}>
+            Chỉ liệt kê {vnd(LIET_KE)} dòng đầu. Các số tổng ở trên vẫn tính đủ.
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 function CuoiNgay({ ky }: PKy) {
   const { data: d, loi, dang, cu } = useTai<SoCuoiNgay>(`/api/bao-cao/cuoi-ngay?${thamSo({ tu: ky[0], den: ky[1] })}`);
   if (loi) return <p className="loi">{loi}</p>;
@@ -592,26 +627,30 @@ function CuoiNgay({ ky }: PKy) {
                 </tr>
               </thead>
               <tbody>
-                {d.phieu.map((p) => (
-                  <tr key={p.id}>
-                    <td data-ten="Mã">
-                      <NoiPhieu id={p.id} ma={p.ma} />
-                      {p.trang_thai === 'huy' && <span className="the do"> Đã hủy</span>}
-                    </td>
-                    <td data-ten="Thời gian">{gio(p.thoi_gian)}</td>
-                    <td className="ca-dong" data-ten="Khách">
-                      {p.doi_tac ?? 'Khách lẻ'}
-                    </td>
-                    <td className="so" data-ten="Tổng tiền">
-                      {p.loai === 'TH' && '−'}
-                      {vnd(p.tong)}
-                    </td>
-                    <td className="so" data-ten="Đã thanh toán">
-                      {p.loai === 'TH' && '−'}
-                      {vnd(p.da_tra)}
-                    </td>
-                  </tr>
-                ))}
+                <DongDai
+                  ds={d.phieu}
+                  cot={5}
+                  ve={(p) => (
+                    <tr key={p.id}>
+                      <td data-ten="Mã">
+                        <NoiPhieu id={p.id} ma={p.ma} />
+                        {p.trang_thai === 'huy' && <span className="the do"> Đã hủy</span>}
+                      </td>
+                      <td data-ten="Thời gian">{gio(p.thoi_gian)}</td>
+                      <td className="ca-dong" data-ten="Khách">
+                        {p.doi_tac ?? 'Khách lẻ'}
+                      </td>
+                      <td className="so" data-ten="Tổng tiền">
+                        {p.loai === 'TH' && '−'}
+                        {vnd(p.tong)}
+                      </td>
+                      <td className="so" data-ten="Đã thanh toán">
+                        {p.loai === 'TH' && '−'}
+                        {vnd(p.da_tra)}
+                      </td>
+                    </tr>
+                  )}
+                />
               </tbody>
             </table>
           </Cuon>
@@ -633,22 +672,26 @@ function CuoiNgay({ ky }: PKy) {
                 </tr>
               </thead>
               <tbody>
-                {d.hang.map((h) => (
-                  <tr key={h.ma}>
-                    <td className="ca-dong" data-ten="Mã hàng">
-                      {h.ma}
-                    </td>
-                    <td className="ca-dong" data-ten="Tên hàng">
-                      {h.ten}
-                    </td>
-                    <td className="so" data-ten="Số lượng">
-                      {soLe(h.so_luong)}
-                    </td>
-                    <td className="so" data-ten="Doanh thu">
-                      {vnd(h.doanh_thu)}
-                    </td>
-                  </tr>
-                ))}
+                <DongDai
+                  ds={d.hang}
+                  cot={4}
+                  ve={(h) => (
+                    <tr key={h.ma}>
+                      <td className="ca-dong" data-ten="Mã hàng">
+                        {h.ma}
+                      </td>
+                      <td className="ca-dong" data-ten="Tên hàng">
+                        {h.ten}
+                      </td>
+                      <td className="so" data-ten="Số lượng">
+                        {soLe(h.so_luong)}
+                      </td>
+                      <td className="so" data-ten="Doanh thu">
+                        {vnd(h.doanh_thu)}
+                      </td>
+                    </tr>
+                  )}
+                />
               </tbody>
             </table>
           </Cuon>
