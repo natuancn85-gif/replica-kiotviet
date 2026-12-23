@@ -23,7 +23,7 @@ import { chonVoucherTang, ghiDaAp, giuVoucher, khoaVoucherCua, kiemQua, kmDuocHu
 import { nhapLo, traLo, xuatLo } from './lo.ts';
 import { sai, vuong } from './loi.ts';
 import { baoMatMang, gopKho, soatMatMang } from './mat-mang.ts';
-import { can, docThietLap, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
+import { can, co, docThietLap, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
 import {
   canPhieuMinh,
   chen,
@@ -471,24 +471,30 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     const [nk] = khach?.nhom ? await t.q<{ ten: string; giam: string }>('select ten, giam from nhom_khach where ten = $1', [khach.nhom]) : [];
     const giamNhom = nk ? phanTram(kq.tienHang, Number(nk.giam)) : 0;
     const giaGoc = (d: (typeof b.dong)[number]) => dat?.get(d.dong_dat_id ?? '')?.don_gia ?? gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban;
-    const giamDuoc = (d: (typeof b.dong)[number], i: number) => {
+    const giamDon = (d: (typeof b.dong)[number]) => {
       const g = dat?.get(d.dong_dat_id ?? '');
-      return Math.max(kmDong[i]!.giam, g ? Math.ceil((g.giam_gia * d.so_luong) / Number(g.so_luong)) : 0);
+      return g ? Math.ceil((g.giam_gia * d.so_luong) / Number(g.so_luong)) : 0;
     };
     const lechGia = b.dong.filter((d) => d.don_gia !== giaGoc(d));
+    // Các khoản được giảm mà không nhờ chương trình nào: nhóm khách, voucher, điểm, mức giảm đã hẹn trên đơn đặt.
+    const giamDonHd = don ? await giamConLai(t, don) : 0;
+    const giamSan = giamNhom + vc.reduce((a, v) => a + giamVoucher(v, kq.tienHang), 0) + truDiem;
+    const giamKhac = giamDonHd + giamSan;
     const giamThem =
-      b.dong.some((d, i) => !d.qua_km_id && d.giam_gia > giamDuoc(d, i)) ||
-      b.giam_gia >
-        Math.max(kmHd.giam, don ? await giamConLai(t, don) : 0) + giamNhom + vc.reduce((a, v) => a + giamVoucher(v, kq.tienHang), 0) + truDiem;
+      b.dong.some((d, i) => !d.qua_km_id && d.giam_gia > Math.max(kmDong[i]!.giam, giamDon(d))) ||
+      b.giam_gia > Math.max(kmHd.giam, giamDonHd) + giamSan;
     if (giamThem || (lechGia.length && !matMang)) can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
+    // Người không có quyền giảm giá thì chỉ giảm được nhờ chương trình, nên giảm ít hơn mức vẫn là dùng một lượt của khách.
+    const nhoLuot = (id: string, vuot: boolean) => vuot && !co(c, 'ban.giam_gia') && kms.some((k) => k.id === id && k.so_lan_khach > 0);
     const daAp = b.dong.map((d, i) =>
       d.qua_km_id
         ? { id: d.qua_km_id, giam: d.giam_gia, ten: [...kms, ...giu].find((k) => k.id === d.qua_km_id)?.ten ?? '' }
-        : d.giam_gia > 0 && d.giam_gia === kmDong[i]!.giam
-          ? kmDong[i]!
+        : d.giam_gia > 0 && (d.giam_gia === kmDong[i]!.giam || nhoLuot(kmDong[i]!.id, d.giam_gia > giamDon(d)))
+          ? { ...kmDong[i]!, giam: d.giam_gia }
           : null,
     );
     if (b.giam_gia > 0 && kmHd.giam > 0 && b.giam_gia >= kmHd.giam) daAp.push(kmHd);
+    else if (nhoLuot(kmHd.id, b.giam_gia > giamKhac)) daAp.push({ ...kmHd, giam: b.giam_gia - giamKhac });
     const km = new Map<string, number>(tang.map((v) => [v.km, 0]));
     for (const k of daAp) if (k) km.set(k.id, (km.get(k.id) ?? 0) + k.giam);
     const tenKm = [
