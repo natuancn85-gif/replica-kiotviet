@@ -129,17 +129,18 @@ const MENU: [string, Muc[]][] = [
   ['Thiết lập', [['Thiết lập', '/thiet-lap', ['thiet_lap.sua']]]],
 ];
 
-/** Dải báo hóa đơn chuyển khoản chưa thấy tiền. Tự xem lại mỗi hai phút khi trang đang mở trước mặt. */
+/** Dải báo hóa đơn chuyển khoản chưa thấy tiền. Tự xem lại mỗi hai phút khi trang đang mở trước mặt. Cửa hàng không dùng phần này thì đổi trang không hỏi máy chủ nữa. */
 function BaoTienVe() {
   const { pathname } = useLocation();
-  const { data, lai } = useTai<{ canh_bao: number; mat_tin: boolean }>('/api/tien-ve/dem');
+  const { data, lai } = useTai<{ bat: boolean; canh_bao: number; mat_tin: boolean }>('/api/tien-ve/dem');
+  const bat = data?.bat;
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi trang thì xem lại, pathname là cớ chạy chứ không dùng bên trong
+  useEffect(() => void (bat && lai()), [pathname]);
   useEffect(() => {
-    lai();
     const t = setInterval(() => document.visibilityState === 'visible' && lai(), 120_000);
     addEventListener('tien-ve', lai);
     return () => (clearInterval(t), removeEventListener('tien-ve', lai));
-  }, [pathname, lai]);
+  }, [lai]);
   if (!data) return null;
   return (
     <>
