@@ -690,7 +690,7 @@ export function Bang<T = Dong>({
                 {chiTiet && mo === maDong(r) && (
                   <tr>
                     <td className="chi-tiet" colSpan={cot.length}>
-                      {chiTiet(r, lai)}
+                      <div className="chi-tiet-gon">{chiTiet(r, lai)}</div>
                     </td>
                   </tr>
                 )}
@@ -711,30 +711,34 @@ export function Bang<T = Dong>({
           ) : null}
         </div>
       )}
-      {data && data.tong_so > 0 && (
+      {data && (data.tong_so > 0 || moiCot.some((c) => c.an)) && (
         <div className="phan-trang">
-          <select
-            aria-label="Số dòng mỗi trang"
-            value={co}
-            onChange={(e) => (datCo(Number(e.target.value)), datTrang(1), localStorage.setItem('sq.co', e.target.value))}
-          >
-            {[15, 30, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n} dòng
-              </option>
-            ))}
-          </select>
-          <button type="button" className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
-            Trước
-          </button>
-          <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
-            Sau
-          </button>
-          <span className="mo">
-            {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
-          </span>
+          {data.tong_so > 0 && (
+            <>
+              <select
+                aria-label="Số dòng mỗi trang"
+                value={co}
+                onChange={(e) => (datCo(Number(e.target.value)), datTrang(1), localStorage.setItem('sq.co', e.target.value))}
+              >
+                {[15, 30, 50, 100].map((n) => (
+                  <option key={n} value={n}>
+                    {n} dòng
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
+                Trước
+              </button>
+              <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
+                Sau
+              </button>
+              <span className="mo">
+                {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
+              </span>
+            </>
+          )}
           {moiCot.some((c) => c.an) && chon}
-          {file && duocXuat('du_lieu.xuat') && (
+          {file && data.tong_so > 0 && duocXuat('du_lieu.xuat') && (
             <button
               type="button"
               className="nut day"

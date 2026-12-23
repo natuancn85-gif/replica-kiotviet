@@ -19,7 +19,16 @@ export const LOAI_LUONG: Record<string, [string, string]> = {
 };
 
 // ---------------------------------------------------------------- bảng hoa hồng
-type DongHH = { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number; ten: string; gia?: GiaHoaHong | null };
+type DongHH = {
+  nhom_id: string | null;
+  hang_hoa_id: string | null;
+  kieu: 'phan_tram' | 'tien';
+  muc: number;
+  ten: string;
+  ma?: string | null;
+  don_vi?: string | null;
+  gia?: GiaHoaHong | null;
+};
 interface BangHH extends MaTen {
   muc_chung: string;
   dong: DongHH[];
@@ -128,7 +137,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
                 await goi(cu.id ? 'PUT' : 'POST', `/api/hoa-hong${cu.id ? `/${cu.id}` : ''}`, {
                   ten,
                   muc_chung: chung,
-                  dong: ds.map(({ ten: _t, gia: _g, ...d }) => d),
+                  dong: ds.map(({ ten: _t, ma: _m, don_vi: _v, gia: _g, ...d }) => d),
                 }),
                 bao('Đã lưu bảng hoa hồng'),
                 xong()
@@ -169,7 +178,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
           goiY="Thêm mức cho một mặt hàng"
           url={(q) => `/api/hang-hoa/tim?q=${encodeURIComponent(q)}`}
           ve={(h) => `${h.ma} ${h.ten}`}
-          chon={(h) => them({ nhom_id: null, hang_hoa_id: h.hang_hoa_id, kieu: 'phan_tram', muc: chung, ten: h.ten })}
+          chon={(h) => them({ nhom_id: null, hang_hoa_id: h.hang_hoa_id, kieu: 'phan_tram', muc: chung, ten: h.ten, ma: h.ma, don_vi: h.don_vi_goc })}
         />
       </div>
       <Cuon>
@@ -195,6 +204,11 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
                 <td className="ca-dong">
                   {d.nhom_id ? 'Nhóm ' : ''}
                   <b>{d.ten}</b>
+                  {d.ma && (
+                    <div className="mo nho">
+                      Mã {d.ma}, đơn vị {d.don_vi}
+                    </div>
+                  )}
                 </td>
                 <td data-ten="Cách tính">
                   <select
@@ -310,7 +324,8 @@ interface LuongHien extends LuongThang {
   tru_tong: number;
   con_tra: number;
 }
-type CotLuong = 'cong' | 'luong_chinh' | 'lam_them' | 'hoa_hong' | 'phu_cap' | 'thuong_tong' | 'tru_tong' | 'tam_ung' | 'thuc_nhan' | 'con_tra';
+type CotLuong =
+  'cong' | 'luong_chinh' | 'lam_them' | 'hoa_hong' | 'phu_cap' | 'thuong_tong' | 'tru_tong' | 'tam_ung' | 'thuc_nhan' | 'da_tra' | 'con_tra';
 const COT: [CotLuong, string][] = [
   ['cong', 'Công'],
   ['luong_chinh', 'Lương chính'],
@@ -321,6 +336,7 @@ const COT: [CotLuong, string][] = [
   ['tru_tong', 'Giảm trừ, phạt'],
   ['tam_ung', 'Đã ứng'],
   ['thuc_nhan', 'Thực nhận'],
+  ['da_tra', 'Đã trả'],
   ['con_tra', 'Còn phải trả'],
 ];
 /** Tháng `thang` chưa qua hết thì chốt sớm sẽ bỏ sót công và doanh số những ngày còn lại. */

@@ -8,6 +8,7 @@ import { diaChiDu, taGoi } from '../giao.ts';
 import { inChungTu, type MauCo } from '../in.ts';
 import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
 import { ChiTietDichVu } from './ChiTietDichVu.tsx';
+import { truocThue } from './dong-phieu.ts';
 import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
 import { ngayLo } from './Lo.tsx';
 
@@ -155,8 +156,8 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ['Trạng thái', the(TRANG_THAI[p.trang_thai]!)],
         [kiem ? 'Ngày cân bằng' : 'Thời gian', gio(p.thoi_gian)],
         ['Thời gian tạo', p.lap_luc !== p.thoi_gian && gio(p.lap_luc)],
-        ['Người tạo', p.nguoi_lap !== p.nguoi_tao && p.nguoi_lap],
-        [kiem ? 'Người cân bằng' : 'Người lập', p.nguoi_tao],
+        ['Người tạo', p.nguoi_lap],
+        [kiem ? 'Người cân bằng' : 'Người ghi sổ', (kiem || p.nguoi_lap !== p.nguoi_tao) && p.nguoi_tao],
         [TEN_NGUOI[man] ?? '', TEN_NGUOI[man] && p.nguoi_lam],
         ['Người nhận đặt', p.loai === 'DH' && (p.nguoi_ban ?? p.nguoi_tao)],
         ['Người bán', p.loai === 'HD' && p.nguoi_ban],
@@ -164,11 +165,11 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ['Bảng giá đã dùng', p.bang_gia],
         ['Đổi hàng cùng', p.doi_cung && <NoiPhieu id={p.doi_cung.id} ma={p.doi_cung.ma} />],
         ...giaoCua(p),
-        [
-          'Giao đến',
-          p.giao_dat &&
-            [p.giao_dat.nguoi_nhan, p.giao_dat.sdt, p.giao_dat.dia_chi, p.giao_dat.phuong_xa, p.giao_dat.khu_vuc].filter(Boolean).join(', '),
-        ],
+        ['Giao đến', p.giao_dat && [p.giao_dat.nguoi_nhan, p.giao_dat.sdt, diaChiDu(p.giao_dat)].filter(Boolean).join(', ')],
+        ['Bên giao', p.giao_dat?.doi_tac],
+        ['Phí trả bên giao', p.giao_dat?.phi && `${vnd(p.giao_dat.phi)} đ`],
+        ['Mã vận đơn', p.giao_dat?.ma_van_don],
+        ...(p.giao_dat ? taGoi(p.giao_dat) : []),
         ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
         ['Khuyến mại', p.khuyen_mai],
         ['Voucher tặng kèm', p.voucher_tang.map((v) => `${v.ma} (${v.ten}), ${TT_TANG(v)}`).join('; ')],
@@ -216,7 +217,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const tien = !LA_KHO.includes(p.loai);
   const man = p.loai_xuat === 'noi_bo' ? 'XN' : p.loai;
   const kiem = p.loai === 'KK';
-  const xuat = p.loai === 'XH';
+  const xuat = p.loai === 'XH' || p.loai === 'CH';
   const daNhan = p.loai === 'CH' && p.trang_thai === 'da_nhan';
   const von = !tien && co('gia_von.xem');
   const coThue = p.dong.some((d) => d.thue);
@@ -257,7 +258,8 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               )}
               {tien && (
                 <>
-                  <th className="so">Đơn giá</th>
+                  {coThue && <th className="so">Giá chưa thuế</th>}
+                  <th className="so">{coThue ? 'Đơn giá đã gồm thuế' : 'Đơn giá'}</th>
                   <th className="so">Giảm giá</th>
                   {coThue && <th className="so">Thuế GTGT</th>}
                   <th className="so">Thành tiền</th>
@@ -313,6 +315,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                 )}
                 {tien && (
                   <>
+                    {coThue && <td className="so">{vnd(truocThue(d.don_gia, d.thue))}</td>}
                     <td className="so">{vnd(d.don_gia)}</td>
                     <td className="so">{d.giam_gia ? vnd(d.giam_gia) : ''}</td>
                     {coThue && <td className="so">{THUE_SUAT[d.thue] ?? ''}</td>}

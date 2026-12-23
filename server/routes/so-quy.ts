@@ -35,7 +35,8 @@ const canMot = (x: NguCanh, ds: Quyen[]) => {
 // ---------------------------------------------------------------- danh sách phiếu
 
 const TU = `from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id ${NOI_NGUOI('p')}`;
-const COT = `p.*, k.ten as tai_khoan, k.so_tai_khoan, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam, l.ten as loai_thu_chi, c.ma as ma_chung_tu, ${NHOM_NGUOI} as nhom_nguoi, ${COT_NGUOI}
+const COT = `p.*, k.ten as tai_khoan, k.so_tai_khoan, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam, l.ten as loai_thu_chi, c.ma as ma_chung_tu, ${NHOM_NGUOI} as nhom_nguoi, ${COT_NGUOI},
+  (select string_agg(v.noi_dung, '; ' order by v.thoi_gian) from khop_tien e join tien_ve v on v.id = e.tien_ve_id where e.phieu_id = p.id and e.go_luc is null and v.noi_dung <> '') as noi_dung_ck
   ${TU} join nguoi_dung n on n.id = p.nguoi_tao_id left join nguoi_dung m on m.id = p.nguoi_lam_id left join loai_thu_chi l on l.id = p.loai_thu_chi_id left join chung_tu c on c.id = p.chung_tu_id`;
 
 const TRANG_THAI = { con: 'not p.da_huy and p.dao_cua_id is null', da_huy: 'p.da_huy', phieu_huy: 'p.dao_cua_id is not null' };
@@ -53,6 +54,8 @@ const zLoc = z.object({
   nguoi_tao: zId.optional(),
   nhan_vien: zId.optional(),
   doi_tuong: z.enum(DOI_TUONG).optional(),
+  /** Phiếu thu nợ, trả nợ: có làm đổi số nợ của khách, nhà cung cấp, bên giao. */
+  cong_no: z.enum(['1', '0']).optional(),
 });
 type LocQuy = z.infer<typeof zLoc>;
 /** Ô lọc để trống gửi lên là chuỗi rỗng, coi như không lọc. */
@@ -79,6 +82,7 @@ function locHep(l: Loc, b: LocQuy, q: string) {
   if (b.nguoi_tao) l.them('p.nguoi_tao_id = ?', b.nguoi_tao);
   if (b.nhan_vien) l.them('coalesce(p.nguoi_lam_id, p.nguoi_tao_id) = ?', b.nhan_vien);
   if (b.doi_tuong) l.them(`${NHOM_NGUOI} = ?`, b.doi_tuong);
+  if (b.cong_no) l.them(`p.loai ${b.cong_no === '1' ? '' : 'not '}in ('thu_no','tra_no')`);
   if (q) l.them('p.tim like all (?::text[])', tuTim(q));
 }
 

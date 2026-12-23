@@ -21,7 +21,7 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
     ['Điện thoại', d.sdt_nguoi],
     ['Địa chỉ', d.dia_chi_nguoi],
     ['Số hóa đơn đầu vào', d.so_ngoai],
-    ['Người lập', d.nguoi_tao],
+    ['Người tạo', d.nguoi_tao],
     ['Người chi', d.nguoi_lam],
     ['Ghi chú', d.ghi_chu],
     ['Hủy', p.huy_luc && `${gio(p.huy_luc)}, ${p.huy_boi}`],

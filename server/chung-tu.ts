@@ -61,7 +61,7 @@ import {
   zTien,
   zTra,
 } from './phieu-chung.ts';
-import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, soatNguoiGiao, xepNhom, zGiao } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, soatNguoiGiao, xepNhom, zGiao, zGoiHang } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
@@ -86,8 +86,11 @@ export const zBan = z.object({
   voucher_them: z.array(z.string().trim().max(60)).max(10).default([]),
   mat_mang_luc: z.iso.datetime({ offset: true }).nullish(),
 });
-/** Nơi giao ghi sẵn trên đơn đặt, lúc giao hàng thì lấy ra dùng. */
-const zGiaoDat = z.object({
+/** Nơi giao, gói hàng và bên giao ghi sẵn trên đơn đặt, lúc giao hàng thì lấy ra dùng. Phí ở đây chưa ghi nợ bên giao. */
+const zGiaoDat = zGoiHang.partial().extend({
+  doi_tac_id: zId.nullish(),
+  phi: zTien.optional(),
+  ma_van_don: z.string().trim().max(60).optional(),
   nguoi_nhan: z.string().trim().max(200).default(''),
   sdt: z.string().trim().max(20).default(''),
   dia_chi: z.string().trim().max(500).default(''),
@@ -219,6 +222,10 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
     if (loai === 'DH' && !dt) throw vuong('Đặt hàng thì phải chọn khách');
     if (loai === 'DN' && b.hoan_thanh && !dt) throw vuong('Chọn nhà cung cấp trước khi gửi đơn đặt');
     if (b.coc && (loai === 'DN' || !b.hoan_thanh)) throw sai('Chỉ nhận cọc khi lập đơn đặt hàng của khách');
+    if (loai === 'DH' && b.giao_dat) {
+      if (b.giao_dat.doi_tac_id) await kiemDoiTac(t, c, b.giao_dat.doi_tac_id, 'giao_hang');
+      await soatNguoiGiao(t, c.cn, b.giao_dat.nguoi_giao_id ?? null);
+    }
     const { ma, cu: tam } = await moPhieu(t, c, loai, b);
     const dv = await layDonVi(
       t,

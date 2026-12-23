@@ -2,17 +2,19 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ghi from 'write-excel-file/node';
-import { expect, test, them, vao } from './giup.ts';
+import { expect, taoHang, test, them, vao } from './giup.ts';
 
 test('kiểm kho từ Excel: dòng đúng vào phiếu, dòng lạ báo rõ, lọc hàng lệch', async ({ page }) => {
   const tep = join(mkdtempSync(join(tmpdir(), 'kiem-kho-')), 'kiem.xlsx');
   await ghi([
     [{ value: 'Mã vạch' }, { value: 'Số đếm' }],
-    [{ value: '8930000000031' }, { value: 299 }],
-    [{ value: '8930000000109' }, { value: 90 }],
+    [{ value: '2990000000017' }, { value: 9 }],
+    [{ value: '2990000000024' }, { value: 10 }],
     [{ value: 'KHONGCO' }, { value: 5 }],
   ]).toFile(tep);
   await vao(page);
+  await taoHang(page, { ten: 'Thùng đếm lệch', ma_vach: '2990000000017' });
+  await taoHang(page, { ten: 'Thùng đếm đủ', ma_vach: '2990000000024' });
   await page.goto('/phieu/KK/lap');
   await page.getByRole('button', { name: 'Thêm hàng từ Excel' }).click();
   // Mở cửa sổ chọn tệp rồi bấm Hủy: hộp phải còn nguyên.
@@ -21,8 +23,8 @@ test('kiểm kho từ Excel: dòng đúng vào phiếu, dòng lạ báo rõ, l�
   await expect(page.getByText('Không có hàng đang bán nào mang mã vạch này')).toBeVisible();
   await page.getByRole('button', { name: 'Đưa 2 mặt hàng vào phiếu' }).click();
   await page.getByRole('tab', { name: 'Lệch (1)' }).click();
-  await expect(page.getByLabel('Số lượng Phân DAP 18-46')).toHaveValue('299');
-  await expect(page.getByLabel('Số lượng Hạt giống ngô nếp')).toBeHidden();
+  await expect(page.getByLabel('Số lượng Thùng đếm lệch')).toHaveValue('9');
+  await expect(page.getByLabel('Số lượng Thùng đếm đủ')).toBeHidden();
   await page.getByRole('button', { name: 'Cân bằng kho' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cân bằng kho' }).click();
   await expect(page.getByText(/Đã hoàn thành KK/)).toBeVisible();

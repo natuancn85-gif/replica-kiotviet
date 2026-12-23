@@ -95,7 +95,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
       let u = await XEM[d]!(b);
       if (u.includes('tu=')) u = u.replace(/tu=[^&]*/, `tu=${TU}`);
       // Lịch làm chỉ xem được tối đa vài tuần một lần.
-      if (d.endsWith('/lich-lam')) u = `/api/lich-lam?tu=${homNay()}&den=${homNay()}`;
+      if (d.endsWith('/lich-lam') || d.endsWith('/lich-lam/du-kien')) u = `${d.slice(4)}?tu=${homNay()}&den=${homNay()}`;
       const ms = await do_(() => b.chu.get(u));
       bang.push([d, ms]);
       if (ms >= 2000) lau.push(`${u}: ${ms} ms`);

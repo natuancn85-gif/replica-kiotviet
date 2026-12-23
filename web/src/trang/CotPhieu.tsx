@@ -20,7 +20,7 @@ const tien = (ten: string, k: 'tien_hang' | 'giam_gia' | 'tong' | 'da_tra' | 'ph
   tong: (t) => vnd(t[k]),
   ...o,
 });
-const tienDong = (ten: string, k: 'gt_tang' | 'gt_giam' | 'gt_nhan' | 'da_tra_ncc'): C => ({
+const tienDong = (ten: string, k: 'gt_thuc' | 'gt_tang' | 'gt_giam' | 'gt_nhan' | 'da_tra_ncc'): C => ({
   ten,
   so: true,
   an: true,
@@ -68,8 +68,8 @@ const taoLuc = luc('Thời gian tạo', 'lap_luc');
 const capNhat = luc('Ngày cập nhật', 'cap_nhat_luc');
 const soLuong = so('Tổng số lượng', 'so_luong');
 const soMatHang = so('Số mặt hàng', 'so_mat_hang');
-const lap = chu('Người lập', 'nguoi_tao', {});
-const phu = chu('Người tạo', 'nguoi_lap');
+/** Người lập phiếu lần đầu, kể cả lúc còn là phiếu tạm. */
+const lap = chu('Người tạo', 'nguoi_lap', {});
 const soMat = so('Số mặt hàng', 'so_mat_hang', {});
 const hen: C = { ten: 'Hẹn giao', ve: (r) => ngay(r.hen_ngay) };
 const ncc: C = { ten: 'Nhà cung cấp', ve: (r) => r.doi_tac ?? '' };
@@ -105,6 +105,7 @@ const COT: Record<string, (von: boolean) => C[]> = {
     goc('Theo phiếu', 'Trả nhanh', {}),
     tien('Tổng tiền hàng', 'tien_hang', AN),
     tien('Giảm giá', 'giam_gia', AN),
+    { ten: 'Tổng sau giảm giá', so: true, an: true, ve: (r) => vnd((r.tien_hang ?? 0) - r.giam_gia), csv: (r) => (r.tien_hang ?? 0) - r.giam_gia },
     tien('Phí trả hàng', 'phu_phi', AN),
     tien('Tổng cộng', 'tong'),
     tien('Đã thanh toán', 'da_tra'),
@@ -112,6 +113,7 @@ const COT: Record<string, (von: boolean) => C[]> = {
     chu('Người nhận trả', 'nguoi_lam'),
     chu('Người bán', 'nguoi_ban'),
     chu('Kênh bán', 'kenh'),
+    chu('Mã vận đơn lúc bán', 'van_don_ban'),
     taoLuc,
     ghiChu,
   ],
@@ -184,12 +186,13 @@ const COT: Record<string, (von: boolean) => C[]> = {
   KK: (von) => [
     soMat,
     so('Tổng số thực tế', 'sl_thuc'),
+    ...vonNeu(von, tienDong('Giá trị thực tế', 'gt_thuc')),
     lech('Tổng số lệch', (r) => Number(r.sl_tang) + Number(r.sl_giam), {}),
     lech('Số lệch tăng', (r) => Number(r.sl_tang)),
     ...vonNeu(von, tienDong('Giá trị lệch tăng', 'gt_tang')),
     lech('Số lệch giảm', (r) => Number(r.sl_giam)),
     ...vonNeu(von, tienDong('Giá trị lệch giảm', 'gt_giam'), tien('Giá trị lệch', 'tong')),
-    chu('Người tạo', 'nguoi_lap', {}),
+    lap,
     chu('Người kiểm', 'nguoi_lam'),
     { ten: 'Ngày cân bằng', an: true, ve: (r) => (r.trang_thai === 'tam' ? '' : gio(r.thoi_gian)) },
     { ten: 'Người cân bằng', an: true, ve: (r) => (r.trang_thai === 'tam' ? '' : r.nguoi_tao) },
@@ -202,7 +205,7 @@ const COT: Record<string, (von: boolean) => C[]> = {
     soMat,
     so('Tổng số lượng chuyển', 'so_luong', {}),
     so('Tổng số lượng nhận', 'sl_nhan', {}),
-    ...vonNeu(von, tien('Giá trị vốn', 'tong'), tienDong('Giá trị nhận', 'gt_nhan')),
+    ...vonNeu(von, tien('Giá trị chuyển', 'tong'), tienDong('Giá trị nhận', 'gt_nhan')),
     lap,
     luc('Ngày nhận', 'nhan_luc'),
     chu('Người nhận', 'nhan_boi'),
@@ -212,7 +215,7 @@ const COT: Record<string, (von: boolean) => C[]> = {
   XH: (von) => [
     chu('Lý do', 'ly_do', {}),
     soMat,
-    ...vonNeu(von, tien('Giá trị vốn', 'tong')),
+    ...vonNeu(von, tien('Tổng giá trị hủy', 'tong')),
     lap,
     chu('Người xuất hủy', 'nguoi_lam'),
     taoLuc,
@@ -224,7 +227,7 @@ const COT: Record<string, (von: boolean) => C[]> = {
     soMat,
     ...vonNeu(von, tien('Tổng giá trị', 'tong')),
     chu('Người xuất', 'nguoi_lam', {}),
-    phu,
+    lap,
     taoLuc,
     ghiChu,
   ],
@@ -243,9 +246,10 @@ export function cotPhieu(loai: string, von: boolean): C[] {
         <>
           {the(TRANG_THAI[r.trang_thai]!)}
           {r.ma_tra && !don && !LA_KHO.includes(loai) && (
-            <span className="the" style={{ marginLeft: 4 }}>
-              Có trả hàng
-            </span>
+            <>
+              {' '}
+              <span className="the">Có trả hàng</span>
+            </>
           )}
         </>
       ),

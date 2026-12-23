@@ -132,7 +132,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
               ...(Number(h.trong_luong) ? [['Trọng lượng', `${soLe(h.trong_luong)} gam`]] : []),
               ...h.thuoc_tinh.map((t) => [t.ten, t.gia_tri]),
               ...(h.ban_truc_tiep ? [] : [['Bán trực tiếp', 'Không, chỉ bán trong combo hoặc dùng nội bộ']]),
-              ...(h.tich_diem ? [] : [['Tích điểm', 'Không']]),
+              ['Tích điểm', h.tich_diem ? 'Có' : 'Không'],
               ...(h.chi_nhanh ? [['Chi nhánh kinh doanh', h.chi_nhanh]] : []),
               ...(h.mau_ghi_chu ? [['Mẫu ghi chú', h.mau_ghi_chu]] : []),
               ['Dự kiến hết hàng', h.con_ngay === null ? '30 ngày qua không bán' : conNgay(h.con_ngay)],

@@ -69,7 +69,7 @@ test('T062 T063 T067 nhập hàng theo lô và serial, quét serial để bán, 
   await page.getByRole('button', { name: /Trả khách, thu 80\.000/ }).click();
   await page.getByRole('button', { name: 'Thu 80.000 đ và trả hàng' }).click();
   await page.goto('/so-quy');
-  await expect(page.getByText('Tiền sửa chữa', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('cell').getByText('Tiền sửa chữa', { exact: true }).first()).toBeVisible();
 });
 
 test('T046 T064 tạo combo, bán combo trừ kho từng hàng; sản xuất trừ nguyên liệu', async ({ page }) => {

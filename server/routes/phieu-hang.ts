@@ -21,7 +21,7 @@ export function routePhieuHang(app: Hono<Bien>) {
     // Ai xem được danh sách hàng thì xem được tồn mọi chi nhánh, cùng luật với màn chi tiết hàng hóa.
     if (b.chi_nhanh_den_id) can(x, 'hang.xem', 'Bạn không có quyền xem tồn kho của chi nhánh khác');
     const dong = await x.db.q<{ gia_von?: string; ton_den?: string }>(
-      `select d.id as don_vi_id, d.hang_hoa_id, h.ma, h.ten, d.ma_vach, h.loai, h.theo_doi, d.ten as don_vi, d.quy_doi, d.la_goc, d.gia_ban, h.thue, h.thuong_hieu,
+      `select d.id as don_vi_id, d.hang_hoa_id, h.ma, h.ten, d.ma_vach, h.loai, h.theo_doi, d.ten as don_vi, d.quy_doi, d.la_goc, d.gia_ban, h.thue, h.thuong_hieu, h.anh <> '' as co_anh, (extract(epoch from h.sua_luc) * 1000)::bigint as anh_ban,
               (select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc) as don_vi_goc,
               coalesce(k.so_luong, 0) as ton, coalesce(k.gia_von, 0) as gia_von, coalesce(q.so_luong, 0) as ton_den
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id

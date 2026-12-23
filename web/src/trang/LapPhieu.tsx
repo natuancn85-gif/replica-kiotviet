@@ -129,6 +129,28 @@ function congTp(ds: DongPhieu[], tp: Record<string, NguyenLieu[]>) {
   return [...m.values()];
 }
 
+const AnhDong = ({ h }: { h: HangCuaPhieu | undefined }) =>
+  h?.co_anh && <img className="anh-dong" src={`/api/hang-hoa/${h.hang_hoa_id}/anh?v=${h.anh_ban}`} alt="" loading="lazy" />;
+
+/** Các món vừa đếm, món mới nhất ở trên, để người đếm nhìn lại mình vừa gõ gì. */
+function KiemGanDay({ ds, gan }: { ds: DongPhieu[]; gan: string[] }) {
+  const co = gan.flatMap((dv) => ds.find((d) => d.dv === dv && d.sl !== null) ?? []);
+  return (
+    <div>
+      <b>Kiểm gần đây</b>
+      {co.map((d) => (
+        <div key={d.dv} className="hang-nut" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <span>{d.ten}</span>
+          <span style={{ whiteSpace: 'nowrap' }}>
+            {soLe(d.sl)} {d.donVi}
+          </span>
+        </div>
+      ))}
+      {!co.length && <div className="mo nho">Món nào vừa đếm sẽ hiện ở đây</div>}
+    </div>
+  );
+}
+
 /** Dòng chữ nhỏ dưới tên hàng. Phiếu mua hiện thêm giá vốn, giá bán để so với giá đang nhập. */
 function PhuHang({ d, h, day }: { d: DongPhieu; h?: HangCuaPhieu; day: boolean }) {
   const phu =
@@ -249,6 +271,7 @@ function Lap({
   const [tinhThue, datTinhThue] = useState(toi.thiet_lap.dung_thue);
   const [loc, datLoc] = useState<{ k: string; dv: string[] | null }>({ k: 'tat_ca', dv: null });
   const [excel, datExcel] = useState(false);
+  const [gan, datGan] = useState<string[]>([]);
   const tra = useTraBang('tien_mat');
   const [khoDoi, datKhoDoi] = useState<KhoDoi[] | null>(null);
   const [ncc, datNcc] = useState<DoiTacChon | null>(null);
@@ -384,7 +407,9 @@ function Lap({
     return () => window.removeEventListener('beforeunload', f);
   }, [ds.length > 0]);
 
+  const vuaDem = (dv: string) => kiem && datGan((x) => [dv, ...x.filter((k) => k !== dv)].slice(0, 10));
   const them = (h: HangTim) => {
+    if (h.trung_ma) vuaDem(ds.find((d) => kiem && d.hang === h.hang_hoa_id)?.dv ?? h.don_vi_id);
     datLoc({ k: 'tat_ca', dv: null });
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
     dat((x) => {
@@ -610,6 +635,7 @@ function Lap({
                   {ds.map((d, i) => (
                     <tr key={d.dv} hidden={!!loc.dv && !loc.dv.includes(d.dv)}>
                       <td className="ca-dong">
+                        <AnhDong h={soLieu(d)} />
                         <b>{d.ten}</b>
                         <PhuHang d={d} h={soLieu(d)} day={nhap} />
                         {!datNhap && (
@@ -621,7 +647,7 @@ function Lap({
                             can={(d.sl ?? 0) * d.quyDoi}
                             donVi={d.goc}
                             ds={d.lo}
-                            doi={(lo, t) => sua(i, { lo, ...(lo.length || kiem ? { sl: t / d.quyDoi } : {}) })}
+                            doi={(lo, t) => (sua(i, { lo, ...(lo.length || kiem ? { sl: t / d.quyDoi } : {}) }), vuaDem(d.dv))}
                           />
                         )}
                       </td>
@@ -643,7 +669,7 @@ function Lap({
                           le={3}
                           toiDa={1e6}
                           data-dv={d.dv}
-                          doi={(sl) => sua(i, { sl })}
+                          doi={(sl) => (sua(i, { sl }), vuaDem(d.dv))}
                           xong={() => o.current?.focus()}
                           aria-label={`Số lượng ${d.ten}`}
                         />
@@ -838,6 +864,7 @@ function Lap({
               )}
             </div>
           )}
+          {kiem && <KiemGanDay ds={ds} gan={gan} />}
           <O ten="Ghi chú">
             <textarea value={b.ghi_chu} onChange={(e) => datB({ ...b, ghi_chu: e.target.value })} />
           </O>

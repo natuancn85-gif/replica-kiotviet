@@ -327,6 +327,7 @@ describe('hoa hồng', () => {
       return [b.dong.find((d: { nhom_id: string }) => d.nhom_id), b.dong.find((d: { hang_hoa_id: string }) => d.hang_hoa_id)];
     };
     const [n, h] = await dong(chu);
+    expect(h).toMatchObject({ ten: 'HH một', ma: h1.ma, don_vi: 'cái' });
     expect(n.gia).toEqual({ gia_ban: 75_000, gia_von: 45_000, so_hang: 2 });
     expect(h.gia).toEqual({ gia_ban: 100_000, gia_von: 60_000, so_hang: 1 });
     expect([laiMotDonVi(75_000, 45_000, n), laiMotDonVi(100_000, 60_000, h)]).toEqual([22_500, 35_000]);

@@ -3,6 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doiSoat } from '../server/doi-soat.ts';
 import { dung, HUY, khoa, kiemSo, luiNgay, type May, type Nguoi, taoHang, tm } from './giup.ts';
 
+// Tệp web đọc localStorage ngay lúc nạp, nên phải có trước khi import.
+const { GIAO_TRONG, guiGiao, guiGiaoDat, tuGiaoDat } = await (() => {
+  globalThis.localStorage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } as never;
+  return import('../web/src/giao.ts');
+})();
+
 let m: May;
 let chu: Nguoi;
 let kia: Nguoi;
@@ -206,6 +212,50 @@ describe('đơn đặt hàng', () => {
     });
     expect(await giaoCua(hd.id)).toMatchObject(giao_dat);
     expect((await chu.get(`/api/chung-tu/${hd.id}`)).kenh).toBe('Zalo');
+  });
+
+  it('ghi sẵn bên giao, phí, vận đơn, gói hàng trên đơn; chưa ghi nợ bên giao, giao xong mới ghi', async () => {
+    const h = await hang();
+    const [khach, ben, nv] = [await doiTac('khach'), await doiTac('giao_hang'), await nhanVien()];
+    const goi = { trong_luong: 1500, dai: 21, rong: 22, cao: 23, khai_gia: 66_000, dich_vu: 'trong_ngay', nguoi_giao_id: nv, doi_tac_id: ben, phi: 7000, ma_van_don: 'VD9' }; // biome-ignore format: gọn
+    const giao_dat = { ...giaoMau(), sdt: '', khu_vuc: '', phuong_xa: '', ...goi };
+    const d = await thuNgan.post('/api/dat-hang', dat(h, khach, 2, { giao_dat }));
+    const ct = await chu.get(`/api/chung-tu/${d.id}`);
+    expect(ct.giao_dat).toMatchObject(giao_dat);
+    expect(ct.giao_dat).toMatchObject({ doi_tac: expect.stringMatching(/^giao_hang/), nguoi_giao: expect.stringMatching(/^Người giao/) });
+    const no = async () => (await chu.get(`/api/doi-tac/${ben}/so-no`)).doi_tac.no;
+    expect([ct.tong, await no()]).toEqual([20_000, 0]);
+    const giao = tuGiaoDat(ct.giao_dat);
+    expect(guiGiaoDat({ ...GIAO_TRONG, ...giao })).toEqual(giao_dat);
+    const hd = await ban(h, { khach_id: khach, don_dat_id: d.id, dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 10_000, dong_dat_id: ct.dong[0].id }], thanh_toan: tm(20_000), giao: guiGiao({ ...GIAO_TRONG, ...giao }, 0, 0) }); // biome-ignore format: gọn
+    const g = await giaoCua(hd.id);
+    expect({ ...g, trong_luong: Number(g.trong_luong), dai: Number(g.dai), rong: Number(g.rong), cao: Number(g.cao) }).toMatchObject(goi);
+    await chu.post(`/api/giao-hang/${hd.id}/trang-thai`, { trang_thai: 'da_giao' });
+    expect(Math.abs(await no())).toBe(7000);
+  });
+
+  it('bên giao, người giao, số đo sai thì đơn bị từ chối, không ghi gì', async () => {
+    const h = await hang();
+    const khach = await doiTac('khach');
+    const dem = async () => (await m.db.q<{ n: number }>(`select count(*)::int as n from chung_tu where loai = 'DH'`))[0]!.n;
+    const n = await dem();
+    for (const o of [
+      { doi_tac_id: khach },
+      { doi_tac_id: khoa() },
+      { doi_tac_id: 'x' },
+      { nguoi_giao_id: khoa() },
+      { nguoi_giao_id: await nhanVien(kia, m.b) },
+      { phi: -1 },
+      { trong_luong: -1 },
+      { dai: 1e12 },
+      { dich_vu: 'bay' },
+      { ma_van_don: 'x'.repeat(61) },
+    ]) {
+      // biome-ignore format: gọn
+      const { status } = await chu.thu('POST', '/api/dat-hang', dat(h, khach, 1, { giao_dat: giaoMau(o) }));
+      expect([400, 404, 409], JSON.stringify(o)).toContain(status);
+    }
+    expect(await dem()).toBe(n);
   });
 
   it('tắt Đặt hàng khi hết tồn: chỉ đặt tới số tồn trừ phần khách khác đã đặt; bật lại thì như cũ', async () => {

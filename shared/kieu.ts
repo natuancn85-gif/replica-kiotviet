@@ -152,6 +152,8 @@ export interface HangCuaPhieu {
   gia_ban: number;
   thue: string;
   thuong_hieu: string;
+  co_anh: boolean;
+  anh_ban: number;
   ton: string;
   /** Giá vốn một đơn vị cơ bản. Không có khi không được xem giá vốn. */
   gia_von?: string;
@@ -176,12 +178,28 @@ export interface GiaoDat {
   dia_chi: string;
   khu_vuc: string;
   phuong_xa: string;
+  doi_tac_id?: string | null;
+  /** Tên bên giao, tên người giao: máy chủ điền lúc xem phiếu. */
+  doi_tac?: string | null;
+  phi?: number;
+  ma_van_don?: string;
+  /** Gam. Trống là cộng theo hàng lúc giao. */
+  trong_luong?: number;
+  dai?: number;
+  rong?: number;
+  cao?: number;
+  khai_gia?: number;
+  dich_vu?: DichVuGiao;
+  nguoi_giao_id?: string | null;
+  nguoi_giao?: string | null;
 }
 /** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
 export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
 export interface PhieuTrongDanhSach extends Phieu {
   ma_tra: string | null;
   so_mat_hang: number;
+  /** Phiếu trả hàng: mã vận đơn của hóa đơn đã bán. */
+  van_don_ban?: string | null;
   goc_loai: string | null;
   /** Phiếu lập ra từ phiếu này: hóa đơn của đơn đặt, phiếu trả của hóa đơn. */
   phieu_con: { id: string; ma: string }[] | null;
@@ -206,6 +224,7 @@ export interface PhieuTrongDanhSach extends Phieu {
   doi_tac_ngay_sinh: string | null;
   /** Phiếu kiểm kho, theo đơn vị cơ bản. Giá trị trống khi không được xem giá vốn. */
   sl_thuc: string | null;
+  gt_thuc?: number | null;
   sl_tang: string | null;
   sl_giam: string | null;
   gt_tang?: number | null;
@@ -712,6 +731,8 @@ export interface PhieuQuyXem extends PhieuQuy {
   /** Người thu, chi; không ghi riêng thì là người lập. */
   nguoi_lam: string;
   loai_thu_chi: string | null;
+  /** Nội dung ngân hàng báo về, của tin đã khớp với phiếu này. */
+  noi_dung_ck: string | null;
   /** Đối tượng, suy cả ra cho phiếu do máy ghi. */
   nhom_nguoi: string;
   ma_nguoi: string | null;

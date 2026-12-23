@@ -207,7 +207,9 @@ describe('nhận tin', () => {
     for (let i = 0; i < 5; i++) expect((await nhan(`  ${t.replaceAll(' ', '\n')} `)).body.ket_qua).toBe('da_co');
     expect((await chu.post('/api/tien-ve/dan', { tin: t })).ket_qua).toBe('da_co');
     expect((await tienVe()).filter((v: { noi_dung: string }) => v.noi_dung.includes(h.qr)).length).toBe(1);
-    expect((await phieu(h.id)).da_ve).toBe(100_000);
+    const pt = await phieu(h.id);
+    expect(pt.da_ve).toBe(100_000);
+    expect((await chu.get('/api/so-quy?quy=tat_ca&co=200')).dong.find((p: { id: string }) => p.id === pt.id).noi_dung_ck).toContain(h.qr);
   });
   it('K10: máy chủ tắt rồi mở: chương trình gửi lại cả loạt cũ, chỉ tin mới được ghi', async () => {
     const [a, b] = [await ban(), await ban()];

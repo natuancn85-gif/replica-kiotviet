@@ -5,7 +5,7 @@ import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
 import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { diaChiDu, type Giao, guiGiao, tuGiao } from '../giao.ts';
+import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { inChungTu, inPhieu, mauIn } from '../in.ts';
 import { danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
@@ -527,16 +527,18 @@ export default function BanHang() {
     });
   const noiDat = h.giaoDat ? diaChiDu(h.giaoDat) : '';
   /** Nơi giao điền sẵn: ghi trên đơn đặt thì lấy đơn, không thì hồ sơ khách. */
-  const giaoSan: Partial<Giao> =
-    h.giaoDat && noiDat
-      ? { ...h.giaoDat, nguoi_nhan: h.giaoDat.nguoi_nhan || h.khach?.ten || '', sdt: h.giaoDat.sdt || h.khach?.sdt || '' }
+  const giaoSan: Partial<Giao> = {
+    ...(h.giaoDat && tuGiaoDat(h.giaoDat)),
+    ...(h.giaoDat && noiDat
+      ? { nguoi_nhan: h.giaoDat.nguoi_nhan || h.khach?.ten || '', sdt: h.giaoDat.sdt || h.khach?.sdt || '' }
       : {
           nguoi_nhan: h.khach?.ten ?? '',
           sdt: h.khach?.sdt ?? '',
           dia_chi: h.khach?.diaChi ?? '',
           khu_vuc: h.khach?.khuVuc ?? '',
           phuong_xa: h.khach?.phuongXa ?? '',
-        };
+        }),
+  };
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
   const nutTra = (
@@ -1090,6 +1092,7 @@ export default function BanHang() {
           khach={h.khach}
           kenh={h.kenh ?? tl.kenh_ban[0] ?? ''}
           giao={h.giao}
+          nang={nang}
           hang={h.dong}
           donVi={donVi}
           dong={() => datHop(null)}

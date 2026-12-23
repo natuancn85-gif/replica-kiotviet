@@ -30,7 +30,10 @@ const THAM_SO: Record<string, () => string[]> = {
 };
 
 export function dsMan(): string[] {
-  const duong = [...doc('main.tsx').matchAll(/\bpath="([^"]+)"/g)].map((m) => m[1]!.replace(/^\//, '')).filter((d) => d !== '*' && d !== 'dang-nhap');
+  // Đường dẫn chỉ để chuyển tiếp sang màn khác thì không phải một màn.
+  const duong = [...doc('main.tsx').matchAll(/\bpath="([^"]+)"(?! element=\{<Navigate)/g)]
+    .map((m) => m[1]!.replace(/^\//, ''))
+    .filter((d) => d !== '*' && d !== 'dang-nhap');
   const ra = ['/'];
   for (const d of duong) {
     if (!d.includes(':')) ra.push(`/${d}`);

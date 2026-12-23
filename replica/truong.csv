@@ -1,0 +1,847 @@
+man,nhom,ten,tep,nhan,duong_dan,mo
+Báo cáo cuối ngày,loc,"Mối quan tâm (bán hàng, thu chi, hàng hóa, tổng hợp)",web/src/trang/bao-cao/CuoiNgay.tsx,Mối quan tâm,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,Nhân viên,web/src/trang/bao-cao/LocBaoCao.tsx,Nhân viên,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,Người tạo,web/src/trang/bao-cao/LocBaoCao.tsx,Người tạo,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,Khách hàng,web/src/trang/bao-cao/LocBaoCao.tsx,Khách hàng,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,Phương thức thanh toán,web/src/trang/bao-cao/LocBaoCao.tsx,Phương thức thanh toán,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,"Phương thức bán (tại quầy, giao hàng)",web/src/trang/bao-cao/LocBaoCao.tsx,Phương thức bán,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,loc,Thời gian,web/src/trang/bao-cao/DatHang.tsx,Thời gian,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,viec,In,web/src/trang/BaoCao.tsx,In báo cáo,/bao-cao/cuoi-ngay,
+Báo cáo cuối ngày,viec,Xuất Excel,web/src/trang/bao-cao/chung.tsx,Xuất file,/bao-cao/cuoi-ngay,
+Báo cáo bán hàng,loc,Giảm giá hóa đơn,web/src/trang/bao-cao/BanHang.tsx,Giảm giá hóa đơn,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Trả hàng,web/src/trang/bao-cao/BanHang.tsx,Trả hàng,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Lọc bảng giá,web/src/trang/bao-cao/LocBaoCao.tsx,Bảng giá,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Lọc phương thức bán,web/src/trang/bao-cao/LocBaoCao.tsx,Phương thức bán,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Lọc kênh bán,web/src/trang/bao-cao/LocBaoCao.tsx,Kênh bán,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Thời gian,web/src/trang/bao-cao/DatHang.tsx,Thời gian,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Xem theo,web/src/trang/bao-cao/BanHang.tsx,Xem theo,/bao-cao/ban-hang,
+Báo cáo bán hàng,loc,Nhân viên,web/src/trang/bao-cao/BanHang.tsx,Nhân viên,/bao-cao/ban-hang,
+Báo cáo đặt hàng,loc,Cả báo cáo này,web/src/trang/BaoCao.tsx,Đặt hàng,/bao-cao/dat-hang,
+Báo cáo đặt hàng,loc,Theo hàng hóa,web/src/trang/bao-cao/DatHang.tsx,Theo hàng hóa,/bao-cao/dat-hang,
+Báo cáo đặt hàng,loc,Theo giao dịch,web/src/trang/bao-cao/DatHang.tsx,Theo giao dịch,/bao-cao/dat-hang,
+Báo cáo đặt hàng,loc,"Lọc trạng thái, khách, nhóm khách, hàng, loại, thương hiệu, nhóm hàng, nhân viên",web/src/trang/bao-cao/LocBaoCao.tsx,Trạng thái,/bao-cao/dat-hang,
+Báo cáo hàng hóa,loc,Giá trị kho,web/src/trang/bao-cao/HangHoa.tsx,Giá trị kho,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Xuất nhập tồn chi tiết theo loại phiếu,web/src/trang/bao-cao/HangHoa.tsx,Xuất nhập tồn chi tiết,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Xuất hủy,web/src/trang/bao-cao/HangHoa.tsx,Xuất hủy,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Nhân viên theo hàng bán,web/src/trang/bao-cao/HangHoa.tsx,Nhân viên theo hàng bán,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Khách theo hàng bán,web/src/trang/bao-cao/HangHoa.tsx,Khách theo hàng bán,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Nhà cung cấp theo hàng nhập,web/src/trang/bao-cao/HangHoa.tsx,Nhà cung cấp theo hàng nhập,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,"Lọc nhóm, loại, thương hiệu, thuộc tính, bảng giá",web/src/trang/bao-cao/LocBaoCao.tsx,Nhóm hàng,/bao-cao/hang-hoa,
+Báo cáo hàng hóa,loc,Gộp hàng cùng loại,web/src/trang/bao-cao/LocBaoCao.tsx,Gộp hàng cùng loại,/bao-cao/hang-hoa,
+"Báo cáo khách, nhà cung cấp",loc,Hàng bán theo khách,web/src/trang/bao-cao/DoiTac.tsx,Hàng bán theo khách,/bao-cao/khach,
+"Báo cáo khách, nhà cung cấp",loc,Nhập hàng theo nhà cung cấp,web/src/trang/bao-cao/DoiTac.tsx,Nhập hàng theo nhà cung cấp,/bao-cao/nha-cung-cap,
+"Báo cáo khách, nhà cung cấp",loc,Hàng nhập theo nhà cung cấp,web/src/trang/bao-cao/DoiTac.tsx,Hàng nhập theo nhà cung cấp,/bao-cao/nha-cung-cap,
+"Báo cáo khách, nhà cung cấp",loc,"Lọc nhóm, tên",web/src/trang/bao-cao/LocBaoCao.tsx,Nhóm khách,/bao-cao/khach,
+"Báo cáo khách, nhà cung cấp",loc,Công nợ đầu kỳ,web/src/trang/bao-cao/KhoCongNo.tsx,Nợ đầu kỳ,/bao-cao/cong-no,
+"Báo cáo khách, nhà cung cấp",loc,Công nợ cuối kỳ,web/src/trang/bao-cao/KhoCongNo.tsx,Nợ cuối kỳ,/bao-cao/cong-no,
+"Báo cáo nhân viên, kênh bán, tài chính",loc,Hàng bán theo nhân viên,web/src/trang/bao-cao/DoiTac.tsx,Hàng bán theo nhân viên,/bao-cao/nhan-vien,
+"Báo cáo nhân viên, kênh bán, tài chính",loc,"Kết quả kinh doanh theo tháng, quý, năm cạnh nhau",web/src/trang/bao-cao/TaiChinh.tsx,Các tháng cạnh nhau,/bao-cao/tai-chinh,
+"Báo cáo nhân viên, kênh bán, tài chính",loc,"Kết quả kinh doanh, so sánh kỳ",web/src/trang/bao-cao/TaiChinh.tsx,So sánh,/bao-cao/tai-chinh,
+Phân tích,o,Khách theo độ tuổi,web/src/trang/PhanTich.tsx,Khách theo độ tuổi,/phan-tich/khach-hang,
+Phân tích,o,Khách theo giới tính,web/src/trang/PhanTich.tsx,Khách theo giới tính,/phan-tich/khach-hang,
+Phân tích,o,Khách theo tỉnh thành,web/src/trang/PhanTich.tsx,Khách theo tỉnh thành,/phan-tich/khach-hang,
+Phân tích,o,Khách nợ lâu nhất,web/src/trang/PhanTich.tsx,Khách nợ lâu nhất,/phan-tich/khach-hang,
+Phân tích,xem,Doanh thu,web/src/trang/PhanTich.tsx,Doanh thu,/phan-tich/kinh-doanh,
+Phân tích,xem,Lãi gộp,web/src/trang/PhanTich.tsx,Lãi gộp,/phan-tich/kinh-doanh,
+Phân tích,xem,Số hóa đơn,web/src/trang/PhanTich.tsx,Số hóa đơn,/phan-tich/kinh-doanh,
+Phân tích,xem,Tiền hàng trả lại,web/src/trang/PhanTich.tsx,Tiền hàng trả lại,/phan-tich/kinh-doanh,
+Phân tích,xem,Sắp hết hàng,web/src/trang/PhanTich.tsx,Sắp hết hàng,/phan-tich/hang-hoa,
+Phân tích,xem,Hàng nằm yên,web/src/trang/PhanTich.tsx,Hàng nằm yên,/phan-tich/hang-hoa,
+Phân tích,xem,Tồn nhiều quá,web/src/trang/PhanTich.tsx,Tồn nhiều quá,/phan-tich/hang-hoa,
+Phân tích,xem,Khách mới,web/src/trang/PhanTich.tsx,Khách mới,/phan-tich/khach-hang,
+Phân tích,xem,Khách cũ,web/src/trang/PhanTich.tsx,Khách cũ,/phan-tich/khach-hang,
+Phân tích,xem,Khách mua lại lần nữa,web/src/trang/PhanTich.tsx,Khách mua lại lần nữa,/phan-tich/khach-hang,
+Phân tích,xem,Khách nợ nhiều,web/src/trang/PhanTich.tsx,Khách nợ nhiều,/phan-tich/khach-hang,
+Sổ quỹ,cot,Người tạo,web/src/trang/SoQuy.tsx,Người tạo,/so-quy,mọi thời gian
+Sổ quỹ,cot,Nhân viên thu chi,web/src/trang/SoQuy.tsx,Nhân viên thu chi,/so-quy,mọi thời gian
+Sổ quỹ,cot,Tên tài khoản,web/src/trang/SoQuy.tsx,Tên tài khoản,/so-quy,mọi thời gian
+Sổ quỹ,cot,Số tài khoản,web/src/trang/SoQuy.tsx,Số tài khoản,/so-quy,mọi thời gian
+Sổ quỹ,cot,"Mã người nộp, nhận",web/src/trang/SoQuy.tsx,"Mã người nộp, nhận",/so-quy,mọi thời gian
+Sổ quỹ,cot,Điện thoại,web/src/trang/SoQuy.tsx,Điện thoại,/so-quy,mọi thời gian
+Sổ quỹ,cot,Địa chỉ,web/src/trang/SoQuy.tsx,Địa chỉ,/so-quy,mọi thời gian
+Sổ quỹ,cot,Ghi chú,web/src/trang/SoQuy.tsx,Ghi chú,/so-quy,mọi thời gian
+Sổ quỹ,cot,Phương thức,web/src/trang/SoQuy.tsx,Phương thức,/so-quy,mọi thời gian
+Sổ quỹ,loc,Loại thu chi,web/src/trang/SoQuy.tsx,Loại thu chi,/so-quy,mọi thời gian
+Sổ quỹ,loc,Trạng thái,web/src/trang/SoQuy.tsx,Trạng thái,/so-quy,mọi thời gian
+Sổ quỹ,loc,Có tính vào kết quả kinh doanh,web/src/trang/SoQuy.tsx,Tính vào kết quả kinh doanh,/so-quy,mọi thời gian
+Sổ quỹ,loc,Người tạo,web/src/trang/SoQuy.tsx,Người tạo,/so-quy,mọi thời gian
+Sổ quỹ,loc,Nhân viên,web/src/trang/SoQuy.tsx,Nhân viên thu chi,/so-quy,mọi thời gian
+Sổ quỹ,loc,"Đối tượng nộp, nhận",web/src/trang/SoQuy.tsx,"Đối tượng nộp, nhận",/so-quy,mọi thời gian
+Sổ quỹ,loc,Tài khoản,web/src/trang/SoQuy.tsx,Tài khoản,/so-quy,chọn Quỹ = Ngân hàng
+Sổ quỹ,o,Loại thu chi tự đặt,web/src/trang/NguoiNop.tsx,Loại chi,/so-quy,nút Phiếu chi
+Sổ quỹ,o,"Đối tượng (khách, nhà cung cấp, nhân viên, bên giao, khác)",web/src/trang/NguoiNop.tsx,Đối tượng nộp,/so-quy,nút Phiếu thu
+Sổ quỹ,o,"Danh bạ người nộp nhận khác (tên, điện thoại, địa chỉ)",web/src/trang/NguoiNop.tsx,"Danh bạ người nộp, nhận khác",/so-quy,nút Danh bạ
+Sổ quỹ,o,Nhân viên thu chi,web/src/trang/FormQuy.tsx,Nhân viên thu,/so-quy,nút Phiếu thu
+Sổ quỹ,viec,Lưu và in,web/src/trang/FormQuy.tsx,Lưu và in,/so-quy,nút Phiếu thu > gõ Số tiền = 1000 > gõ Nội dung = Thu thử
+Sổ quỹ,o,Chuyển tiền giữa các quỹ,web/src/trang/FormQuy.tsx,Chuyển tiền giữa các quỹ,/so-quy,nút Chuyển quỹ
+Sổ quỹ,cot,Mã phiếu,web/src/trang/SoQuy.tsx,Mã phiếu,/so-quy,mọi thời gian
+Sổ quỹ,cot,Thời gian,web/src/trang/SoQuy.tsx,Thời gian,/so-quy,mọi thời gian
+Sổ quỹ,cot,Loại thu chi,web/src/trang/SoQuy.tsx,Loại thu chi,/so-quy,mọi thời gian
+Sổ quỹ,cot,"Người nộp, nhận",web/src/trang/SoQuy.tsx,"Người nộp, nhận",/so-quy,mọi thời gian
+Sổ quỹ,cot,Giá trị,web/src/trang/SoQuy.tsx,Số tiền,/so-quy,mọi thời gian
+Sổ quỹ,cot,Nội dung,web/src/trang/SoQuy.tsx,Nội dung,/so-quy,mọi thời gian
+Sổ quỹ,cot,Trạng thái,web/src/trang/SoQuy.tsx,Trạng thái,/so-quy,mọi thời gian
+Sổ quỹ,cot,Đối tượng,web/src/trang/SoQuy.tsx,Đối tượng,/so-quy,mọi thời gian
+Sổ quỹ,cot,Nội dung chuyển khoản,web/src/trang/SoQuy.tsx,Nội dung chuyển khoản,/so-quy,mọi thời gian
+Sổ quỹ,loc,Quỹ tiền,web/src/trang/SoQuy.tsx,Quỹ,/so-quy,mọi thời gian
+Sổ quỹ,loc,Thời gian,web/src/trang/SoQuy.tsx,Thời gian,/so-quy,mọi thời gian
+Sổ quỹ,loc,"Phiếu thu, phiếu chi",web/src/trang/SoQuy.tsx,Loại phiếu,/so-quy,mọi thời gian
+Sổ quỹ,loc,Công nợ đối tác,web/src/trang/SoQuy.tsx,Công nợ đối tác,/so-quy,mọi thời gian
+Sổ quỹ,o,Số tiền,web/src/trang/SoQuy.tsx,Số tiền,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Phương thức,web/src/trang/SoQuy.tsx,Phương thức,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Nội dung,web/src/trang/SoQuy.tsx,Nội dung,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Người nộp,web/src/trang/SoQuy.tsx,Người nộp,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Loại thu,web/src/trang/SoQuy.tsx,Loại thu,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Ghi chú,web/src/trang/SoQuy.tsx,Ghi chú,/so-quy,nút Phiếu thu
+"Tài khoản ngân hàng, ví",o,Phạm vi áp dụng (chi nhánh),web/src/trang/OChung.tsx,Phạm vi áp dụng,/thiet-lap/tai-khoan,nút Thêm tài khoản
+"Tài khoản ngân hàng, ví",o,Ghi chú,web/src/trang/ThietLap.tsx,Ghi chú,/thiet-lap/tai-khoan,nút Thêm tài khoản
+"Tài khoản ngân hàng, ví",o,Số tài khoản,web/src/trang/ThietLap.tsx,Số tài khoản,/thiet-lap/tai-khoan,nút Thêm tài khoản
+"Tài khoản ngân hàng, ví",o,Ngân hàng,web/src/trang/ThietLap.tsx,Ngân hàng,/thiet-lap/tai-khoan,nút Thêm tài khoản
+"Tài khoản ngân hàng, ví",o,Chủ tài khoản,web/src/trang/ThietLap.tsx,Tên chủ tài khoản,/thiet-lap/tai-khoan,nút Thêm tài khoản
+Mua dịch vụ,xem,Cả màn hình này,web/src/trang/MuaDichVu.tsx,Mua dịch vụ,/mua-dich-vu,
+Mua dịch vụ,cot,Mã phiếu,web/src/trang/MuaDichVu.tsx,Mã phiếu,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Thời gian,web/src/trang/MuaDichVu.tsx,Thời gian,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Loại chi,web/src/trang/MuaDichVu.tsx,Loại chi,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,"Người nhận (mã, tên, điện thoại, địa chỉ)",web/src/trang/MuaDichVu.tsx,Người nhận,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Cần thanh toán,web/src/trang/MuaDichVu.tsx,Cần thanh toán,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Đã thanh toán,web/src/trang/MuaDichVu.tsx,Đã thanh toán,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Còn phải trả,web/src/trang/MuaDichVu.tsx,Còn phải trả,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Ghi chú,web/src/trang/MuaDichVu.tsx,Ghi chú,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Trạng thái,web/src/trang/MuaDichVu.tsx,Trạng thái,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,o,Số hóa đơn đầu vào,web/src/trang/MuaDichVu.tsx,Số hóa đơn đầu vào,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,o,Loại chi,web/src/trang/NguoiNop.tsx,Loại chi,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,o,Đối tượng nhận,web/src/trang/MuaDichVu.tsx,Đối tượng nhận,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,o,Cần thanh toán,web/src/trang/MuaDichVu.tsx,Cần thanh toán,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,o,"Số tiền thanh toán, phương thức",web/src/trang/MuaDichVu.tsx,Số tiền thanh toán,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,o,Người chi,web/src/trang/MuaDichVu.tsx,Người chi,/mua-dich-vu,nút Lập phiếu
+Mua dịch vụ,cot,Mã người nhận,web/src/trang/MuaDichVu.tsx,Mã người nhận,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Điện thoại người nhận,web/src/trang/MuaDichVu.tsx,Điện thoại,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Địa chỉ người nhận,web/src/trang/MuaDichVu.tsx,Địa chỉ,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Số hóa đơn đầu vào,web/src/trang/MuaDichVu.tsx,Số hóa đơn đầu vào,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Người tạo,web/src/trang/MuaDichVu.tsx,Người tạo,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,cot,Người chi,web/src/trang/MuaDichVu.tsx,Người chi,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,loc,Thời gian,web/src/trang/MuaDichVu.tsx,Thời gian,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,loc,Trạng thái,web/src/trang/MuaDichVu.tsx,Trạng thái,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,loc,Loại chi,web/src/trang/MuaDichVu.tsx,Loại chi,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,loc,Người nhận,web/src/trang/MuaDichVu.tsx,Người nhận,/mua-dich-vu,mọi thời gian
+Mua dịch vụ,loc,Công nợ,web/src/trang/MuaDichVu.tsx,Công nợ,/mua-dich-vu,mọi thời gian
+Thiết lập,o,Danh mục loại thu chi,web/src/trang/ThietLap.tsx,Danh mục loại thu chi,/thiet-lap/loai-thu-chi,
+Thiết lập,o,Trường bắt buộc của khách,web/src/trang/KhachBatBuoc.tsx,Trường bắt buộc của khách,/thiet-lap/khach-bat-buoc,
+Thiết lập,o,Danh mục thu khác,web/src/trang/ThietLap.tsx,Danh mục thu khác,/thiet-lap/thu-khac,
+Thiết lập,o,Danh mục chi phí nhập,web/src/trang/ThietLap.tsx,Danh mục chi phí nhập,/thiet-lap/chi-phi-nhap,
+Thiết lập,o,Cảnh báo nợ quá hạn,web/src/trang/ThietLap.tsx,"Báo ở quầy khi khách nợ quá mấy ngày, để 0 thì không báo",/thiet-lap/ban-hang,
+Thiết lập,o,"Đặt hàng khi hết tồn (bật, tắt)",web/src/trang/ThietLap.tsx,"Cho đặt hàng khi hết tồn, tính cả số khách khác đã đặt",/thiet-lap/ban-hang,
+Thiết lập,o,Bán khi hết tồn,web/src/trang/ThietLap.tsx,"Cho bán khi hết hàng, tồn kho sẽ xuống dưới 0",/thiet-lap/ban-hang,
+Thiết lập,o,Hạn trả hàng,web/src/trang/ThietLap.tsx,"Nhận trả hàng trong bao nhiêu ngày, để 0 thì không giới hạn",/thiet-lap/ban-hang,
+Thiết lập,o,Kết ca,web/src/trang/ThietLap.tsx,"Dùng ca làm việc: phải mở ca, đếm tiền trong két rồi mới bán được",/thiet-lap/ban-hang,
+Thiết lập,o,Xác nhận trước khi hoàn thành,web/src/trang/ThietLap.tsx,Hỏi lại một lần trước khi thanh toán,/thiet-lap/ban-hang,
+Thiết lập,o,Khóa sổ,web/src/trang/ThietLap.tsx,Khóa sổ,/thiet-lap/khoa-so,
+Thiết lập,o,Kênh bán,web/src/trang/ThietLap.tsx,Kênh bán,/thiet-lap/kenh-ban,
+Hàng hóa: danh sách,cot,Mã vạch,web/src/trang/HangHoa.tsx,Mã vạch,/hang-hoa,
+Hàng hóa: danh sách,cot,Loại hàng,web/src/trang/HangHoa.tsx,Loại hàng,/hang-hoa,
+Hàng hóa: danh sách,cot,Thương hiệu,web/src/trang/HangHoa.tsx,Thương hiệu,/hang-hoa,
+Hàng hóa: danh sách,cot,Vị trí,web/src/trang/HangHoa.tsx,Vị trí,/hang-hoa,
+Hàng hóa: danh sách,cot,Khách đặt,web/src/trang/HangHoa.tsx,Khách đặt,/hang-hoa,
+Hàng hóa: danh sách,cot,Đặt nhà cung cấp,web/src/trang/HangHoa.tsx,Đặt nhà cung cấp,/hang-hoa,
+Hàng hóa: danh sách,cot,Dự kiến hết hàng,web/src/trang/HangHoa.tsx,Dự kiến hết hàng,/hang-hoa,
+Hàng hóa: danh sách,cot,Định mức tồn ít nhất,web/src/trang/HangHoa.tsx,Định mức tồn ít nhất,/hang-hoa,
+Hàng hóa: danh sách,cot,Định mức tồn nhiều nhất,web/src/trang/HangHoa.tsx,Định mức tồn nhiều nhất,/hang-hoa,
+Hàng hóa: danh sách,cot,Trạng thái,web/src/trang/HangHoa.tsx,Trạng thái,/hang-hoa,
+Hàng hóa: danh sách,viec,Chọn cột muốn hiện,web/src/ui.tsx,Chọn cột,/hang-hoa,
+Hàng hóa: danh sách,loc,Nhóm hàng nhiều cấp,web/src/trang/HangHoa.tsx,Nhóm hàng,/hang-hoa,
+Hàng hóa: danh sách,loc,Dự kiến hết hàng,web/src/trang/HangHoa.tsx,Dự kiến hết hàng,/hang-hoa,
+Hàng hóa: danh sách,loc,Thời gian tạo,web/src/trang/HangHoa.tsx,Thời gian tạo,/hang-hoa,
+Hàng hóa: danh sách,loc,Thuộc tính,web/src/trang/HangHoa.tsx,Thuộc tính,/hang-hoa,
+Hàng hóa: danh sách,loc,Nhà cung cấp,web/src/trang/HangHoa.tsx,Từng nhập của ai,/hang-hoa,
+Hàng hóa: danh sách,loc,Bán trực tiếp,web/src/trang/HangHoa.tsx,Bán trực tiếp,/hang-hoa,
+Hàng hóa: danh sách,viec,"Đổi nhóm, ngừng bán nhiều hàng một lúc",web/src/trang/HangHoa.tsx,Đổi nhóm,/hang-hoa,tích Chọn XOTHU
+Hàng hóa: danh sách,cot,Mã hàng,web/src/trang/HangHoa.tsx,Mã hàng,/hang-hoa,
+Hàng hóa: danh sách,cot,Tên hàng,web/src/trang/HangHoa.tsx,Tên hàng,/hang-hoa,
+Hàng hóa: danh sách,cot,Giá bán,web/src/trang/HangHoa.tsx,Giá bán,/hang-hoa,
+Hàng hóa: danh sách,cot,Giá vốn,web/src/trang/HangHoa.tsx,Giá vốn,/hang-hoa,
+Hàng hóa: danh sách,cot,Tồn kho,web/src/trang/HangHoa.tsx,Tồn kho,/hang-hoa,
+Hàng hóa: danh sách,cot,Nhóm hàng,web/src/trang/HangHoa.tsx,Nhóm,/hang-hoa,
+Hàng hóa: danh sách,cot,Thời gian tạo,web/src/trang/HangHoa.tsx,Ngày tạo,/hang-hoa,
+Hàng hóa: danh sách,cot,Đơn vị,web/src/trang/HangHoa.tsx,Đơn vị,/hang-hoa,
+Hàng hóa: danh sách,cot,Giá trị tồn,web/src/trang/HangHoa.tsx,Giá trị tồn,/hang-hoa,
+Hàng hóa: danh sách,cot,Thuộc tính,web/src/trang/HangHoa.tsx,Thuộc tính,/hang-hoa,
+Hàng hóa: danh sách,cot,Trọng lượng,web/src/trang/HangHoa.tsx,Trọng lượng,/hang-hoa,
+Hàng hóa: danh sách,cot,Tích điểm,web/src/trang/HangHoa.tsx,Tích điểm,/hang-hoa,
+Hàng hóa: danh sách,cot,Chi nhánh kinh doanh,web/src/trang/HangHoa.tsx,Chi nhánh kinh doanh,/hang-hoa,
+Hàng hóa: danh sách,cot,Mẫu ghi chú,web/src/trang/HangHoa.tsx,Mẫu ghi chú,/hang-hoa,
+Hàng hóa: danh sách,cot,Mô tả,web/src/trang/HangHoa.tsx,Mô tả,/hang-hoa,
+Hàng hóa: danh sách,loc,Tồn kho,web/src/trang/HangHoa.tsx,Tồn kho,/hang-hoa,
+Hàng hóa: danh sách,loc,Loại hàng,web/src/trang/HangHoa.tsx,Loại,/hang-hoa,
+Hàng hóa: danh sách,loc,Thương hiệu,web/src/trang/HangHoa.tsx,Thương hiệu,/hang-hoa,
+Hàng hóa: danh sách,loc,Vị trí,web/src/trang/HangHoa.tsx,Vị trí,/hang-hoa,
+Hàng hóa: danh sách,loc,Trạng thái,web/src/trang/HangHoa.tsx,Trạng thái,/hang-hoa,
+Hàng hóa: danh sách,viec,Nhập từ Excel,web/src/trang/HangHoa.tsx,Nhập từ Excel,/hang-hoa,
+Hàng hóa: danh sách,viec,Xuất Excel,web/src/ui.tsx,Xuất file,/hang-hoa,
+Hàng hóa: danh sách,viec,In tem mã,web/src/trang/HangHoa.tsx,In tem,/hang-hoa,dòng XOTHU
+Hàng hóa: danh sách,viec,Sao chép,web/src/trang/HangHoa.tsx,Sao chép,/hang-hoa,dòng XOTHU
+Hàng hóa: thêm và sửa,o,Ảnh thứ hai đến thứ năm,web/src/trang/FormHang.tsx,Thêm ảnh khác,/hang-hoa,dòng XOTHU > nút Sửa
+Hàng hóa: thêm và sửa,o,Trọng lượng,web/src/trang/FormHang.tsx,"Trọng lượng, tính bằng gam",/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Thuộc tính (tên và giá trị),web/src/trang/FormHang.tsx,Tên thuộc tính,/hang-hoa,nút Thêm hàng > nút Thêm thuộc tính
+Hàng hóa: thêm và sửa,o,Bán trực tiếp,web/src/trang/FormHang.tsx,Bán trực tiếp,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Bán trực tiếp từng đơn vị,web/src/trang/FormHang.tsx,Bán lẻ theo,/hang-hoa,nút Thêm hàng > nút Thêm đơn vị
+Hàng hóa: thêm và sửa,o,Tích điểm hay không tích điểm,web/src/trang/FormHang.tsx,Tích điểm cho khách,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,"Mẫu ghi chú khi bán, đặt hàng",web/src/trang/FormHang.tsx,"Mẫu ghi chú khi bán, đặt hàng",/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Chi nhánh kinh doanh,web/src/trang/FormHang.tsx,Chi nhánh kinh doanh,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Đặt giá theo từng bảng giá ngay trong hàng,web/src/trang/FormHang.tsx,Giá theo bảng giá,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,xem,"Khách đặt, đặt nhà cung cấp theo chi nhánh",web/src/trang/HangHoa.tsx,Đặt nhà cung cấp,/hang-hoa,dòng XOTHU > tab Tồn theo chi nhánh
+Hàng hóa: thêm và sửa,o,Mã hàng,web/src/trang/FormHang.tsx,Mã hàng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Mã vạch,web/src/trang/FormHang.tsx,Mã vạch,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Tên hàng,web/src/trang/FormHang.tsx,Tên hàng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Nhóm hàng,web/src/trang/FormHang.tsx,Nhóm hàng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Thương hiệu,web/src/trang/FormHang.tsx,Thương hiệu,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Vị trí,web/src/trang/FormHang.tsx,Vị trí để hàng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Giá vốn,web/src/trang/FormHang.tsx,Giá vốn ban đầu,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Giá bán,web/src/trang/FormHang.tsx,Giá bán,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Tồn kho ban đầu,web/src/trang/FormHang.tsx,Tồn kho ban đầu,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Định mức tồn thấp nhất,web/src/trang/FormHang.tsx,Báo khi tồn dưới,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Định mức tồn cao nhất,web/src/trang/FormHang.tsx,Báo khi tồn trên,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Mô tả,web/src/trang/FormHang.tsx,Mô tả,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,"Theo dõi lô, hạn dùng, serial",web/src/trang/FormHang.tsx,Theo dõi tồn kho theo,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Đơn vị tính,web/src/trang/FormHang.tsx,Đơn vị cơ bản,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Hàng sản xuất,web/src/trang/FormHang.tsx,"Hàng tự sản xuất, đóng gói từ nguyên liệu khác",/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Bảo hành,web/src/trang/FormHang.tsx,"Bảo hành mấy tháng, để 0 nếu không có",/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Bảo trì,web/src/trang/FormHang.tsx,Nhắc bảo trì mỗi mấy tháng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Thuế GTGT,web/src/trang/FormHang.tsx,Thuế suất GTGT,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Đơn vị quy đổi,web/src/trang/FormHang.tsx,Thêm đơn vị,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,o,Hàng thành phần của combo,web/src/trang/FormHang.tsx,Combo gồm những hàng nào,/hang-hoa,"nút Thêm hàng > chọn Loại = Combo, gồm nhiều hàng"
+Hàng hóa: thêm và sửa,o,Trọng lượng của combo,web/src/trang/FormHang.tsx,"Trọng lượng, tính bằng gam",/hang-hoa,"nút Thêm hàng > chọn Loại = Combo, gồm nhiều hàng"
+Hàng hóa: thêm và sửa,o,Hàng cùng loại,web/src/trang/FormHang.tsx,"Là một màu, cỡ, kiểu khác của cùng mẫu hàng",/hang-hoa,dòng XOTHU > nút Sao chép
+Hàng hóa: thêm và sửa,o,Ảnh thứ nhất,web/src/trang/FormHang.tsx,Thêm ảnh hàng,/hang-hoa,nút Thêm hàng
+Hàng hóa: thêm và sửa,xem,Tích điểm,web/src/trang/FormHang.tsx,Tích điểm,/hang-hoa,dòng XOTHU > tab Tồn theo chi nhánh
+Hàng hóa: thêm và sửa,xem,Thẻ kho,web/src/trang/HangHoa.tsx,Thẻ kho,/hang-hoa,dòng XOTHU > tab Tồn theo chi nhánh
+Hàng hóa: thêm và sửa,xem,Tồn kho theo chi nhánh,web/src/trang/HangHoa.tsx,Tồn theo chi nhánh,/hang-hoa,dòng XOTHU > tab Tồn theo chi nhánh
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Nhóm cha (nhiều cấp),web/src/trang/NhomHang.tsx,Nhóm cha,/thiet-lap/nhom-hang,nút Thêm nhóm hàng
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Danh mục thuộc tính,web/src/trang/NhomHang.tsx,Thuộc tính,/thiet-lap/nhom-hang,nút Thêm nhóm hàng
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Danh mục đơn vị tính,web/src/trang/NhomHang.tsx,Đơn vị tính,/thiet-lap/nhom-hang,nút Thêm nhóm hàng
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Tên nhóm,web/src/trang/NhomHang.tsx,Tên,/thiet-lap/nhom-hang,nút Thêm nhóm hàng
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Danh mục thương hiệu,web/src/trang/NhomHang.tsx,Thương hiệu,/thiet-lap/nhom-hang,
+"Nhóm hàng, thương hiệu, vị trí, thuộc tính",o,Danh mục vị trí,web/src/trang/NhomHang.tsx,Vị trí để hàng,/thiet-lap/nhom-hang,
+Thiết lập giá,cot,Tồn kho,web/src/trang/BangGia.tsx,Tồn kho,/bang-gia,
+Thiết lập giá,cot,Giá nhập cuối,web/src/trang/BangGia.tsx,Giá nhập cuối,/bang-gia,
+Thiết lập giá,loc,Nhiều bảng giá cạnh nhau,web/src/trang/BangGia.tsx,Xem cạnh nhau,/bang-gia,
+Thiết lập giá,loc,Nhóm hàng,web/src/trang/BangGia.tsx,Nhóm hàng,/bang-gia,
+Thiết lập giá,loc,Tồn kho,web/src/trang/BangGia.tsx,Tồn kho,/bang-gia,
+Thiết lập giá,loc,"Giá bán so với giá vốn, giá nhập cuối",web/src/trang/BangGia.tsx,So giá bán,/bang-gia,
+Thiết lập giá,viec,Đổi giá hàng loạt theo công thức,web/src/trang/BangGia.tsx,Đổi giá hàng loạt,/bang-gia,
+Thiết lập giá,cot,Mã hàng,web/src/trang/BangGia.tsx,Mã hàng,/bang-gia,
+Thiết lập giá,cot,Tên hàng,web/src/trang/BangGia.tsx,Tên hàng,/bang-gia,
+Thiết lập giá,cot,Giá vốn,web/src/trang/BangGia.tsx,Giá vốn,/bang-gia,
+Thiết lập giá,cot,Giá chung,web/src/trang/BangGia.tsx,Giá chung,/bang-gia,
+Thiết lập giá,cot,Đơn vị tính,web/src/trang/BangGia.tsx,Đơn vị,/bang-gia,
+Thiết lập giá,loc,Bảng giá,web/src/trang/BangGia.tsx,Bảng giá,/bang-gia,
+Thiết lập giá,loc,Tìm hàng,web/src/trang/BangGia.tsx,Tìm hàng,/bang-gia,
+Nhà cung cấp,cot,Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Địa chỉ,web/src/trang/DoiTac.tsx,Địa chỉ,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Khu vực,web/src/trang/DoiTac.tsx,"Tỉnh, thành phố",/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,"Phường, xã",web/src/trang/DoiTac.tsx,"Phường, xã",/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Công ty,web/src/trang/DoiTac.tsx,Tên công ty,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Số căn cước,web/src/trang/DoiTac.tsx,Số căn cước,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Người tạo,web/src/trang/DoiTac.tsx,Người tạo,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Ngày tạo,web/src/trang/DoiTac.tsx,Ngày tạo,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Tổng mua,web/src/trang/DoiTac.tsx,Tổng mua,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Trạng thái,web/src/trang/DoiTac.tsx,Trạng thái,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,"Nợ từ, đến tự nhập",web/src/trang/LocDoiTac.tsx,Nợ từ,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Nhóm nhà cung cấp,web/src/trang/DoiTac.tsx,Nhóm nhà cung cấp,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,"Tổng mua từ, đến theo thời gian",web/src/trang/LocDoiTac.tsx,Tính từ ngày,/doi-tac/nha-cung-cap,
+Nhà cung cấp,o,Danh mục nhóm nhà cung cấp,web/src/trang/NhomNcc.tsx,Nhóm nhà cung cấp,/doi-tac/nha-cung-cap,nút Nhóm nhà cung cấp
+Nhà cung cấp,o,Khu vực,web/src/trang/OChung.tsx,"Tỉnh, thành phố",/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,"Phường, xã",web/src/trang/OChung.tsx,"Phường, xã",/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Tên công ty,web/src/trang/FormDoiTac.tsx,Tên công ty,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Số căn cước,web/src/trang/FormDoiTac.tsx,Số căn cước,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,cot,Mã,web/src/trang/DoiTac.tsx,Mã,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Tên,web/src/trang/DoiTac.tsx,Tên nhà cung cấp,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Điện thoại,web/src/trang/DoiTac.tsx,Điện thoại,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Nhóm,web/src/trang/DoiTac.tsx,Nhóm,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Nợ cần trả,web/src/trang/DoiTac.tsx,Nợ cần trả,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Tổng mua trừ trả hàng,web/src/trang/DoiTac.tsx,Tổng mua trừ trả,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Điện thoại 2,web/src/trang/DoiTac.tsx,Điện thoại 2,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Số ngày nợ,web/src/trang/DoiTac.tsx,Số ngày nợ,/doi-tac/nha-cung-cap,
+Nhà cung cấp,cot,Ngày giao dịch cuối,web/src/trang/DoiTac.tsx,Ngày giao dịch cuối,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Trạng thái,web/src/trang/DoiTac.tsx,Trạng thái,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Nợ theo mức có sẵn,web/src/trang/DoiTac.tsx,Công nợ,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Người tạo,web/src/trang/DoiTac.tsx,Người tạo,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Ngày tạo,web/src/trang/DoiTac.tsx,Ngày tạo,/doi-tac/nha-cung-cap,
+Nhà cung cấp,o,Tên,web/src/trang/DoiTac.tsx,Tên,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Mã,web/src/trang/DoiTac.tsx,Mã,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Điện thoại,web/src/trang/FormDoiTac.tsx,Số điện thoại,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Địa chỉ,web/src/trang/DoiTac.tsx,Địa chỉ,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,o,Điện thoại 2,web/src/trang/DoiTac.tsx,Điện thoại 2,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
+Nhà cung cấp,xem,Nợ cần trả,web/src/trang/DoiTac.tsx,Nợ cần trả,/doi-tac/nha-cung-cap,dòng NCCTHU
+Nhà cung cấp,xem,Lịch sử nhập,web/src/trang/DoiTac.tsx,Nhập hàng,/doi-tac/nha-cung-cap,dòng NCCTHU
+Nhà cung cấp,xem,Lịch sử trả,web/src/trang/DoiTac.tsx,Trả hàng nhập,/doi-tac/nha-cung-cap,dòng NCCTHU
+Khách hàng,cot,Loại khách,web/src/trang/DoiTac.tsx,Loại khách,/doi-tac/khach,
+Khách hàng,cot,Giới tính,web/src/trang/DoiTac.tsx,Giới tính,/doi-tac/khach,
+Khách hàng,cot,Ngày sinh,web/src/trang/DoiTac.tsx,Ngày sinh,/doi-tac/khach,
+Khách hàng,cot,Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/khach,
+Khách hàng,cot,Facebook,web/src/trang/DoiTac.tsx,Facebook,/doi-tac/khach,
+Khách hàng,cot,Công ty,web/src/trang/DoiTac.tsx,Tên công ty,/doi-tac/khach,
+Khách hàng,cot,Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/khach,
+Khách hàng,cot,Số căn cước,web/src/trang/DoiTac.tsx,Số căn cước,/doi-tac/khach,
+Khách hàng,cot,Địa chỉ,web/src/trang/DoiTac.tsx,Địa chỉ,/doi-tac/khach,
+Khách hàng,cot,Khu vực,web/src/trang/DoiTac.tsx,"Tỉnh, thành phố",/doi-tac/khach,
+Khách hàng,cot,"Phường, xã",web/src/trang/DoiTac.tsx,"Phường, xã",/doi-tac/khach,
+Khách hàng,cot,Người phụ trách,web/src/trang/DoiTac.tsx,Người phụ trách,/doi-tac/khach,
+Khách hàng,cot,Người tạo,web/src/trang/DoiTac.tsx,Người tạo,/doi-tac/khach,
+Khách hàng,cot,Ngày tạo,web/src/trang/DoiTac.tsx,Ngày tạo,/doi-tac/khach,
+Khách hàng,cot,Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/khach,
+Khách hàng,cot,Ngày giao dịch cuối,web/src/trang/DoiTac.tsx,Ngày giao dịch cuối,/doi-tac/khach,
+Khách hàng,cot,Số ngày nợ,web/src/trang/DoiTac.tsx,Số ngày nợ,/doi-tac/khach,
+Khách hàng,cot,Tổng bán,web/src/trang/DoiTac.tsx,Tổng bán,/doi-tac/khach,
+Khách hàng,cot,Điểm,web/src/trang/DoiTac.tsx,Điểm,/doi-tac/khach,
+Khách hàng,cot,Trạng thái,web/src/trang/DoiTac.tsx,Trạng thái,/doi-tac/khach,
+Khách hàng,loc,"Nợ từ, đến tự nhập",web/src/trang/LocDoiTac.tsx,Nợ từ,/doi-tac/khach,
+Khách hàng,loc,"Số ngày nợ từ, đến",web/src/trang/LocDoiTac.tsx,Số ngày nợ từ,/doi-tac/khach,
+Khách hàng,loc,"Tổng bán từ, đến theo thời gian",web/src/trang/LocDoiTac.tsx,Tính từ ngày,/doi-tac/khach,
+Khách hàng,loc,Ngày tạo,web/src/trang/LocDoiTac.tsx,Ngày tạo,/doi-tac/khach,
+Khách hàng,loc,Người tạo,web/src/trang/LocDoiTac.tsx,Người tạo,/doi-tac/khach,
+Khách hàng,loc,Người phụ trách,web/src/trang/LocDoiTac.tsx,Người phụ trách,/doi-tac/khach,
+Khách hàng,loc,Loại khách,web/src/trang/LocDoiTac.tsx,Loại khách,/doi-tac/khach,
+Khách hàng,loc,Giới tính,web/src/trang/LocDoiTac.tsx,Giới tính,/doi-tac/khach,
+Khách hàng,loc,Sinh nhật,web/src/trang/LocDoiTac.tsx,Sinh nhật,/doi-tac/khach,
+Khách hàng,loc,Ngày giao dịch cuối,web/src/trang/LocDoiTac.tsx,Ngày giao dịch cuối,/doi-tac/khach,
+Khách hàng,loc,Khu vực,web/src/trang/OChung.tsx,"Tỉnh, thành phố",/doi-tac/khach,
+Khách hàng,o,Điện thoại 2,web/src/trang/FormDoiTac.tsx,Điện thoại 2,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Sinh nhật,web/src/trang/FormDoiTac.tsx,Ngày sinh,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Giới tính,web/src/trang/FormDoiTac.tsx,Giới tính,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Facebook,web/src/trang/FormDoiTac.tsx,Facebook,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Ảnh,web/src/trang/FormDoiTac.tsx,Ảnh khách,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Khu vực,web/src/trang/OChung.tsx,"Tỉnh, thành phố",/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,"Phường, xã",web/src/trang/OChung.tsx,"Phường, xã",/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Nhiều nhóm,web/src/trang/FormDoiTac.tsx,Nhóm thêm,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Người phụ trách,web/src/trang/FormDoiTac.tsx,Người phụ trách,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,"Loại khách (cá nhân, doanh nghiệp)",web/src/trang/FormDoiTac.tsx,Loại khách,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Số căn cước,web/src/trang/FormDoiTac.tsx,Số căn cước,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Tên công ty,web/src/trang/FormDoiTac.tsx,Tên công ty,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Tên người mua,web/src/trang/FormDoiTac.tsx,Tên người mua,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Địa chỉ xuất hóa đơn,web/src/trang/FormDoiTac.tsx,Địa chỉ xuất hóa đơn,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,"Tỉnh, thành phố",web/src/trang/OChung.tsx,"Tỉnh, thành phố",/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,"Phường, xã",web/src/trang/OChung.tsx,"Phường, xã",/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Email nhận hóa đơn,web/src/trang/FormDoiTac.tsx,Email nhận hóa đơn,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Số hộ chiếu,web/src/trang/FormDoiTac.tsx,Số hộ chiếu,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Ngân hàng,web/src/trang/FormDoiTac.tsx,Ngân hàng,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Số tài khoản,web/src/trang/FormDoiTac.tsx,Số tài khoản,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Số điện thoại xuất hóa đơn,web/src/trang/FormDoiTac.tsx,Số điện thoại xuất hóa đơn,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,viec,Nhập khách từ Excel,web/src/trang/DoiTac.tsx,Nhập từ Excel,/doi-tac/khach,
+Khách hàng,viec,"Khách đồng thời là nhà cung cấp, cấn trừ nợ",web/src/trang/CanTru.tsx,Cấn trừ nợ,/doi-tac/khach,dòng KHTHU
+Khách hàng,viec,Địa chỉ nhận hàng nhiều nơi,web/src/trang/FormDoiTac.tsx,Nơi nhận hàng khác,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,cot,Mã,web/src/trang/DoiTac.tsx,Mã,/doi-tac/khach,
+Khách hàng,cot,Tên,web/src/trang/DoiTac.tsx,Tên khách hàng,/doi-tac/khach,
+Khách hàng,cot,Điện thoại,web/src/trang/DoiTac.tsx,Điện thoại,/doi-tac/khach,
+Khách hàng,cot,Nhóm,web/src/trang/DoiTac.tsx,Nhóm,/doi-tac/khach,
+Khách hàng,cot,Nợ hiện tại,web/src/trang/DoiTac.tsx,Nợ cần thu,/doi-tac/khach,
+Khách hàng,cot,Tổng bán trừ trả hàng,web/src/trang/DoiTac.tsx,Tổng bán trừ trả,/doi-tac/khach,
+Khách hàng,cot,Điện thoại 2,web/src/trang/DoiTac.tsx,Điện thoại 2,/doi-tac/khach,
+Khách hàng,loc,Nhóm,web/src/trang/DoiTac.tsx,Nhóm khách,/doi-tac/khach,
+Khách hàng,loc,Trạng thái,web/src/trang/DoiTac.tsx,Trạng thái,/doi-tac/khach,
+Khách hàng,loc,Nợ theo mức có sẵn,web/src/trang/DoiTac.tsx,Công nợ,/doi-tac/khach,
+Khách hàng,o,Tên,web/src/trang/DoiTac.tsx,Tên,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Mã,web/src/trang/DoiTac.tsx,Mã,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Điện thoại 1,web/src/trang/FormDoiTac.tsx,Số điện thoại,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Địa chỉ,web/src/trang/DoiTac.tsx,Địa chỉ,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Nhóm,web/src/trang/DoiTac.tsx,Nhóm,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,o,Nợ tối đa,web/src/trang/FormDoiTac.tsx,"Nợ tối đa, để 0 nếu không giới hạn",/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Tên công ty trên hóa đơn,web/src/trang/FormDoiTac.tsx,Tên công ty trên hóa đơn,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Mã số thuế trên hóa đơn,web/src/trang/FormDoiTac.tsx,Mã số thuế trên hóa đơn,/doi-tac/khach,nút Thêm khách hàng
+Khách hàng,hd,Số căn cước người mua,web/src/trang/FormDoiTac.tsx,Số căn cước người mua,/doi-tac/khach,nút Thêm khách hàng
+Nhóm khách,o,"Nhóm theo điều kiện (mua gần đây, lâu chưa quay lại, khách mới, sinh nhật tháng này, tự tạo)",web/src/trang/NhomDieuKien.tsx,Nhóm theo điều kiện,/nhom-khach,
+Nhóm khách,cot,Tên nhóm,web/src/trang/NhomKhach.tsx,Tên nhóm,/nhom-khach,
+Nhóm khách,cot,Giảm giá,web/src/trang/NhomKhach.tsx,Giảm giá,/nhom-khach,
+Nhóm khách,cot,Số khách,web/src/trang/NhomKhach.tsx,Số khách,/nhom-khach,
+Nhóm khách,cot,Bảng giá,web/src/trang/NhomKhach.tsx,Bảng giá,/nhom-khach,
+Nhóm khách,cot,Tự vào nhóm khi mua đủ,web/src/trang/NhomKhach.tsx,Tự vào nhóm khi mua đủ,/nhom-khach,
+Nhóm khách,cot,Ghi chú,web/src/trang/NhomKhach.tsx,Ghi chú,/nhom-khach,
+Khuyến mại,cot,Mã,web/src/trang/KhuyenMai.tsx,Mã,/khuyen-mai,
+Khuyến mại,cot,Hình thức,web/src/trang/KhuyenMai.tsx,Hình thức,/khuyen-mai,
+Khuyến mại,cot,Người tạo,web/src/trang/KhuyenMai.tsx,Người tạo,/khuyen-mai,
+Khuyến mại,cot,Ghi chú,web/src/trang/KhuyenMai.tsx,Ghi chú,/khuyen-mai,
+Khuyến mại,o,Mã,web/src/trang/FormKm.tsx,"Mã chương trình, bỏ trống thì tự đặt",/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Nhiều mức điều kiện,web/src/trang/FormKm.tsx,Thêm mức điều kiện,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Tặng hàng,web/src/trang/FormKm.tsx,Tìm món để tặng,/khuyen-mai,nút Thêm chương trình > chọn Hình thức = Tặng hàng
+Khuyến mại,o,Tặng voucher,web/src/trang/FormKm.tsx,Tặng một voucher của đợt,/khuyen-mai,nút Thêm chương trình > chọn Hình thức = Tặng voucher
+Khuyến mại,o,Hóa đơn và hàng hóa cùng lúc,web/src/trang/FormKm.tsx,"Hóa đơn cũng phải từ (đ), 0 là không cần",/khuyen-mai,nút Thêm chương trình > chọn Áp dụng cho = Một mặt hàng
+Khuyến mại,o,"Lịch theo tháng, ngày, thứ, giờ",web/src/trang/FormKm.tsx,Thứ trong tuần,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,"Áp dụng ngày, tuần, tháng sinh nhật",web/src/trang/FormKm.tsx,Sinh nhật khách,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Số lần mỗi khách,web/src/trang/FormKm.tsx,"Mỗi khách mấy lần, 0 là không giới hạn",/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Nhóm khách được áp dụng,web/src/trang/FormKm.tsx,Nhóm khách được hưởng,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Người bán được áp dụng,web/src/trang/FormKm.tsx,Người bán được áp dụng,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Ghi chú,web/src/trang/FormKm.tsx,Ghi chú,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,cot,Tên,web/src/trang/KhuyenMai.tsx,Tên chương trình,/khuyen-mai,
+Khuyến mại,cot,Hiệu lực,web/src/trang/KhuyenMai.tsx,Thời gian,/khuyen-mai,
+Khuyến mại,cot,Trạng thái,web/src/trang/KhuyenMai.tsx,Tình trạng,/khuyen-mai,
+Khuyến mại,cot,Áp dụng cho,web/src/trang/KhuyenMai.tsx,Áp dụng cho,/khuyen-mai,
+Khuyến mại,cot,Chi nhánh,web/src/trang/KhuyenMai.tsx,Chi nhánh,/khuyen-mai,
+Khuyến mại,o,Tên,web/src/trang/KhuyenMai.tsx,Tên chương trình,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Áp dụng cho,web/src/trang/KhuyenMai.tsx,Áp dụng cho,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Kiểu giảm,web/src/trang/FormKm.tsx,Kiểu giảm,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Từ ngày,web/src/ui.tsx,Từ ngày,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Đến ngày,web/src/trang/FormKm.tsx,Đến hết ngày,/khuyen-mai,nút Thêm chương trình
+Khuyến mại,o,Chi nhánh,web/src/trang/KhuyenMai.tsx,Chi nhánh,/khuyen-mai,nút Thêm chương trình
+Voucher,cot,Mã đợt,web/src/trang/Voucher.tsx,Mã đợt,/voucher,tab Đợt phát hành
+Voucher,cot,Từ ngày,web/src/trang/Voucher.tsx,Từ ngày,/voucher,
+Voucher,cot,Số lượng của đợt,web/src/trang/DotVoucher.tsx,Số lượng của đợt,/voucher,tab Đợt phát hành
+Voucher,cot,Người tạo,web/src/trang/Voucher.tsx,Người tạo,/voucher,
+Voucher,cot,Ghi chú,web/src/trang/Voucher.tsx,Ghi chú,/voucher,
+Voucher,cot,Trạng thái của đợt,web/src/trang/Voucher.tsx,Trạng thái của đợt,/voucher,tab Đợt phát hành
+Voucher,cot,Người mua,web/src/trang/Voucher.tsx,Người mua,/voucher,
+Voucher,cot,Ngày phát hành,web/src/trang/Voucher.tsx,Ngày phát hành,/voucher,
+Voucher,cot,Ngày sử dụng,web/src/trang/Voucher.tsx,Ngày sử dụng,/voucher,
+Voucher,cot,Giá bán,web/src/trang/Voucher.tsx,Giá bán,/voucher,
+Voucher,o,Mã đợt,web/src/trang/DotVoucher.tsx,"Mã đợt, bỏ trống thì tự đặt",/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,Hiệu lực N ngày kể từ ngày phát hành,web/src/trang/DotVoucher.tsx,Hiệu lực mấy ngày kể từ ngày phát hành,/voucher,tab Đợt phát hành > nút Thêm đợt > chọn Hạn dùng tính theo = Số ngày kể từ ngày phát hành
+Voucher,o,Trong đơn phải có hàng nào,web/src/trang/DotVoucher.tsx,"Tìm hàng, bỏ trống là hàng nào cũng được",/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,Ghi chú,web/src/trang/DotVoucher.tsx,Ghi chú,/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,Cho gộp nhiều voucher,web/src/trang/DotVoucher.tsx,Cho dùng nhiều voucher trên một hóa đơn,/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,"Nhóm khách, chi nhánh được áp dụng",web/src/trang/DotVoucher.tsx,Nhóm khách được dùng,/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,"Phát hành (tặng, bán) cho khách",web/src/trang/DotVoucher.tsx,"Bán cho khách, thu tiền ngay",/voucher,tab Đợt phát hành > nút Phát hành
+Voucher,cot,Tên đợt,web/src/trang/Voucher.tsx,Đợt,/voucher,
+Voucher,cot,Mệnh giá,web/src/trang/Voucher.tsx,Giảm,/voucher,
+Voucher,cot,Đến ngày,web/src/trang/Voucher.tsx,Hạn dùng,/voucher,
+Voucher,cot,Mã hóa đơn đã dùng,web/src/trang/Voucher.tsx,Dùng ở,/voucher,
+Voucher,o,Tên đợt,web/src/trang/Voucher.tsx,Tên đợt,/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,Mệnh giá,web/src/trang/Voucher.tsx,Giảm bao nhiêu tiền,/voucher,tab Đợt phát hành > nút Thêm đợt
+Voucher,o,Tổng tiền tối thiểu,web/src/trang/Voucher.tsx,Dùng cho hóa đơn từ,/voucher,tab Đợt phát hành > nút Thêm đợt
+Nhân viên,cot,Mã chấm công,web/src/trang/HoSoNhanVien.tsx,Mã chấm công,/nhan-vien/ho-so,
+Nhân viên,cot,Số căn cước,web/src/trang/HoSoNhanVien.tsx,Số căn cước,/nhan-vien/ho-so,
+Nhân viên,cot,Nợ và tạm ứng,web/src/trang/HoSoNhanVien.tsx,Nợ và tạm ứng,/nhan-vien/ho-so,
+Nhân viên,cot,Ghi chú,web/src/trang/HoSoNhanVien.tsx,Ghi chú,/nhan-vien/ho-so,
+Nhân viên,loc,Phòng ban,web/src/trang/HoSoNhanVien.tsx,Phòng ban,/nhan-vien/ho-so,
+Nhân viên,loc,Chức danh,web/src/trang/HoSoNhanVien.tsx,Chức danh,/nhan-vien/ho-so,
+Nhân viên,loc,Chi nhánh làm việc,web/src/trang/HoSoNhanVien.tsx,Chi nhánh làm việc,/nhan-vien/ho-so,
+Nhân viên,loc,Chi nhánh trả lương,web/src/trang/HoSoNhanVien.tsx,Chi nhánh trả lương,/nhan-vien/ho-so,
+Nhân viên,o,Ảnh,web/src/trang/HoSoNhanVien.tsx,Ảnh nhân viên,/nhan-vien/ho-so,sửa dòng NVTHU
+Nhân viên,o,Mã chấm công,web/src/trang/HoSoNhanVien.tsx,Mã chấm công,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Số căn cước,web/src/trang/HoSoNhanVien.tsx,Số căn cước,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Ngày sinh,web/src/trang/HoSoNhanVien.tsx,Ngày sinh,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Giới tính,web/src/trang/HoSoNhanVien.tsx,Giới tính,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Địa chỉ,web/src/trang/HoSoNhanVien.tsx,Địa chỉ,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,"Tỉnh, phường xã",web/src/trang/OChung.tsx,"Tỉnh, thành phố",/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Facebook,web/src/trang/HoSoNhanVien.tsx,Facebook,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Số tài khoản nhận lương,web/src/trang/HoSoNhanVien.tsx,Số tài khoản nhận lương,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Ngân hàng,web/src/trang/HoSoNhanVien.tsx,Ngân hàng,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Chủ tài khoản,web/src/trang/HoSoNhanVien.tsx,Chủ tài khoản,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Mẫu lương,web/src/trang/MucLuong.tsx,Mẫu lương,/nhan-vien/mau-luong,
+Nhân viên,cot,Mã,web/src/trang/HoSoNhanVien.tsx,Mã,/nhan-vien/ho-so,
+Nhân viên,cot,Tên,web/src/trang/HoSoNhanVien.tsx,Tên,/nhan-vien/ho-so,
+Nhân viên,cot,Điện thoại,web/src/trang/HoSoNhanVien.tsx,Điện thoại,/nhan-vien/ho-so,
+Nhân viên,cot,"Chức danh, phòng ban",web/src/trang/HoSoNhanVien.tsx,"Phòng ban, chức danh",/nhan-vien/ho-so,
+Nhân viên,cot,Email,web/src/trang/HoSoNhanVien.tsx,Email,/nhan-vien/ho-so,
+Nhân viên,cot,Ngày sinh,web/src/trang/HoSoNhanVien.tsx,Ngày sinh,/nhan-vien/ho-so,
+Nhân viên,cot,Chi nhánh trả lương,web/src/trang/HoSoNhanVien.tsx,Chi nhánh trả lương,/nhan-vien/ho-so,
+Nhân viên,o,Tên,web/src/trang/HoSoNhanVien.tsx,Tên nhân viên,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Mã,web/src/trang/HoSoNhanVien.tsx,Mã nhân viên,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Điện thoại,web/src/trang/HoSoNhanVien.tsx,Điện thoại,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Email,web/src/trang/HoSoNhanVien.tsx,Email,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Phòng ban,web/src/trang/HoSoNhanVien.tsx,Phòng ban,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Chức danh,web/src/trang/HoSoNhanVien.tsx,Chức danh,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Ngày bắt đầu,web/src/trang/HoSoNhanVien.tsx,Ngày vào làm,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Chi nhánh trả lương,web/src/trang/HoSoNhanVien.tsx,Chi nhánh trả lương,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Tài khoản đăng nhập,web/src/trang/HoSoNhanVien.tsx,"Tài khoản đăng nhập, để tính hoa hồng bán hàng",/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Ghi chú,web/src/trang/HoSoNhanVien.tsx,Ghi chú,/nhan-vien/ho-so,nút Thêm nhân viên
+Nhân viên,o,Lương chính,web/src/trang/MucLuong.tsx,Cách tính lương chính,/nhan-vien/ho-so,dòng NVTHU > nút Mức lương
+Nhân viên,o,Phụ cấp,web/src/trang/MucLuong.tsx,Phụ cấp,/nhan-vien/ho-so,dòng NVTHU > nút Mức lương
+Nhân viên,o,Giảm trừ,web/src/trang/MucLuong.tsx,Giảm trừ,/nhan-vien/ho-so,dòng NVTHU > nút Mức lương
+Nhân viên,o,Thưởng,web/src/trang/MucLuong.tsx,Thưởng theo doanh thu bán trong tháng,/nhan-vien/ho-so,dòng NVTHU > nút Mức lương
+Nhân viên,o,Hoa hồng,web/src/trang/MucLuong.tsx,Hoa hồng bán hàng,/nhan-vien/ho-so,dòng NVTHU > nút Mức lương
+"Lịch làm, chấm công, bảng lương, hoa hồng",o,Lương dự kiến trên lịch làm,web/src/trang/NhanVien.tsx,Lương dự kiến,/nhan-vien/lich,
+"Lịch làm, chấm công, bảng lương, hoa hồng",o,"Đếm đúng giờ, muộn, thiếu, chưa chấm, nghỉ",web/src/trang/DemCong.tsx,Đúng giờ,/nhan-vien/lich,
+"Lịch làm, chấm công, bảng lương, hoa hồng",xem,"Bảng lương có mã, tên",web/src/trang/Luong.tsx,Mã bảng lương,/nhan-vien/luong,
+"Lịch làm, chấm công, bảng lương, hoa hồng",xem,"Trạng thái tạm tính, đã chốt, đã hủy",web/src/trang/Luong.tsx,Tạm tính,/nhan-vien/luong,
+"Lịch làm, chấm công, bảng lương, hoa hồng",o,Giá vốn và lợi nhuận tạm tính trên bảng hoa hồng,web/src/trang/Luong.tsx,Lợi nhuận tạm tính,/nhan-vien/hoa-hong,nút Thêm bảng hoa hồng
+"Lịch làm, chấm công, bảng lương, hoa hồng",cot,Đã trả,web/src/trang/Luong.tsx,Đã trả,/nhan-vien/luong,
+"Lịch làm, chấm công, bảng lương, hoa hồng",cot,Tổng lương,web/src/trang/Luong.tsx,Thực nhận,/nhan-vien/luong,
+"Lịch làm, chấm công, bảng lương, hoa hồng",cot,Còn cần trả,web/src/trang/Luong.tsx,Còn phải trả,/nhan-vien/luong,
+"Lịch làm, chấm công, bảng lương, hoa hồng",xem,"Mã, đơn vị của hàng trong bảng hoa hồng",web/src/trang/Luong.tsx,", đơn vị",/nhan-vien/hoa-hong,nút Thêm bảng hoa hồng > gõ Thêm mức cho một mặt hàng = xo nhua thu > gợi ý
+"Chi nhánh, người dùng",o,Số người dùng của chi nhánh,web/src/trang/ThietLap.tsx,Người dùng,/thiet-lap/chi-nhanh,
+"Chi nhánh, người dùng",cot,Tên chi nhánh,web/src/trang/ThietLap.tsx,Tên chi nhánh,/thiet-lap/chi-nhanh,
+"Chi nhánh, người dùng",cot,Địa chỉ,web/src/trang/ThietLap.tsx,Địa chỉ,/thiet-lap/chi-nhanh,
+"Chi nhánh, người dùng",cot,Điện thoại,web/src/trang/ThietLap.tsx,Số điện thoại,/thiet-lap/chi-nhanh,
+"Chi nhánh, người dùng",cot,Trạng thái,web/src/trang/ThietLap.tsx,Trạng thái,/thiet-lap/chi-nhanh,
+"Chi nhánh, người dùng",cot,Tên hiển thị,web/src/trang/ThietLap.tsx,Tên,/thiet-lap/nguoi-dung,
+"Chi nhánh, người dùng",cot,Tên đăng nhập,web/src/trang/NguoiDung.tsx,Tên đăng nhập,/thiet-lap/nguoi-dung,
+"Chi nhánh, người dùng",cot,Vai trò,web/src/trang/NguoiDung.tsx,Vai trò chung,/thiet-lap/nguoi-dung,
+"Chi nhánh, người dùng",cot,Trạng thái người dùng,web/src/trang/ThietLap.tsx,Trạng thái,/thiet-lap/nguoi-dung,
+Kiểm kho,cot,Tổng số thực tế,web/src/trang/CotPhieu.tsx,Tổng số thực tế,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Tổng số lệch,web/src/trang/CotPhieu.tsx,Tổng số lệch,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Số lệch tăng,web/src/trang/CotPhieu.tsx,Số lệch tăng,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Giá trị lệch tăng,web/src/trang/CotPhieu.tsx,Giá trị lệch tăng,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Số lệch giảm,web/src/trang/CotPhieu.tsx,Số lệch giảm,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Giá trị lệch giảm,web/src/trang/CotPhieu.tsx,Giá trị lệch giảm,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Ngày cân bằng,web/src/trang/CotPhieu.tsx,Ngày cân bằng,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Người cân bằng,web/src/trang/CotPhieu.tsx,Người cân bằng,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/KK,mọi thời gian
+Kiểm kho,o,"Lọc tất cả, khớp, lệch, chưa kiểm",web/src/trang/LapPhieu.tsx,Chưa kiểm,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,o,Giá trị lệch từng dòng,web/src/trang/LapPhieu.tsx,Giá trị lệch,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,o,Thêm hàng từ Excel,web/src/trang/LapPhieu.tsx,Thêm hàng từ Excel,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,o,Người kiểm,web/src/trang/ChiTietPhieu.tsx,Người kiểm,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Tổng giá trị lệch,web/src/trang/CotPhieu.tsx,Giá trị lệch,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Giá trị thực tế,web/src/trang/CotPhieu.tsx,Giá trị thực tế,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Người kiểm,web/src/trang/CotPhieu.tsx,Người kiểm,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Ngày tạo,web/src/ui.tsx,Thời gian,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Người kiểm,web/src/trang/Phieu.tsx,Người kiểm,/phieu/KK,mọi thời gian
+Kiểm kho,o,Tồn kho,web/src/trang/LapPhieu.tsx,Tồn trên sổ,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,o,Thực tế,web/src/trang/LapPhieu.tsx,Đếm được,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,o,Số lệch,web/src/trang/LapPhieu.tsx,Lệch,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,xem,Kiểm gần đây,web/src/trang/LapPhieu.tsx,Kiểm gần đây,/phieu/KK/lap,tìm hàng xo nhua thu
+Kiểm kho,xem,Giá trị lệch,web/src/trang/ChiTietPhieu.tsx,Giá trị lệch,/phieu/KK,mọi thời gian > dòng KK0
+Kiểm kho,xem,Người kiểm,web/src/trang/ChiTietPhieu.tsx,Người kiểm,/phieu/KK,mọi thời gian > dòng KK0
+Kiểm kho,xem,Người tạo,web/src/trang/ChiTietPhieu.tsx,Người tạo,/phieu/KK,mọi thời gian > dòng KK0
+Chuyển hàng,cot,Ngày nhận,web/src/trang/CotPhieu.tsx,Ngày nhận,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Người nhận,web/src/trang/CotPhieu.tsx,Người nhận,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Tổng số lượng chuyển,web/src/trang/CotPhieu.tsx,Tổng số lượng chuyển,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Tổng số lượng nhận,web/src/trang/CotPhieu.tsx,Tổng số lượng nhận,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Giá trị nhận,web/src/trang/CotPhieu.tsx,Giá trị nhận,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Chuyển đi hay nhận về,web/src/trang/Phieu.tsx,Chuyển đi hay nhận về,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Theo ngày chuyển hay ngày nhận,web/src/trang/Phieu.tsx,Tính ngày theo,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Tình trạng nhận khớp hay lệch,web/src/trang/Phieu.tsx,Tình trạng nhận,/phieu/CH,mọi thời gian
+Chuyển hàng,o,Tồn kho nơi nhận,web/src/trang/LapPhieu.tsx,Tồn nơi nhận,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Giá trị chuyển từng dòng,web/src/trang/LapPhieu.tsx,Giá trị chuyển,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Số lượng nhận khác số chuyển,web/src/trang/HopPhieu.tsx,Số thực nhận,/phieu/CH,chi nhánh Chi nhánh Ngoại thành > mọi thời gian > dòng CH0 > nút Nhận hàng
+Chuyển hàng,o,Số lệch,web/src/trang/HopPhieu.tsx,Số lệch,/phieu/CH,chi nhánh Chi nhánh Ngoại thành > mọi thời gian > dòng CH0 > nút Nhận hàng
+Chuyển hàng,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Từ chi nhánh,web/src/trang/CotPhieu.tsx,Từ chi nhánh,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Đến chi nhánh,web/src/trang/CotPhieu.tsx,Đến chi nhánh,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Giá trị chuyển,web/src/trang/CotPhieu.tsx,Giá trị chuyển,/phieu/CH,mọi thời gian
+Chuyển hàng,cot,Ngày chuyển,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/CH,mọi thời gian
+Chuyển hàng,o,Số lượng chuyển,web/src/trang/LapPhieu.tsx,Số lượng,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Tồn kho nơi chuyển,web/src/trang/LapPhieu.tsx,Tồn kho,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Chuyển đến chi nhánh,web/src/trang/LapPhieu.tsx,Chuyển đến chi nhánh,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Người chuyển,web/src/trang/ChiTietPhieu.tsx,Người chuyển,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,o,Giá vốn từng dòng,web/src/trang/LapPhieu.tsx,Giá vốn,/phieu/CH/lap,tìm hàng xo nhua thu
+Chuyển hàng,xem,Giá vốn từng dòng,web/src/trang/ChiTietPhieu.tsx,Giá vốn,/phieu/CH,mọi thời gian > dòng CH0
+Chuyển hàng,xem,Giá trị chuyển,web/src/trang/ChiTietPhieu.tsx,Giá trị chuyển,/phieu/CH,mọi thời gian > dòng CH0
+Xuất hủy,cot,Người xuất hủy,web/src/trang/CotPhieu.tsx,Người xuất hủy,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/XH,mọi thời gian
+Xuất hủy,o,Giá vốn từng dòng,web/src/trang/LapPhieu.tsx,Giá vốn,/phieu/XH/lap,tìm hàng xo nhua thu
+Xuất hủy,o,Giá trị hủy từng dòng,web/src/trang/LapPhieu.tsx,Giá trị hủy,/phieu/XH/lap,tìm hàng xo nhua thu
+Xuất hủy,o,Người xuất hủy,web/src/trang/ChiTietPhieu.tsx,Người xuất hủy,/phieu/XH/lap,tìm hàng xo nhua thu
+Xuất hủy,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Tổng giá trị hủy,web/src/trang/CotPhieu.tsx,Tổng giá trị hủy,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Lý do,web/src/trang/CotPhieu.tsx,Lý do,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Người xuất hủy,web/src/trang/Phieu.tsx,Người xuất hủy,/phieu/XH,mọi thời gian
+Xuất hủy,o,Số lượng hủy,web/src/trang/LapPhieu.tsx,Số lượng,/phieu/XH/lap,tìm hàng xo nhua thu
+Xuất hủy,o,Lý do,web/src/trang/LapPhieu.tsx,Lý do xuất,/phieu/XH/lap,tìm hàng xo nhua thu
+Xuất dùng nội bộ,xem,Cả màn hình này,web/src/trang/ChiTietPhieu.tsx,Xuất dùng nội bộ,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Loại xuất,web/src/trang/CotPhieu.tsx,Loại xuất,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Tổng giá trị,web/src/trang/CotPhieu.tsx,Tổng giá trị,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Người xuất,web/src/trang/CotPhieu.tsx,Người xuất,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Người nhận,web/src/trang/CotPhieu.tsx,Người nhận,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,o,Loại xuất,web/src/trang/LapPhieu.tsx,Loại xuất,/phieu/XN/lap,tìm hàng xo nhua thu
+Xuất dùng nội bộ,o,Người nhận,web/src/trang/LapPhieu.tsx,Người nhận,/phieu/XN/lap,tìm hàng xo nhua thu
+Xuất dùng nội bộ,o,Số lượng xuất,web/src/trang/LapPhieu.tsx,Số lượng,/phieu/XN/lap,tìm hàng xo nhua thu
+Xuất dùng nội bộ,o,"Giá vốn, giá trị xuất",web/src/trang/LapPhieu.tsx,Giá trị xuất,/phieu/XN/lap,tìm hàng xo nhua thu
+Xuất dùng nội bộ,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Người xuất,web/src/trang/Phieu.tsx,Người xuất,/phieu/XN,mọi thời gian
+Đặt hàng nhập,cot,Mã phiếu nhập,web/src/trang/CotPhieu.tsx,Mã phiếu nhập,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Ngày cập nhật,web/src/trang/CotPhieu.tsx,Ngày cập nhật,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Số ngày chờ,web/src/trang/CotPhieu.tsx,Số ngày chờ,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Người đặt,web/src/trang/CotPhieu.tsx,Người đặt,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Tổng số lượng,web/src/trang/CotPhieu.tsx,Tổng số lượng,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tổng tiền hàng,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Tiền đã trả nhà cung cấp,web/src/trang/CotPhieu.tsx,Tiền đã trả nhà cung cấp,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Người đặt,web/src/trang/Phieu.tsx,Người đặt,/phieu/DN,mọi thời gian
+Đặt hàng nhập,o,"Thương hiệu, tồn kho từng dòng",web/src/trang/LapPhieu.tsx,Tồn kho,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Thuế GTGT của nhà cung cấp (%),web/src/trang/LapPhieu.tsx,Thuế GTGT (%),/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Giá nhập đã gồm thuế,web/src/trang/LapPhieu.tsx,Giá nhập đã gồm thuế,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Người đặt,web/src/trang/ChiTietPhieu.tsx,Người đặt,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Nhà cung cấp,web/src/trang/CotPhieu.tsx,Nhà cung cấp,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Ngày nhập dự kiến,web/src/trang/CotPhieu.tsx,Hẹn giao,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Tổng tiền,web/src/trang/CotPhieu.tsx,Tổng cộng,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/DN,mọi thời gian
+Đặt hàng nhập,o,Số lượng,web/src/trang/LapPhieu.tsx,Số lượng,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Giá chưa thuế,web/src/trang/LapPhieu.tsx,Giá chưa thuế,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Giảm giá từng dòng,web/src/trang/LapPhieu.tsx,Giảm giá,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Giảm giá cả phiếu,web/src/trang/LapPhieu.tsx,Giảm giá cả phiếu,/phieu/DN/lap,tìm hàng xo nhua thu
+Đặt hàng nhập,o,Hẹn giao,web/src/trang/LapPhieu.tsx,Hẹn giao ngày,/phieu/DN/lap,tìm hàng xo nhua thu
+Nhập hàng,cot,Mã đặt hàng nhập,web/src/trang/CotPhieu.tsx,Mã đặt hàng nhập,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Mã trả hàng nhập,web/src/trang/CotPhieu.tsx,Mã trả hàng nhập,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Ngày cập nhật,web/src/trang/CotPhieu.tsx,Ngày cập nhật,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Mã nhà cung cấp,web/src/trang/CotPhieu.tsx,Mã nhà cung cấp,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Người nhập,web/src/trang/CotPhieu.tsx,Người nhập,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Tổng số lượng,web/src/trang/CotPhieu.tsx,Tổng số lượng,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Số hóa đơn đầu vào,web/src/trang/CotPhieu.tsx,Số hóa đơn đầu vào,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Người nhập,web/src/trang/Phieu.tsx,Người nhập,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Số hóa đơn đầu vào,web/src/trang/Phieu.tsx,Số hóa đơn đầu vào,/phieu/PN,mọi thời gian
+Nhập hàng,xem,"Giá vốn, giá bán, tồn hiện tại từng dòng",web/src/trang/LapPhieu.tsx,Giá bán,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,Người nhập,web/src/trang/ChiTietPhieu.tsx,Người nhập,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,"Danh mục chi phí nhập, chọn nhiều khoản",web/src/trang/KhoanPhu.tsx,Tách thành nhiều khoản,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Nhà cung cấp,web/src/trang/CotPhieu.tsx,Nhà cung cấp,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tiền hàng,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Cần trả,web/src/trang/CotPhieu.tsx,Tổng cộng,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Đã trả,web/src/trang/CotPhieu.tsx,Đã thanh toán,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/PN,mọi thời gian
+Nhập hàng,o,Số lượng,web/src/trang/LapPhieu.tsx,Số lượng,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,Giảm giá từng dòng,web/src/trang/LapPhieu.tsx,Giảm giá,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,Giảm giá cả phiếu,web/src/trang/LapPhieu.tsx,Giảm giá cả phiếu,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,Số hóa đơn đầu vào,web/src/trang/LapPhieu.tsx,Số hóa đơn của nhà cung cấp,/phieu/PN/lap,tìm hàng xo nhua thu
+Nhập hàng,o,Trả ngay,web/src/trang/LapPhieu.tsx,Trả ngay,/phieu/PN/lap,tìm hàng xo nhua thu
+Trả hàng nhập,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Người trả,web/src/trang/CotPhieu.tsx,Người trả,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Tổng số lượng,web/src/trang/CotPhieu.tsx,Tổng số lượng,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Số mặt hàng,web/src/trang/CotPhieu.tsx,Số mặt hàng,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tổng tiền hàng,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Người trả,web/src/trang/Phieu.tsx,Người trả,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Mã nhập hàng,web/src/trang/CotPhieu.tsx,Theo phiếu,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Nhà cung cấp,web/src/trang/CotPhieu.tsx,Nhà cung cấp,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Nhà cung cấp cần trả,web/src/trang/CotPhieu.tsx,Tổng cộng,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Đã trả,web/src/trang/CotPhieu.tsx,Đã thanh toán,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/TN,mọi thời gian
+Trả hàng nhập,xem,Theo phiếu,web/src/trang/ChiTietPhieu.tsx,Theo phiếu,/phieu/TN,mọi thời gian > dòng TN0
+Đặt hàng,cot,Mã hóa đơn,web/src/trang/CotPhieu.tsx,Mã hóa đơn,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Ngày cập nhật,web/src/trang/CotPhieu.tsx,Ngày cập nhật,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Số ngày chờ,web/src/trang/CotPhieu.tsx,Số ngày chờ,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Mã khách,web/src/trang/CotPhieu.tsx,Mã khách,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Điện thoại,web/src/trang/CotPhieu.tsx,Điện thoại,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Địa chỉ,web/src/trang/CotPhieu.tsx,Địa chỉ,/phieu/DH,mọi thời gian
+Đặt hàng,cot,"Khu vực, phường xã",web/src/trang/CotPhieu.tsx,"Khu vực, phường xã",/phieu/DH,mọi thời gian
+Đặt hàng,cot,Ngày sinh,web/src/trang/CotPhieu.tsx,Ngày sinh,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Người nhận đặt,web/src/trang/CotPhieu.tsx,Người nhận đặt,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Kênh bán,web/src/trang/CotPhieu.tsx,Kênh bán,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tổng tiền hàng,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Người nhận đặt,web/src/trang/Phieu.tsx,Người nhận đặt,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Phương thức thanh toán,web/src/trang/Phieu.tsx,Phương thức thanh toán,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Kênh bán,web/src/trang/Phieu.tsx,Kênh bán,/phieu/DH,mọi thời gian
+Đặt hàng,o,Kênh bán,web/src/trang/HopBan.tsx,Kênh bán,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,"Người nhận, điện thoại, địa chỉ giao ghi trên đơn",web/src/trang/HopBan.tsx,"Nơi giao, bên giao, gói hàng ghi trên đơn",/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,cot,Mã đơn,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Khách,web/src/trang/CotPhieu.tsx,Khách hàng,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Thời gian giao,web/src/trang/CotPhieu.tsx,Hẹn giao,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Khách cần trả,web/src/trang/CotPhieu.tsx,Tổng cộng,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Khách đã trả,web/src/trang/CotPhieu.tsx,Đã đặt cọc,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/DH,mọi thời gian
+Đặt hàng,o,Dự kiến giao,web/src/trang/HopBan.tsx,Hẹn giao ngày,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Tiền cọc,web/src/trang/HopBan.tsx,Tiền cọc,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Nhận cọc bằng,web/src/trang/HopBan.tsx,Nhận cọc bằng,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Người nhận,web/src/trang/CotPhieu.tsx,Người nhận,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Điện thoại người nhận,web/src/trang/HopBan.tsx,Điện thoại người nhận,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Địa chỉ giao,web/src/trang/HopBan.tsx,Địa chỉ giao,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Bên giao,web/src/trang/HopBan.tsx,Bên giao hàng,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Phí trả bên giao,web/src/trang/HopBan.tsx,Phí cửa hàng trả bên giao,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Mã vận đơn,web/src/trang/CotPhieu.tsx,Mã vận đơn,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Dịch vụ giao,web/src/trang/OGiao.tsx,Dịch vụ giao,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Người giao,web/src/trang/OGiao.tsx,Người giao,/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Trọng lượng,web/src/trang/OGiao.tsx,Trọng lượng (gam),/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Kích thước,web/src/trang/OGiao.tsx,Kích thước (cm),/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,o,Khai giá,web/src/trang/OGiao.tsx,Khai giá (đồng),/ban-hang,"tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường"
+Đặt hàng,xem,Giao đến,web/src/trang/ChiTietPhieu.tsx,Giao đến,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Bên giao,web/src/trang/ChiTietPhieu.tsx,Bên giao,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Phí trả bên giao,web/src/trang/ChiTietPhieu.tsx,Phí trả bên giao,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Mã vận đơn,web/src/trang/ChiTietPhieu.tsx,Mã vận đơn,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Dịch vụ giao,web/src/giao.ts,Dịch vụ,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Người giao,web/src/giao.ts,Người giao,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Trọng lượng,web/src/giao.ts,Trọng lượng,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Kích thước,web/src/giao.ts,Kích thước,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Khai giá,web/src/giao.ts,Khai giá,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Bảng giá,web/src/trang/ChiTietPhieu.tsx,Bảng giá đã dùng,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Giá trước thuế,web/src/trang/ChiTietPhieu.tsx,Giá chưa thuế,/phieu/DH,mọi thời gian > dòng DH0
+Đặt hàng,xem,Giá sau thuế,web/src/trang/ChiTietPhieu.tsx,Đơn giá đã gồm thuế,/phieu/DH,mọi thời gian > dòng DH0
+Hóa đơn,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Ngày cập nhật,web/src/trang/CotPhieu.tsx,Ngày cập nhật,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Mã đặt hàng,web/src/trang/CotPhieu.tsx,Mã đặt hàng,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Mã trả hàng,web/src/trang/CotPhieu.tsx,Mã trả hàng,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Email,web/src/trang/CotPhieu.tsx,Email,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Mã khách,web/src/trang/CotPhieu.tsx,Mã khách,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Điện thoại,web/src/trang/CotPhieu.tsx,Điện thoại,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Địa chỉ,web/src/trang/CotPhieu.tsx,Địa chỉ,/phieu/HD,mọi thời gian
+Hóa đơn,cot,"Khu vực, phường xã",web/src/trang/CotPhieu.tsx,"Khu vực, phường xã",/phieu/HD,mọi thời gian
+Hóa đơn,cot,Ngày sinh,web/src/trang/CotPhieu.tsx,Ngày sinh,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Người bán,web/src/trang/CotPhieu.tsx,Người bán,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Kênh bán,web/src/trang/CotPhieu.tsx,Kênh bán,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Thời gian giao hàng,web/src/trang/CotPhieu.tsx,Thời gian giao hàng,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Thuế,web/src/trang/CotPhieu.tsx,Thuế,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Còn nợ,web/src/trang/CotPhieu.tsx,Còn nợ,/phieu/HD,mọi thời gian
+Hóa đơn,loc,"Người bán riêng, người tạo riêng",web/src/trang/Phieu.tsx,Người bán,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Trạng thái trả hàng,web/src/trang/Phieu.tsx,Trạng thái trả hàng,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Bảng giá,web/src/trang/Phieu.tsx,Bảng giá,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Có giao hàng hay không,web/src/trang/Phieu.tsx,Giao hàng,/phieu/HD,mọi thời gian
+Hóa đơn,xem,Bảng giá đã dùng,web/src/trang/ChiTietPhieu.tsx,Bảng giá đã dùng,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,"Lịch sử thanh toán có thời gian, người thu",web/src/trang/ChiTietPhieu.tsx,Lịch sử thanh toán,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Loại thu khác (tên từng khoản),web/src/trang/ChiTietPhieu.tsx,Thu khác,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,"Sửa ghi chú, người bán sau khi bán",web/src/trang/ChiTietPhieu.tsx,"Sửa ghi chú, người bán",/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,cot,Mã hóa đơn,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Khách,web/src/trang/CotPhieu.tsx,Khách hàng,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tiền hàng,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Khách cần trả,web/src/trang/CotPhieu.tsx,Khách phải trả,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Khách đã trả,web/src/trang/CotPhieu.tsx,Khách đã trả,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Bảng giá,web/src/trang/CotPhieu.tsx,Bảng giá,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Phương thức,web/src/trang/Phieu.tsx,Phương thức thanh toán,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Kênh bán,web/src/trang/Phieu.tsx,Kênh bán,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Công nợ,web/src/trang/Phieu.tsx,Công nợ,/phieu/HD,mọi thời gian
+Hóa đơn,xem,Giá trước thuế,web/src/trang/ChiTietPhieu.tsx,Giá chưa thuế,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Giá sau thuế,web/src/trang/ChiTietPhieu.tsx,Đơn giá đã gồm thuế,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Thuế GTGT,web/src/trang/ChiTietPhieu.tsx,Thuế GTGT,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Thành tiền,web/src/trang/ChiTietPhieu.tsx,Thành tiền,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Người tạo,web/src/trang/ChiTietPhieu.tsx,Người tạo,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Hóa đơn,xem,Người bán,web/src/trang/ChiTietPhieu.tsx,Người bán,/phieu/HD,mọi thời gian > dòng Khách thử trường
+Trả hàng,cot,Người bán,web/src/trang/CotPhieu.tsx,Người bán,/phieu/TH,mọi thời gian
+Trả hàng,cot,Thời gian tạo,web/src/trang/CotPhieu.tsx,Thời gian tạo,/phieu/TH,mọi thời gian
+Trả hàng,cot,Mã khách,web/src/trang/CotPhieu.tsx,Mã khách,/phieu/TH,mọi thời gian
+Trả hàng,cot,Người nhận trả,web/src/trang/CotPhieu.tsx,Người nhận trả,/phieu/TH,mọi thời gian
+Trả hàng,cot,Kênh bán,web/src/trang/CotPhieu.tsx,Kênh bán,/phieu/TH,mọi thời gian
+Trả hàng,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/TH,mọi thời gian
+Trả hàng,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tổng tiền hàng,/phieu/TH,mọi thời gian
+Trả hàng,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/TH,mọi thời gian
+Trả hàng,cot,Phí trả hàng,web/src/trang/CotPhieu.tsx,Phí trả hàng,/phieu/TH,mọi thời gian
+Trả hàng,loc,"Loại trả (theo hóa đơn, trả nhanh)",web/src/trang/Phieu.tsx,Loại trả,/phieu/TH,mọi thời gian
+Trả hàng,loc,Người nhận trả,web/src/trang/Phieu.tsx,Người nhận trả,/phieu/TH,mọi thời gian
+Trả hàng,loc,Kênh bán,web/src/trang/Phieu.tsx,Kênh bán,/phieu/TH,mọi thời gian
+Trả hàng,cot,Mã phiếu,web/src/trang/CotPhieu.tsx,Mã phiếu,/phieu/TH,mọi thời gian
+Trả hàng,cot,Thời gian,web/src/trang/CotPhieu.tsx,Thời gian,/phieu/TH,mọi thời gian
+Trả hàng,cot,Người tạo,web/src/trang/CotPhieu.tsx,Người tạo,/phieu/TH,mọi thời gian
+Trả hàng,cot,Trạng thái,web/src/trang/CotPhieu.tsx,Trạng thái,/phieu/TH,mọi thời gian
+Trả hàng,cot,Mã hóa đơn,web/src/trang/CotPhieu.tsx,Theo phiếu,/phieu/TH,mọi thời gian
+Trả hàng,cot,Khách,web/src/trang/CotPhieu.tsx,Khách hàng,/phieu/TH,mọi thời gian
+Trả hàng,cot,Cần trả khách,web/src/trang/CotPhieu.tsx,Tổng cộng,/phieu/TH,mọi thời gian
+Trả hàng,cot,Đã trả khách,web/src/trang/CotPhieu.tsx,Đã thanh toán,/phieu/TH,mọi thời gian
+Trả hàng,cot,Tổng sau giảm giá,web/src/trang/CotPhieu.tsx,Tổng sau giảm giá,/phieu/TH,mọi thời gian
+Trả hàng,cot,Mã vận đơn lúc bán,web/src/trang/CotPhieu.tsx,Mã vận đơn lúc bán,/phieu/TH,mọi thời gian
+Trả hàng,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/TH,mọi thời gian
+Trả hàng,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/TH,mọi thời gian
+Trả hàng,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/TH,mọi thời gian
+Trả hàng,xem,Phí trả hàng,web/src/trang/ChiTietPhieu.tsx,Phí trả hàng,/phieu/TH,mọi thời gian > dòng TH0
+Trả hàng,xem,Theo phiếu,web/src/trang/ChiTietPhieu.tsx,Theo phiếu,/phieu/TH,mọi thời gian > dòng TH0
+Trả hàng,xem,Trừ vào nợ,web/src/trang/ChiTietPhieu.tsx,Trừ vào nợ,/phieu/TH,mọi thời gian > dòng TH0
+Giao hàng,o,Khu vực,web/src/trang/OChung.tsx,"Tỉnh, thành phố",/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,"Phường, xã",web/src/trang/OChung.tsx,"Phường, xã",/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Trọng lượng,web/src/trang/OGiao.tsx,Trọng lượng (gam),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Kích thước,web/src/trang/OGiao.tsx,Kích thước (cm),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Khai giá,web/src/trang/OGiao.tsx,Khai giá (đồng),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,"Dịch vụ (thường, nhanh, trong ngày)",web/src/trang/OGiao.tsx,Dịch vụ giao,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Người giao,web/src/trang/OGiao.tsx,Người giao,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Thời gian giao thật,web/src/trang/GiaoHang.tsx,Giao xong lúc,/giao-hang,
+Giao hàng,loc,Khu vực,web/src/trang/OChung.tsx,"Tỉnh, thành phố",/giao-hang,
+Giao hàng,loc,Người giao,web/src/trang/GiaoHang.tsx,Người giao,/giao-hang,
+Giao hàng,o,Người nhận,web/src/trang/GiaoHang.tsx,Người nhận,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Điện thoại,web/src/trang/BanThem.tsx,Điện thoại người nhận,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Địa chỉ,web/src/trang/GiaoHang.tsx,Địa chỉ giao,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Mã vận đơn,web/src/trang/GiaoHang.tsx,Mã vận đơn,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Đối tác giao,web/src/trang/GiaoHang.tsx,Bên giao hàng,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Phí trả đối tác,web/src/trang/BanThem.tsx,Phí cửa hàng trả bên giao,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Thu hộ,web/src/trang/BanThem.tsx,Nhờ bên giao thu hộ số tiền khách còn thiếu,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Hẹn giao,web/src/trang/GiaoHang.tsx,Hẹn giao ngày,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,o,Ghi chú,web/src/trang/BanThem.tsx,Ghi chú cho người giao,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giao hàng tận nơi > chọn Bên giao hàng = Xe thử trường
+Giao hàng,loc,Trạng thái,web/src/trang/GiaoHang.tsx,Tình trạng,/giao-hang,
+Giao hàng,loc,Đối tác giao,web/src/trang/GiaoHang.tsx,Bên giao,/giao-hang,
+Giao hàng,loc,Thời gian,web/src/trang/GiaoHang.tsx,Thời gian,/giao-hang,
+Giao hàng,loc,Dịch vụ giao,web/src/trang/GiaoHang.tsx,Dịch vụ giao,/giao-hang,
+Giao hàng,cot,Hóa đơn,web/src/trang/GiaoHang.tsx,Hóa đơn,/giao-hang,
+Giao hàng,cot,Người nhận,web/src/trang/GiaoHang.tsx,Người nhận,/giao-hang,
+Giao hàng,cot,Địa chỉ,web/src/trang/GiaoHang.tsx,Địa chỉ,/giao-hang,
+Giao hàng,cot,Bên giao,web/src/trang/GiaoHang.tsx,Bên giao,/giao-hang,
+Giao hàng,cot,Hẹn giao,web/src/trang/GiaoHang.tsx,Hẹn giao,/giao-hang,
+Giao hàng,cot,Tình trạng,web/src/trang/GiaoHang.tsx,Tình trạng,/giao-hang,
+Giao hàng,cot,Thu hộ,web/src/trang/GiaoHang.tsx,Thu hộ,/giao-hang,
+Giao hàng,cot,Phí,web/src/trang/GiaoHang.tsx,Phí,/giao-hang,
+Màn bán hàng,o,Loại thu khác chọn từ danh mục,web/src/trang/BanHang.tsx,Chọn khoản,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Chọn khoản
+Màn bán hàng,o,Mẫu ghi chú của hàng tự điền,e2e/gieo-truong.ts,Kèm nắp,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,xem,Thuộc tính hàng hiện ở gợi ý,e2e/gieo-truong.ts,Màu Đỏ,/ban-hang,gõ Tìm hàng = xo nhua thu > xem gợi ý
+Màn bán hàng,xem,"Khách đặt, đặt nhà cung cấp ở gợi ý",web/src/trang/VeHangBan.tsx,Đặt nhà cung cấp,/ban-hang,gõ Tìm hàng = xo nhua thu > xem gợi ý
+Màn bán hàng,xem,Báo khách nợ quá hạn,web/src/trang/KhachQuay.tsx,Khách nợ quá hạn,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Đưa hàng vào giỏ từ Excel,web/src/trang/DauQuay.tsx,Đưa hàng vào từ Excel,/ban-hang,nút Mở menu
+Màn bán hàng,o,Thêm nhanh hàng mới tại quầy,web/src/trang/ThemVaoGio.tsx,Thêm nhanh hàng mới,/ban-hang,nút Mở menu > nút Thêm hàng mới
+Màn bán hàng,o,Lập phiếu thu tại quầy,web/src/trang/DauQuay.tsx,Lập phiếu thu,/ban-hang,nút Mở menu
+Màn bán hàng,o,"Tìm hàng, quét mã",web/src/trang/BanHang.tsx,Tìm hàng hoặc quét mã (F3),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Khách,web/src/trang/KhachQuay.tsx,Khách lẻ. Tìm khách (F4),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Người bán,web/src/trang/BanHang.tsx,Người bán,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Kênh bán,web/src/trang/BanHang.tsx,Kênh bán,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Bảng giá,web/src/trang/BanHang.tsx,Bảng giá,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Ghi chú đơn,web/src/trang/BanHang.tsx,Ghi chú hóa đơn,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Thu khác,web/src/trang/BanHang.tsx,Thu khác,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Nhiều phương thức thanh toán,web/src/trang/BanHang.tsx,Chia nhiều phương thức,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Đặt hàng,web/src/trang/BanHang.tsx,"Đặt hàng, nhận cọc",/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Giao hàng,web/src/trang/BanHang.tsx,Giao hàng tận nơi,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,In tạm tính,web/src/trang/BanHang.tsx,In tạm tính,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,Giảm giá dòng,web/src/trang/HopBan.tsx,Giảm cả dòng (đồng),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giá Xô nhựa thử trường: 50.000
+Màn bán hàng,o,Giảm giá dòng theo phần trăm,web/src/trang/HopBan.tsx,Hoặc giảm (%),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giá Xô nhựa thử trường: 50.000
+Màn bán hàng,o,Voucher,web/src/trang/QuaKm.tsx,Mã voucher,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Nhập mã
+Màn bán hàng,xem,Toàn màn hình (F11),web/src/trang/DauQuay.tsx,Toàn màn hình,/ban-hang,nút Mở menu > nút Phím tắt
+Màn bán hàng,xem,Tiền thừa,web/src/trang/BanHang.tsx,Tiền thừa,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
