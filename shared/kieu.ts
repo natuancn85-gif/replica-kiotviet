@@ -2,6 +2,8 @@
 // Số tiền là số nguyên (number); số lượng, giá vốn, giá trị kho là chữ số thập phân (string) để không mất số lẻ.
 // Ô có dấu ? là ô bị giấu với người không có quyền xem, hoặc chỉ có ở một vài câu trả lời.
 
+import type { MucLuong } from './cong.ts';
+
 /** Dòng tổng của một bảng: tiền là số, số lượng là chữ. */
 export type DongTong = Record<string, number | string | null>;
 
@@ -877,4 +879,78 @@ export interface KhachNoLau {
 export interface MaTen {
   id: string;
   ten: string;
+}
+
+/** Phần mức lương của một nhân viên, cũng là nội dung của một mẫu lương. */
+export interface MucCuaNguoi extends MucLuong {
+  bang_hoa_hong_id: string | null;
+}
+/** Hồ sơ nhân viên. Ô có dấu ? chỉ gửi cho người được xem lương. */
+export interface NhanVien extends Partial<Omit<MucCuaNguoi, 'loai_luong'>> {
+  id: string;
+  ma: string;
+  ten: string;
+  sdt: string;
+  email: string;
+  phong_ban: string;
+  chuc_danh: string;
+  ghi_chu: string;
+  ngay_vao: string | null;
+  chi_nhanh_id: string;
+  chi_nhanh: string[];
+  noi_tra: string;
+  nguoi_dung_id: string | null;
+  ten_dang_nhap: string | null;
+  hoat_dong: boolean;
+  loai_luong: MucLuong['loai_luong'];
+  ma_cham_cong: string;
+  ngay_sinh: string | null;
+  gioi_tinh: string;
+  dia_chi: string;
+  khu_vuc: string;
+  phuong_xa: string;
+  facebook: string;
+  co_anh: boolean;
+  anh_ban: string;
+  cccd?: string;
+  so_tai_khoan?: string;
+  ngan_hang?: string;
+  chu_tai_khoan?: string;
+  bang_hoa_hong?: string | null;
+  mau_luong_id?: string | null;
+  mau_luong?: string | null;
+  /** Tiền đã ứng ở chi nhánh này mà chưa bảng lương nào trừ. */
+  no_ung?: number;
+}
+export interface MauLuong {
+  id: string;
+  ten: string;
+  muc: MucCuaNguoi;
+  ghi_chu: string;
+  bang_hoa_hong: string | null;
+  /** Người đang làm ở chi nhánh này theo mẫu; trong đó mấy người có mức lương đang khác mẫu. */
+  so_nguoi: number;
+  so_lech: number;
+  /** Người theo mẫu mà không làm ở chi nhánh này. */
+  so_noi_khac: number;
+}
+/** Giá của một hàng, hoặc trung bình các hàng trong nhóm. Giá vốn chỉ có với người được xem giá vốn. */
+export interface GiaHoaHong {
+  gia_ban: number;
+  gia_von?: number;
+  so_hang: number;
+}
+export interface DuKienLuong {
+  nhan_vien_id: string;
+  so_ca: number;
+  tong: number;
+  con_khoan_thang: boolean;
+}
+/** Bảng lương của một tháng ở một chi nhánh, kèm những lần chốt và bỏ chốt. */
+export interface KyLuong {
+  ma: string;
+  ten: string;
+  tu: string;
+  den: string;
+  lich_su: { thoi_gian: string; viec: 'chot' | 'bo_chot'; ten: string; nguoi: string; thuc_nhan: string }[];
 }

@@ -25,15 +25,15 @@ export function canXem(x: NguCanh, loai: string) {
 export const xemDu = (x: NguCanh, loai: string) => co(x, quyenSua(loai)) || co(x, 'du_lieu.xuat');
 
 // ---------------------------------------------------------------- dữ liệu nhận vào
-const chu = (dai: number) => z.string().trim().max(dai);
-const zSdt = chu(20)
+export const chu = (dai: number) => z.string().trim().max(dai);
+export const zSdt = chu(20)
   .regex(/^[0-9+ .-]*$/, 'Số điện thoại chỉ gồm số')
   .transform((s) => s.replace(/[ .-]/g, ''));
-const zCccd = chu(20)
+export const zCccd = chu(20)
   .transform((s) => s.replace(/[ .]/g, ''))
   .pipe(z.string().regex(/^(\d{9}|\d{12})?$/, 'Số căn cước gồm 12 số, chứng minh thư cũ gồm 9 số'));
 const homNayVN = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-const zNgaySinh = z.iso
+export const zNgaySinh = z.iso
   .date('Ngày sinh không đúng')
   .refine((s) => s >= '1900-01-01' && s <= homNayVN(), 'Ngày sinh phải từ năm 1900 đến hôm nay')
   .nullable();

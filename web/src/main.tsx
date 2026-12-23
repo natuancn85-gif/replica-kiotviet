@@ -122,6 +122,7 @@ const MENU: [string, Muc[]][] = [
       ['Bảng công tháng', '/nhan-vien/cham-cong', NV, 'dung_nhan_vien'],
       ['Ca làm việc', '/nhan-vien/ca', NV, 'dung_nhan_vien'],
       ['Hoa hồng', '/nhan-vien/hoa-hong', ['luong.xem'], 'dung_nhan_vien'],
+      ['Mẫu lương', '/nhan-vien/mau-luong', ['luong.xem'], 'dung_nhan_vien'],
       ['Bảng lương', '/nhan-vien/luong', ['luong.xem'], 'dung_nhan_vien'],
     ],
   ],

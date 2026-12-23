@@ -84,9 +84,16 @@ export function routeThietLap(app: Hono<Bien>) {
     return c.json(await docThietLap(x.db));
   });
 
-  app.get('/api/chi-nhanh', async (c) =>
-    c.json(await c.get('ctx').db.q('select id, ten, dia_chi, sdt, hoat_dong, khoa_so::text from chi_nhanh order by tao_luc, ten')),
-  );
+  app.get('/api/chi-nhanh', async (c) => {
+    const x = c.get('ctx');
+    // Đếm giống danh sách chọn người: chủ cửa hàng làm ở mọi chi nhánh.
+    const DEM = co(x, 'thiet_lap.sua')
+      ? `, (select count(*)::int from nguoi_dung n where n.hoat_dong and (n.vai_tro = 'chu' or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = c.id))) as so_nguoi_dung`
+      : '';
+    return c.json(
+      await x.db.q(`select c.id, c.ten, c.dia_chi, c.sdt, c.hoat_dong, c.khoa_so::text${DEM} from chi_nhanh c order by c.tao_luc, c.ten`),
+    );
+  });
   const zCn = z.object({
     ten: chu.min(1, 'Chưa nhập tên chi nhánh'),
     dia_chi: chu.default(''),

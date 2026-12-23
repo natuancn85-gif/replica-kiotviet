@@ -1,14 +1,14 @@
 // Bảng hoa hồng, bảng lương.
 import { Plus, Printer, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import type { MucLuong } from '../../../shared/cong.ts';
-import type { MaTen } from '../../../shared/kieu.ts';
+import { type ReactNode, useState } from 'react';
+import { laiMotDonVi, type MucLuong } from '../../../shared/cong.ts';
+import type { GiaHoaHong, KyLuong, MaTen } from '../../../shared/kieu.ts';
 import { locTen } from '../../../shared/tinh.ts';
-import { bo, goi, gui, ngayVN, soLe, useTai, vnd } from '../api.ts';
+import { bo, gio, goi, gui, lay, ngayVN, soLe, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, the, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
@@ -19,7 +19,7 @@ export const LOAI_LUONG: Record<string, [string, string]> = {
 };
 
 // ---------------------------------------------------------------- bảng hoa hồng
-type DongHH = { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number; ten: string };
+type DongHH = { nhom_id: string | null; hang_hoa_id: string | null; kieu: 'phan_tram' | 'tien'; muc: number; ten: string; gia?: GiaHoaHong | null };
 interface BangHH extends MaTen {
   muc_chung: string;
   dong: DongHH[];
@@ -102,8 +102,15 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
   const [chung, datChung] = useState(Number(cu.muc_chung));
   const [ds, datDs] = useState(cu.dong);
   const l = useLenh();
-  const them = (d: DongHH) =>
-    ds.some((x) => (x.nhom_id ?? x.hang_hoa_id) === (d.nhom_id ?? d.hang_hoa_id)) ? bao(`${d.ten} đã có trong bảng`) : datDs([...ds, d]);
+  const xemVon = useCo()('gia_von.xem');
+  const maDong = (d: DongHH) => d.nhom_id ?? d.hang_hoa_id;
+  const them = (d: DongHH) => {
+    if (ds.some((x) => maDong(x) === maDong(d))) return bao(`${d.ten} đã có trong bảng`);
+    datDs((x) => [...x, d]);
+    void lay<GiaHoaHong>(`/api/hoa-hong/gia?${d.nhom_id ? 'nhom' : 'hang'}=${maDong(d)}`)
+      .then((gia) => datDs((x) => x.map((k) => (maDong(k) === maDong(d) ? { ...k, gia } : k))))
+      .catch(baoLoi);
+  };
   const s = (i: number, o: Partial<DongHH>) => datDs(ds.map((d, j) => (j === i ? { ...d, ...o } : d)));
   return (
     <Hop
@@ -121,7 +128,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
                 await goi(cu.id ? 'PUT' : 'POST', `/api/hoa-hong${cu.id ? `/${cu.id}` : ''}`, {
                   ten,
                   muc_chung: chung,
-                  dong: ds.map(({ ten: _t, ...d }) => d),
+                  dong: ds.map(({ ten: _t, gia: _g, ...d }) => d),
                 }),
                 bao('Đã lưu bảng hoa hồng'),
                 xong()
@@ -172,6 +179,13 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
               <th>Áp dụng cho</th>
               <th>Cách tính</th>
               <th>Mức</th>
+              <th className="so">Giá bán</th>
+              {xemVon && (
+                <>
+                  <th className="so">Giá vốn</th>
+                  <th className="so">Lợi nhuận tạm tính</th>
+                </>
+              )}
               <th>Bỏ</th>
             </tr>
           </thead>
@@ -202,6 +216,7 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
                     style={{ minWidth: 90 }}
                   />
                 </td>
+                <OGia d={d} xemVon={xemVon} />
                 <td>
                   <button type="button" className="nut nguy" aria-label={`Bỏ ${d.ten}`} onClick={() => datDs(ds.filter((_, j) => j !== i))}>
                     <Trash2 size={16} />
@@ -217,7 +232,35 @@ function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xon
         Hàng có mức riêng thì tính theo mức riêng, không có thì theo nhóm, không có nữa thì theo mức chung. Mức theo đồng tính trên đơn vị nhỏ nhất
         của hàng: bán 1 thùng 15 chai thì tính 15 lần.
       </p>
+      <p className="mo" style={{ margin: 0 }}>
+        Giá bán{xemVon && ', giá vốn'} là của một đơn vị nhỏ nhất; dòng nhóm lấy trung bình các hàng đang bán trong nhóm.
+        {xemVon && ' Lợi nhuận tạm tính = giá bán − giá vốn − hoa hồng, chưa trừ giảm giá và chi phí khác.'}
+      </p>
     </Hop>
+  );
+}
+
+/** Các ô giá của một dòng. Giá vốn bằng 0 là hàng chưa nhập lần nào, nên không tính lãi kẻo tưởng lãi cả giá bán. */
+function OGia({ d, xemVon }: { d: DongHH; xemVon: boolean }) {
+  const g = d.gia?.so_hang ? d.gia : null;
+  const lai = g?.gia_von ? laiMotDonVi(g.gia_ban, g.gia_von, d) : null;
+  return (
+    <>
+      <td className="so" data-ten="Giá bán">
+        {g ? vnd(g.gia_ban) : ''}
+        {g && d.nhom_id && <div className="mo nho">trung bình {g.so_hang} hàng</div>}
+      </td>
+      {xemVon && (
+        <>
+          <td className="so" data-ten="Giá vốn">
+            {g?.gia_von ? vnd(g.gia_von) : <span className="mo">Chưa có</span>}
+          </td>
+          <td className="so" data-ten="Lợi nhuận tạm tính">
+            {lai === null ? '' : <b className={lai < 0 ? 'am' : ''}>{vnd(lai)}</b>}
+          </td>
+        </>
+      )}
+    </>
   );
 }
 
@@ -258,6 +301,9 @@ interface LuongThang {
   /** Hai ô này không có ở người đã nghỉ mà lương đã chốt. */
   gop?: number;
   no_ung?: number;
+  so_tai_khoan?: string;
+  ngan_hang?: string;
+  chu_tai_khoan?: string;
 }
 interface LuongHien extends LuongThang {
   thuong_tong: number;
@@ -284,14 +330,55 @@ const nhacChuaHet = (thang: string) => {
     ? ''
     : `Tháng ${thang.slice(5)}/${thang.slice(0, 4)} chưa hết, hôm nay mới ${nay.split('-').reverse().join('/')}. Chốt bây giờ thì công và doanh số từ nay đến cuối tháng không được tính vào lương.`;
 };
+const ngayGon = (d: string) => d.split('-').reverse().join('/');
+/** Tình trạng của cả bảng lương, gom từ từng người. */
+function tinhTrangBang(ds: LuongThang[], ky: KyLuong): [string, string] {
+  const chot = ds.filter((n) => n.trang_thai !== 'tam_tinh').length;
+  if (!chot) return ky.lich_su[0]?.viec === 'bo_chot' ? ['Đã hủy chốt, về tạm tính', 'do'] : ['Tạm tính', ''];
+  if (chot < ds.length) return [`Đã chốt ${chot} trên ${ds.length} người`, 'vang'];
+  return ds.every((n) => n.da_tra >= n.thuc_nhan) ? ['Đã chốt, đã trả đủ', 'xanh'] : ['Đã chốt', 'vang'];
+}
+/** Mã, tên, kỳ, tình trạng của bảng lương, và những lần chốt, bỏ chốt. */
+function DauBang({ ky, ds }: { ky: KyLuong; ds: LuongThang[] }) {
+  return (
+    <>
+      <div className="tieu-de-luong">
+        <h2>{ky.ten}</h2>
+        {ds.length > 0 && the(tinhTrangBang(ds, ky))}
+        <span className="mo">
+          Mã bảng lương {ky.ma}, tính từ {ngayGon(ky.tu)} đến {ngayGon(ky.den)}
+        </span>
+      </div>
+      {ky.lich_su.length > 0 && (
+        <details className="o-nhom">
+          <summary>Lịch sử chốt, bỏ chốt ({ky.lich_su.length} lần)</summary>
+          <ul className="xep">
+            {ky.lich_su.map((d, i) => (
+              <li key={i}>
+                <span>
+                  {the(d.viec === 'chot' ? ['Đã chốt', 'xanh'] : ['Đã hủy chốt', 'do'])} <b>{d.ten}</b> {d.thuc_nhan}
+                </span>
+                <span className="mo">
+                  {gio(d.thoi_gian)}, {d.nguoi}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
 type Viec = 'ung' | 'chot' | 'tra' | 'bo' | 'xem';
-export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNode }) {
+export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const { data, loi, lai } = useTai<LuongThang[]>(`/api/nhan-vien/luong?thang=${thang}`);
+  const ky = useTai<KyLuong>(`/api/nhan-vien/luong/ky?thang=${thang}`);
+  const kyNay = ky.cu ? undefined : ky.data;
   const [hop, datHop] = useState<{ viec: Viec; n: LuongHien } | { viec: 'het' } | null>(null);
   const [boQua, datBoQua] = useState<{ ten: string; ly_do: string }[]>([]);
   const [q, datQ] = useState('');
   const l = useLenh();
-  const xong = () => (datHop(null), lai());
+  const xong = () => (datHop(null), lai(), ky.lai());
   const dong = () => datHop(null);
   const ds = data?.map(
     (n): LuongHien => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }),
@@ -316,7 +403,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
             onClick={() =>
               l.chay(() =>
                 taiExcel(
-                  `bang-luong-${thang}`,
+                  `bang-luong-${kyNay?.ma ?? thang}`,
                   ['Mã', 'Nhân viên', ...COT.map(([, t]) => t), 'Tình trạng'],
                   ds!.map((n) => [n.ma, n.ten, ...COT.map(([k]) => Number(n[k])), TT[n.trang_thai]![0]]),
                 ),
@@ -332,6 +419,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
           )}
         </span>
       </div>
+      {kyNay && ds && <DauBang ky={kyNay} ds={ds} />}
       <p className="mo" style={{ margin: 0 }}>
         Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
       </p>
@@ -567,6 +655,11 @@ function HopLuong({ viec, n, thang, dong, xong }: { viec: 'ung' | 'chot' | 'tra'
           <p style={{ margin: 0 }}>
             Còn phải trả {n.ten} <b>{vnd(n.con_tra)} đ</b>. Trả một phần cũng được. Sổ quỹ tự có phiếu chi.
           </p>
+          {n.so_tai_khoan && (
+            <p style={{ margin: 0 }}>
+              Tài khoản nhận lương: <b>{n.so_tai_khoan}</b> {[n.ngan_hang, n.chu_tai_khoan].filter(Boolean).join(', ')}
+            </p>
+          )}
           <O ten="Trả lần này" bat>
             <OSo gt={a} toiDa={n.con_tra} doi={datA} />
           </O>

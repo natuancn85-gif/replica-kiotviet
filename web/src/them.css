@@ -264,3 +264,55 @@ td.co-chon {
 .nhieu-ky .tong td:first-child {
   background: var(--surface);
 }
+
+/* Nhân viên: ô lọc, ảnh nhỏ cạnh tên, hàng đếm chấm công, lương dự kiến. */
+.loc-nv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.loc-nv select {
+  min-width: 0;
+}
+.ten-nv {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.ten-nv img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.khoi-dong {
+  display: block;
+}
+.dem-cong {
+  gap: 6px;
+}
+.dem-cong [aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cham button.nhat,
+.lich .buoi.nhat {
+  opacity: 0.25;
+}
+@media (min-width: 641px) {
+  .ten-nv {
+    min-width: 130px;
+  }
+  .lich td.du-kien {
+    white-space: nowrap;
+  }
+}
+.tieu-de-luong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.tieu-de-luong h2 {
+  margin: 0;
+}

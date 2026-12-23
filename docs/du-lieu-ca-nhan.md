@@ -10,7 +10,8 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 | Khách hàng, nơi nhận hàng khác | Người nhận, điện thoại, địa chỉ của tối đa 20 nơi | Giao hàng | Như trên | Tới khi khách yêu cầu xóa |
 | Người nhận hàng | Tên, điện thoại, địa chỉ | Giao hàng | Người có quyền giao hàng | Như trên |
 | Nhà cung cấp, bên giao hàng | Tên, điện thoại, địa chỉ, email, tên công ty, mã số thuế, số căn cước, ảnh | Mua hàng, công nợ | Người có quyền nhập hàng; số căn cước, ảnh chỉ người có quyền sửa nhà cung cấp hoặc quyền xuất dữ liệu | Khi còn làm ăn, sau đó 10 năm theo chứng từ |
-| Nhân viên | Tên, điện thoại, email, ngày làm, lương | Chấm công, trả lương, phân quyền | Người có quyền chấm công, lương | 10 năm sau khi nghỉ, theo chứng từ lương |
+| Nhân viên | Tên, điện thoại, email, ngày làm, mã chấm công, ngày sinh, giới tính, địa chỉ, tỉnh, phường xã, Facebook, ảnh | Chấm công, liên hệ, phân quyền | Người có quyền hồ sơ, chấm công hoặc quyền xem lương | 10 năm sau khi nghỉ, theo chứng từ lương |
+| Nhân viên, phần kín | Lương, tiền ứng, số căn cước, số tài khoản, ngân hàng, chủ tài khoản | Ký hợp đồng, trả lương | Chỉ người có quyền xem lương; người chỉ có quyền chấm công không thấy và không sửa được | Như trên |
 | Người nộp, nhận tiền khác | Tên, điện thoại, địa chỉ | Ghi phiếu thu, chi, mua dịch vụ | Người có quyền sổ quỹ | Khi còn giao dịch, sau đó 10 năm theo chứng từ |
 | Người chuyển khoản | Nội dung chuyển khoản, có khi kèm tên | Khớp tiền về với hóa đơn | Người có quyền xem sổ quỹ | Tới khi khách yêu cầu xóa |
 | Người dùng app | Tên đăng nhập, mật khẩu đã băm, địa chỉ mạng, tên máy | Đăng nhập, báo máy lạ | Chính họ và chủ cửa hàng | Phiên hết hạn và máy xin vào mà không được duyệt bị dọn hằng ngày; máy đã duyệt giữ tới khi bị gỡ; nhật ký thao tác giữ từ 10 năm |
@@ -31,6 +32,8 @@ Khi chủ bật nhắn Zalo và khách đã đồng ý, app gửi cho Zalo: số
 Trang tự xem điểm mở bằng mã ngẫu nhiên riêng của từng khách, không tra được bằng số điện thoại. Trang chỉ hiện tên viết tắt, số điểm và 10 lần đổi điểm gần nhất. Ai cầm đường dẫn đều mở được, nên lỡ lộ thì đổi mã trong hồ sơ khách.
 
 **Chỉ ghi khi cần:** số căn cước, ngày sinh, giới tính, ảnh khách không bắt buộc. Chỉ hỏi khi có việc dùng tới, và nói cho khách biết để làm gì. Muốn tìm theo số căn cước phải gõ đủ số. Ảnh không gửi kèm danh sách, mỗi lần mở đều kiểm quyền. Số căn cước chỉ được nằm ở hồ sơ khách, nhà cung cấp và hồ sơ nhân viên; bài thử `test/an-ninh.test.ts` 1.25 báo đỏ nếu có ai thêm cột căn cước ở bảng khác.
+
+**Nhân viên nghỉ việc:** hồ sơ được giữ và ghi là đã nghỉ, vì còn chấm công, lương, tạm ứng phải đối chiếu. Hồ sơ chưa có chấm công, lương thì bấm **Xóa** là mất hẳn mọi ô. Người đã nghỉ muốn bỏ ảnh, Facebook, địa chỉ, số căn cước, số tài khoản thì mở hồ sơ, xóa trống các ô đó rồi bấm Lưu; công và lương đã ghi vẫn còn. Đổi tài khoản nhận lương có ghi vào nhật ký, không ghi số tài khoản.
 
 **Không thu:** vị trí của khách.
 

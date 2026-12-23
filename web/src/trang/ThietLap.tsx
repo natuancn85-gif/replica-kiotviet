@@ -28,6 +28,7 @@ interface DongChiNhanh {
   sdt: string;
   hoat_dong: boolean;
   khoa_so: string | null;
+  so_nguoi_dung?: number;
 }
 interface DongNhatKy {
   stt: number;
@@ -441,6 +442,7 @@ function ChiNhanh() {
               <th>Tên chi nhánh</th>
               <th>Địa chỉ</th>
               <th>Số điện thoại</th>
+              <th className="so">Người dùng</th>
               <th>Trạng thái</th>
               <th>Thao tác</th>
             </tr>
@@ -453,6 +455,9 @@ function ChiNhanh() {
                 </td>
                 <td data-ten="Địa chỉ">{c.dia_chi}</td>
                 <td data-ten="Số điện thoại">{c.sdt}</td>
+                <td className="so" data-ten="Người dùng">
+                  {c.so_nguoi_dung}
+                </td>
                 <td data-ten="Trạng thái">{the(c.hoat_dong ? ['Đang hoạt động', 'xanh'] : ['Đã ngừng', 'do'])}</td>
                 <td className="ca-dong">
                   <span className="hang-nut mot-hang">
