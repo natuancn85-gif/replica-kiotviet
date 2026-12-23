@@ -100,8 +100,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
       bang.push([d, ms]);
       if (ms >= 2000) lau.push(`${u}: ${ms} ms`);
     }
-    for (const theo of ['ngay', 'thang', 'hang', 'nhom', 'nhan_vien', 'khach']) {
-      const u = `/api/bao-cao/ban-hang?theo=${theo}&tu=${TU}&den=${homNay()}`;
+    const BAO_CAO = [
+      ...['ngay', 'thang', 'hang', 'nhom', 'nhan_vien', 'khach'].map((theo) => `ban-hang?theo=${theo}`),
+      ...['khach', 'nhan_vien'].flatMap((theo) => ['hang', 'nguoi'].map((xep) => `hang-ban?theo=${theo}&xep=${xep}`)),
+      'hang-ban?theo=khach&q=so 11&gop=1&bang_gia=chung&kieu_ban=tai_quay&phuong_thuc=tien_mat',
+      'phieu-ban?loai=HD&kieu_ban=tai_quay&bang_gia=chung',
+      'cuoi-ngay?phuong_thuc=tien_mat&kieu_ban=tai_quay',
+      'hang-nhap?xep=hang&gop=1',
+      'kho-chi-tiet?q=mat hang&gop=1',
+      'gia-tri-kho?gop=1',
+      'dat-hang?theo=don',
+    ];
+    for (const b1 of BAO_CAO) {
+      const u = `/api/bao-cao/${b1}&tu=${TU}&den=${homNay()}`;
       const r = await b.chu.thu('GET', u);
       if (r.status !== 200) continue;
       const ms = await do_(() => b.chu.get(u));
@@ -111,7 +122,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     if (process.env.IN_THOI_GIAN) process.stderr.write(`${bang.sort((x, y) => y[1] - x[1]).slice(0, 15).map(([d, ms]) => `${ms} ms  ${d}`).join('\n')}\n`); // biome-ignore format: gọn
     expect(bang.length).toBeGreaterThan(55);
     expect(lau).toEqual([]);
-  });
+  }, 300_000);
 
   it('danh sách luôn chia trang: không đường nào trả quá 200 dòng khi không xin thêm', async () => {
     const nhieu: string[] = [];

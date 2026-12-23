@@ -424,8 +424,12 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     [
       '/api/bao-cao/ban-hang', '/api/bao-cao/kho', '/api/bao-cao/cong-no', '/api/bao-cao/tai-chinh', '/api/bao-cao/tong-quan', '/api/doi-soat', '/api/lich-lam', '/api/phan-tich/hang-hoa',
       '/api/phan-tich/khach-hang', '/api/phan-tich/kinh-doanh', '/api/thue/bang-ke', '/api/thue/dieu-chinh',
+      '/api/bao-cao/phieu-ban', '/api/bao-cao/thu-chi', '/api/bao-cao/hang-trong-ngay', '/api/bao-cao/hang-ban', '/api/bao-cao/nhap-hang', '/api/bao-cao/hang-nhap',
+      '/api/bao-cao/kho-chi-tiet', '/api/bao-cao/xuat-huy', '/api/bao-cao/dat-hang',
     ].map((u) => [`GET ${u}`, () => `${u}?tu=${homNay()}&den=${homNay()}`]), // biome-ignore format: gọn
   ),
+  'GET /api/bao-cao/gia-tri-kho': () => `/api/bao-cao/gia-tri-kho?den=${homNay()}`,
+  'GET /api/bao-cao/tai-chinh/so-sanh': () => `/api/bao-cao/tai-chinh/so-sanh?kieu=thang&so=12&den=${homNay()}`,
   'GET /api/bao-cao/cuoi-ngay': () => `/api/bao-cao/cuoi-ngay?tu=${homNay()}&den=${homNay()}`,
   'GET /api/nhan-vien/cham-cong': () => `/api/nhan-vien/cham-cong?thang=${THANG()}`,
   'GET /api/nhan-vien/luong': () => `/api/nhan-vien/luong?thang=${THANG()}`,

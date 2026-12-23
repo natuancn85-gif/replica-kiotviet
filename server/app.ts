@@ -12,6 +12,7 @@ import { Loi } from './loi.ts';
 import type { Bien } from './ngu-canh.ts';
 import { routeBangGia } from './routes/bang-gia.ts';
 import { routeBaoCao } from './routes/bao-cao.ts';
+import { routeBaoCaoHang } from './routes/bao-cao-hang.ts';
 import { routeBaoHanh } from './routes/bao-hanh.ts';
 import { ghiXuat } from './routes/chung.ts';
 import { routeChungTu } from './routes/chung-tu.ts';
@@ -170,6 +171,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeDichVu(app);
   routeDanhBa(app);
   routeBaoCao(app);
+  routeBaoCaoHang(app);
   routeKhuyenMai(app);
   routeNhanVien(app);
   routeGiaoHang(app);

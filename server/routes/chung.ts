@@ -1,5 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
+import { boDau } from '../../shared/tinh.ts';
+import { zLoc } from '../bao-cao.ts';
 import { type Bien, can, nhatKy } from '../ngu-canh.ts';
 
 export type C = Context<Bien>;
@@ -63,3 +65,17 @@ export const ghiXuat: MiddlewareHandler<Bien> = async (c, next) => {
   }
   await next();
 };
+
+/** Ngày đầu, ngày cuối của báo cáo, bắt buộc có cả hai. */
+export const docKy = (c: C) => ({ tu: zNgay.parse(c.req.query('tu')), den: zNgay.parse(c.req.query('den')) });
+/** Các ô lọc của báo cáo. Ô để trống gửi lên là chuỗi rỗng, coi như không lọc. */
+export function docLoc(c: C) {
+  const b = zLoc.parse(Object.fromEntries(Object.entries(c.req.query()).filter(([, v]) => v !== '')));
+  return { b, tim: { hang: tuTim(boDau(b.q ?? '')), doiTac: tuTim(boDau(b.q_dt ?? '')) } };
+}
+/** Bộ gom điều kiện có sẵn ba tham số: $1 chi nhánh, $2 và $3 là ngày đầu, ngày cuối. Câu lệnh phải dùng đủ cả ba. */
+export function locKy(cn: string, tu: string, den: string) {
+  const l = new Loc();
+  l.ts.push(cn, tu, den);
+  return l;
+}

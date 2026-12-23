@@ -24,9 +24,20 @@ GET /api/bang-gia/gia: chu quan_ly
 GET /api/bao-cao/ban-hang: chu quan_ly ke_toan
 GET /api/bao-cao/cong-no: chu quan_ly ke_toan
 GET /api/bao-cao/cuoi-ngay: chu quan_ly thu_ngan ke_toan
+GET /api/bao-cao/dat-hang: chu quan_ly ke_toan
+GET /api/bao-cao/gia-tri-kho: chu quan_ly ke_toan
+GET /api/bao-cao/hang-ban: chu quan_ly ke_toan
+GET /api/bao-cao/hang-nhap: chu quan_ly ke_toan
+GET /api/bao-cao/hang-trong-ngay: chu quan_ly thu_ngan ke_toan
 GET /api/bao-cao/kho: chu quan_ly ke_toan
+GET /api/bao-cao/kho-chi-tiet: chu quan_ly ke_toan
+GET /api/bao-cao/nhap-hang: chu quan_ly ke_toan
+GET /api/bao-cao/phieu-ban: chu quan_ly thu_ngan ke_toan
 GET /api/bao-cao/tai-chinh: chu quan_ly ke_toan
+GET /api/bao-cao/tai-chinh/so-sanh: chu quan_ly ke_toan
+GET /api/bao-cao/thu-chi: chu quan_ly thu_ngan ke_toan
 GET /api/bao-cao/tong-quan: chu quan_ly thu_ngan ke_toan kho
+GET /api/bao-cao/xuat-huy: chu quan_ly ke_toan
 GET /api/bao-hanh: chu quan_ly thu_ngan
 GET /api/ca: chu quan_ly thu_ngan
 GET /api/ca-truc: chu quan_ly ke_toan
@@ -151,8 +162,8 @@ POST /api/nhap-hang: chu quan_ly kho
 POST /api/nhom-dieu-kien: chu quan_ly
 POST /api/nhom-hang: chu quan_ly
 POST /api/nhom-khach: chu quan_ly
-POST /api/phieu/hang: chu quan_ly kho
 POST /api/nhom-ncc: chu quan_ly ke_toan
+POST /api/phieu/hang: chu quan_ly kho
 POST /api/san-xuat: chu quan_ly kho
 POST /api/so-quy: chu quan_ly ke_toan
 POST /api/so-quy/:id/huy: chu

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { KhachNoLau, NhomKhachMua } from '../../../shared/kieu.ts';
 import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { ChonKy, Cuon, Tab, the } from '../ui.tsx';
-import { CotDung, lapMoc } from './BaoCao.tsx';
+import { CotDung, lapMoc } from './bao-cao/chung.tsx';
 
 interface SoKy {
   doanh_thu: number;
@@ -55,6 +56,11 @@ interface SoKhachHang {
   cu: SoTien;
   le: SoTien;
   quay_lai: number;
+  tuoi: NhomKhachMua[];
+  gioi_tinh: NhomKhachMua[];
+  tinh_thanh: NhomKhachMua[];
+  /** Trống khi người xem không có quyền xem nợ của khách. */
+  no_lau: KhachNoLau[] | null;
   khach: { id: string; ma: string; ten: string; sdt: string; mua: number; lan: number; cuoi: string; loai: string }[];
   no: {
     tong: number;
@@ -149,7 +155,7 @@ function Thanh({ ten, ds }: { ten: string; ds: { ten: string; gt: number; phu?: 
                 style={{
                   height: 8,
                   borderRadius: 4,
-                  width: `${Math.max(1, (Math.abs(x.gt) / max) * 100)}%`,
+                  width: x.gt ? `${Math.max(1, (Math.abs(x.gt) / max) * 100)}%` : 0,
                   background: x.gt < 0 ? 'var(--danger)' : 'var(--accent)',
                 }}
               />
@@ -394,6 +400,7 @@ const LOAI_KHACH: Record<string, [string, string, string]> = {
   can_goi: ['Lâu chưa quay lại', 'vang', 'Trên 45 ngày chưa mua, nên gọi'],
   sap_mat: ['Sắp mất', 'do', 'Trên 90 ngày chưa mua'],
 };
+const nhomKhach = (ds: NhomKhachMua[]) => ds.map((x) => ({ ten: x.ten, gt: x.tien, phu: `${vnd(x.so)} khách` }));
 function Khach({ d }: { d: SoKhachHang }) {
   const [loai, dat] = useState('');
   const cua = (k: string) => d.khach.filter((x) => x.loai === k);
@@ -458,6 +465,13 @@ function Khach({ d }: { d: SoKhachHang }) {
           ['Mua gần nhất', (r) => gio(r.cuoi)],
         ]}
       />
+      <h2>Khách đã mua trong kỳ là ai</h2>
+      <p className="mo">Không tính khách lẻ. Khách chưa ghi ngày sinh, giới tính hoặc địa chỉ thì nằm ở dòng Chưa rõ. Phần trăm là phần tiền mua.</p>
+      <div className="luoi2">
+        <Thanh ten="Khách theo độ tuổi" ds={nhomKhach(d.tuoi)} />
+        <Thanh ten="Khách theo giới tính" ds={nhomKhach(d.gioi_tinh)} />
+        <Thanh ten="Khách theo tỉnh thành" ds={nhomKhach(d.tinh_thanh)} />
+      </div>
       <div className="luoi2">
         <Thanh
           ten={`Tuổi nợ, tổng ${vnd(d.no.tong)} đ của ${d.no.so} khách`}
@@ -475,6 +489,21 @@ function Khach({ d }: { d: SoKhachHang }) {
           ]}
         />
       </div>
+      {d.no_lau && (
+        <Bang
+          ten="Khách nợ lâu nhất"
+          mo="Mười khách có khoản nợ cũ nhất tính tới hôm nay, coi khách trả khoản cũ trước."
+          rong="Không khách nào đang nợ"
+          ds={d.no_lau}
+          cot={[
+            ['Khách', (r) => r.ten],
+            ['Mã', (r) => r.ma],
+            ['Đang nợ', (r) => vnd(r.no), true],
+            ['Số ngày nợ', (r) => `${r.so_ngay_no} ngày`, true],
+            ['Mua, trả hàng gần nhất', (r) => gio(r.gd_cuoi)],
+          ]}
+        />
+      )}
     </>
   );
 }

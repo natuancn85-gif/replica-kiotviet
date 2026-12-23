@@ -210,3 +210,57 @@ td.co-chon {
   gap: 12px;
   margin-top: 10px;
 }
+/* Báo cáo: khung ô lọc và dòng nói rõ đang lọc gì. */
+.loc-bc > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.loc-bc > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-top: 12px;
+}
+.chi-in {
+  display: none;
+}
+@media print {
+  .chi-in {
+    display: block;
+  }
+}
+.dang-loc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+.o-bao-cao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 260px));
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .o-bao-cao {
+    grid-template-columns: 1fr;
+  }
+}
+.bd-rong > div {
+  max-width: 96px;
+}
+/* Nhiều kỳ đặt cạnh nhau: cuộn ngang mà tên khoản vẫn đứng yên bên trái. */
+.nhieu-ky td:first-child,
+.nhieu-ky th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 140px;
+  background: var(--bg);
+}
+.nhieu-ky th:first-child {
+  background: var(--surface-2);
+}
+.nhieu-ky .tong td:first-child {
+  background: var(--surface);
+}

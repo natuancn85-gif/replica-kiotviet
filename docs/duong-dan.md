@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 233 đường dẫn.
+Tổng cộng 244 đường dẫn.
 
 ## server/routes/bang-gia.ts
 
@@ -40,7 +40,59 @@ Tổng cộng 233 đường dẫn.
 - Ai dùng được: chu quan_ly
 - Thân: `z.object({ thu: z.boolean(), goc: z.enum(['chung', 'bang', 'von', 'nhap_cuoi']), kieu: z.enum(['phan_tram', 'tien']), muc: z.number().min(-1e9).max(1e9), tron: z.union([z.literal(1), z.literal(100), z.literal(500), z.literal(1000)]).default(1), loc: zLocGia}).refine((b) => (b.kieu === 'tien' ? Number.isInteger(b.muc) : b.muc >= -100 && b.muc <= 1000 && Math.abs(b.muc * 100 - Math.round(b.muc * 100)) < 1e-6), 'Mức đổi không hợp lệ: phần trăm từ -100 đến 1.000, tối đa 2 số lẻ; số tiền là số nguyên')`
 
+## server/routes/bao-cao-hang.ts
+
+### `GET /api/bao-cao/hang-ban`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `theo`, `xep`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/nhap-hang`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/hang-nhap`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `xep`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/kho-chi-tiet`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/gia-tri-kho`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `den`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/xuat-huy`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `loai_xuat`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/dat-hang`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `theo`, `trang_thai`, `sap`, `co`, `trang`
+
 ## server/routes/bao-cao.ts
+
+### `GET /api/bao-cao/phieu-ban`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `loai`, `giam`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/thu-chi`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `sap`, `co`, `trang`
+
+### `GET /api/bao-cao/hang-trong-ngay`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan
+- Tham số trên địa chỉ: `tu`, `den`, `sap`, `co`, `trang`
 
 ### `GET /api/bao-cao/tong-quan`
 
@@ -71,6 +123,11 @@ Tổng cộng 233 đường dẫn.
 
 - Ai dùng được: chu quan_ly ke_toan
 - Tham số trên địa chỉ: `tu`, `den`
+
+### `GET /api/bao-cao/tai-chinh/so-sanh`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `kieu`, `den`, `so`
 
 ## server/routes/bao-hanh.ts
 

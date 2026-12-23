@@ -334,6 +334,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
     chu = b.chu;
     await chu.put('/api/thiet-lap', { dung_thue: true });
     const h = await taoHang(chu, 'Nửa đêm', { gia_ban: 111_000, thue: '10' });
+    const huy = await taoHang(chu, 'Nửa đêm vỡ', { ton_dau: 100 });
     const k = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Nửa đêm' })).id;
     await m.db.q(`update hang_hoa set tao_luc = '2026-01-01'`);
     await m.db.q(`update cau_hinh_tien_ve set kenh = 'tay', bat_tu = '2026-01-01'`);
@@ -347,7 +348,9 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       const v = await chu.post('/api/dich-vu', dvMau(await loaiChi(b), { nguoi_id: b.n.ncc, tong: sl * 1000, da_tra: 0 }));
       const s = await chu.post('/api/sua-chua', { doi_tac_id: k, ten_hang: 'Máy', tinh_trang: `lần ${sl}`, phi: 0 });
       id[ngay] = x.id;
-      for (const c of [p.id, x.id, v.id]) {
+      const d = await chu.post('/api/dat-hang', { khoa_lap: khoa(), doi_tac_id: k, dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 111_000 }] });
+      const xh = await chu.post('/api/xuat-huy', { khoa_lap: khoa(), hoan_thanh: true, ly_do: 'Vỡ', dong: [{ don_vi_id: huy.dv, so_luong: sl }] });
+      for (const c of [p.id, x.id, v.id, d.id, xh.id]) {
         await luiNgay(m.db, 'update chung_tu set thoi_gian = $2 where id = $1', [c, luc]);
         await luiNgay(m.db, 'update the_kho set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
         await luiNgay(m.db, 'update so_no set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
@@ -385,11 +388,21 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
           /111\.000/.test(JSON.stringify(x)) ? 1 : 2,
         ),
       'GET /api/bao-cao/ban-hang': (x) => dem1(x.dong, doanhThu(x.tong.doanh_thu)),
-      'GET /api/bao-cao/kho': (x) => Number(x.tong.xuat),
+      // Bán và xuất hủy mỗi bên một nửa.
+      'GET /api/bao-cao/kho': (x) => Number(x.tong.xuat) / 2,
       'GET /api/bao-cao/cong-no': (x) => x.tong.tang / 100_000,
       'GET /api/bao-cao/tai-chinh': (x) => doanhThu(x.doanh_thu),
       'GET /api/bao-cao/tong-quan': (x) => dem1(x.bieu_do, doanhThu(x.nay.doanh_thu)),
       'GET /api/bao-cao/cuoi-ngay': (x) => dem1(x.phieu, doanhThu(x.ban.doanh_thu)) + (x.quy[0].thu / 11_000 - doanhThu(x.ban.doanh_thu)),
+      'GET /api/bao-cao/phieu-ban': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
+      'GET /api/bao-cao/thu-chi': (x) => dem1(x.dong, x.tong.thu / 11_000),
+      'GET /api/bao-cao/hang-trong-ngay': (x) => (x.dong.length === 2 && Number(x.tong.ban) === Number(x.tong.huy) ? Number(x.tong.ban) : Number.NaN),
+      'GET /api/bao-cao/hang-ban': (x) => dem1(x.dong, doanhThu(x.tong.doanh_thu)),
+      'GET /api/bao-cao/nhap-hang': (x) => dem1(x.dong, x.tong.thuan / 50_000),
+      'GET /api/bao-cao/hang-nhap': (x) => dem1(x.dong, Number(x.tong.sl_nhap)),
+      'GET /api/bao-cao/kho-chi-tiet': (x) => Number(x.tong.ban),
+      'GET /api/bao-cao/xuat-huy': (x) => dem1(x.dong, Number(x.tong.huy)),
+      'GET /api/bao-cao/dat-hang': (x) => dem1(x.dong, Number(x.tong.dat)),
       'GET /api/doi-soat': (x) => dem1(x.ca, x.ca[0].lech),
       'GET /api/lich-lam': (x) => dem1(x.lich, 2 * Number(x.cham.find((c: { cong: string }) => Number(c.cong) > 0)?.cong)),
       'GET /api/phan-tich/hang-hoa': (x) => dem1(x.phan_loai, x.phan_loai[0].so_luong),

@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { CHI_PHI_DV } from '../dich-vu.ts';
 import { type Bien, can } from '../ngu-canh.ts';
+import { chiaKhach, noLauNhat, type OChiaKhach } from '../phan-tich-khach.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { Loc, locNgay } from './chung.ts';
 
@@ -30,7 +31,7 @@ interface MuaTrongKy {
   cuoi: Date;
   cach_ngay: number;
 }
-interface KhachMua extends MuaTrongKy {
+interface KhachMua extends MuaTrongKy, OChiaKhach {
   le: false;
   id: string;
   ma: string;
@@ -181,7 +182,8 @@ export function routePhanTich(app: Hono<Bien>) {
     locNgay(l, c, 'c.thoi_gian');
     const r = await x.db.q<KhachMua | KhachLe>(
       `with d as (select c.doi_tac_id, sum(case c.loai when 'HD' then c.tong else -c.tong end)::bigint as mua, count(*) filter (where c.loai = 'HD')::int as lan, max(c.thoi_gian) filter (where c.loai = 'HD') as cuoi from chung_tu c ${l.sql} group by 1)
-      select k.id, k.ma, k.ten, k.sdt, k.no, d.mua, d.lan, d.cuoi, ${NAY} - (d.cuoi ${VN})::date as cach_ngay, (select min(z.thoi_gian) from chung_tu z where z.doi_tac_id = k.id and z.loai = 'HD' and z.trang_thai = 'hoan_thanh') as dau, d.doi_tac_id is null as le
+      select k.id, k.ma, k.ten, k.sdt, k.no, d.mua, d.lan, d.cuoi, ${NAY} - (d.cuoi ${VN})::date as cach_ngay, (select min(z.thoi_gian) from chung_tu z where z.doi_tac_id = k.id and z.loai = 'HD' and z.trang_thai = 'hoan_thanh') as dau, d.doi_tac_id is null as le,
+          extract(year from age(${NAY}, k.ngay_sinh))::int as tuoi, k.gioi_tinh, k.khu_vuc
         from d left join doi_tac k on k.id = d.doi_tac_id where d.lan > 0`,
       l.ts,
     );
@@ -215,13 +217,16 @@ export function routePhanTich(app: Hono<Bien>) {
       ['91 đến 120 ngày', 91, 120],
       ['Trên 120 ngày', 121, 1e9],
     ];
-    const phanLoai = khach.map((k) => ({ ...k, loai: phan(k) })).sort((a, b) => b.mua - a.mua);
+    // Tuổi, giới tính, nơi ở của từng người chỉ dùng để đếm, không gửi kèm danh sách.
+    const phanLoai = khach.map(({ tuoi: _t, gioi_tinh: _g, khu_vuc: _k, ...k }) => ({ ...k, loai: phan(k) })).sort((a, b) => b.mua - a.mua);
     return c.json({
       so: { khach: phanLoai.length, ...demLoai(phanLoai) },
       moi: { so: moi.length, tien: cong(moi) },
       cu: { so: khach.length - moi.length, tien: cong(khach) - cong(moi) },
       le: { so: le?.lan ?? 0, tien: le?.mua ?? 0 },
       quay_lai: khach.length ? Math.round((khach.filter((k) => k.lan > 1).length / khach.length) * 100) : 0,
+      ...chiaKhach(khach),
+      no_lau: await noLauNhat(x),
       khach: await xemKhach(x, phanLoai.slice(0, 1000), (k) => k.id),
       no: {
         tong: no.reduce((a, n) => a + n.no, 0),

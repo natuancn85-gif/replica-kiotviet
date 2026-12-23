@@ -671,6 +671,208 @@ export interface ChiTietDichVu extends PhieuDichVu {
   /** Các lần trả nợ nhà cung cấp này kể từ khi lập phiếu. */
   tra_sau: { id: string; ma: string; so_tien: number; thoi_gian: string }[];
 }
+// ---------------------------------------------------------------- báo cáo
+
+/** Số bán trong kỳ. Giá vốn và lợi nhuận bị giấu với người không có quyền xem. */
+export interface SoBanKy {
+  doanh_thu: number;
+  tien_ban: number;
+  tien_tra: number;
+  so_hoa_don: number;
+  so_phieu_tra: number;
+  gia_von?: number;
+  loi_nhuan?: number;
+}
+/** Kết quả kinh doanh của một kỳ. */
+export interface SoTaiChinh {
+  doanh_thu: number;
+  tien_ban: number;
+  tien_tra: number;
+  gia_von: number;
+  lai_gop: number;
+  xuat_huy: number;
+  xuat_noi_bo: number;
+  lech_kiem_kho: number;
+  chenh_gia_von: number;
+  chiet_khau_cho_khach: number;
+  phi_giao: number;
+  chi_phi: number;
+  mua_dich_vu: number;
+  thu_khac: number;
+  chiet_khau_duoc_huong: number;
+  loi_nhuan: number;
+}
+export interface CotTaiChinh extends SoTaiChinh {
+  ten: string;
+  tu: string;
+  den: string;
+}
+/** Hóa đơn, phiếu trả, đơn đặt trong báo cáo. `dau` là số lần tính vào kỳ: 1, 0 (đã hủy), -1 (phiếu kỳ trước bị hủy trong kỳ này). */
+export interface PhieuBaoCao {
+  id: string;
+  ma: string;
+  loai: string;
+  thoi_gian: string;
+  trang_thai: string;
+  huy_luc: string | null;
+  dau: number;
+  doi_tac: string | null;
+  nguoi_ban: string | null;
+  nguoi_tao: string;
+  bang_gia: string | null;
+  kenh: string;
+  goc_id: string | null;
+  ma_goc: string | null;
+  /** Trống khi phiếu trả không có hóa đơn gốc. */
+  giao: boolean | null;
+  so_luong: string;
+  tien_hang: number;
+  giam_dong: number;
+  giam_gia: number;
+  phu_phi: number;
+  tong: number;
+  da_tra: number;
+}
+export interface PhieuQuyBaoCao {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  chieu: string;
+  so_tien: number;
+  loai: string;
+  loai_thu_chi: string | null;
+  phuong_thuc: string;
+  tai_khoan: string;
+  nguoi: string;
+  dien_giai: string;
+  nguoi_tao: string;
+  nguoi_lam: string;
+  da_huy: boolean;
+  la_huy: boolean;
+}
+/** Hàng ra khỏi quầy trong ngày. Hai số xuất trống khi đang lọc theo thứ mà phiếu xuất không có. */
+export interface HangTrongNgay {
+  id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  ban: string;
+  tra: string;
+  huy: string | null;
+  dung: string | null;
+  doanh_thu: number;
+}
+/** Một cặp hàng và người: khách hoặc nhân viên đã mua, bán hàng đó. */
+export interface DongHangBan extends SoBanKy {
+  id: string;
+  ma: string;
+  ten: string;
+  nguoi_ma: string | null;
+  nguoi: string;
+  so_luong: string;
+}
+export interface DongNhapNcc {
+  id: string;
+  ma: string | null;
+  ten: string;
+  so_phieu: number;
+  tien_hang: number;
+  giam_gia: number;
+  chi_phi: number;
+  nhap: number;
+  so_phieu_tra: number;
+  tra: number;
+  thuan: number;
+}
+export interface DongNhapHang {
+  id: string;
+  ma: string;
+  ten: string;
+  nguoi_ma: string | null;
+  nguoi: string;
+  so_phieu: number;
+  sl_nhap: string;
+  sl_tra: string;
+  nhap: number;
+  tra: number;
+  thuan: number;
+}
+export interface DongGiaTriKho {
+  id: string;
+  ma: string;
+  ten: string;
+  nhom: string | null;
+  don_vi: string;
+  so_luong: string;
+  gia_ban: number | null;
+  tien_ban: string;
+  gia_von?: string;
+  gt_kho?: string;
+}
+/** Xuất nhập tồn chia theo loại phiếu. Đầu kỳ cộng mọi ô nhập, trừ mọi ô xuất thì ra cuối kỳ. */
+export const LOAI_NHAP = ['nhap', 'khach_tra', 'chuyen_den', 'kiem_thua', 'san_xuat_vao', 'huy_vao', 'khai_dau'] as const;
+export const LOAI_XUAT = ['ban', 'tra_nhap', 'chuyen_di', 'xuat_huy', 'xuat_dung', 'kiem_thieu', 'san_xuat_ra', 'huy_ra'] as const;
+type OKho = 'dau' | (typeof LOAI_NHAP)[number] | (typeof LOAI_XUAT)[number] | 'cuoi';
+export type DongKhoChiTiet = { id: string; ma: string; ten: string; don_vi: string } & Record<OKho, string> &
+  Partial<Record<`gt_${OKho}` | 'gt_dieu_chinh', string>>;
+export interface DongXuatHuy {
+  id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  so_phieu: number;
+  huy: string;
+  dung: string;
+  gt_huy?: string;
+  gt_dung?: string;
+}
+/** Đặt = đã giao + còn lại + không giao nữa. */
+export interface DongDatHang {
+  id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  so_don: number;
+  dat: string;
+  da_giao: string;
+  con_lai: string;
+  thoi: string;
+  gia_tri: number;
+  tien_giao: number;
+  tien_con: number;
+}
+export interface DongDonDat {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  trang_thai: string;
+  hen_ngay: string | null;
+  doi_tac: string;
+  nguoi_ban: string | null;
+  dat: string;
+  da_giao: string;
+  con_lai: string;
+  thoi: string;
+  gia_tri: number;
+  tien_giao: number;
+  tien_con: number;
+  tong: number;
+  coc_con: number;
+}
+/** Một nhóm khách ở trang Phân tích: số khách và tiền đã mua trong kỳ. */
+export interface NhomKhachMua {
+  ten: string;
+  so: number;
+  tien: number;
+}
+export interface KhachNoLau {
+  id: string;
+  ma: string;
+  ten: string;
+  no: number;
+  so_ngay_no: number;
+  gd_cuoi: string | null;
+}
 /** Dòng danh sách chỉ có mã và tên, để chọn. */
 export interface MaTen {
   id: string;

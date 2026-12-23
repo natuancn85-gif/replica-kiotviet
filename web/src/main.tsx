@@ -130,7 +130,12 @@ const MENU: [string, Muc[]][] = [
     [
       ['Cuối ngày', '/bao-cao/cuoi-ngay', ['bao_cao.xem', 'ban.tao']],
       ['Bán hàng', '/bao-cao/ban-hang', ['bao_cao.xem']],
+      ['Đặt hàng', '/bao-cao/dat-hang', ['bao_cao.xem'], 'dung_dat_hang'],
+      ['Hàng hóa', '/bao-cao/hang-hoa', ['bao_cao.xem']],
       ['Xuất nhập tồn', '/bao-cao/kho', ['bao_cao.xem']],
+      ['Khách hàng', '/bao-cao/khach', ['bao_cao.xem']],
+      ['Nhà cung cấp', '/bao-cao/nha-cung-cap', ['gia_von.xem']],
+      ['Nhân viên', '/bao-cao/nhan-vien', ['bao_cao.xem']],
       ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']],
       ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']],
       ['Thuế bán ra', '/bao-cao/thue', ['bao_cao.xem'], 'dung_thue'],
