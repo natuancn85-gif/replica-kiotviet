@@ -509,7 +509,7 @@ function Lap({
     datKhoa(khoaNgau());
     di(`/phieu/${loai}`);
   };
-  if (!LOAI[loai]?.lap || loai === 'TH')
+  if (!Object.hasOwn(LOAI, loai) || !LOAI[loai]!.lap || loai === 'TH')
     return (
       <main className="trang">
         <p className="loi">Không có trang này.</p>

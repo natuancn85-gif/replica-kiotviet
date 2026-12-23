@@ -93,7 +93,9 @@ export function PhanTich() {
           <ChonKy ky={ky} doi={datKy} macDinh={['bay_ngay', 'thang_nay', 'thang_truoc', 'nam_nay'].filter((k) => k in KY)} />
         </div>
       </div>
-      {loi ? (
+      {!TRANG.some(([k]) => k === ten) ? (
+        <p className="loi">Không có trang này.</p>
+      ) : loi ? (
         <p className="loi">{loi}</p>
       ) : !url ? (
         <p className="mo">Chọn đủ ngày bắt đầu và ngày kết thúc.</p>

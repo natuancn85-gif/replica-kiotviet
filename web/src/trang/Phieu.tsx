@@ -11,7 +11,7 @@ import { TraNhanh } from './TraNhanh.tsx';
 
 export default function DanhSachPhieu() {
   const loai = useParams().loai ?? 'HD';
-  return LOAI[loai] ? (
+  return Object.hasOwn(LOAI, loai) ? (
     <DanhSach key={loai} loai={loai} />
   ) : (
     <main className="trang">

@@ -362,8 +362,16 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   );
 }
 
+const LOAI_DUONG: Record<string, Loai> = { khach: 'khach', 'nha-cung-cap': 'ncc', 'giao-hang': 'giao_hang' };
 export default function DoiTac() {
-  const loai = ({ 'nha-cung-cap': 'ncc', 'giao-hang': 'giao_hang' } as Record<string, Loai>)[useParams().loai!] ?? 'khach';
+  const ten = useParams().loai!;
+  if (!Object.hasOwn(LOAI_DUONG, ten))
+    return (
+      <main className="trang">
+        <p className="loi">Không có trang này.</p>
+      </main>
+    );
+  const loai = LOAI_DUONG[ten]!;
   return <DanhSach key={loai} loai={loai} />;
 }
 /** Cột ít dùng, bật ở nút Chọn cột. `du`: người này được xem đủ hồ sơ. */

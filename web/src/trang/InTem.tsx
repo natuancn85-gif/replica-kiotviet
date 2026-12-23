@@ -52,7 +52,12 @@ export function InTem() {
     );
   const san = ts.get('hang');
   useEffect(() => {
-    if (san) lay<HangTim[]>(`/api/hang-hoa/tim?${thamSo({ q: san })}`).then((r) => r[0] && dat([{ h: r[0], so: 1 }]), baoLoi);
+    if (san)
+      lay<HangTim[]>(`/api/hang-hoa/tim?${thamSo({ q: san })}`).then((r) => {
+        const h = r[0];
+        // Mạng chậm thì có thể đã thêm món khác trong lúc chờ: giữ các món đó.
+        if (h) dat((x) => (x.some((t) => t.h.don_vi_id === h.don_vi_id) ? x : [{ h, so: 1 }, ...x]));
+      }, baoLoi);
   }, [san]);
   const tong = ds.reduce((a, t) => a + t.so, 0);
   const g = KHO[kho]!;

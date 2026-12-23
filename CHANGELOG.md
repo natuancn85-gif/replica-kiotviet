@@ -2,7 +2,12 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.5.0 (chưa phát hành)
+## 1.5.1 (chưa phát hành)
+
+- Sửa lỗi: gõ đường dẫn không có thật (ví dụ mở dấu trang cũ) thì hiện "Không có trang này" thay vì trang báo lỗi.
+- Sửa lỗi: mở In tem từ trang hàng hóa lúc mạng chậm rồi thêm món khác ngay thì món vừa thêm bị mất.
+
+## 1.5.0 (24/12/2026)
 
 Bổ sung ô nhập, cột và ô lọc còn thiếu, cùng hai màn mới: **Mua dịch vụ** và **Xuất dùng nội bộ**. Có thay đổi cơ sở dữ liệu (0016), chỉ thêm, không sửa số liệu cũ. Không dùng ô mới thì cách tính tiền, kho, nợ, quỹ ra đúng như bản 1.4.4. Danh sách đủ từng trường: `replica/truong.csv`.
 

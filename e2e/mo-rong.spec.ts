@@ -55,6 +55,30 @@ test('T034 in tem mã vạch theo số lượng', async ({ page }) => {
   expect((await daIn(page))[0]!.match(/8930000000154/g)).toHaveLength(5);
 });
 
+test('in tem mở từ trang hàng hóa lúc mạng chậm: món thêm trong lúc chờ không bị mất', async ({ page }) => {
+  await vao(page);
+  let tha = () => {};
+  const cho = new Promise<void>((xong) => (tha = xong));
+  await page.route(/\/api\/hang-hoa\/tim\?.*q=MON-CHAM/, async (r) => (await cho, r.continue()));
+  await taoHang(page, { ten: 'Món mở chậm', ma: 'MON-CHAM' });
+  await page.goto('/in-tem?hang=MON-CHAM');
+  await page.getByRole('combobox', { name: 'Tìm hàng để in tem' }).fill('gang tay');
+  await page.locator('.goi-y [role=option]').first().click();
+  await expect(page.getByLabel('Số tem Găng tay cao su')).toBeVisible();
+  tha();
+  await expect(page.getByLabel('Số tem Món mở chậm')).toBeVisible();
+  await expect(page.getByLabel('Số tem Găng tay cao su')).toBeVisible();
+});
+
+test('gõ đường dẫn lạ thì báo không có trang, không hiện trang lỗi', async ({ page }) => {
+  await vao(page);
+  for (const goc of ['phieu/?', 'phieu/?/lap', 'doi-tac/?', 'nhan-vien/?', 'bao-cao/?', 'phan-tich/?', 'thiet-lap/?', '?'])
+    for (const la of ['constructor', 'toString', 'khong-co']) {
+      await page.goto(`/${goc.replace('?', la)}`);
+      await expect(page.locator('main .loi'), `${goc} ${la}`).toHaveText(/^Không có (trang|báo cáo) này\.$/);
+    }
+});
+
 test('T035 đặt hàng nhận cọc, giao một phần trừ cọc, kết thúc đơn hoàn cọc', async ({ page }) => {
   await vao(page);
   await page.goto('/ban-hang');

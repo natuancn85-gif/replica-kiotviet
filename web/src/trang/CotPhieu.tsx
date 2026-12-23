@@ -244,7 +244,7 @@ export function cotPhieu(loai: string, von: boolean): C[] {
   return [
     { ten: 'Mã phiếu', sap: 'ma', ve: (r) => <b>{r.ma}</b>, csv: (r) => r.ma },
     luc('Thời gian', 'thoi_gian', {}),
-    ...COT[loai]!(von),
+    ...(Object.hasOwn(COT, loai) ? COT[loai]!(von) : []),
     {
       ten: 'Trạng thái',
       ve: (r) => (

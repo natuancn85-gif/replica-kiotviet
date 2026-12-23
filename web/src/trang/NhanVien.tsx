@@ -107,7 +107,7 @@ export function NhanVien() {
         ) : tab === 'cham-cong' ? (
           <ChamCong key={thang} thang={thang} oThang={oThang} />
         ) : (
-          (cuaLuong[tab] ?? <p className="loi">Không có trang này.</p>)
+          (Object.hasOwn(cuaLuong, tab) && cuaLuong[tab]) || <p className="loi">Không có trang này.</p>
         )}
       </MucCon>
     </main>
