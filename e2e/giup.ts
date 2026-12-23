@@ -13,11 +13,11 @@ export async function soiMan(page: Page): Promise<string[]> {
   });
 }
 export const tranNgang = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-/** Khối nội dung có trong trang mà mắt không thấy. Menu con được thay bằng ô chọn ở màn hẹp, hộp Chọn cột đang gập, nên không tính. */
+/** Khối nội dung có trong trang mà mắt không thấy. Menu con được thay bằng ô chọn ở màn hẹp, mục đang gập thì bấm tên mục là mở, nên không tính. */
 export const khoiBiAn = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('main .khoi, main table, main form')]
-      .filter((e) => !e.checkVisibility() && !e.closest('.muc-con, .chon-cot, dialog'))
+      .filter((e) => !e.checkVisibility() && !e.closest('.muc-con, details:not([open]), dialog'))
       .map((e) => `${e.tagName.toLowerCase()}.${e.className} "${(e.textContent ?? '').slice(0, 40)}"`),
   );
 

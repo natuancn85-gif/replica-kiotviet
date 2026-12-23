@@ -58,7 +58,7 @@ test('T034 in tem mã vạch theo số lượng', async ({ page }) => {
 test('T035 đặt hàng nhận cọc, giao một phần trừ cọc, kết thúc đơn hoàn cọc', async ({ page }) => {
   await vao(page);
   await page.goto('/ban-hang');
-  await chonKhach(page, 'a');
+  await chonKhach(page, 'khach mau lan');
   await them(page, 'phan kali');
   await page.getByLabel('Số lượng Phân Kali đỏ').fill('10');
   await page.getByRole('button', { name: 'Đặt hàng, nhận cọc' }).click();

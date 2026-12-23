@@ -16,6 +16,8 @@ const LOAI = [...doc('trang/ChiTietPhieu.tsx').matchAll(/^ {2}([A-Z]{2}): (\{[\s
   ma: m[1]!,
   lap: m[2]!.includes('lap:'),
 }));
+/** Đường dẫn chỉ để chuyển tiếp sang màn khác thì không phải một màn. */
+const CHUYEN = [...doc('main.tsx').matchAll(/\bpath="([^"]+)" element=\{<Navigate/g)].map((m) => `/${m[1]!.replace(/^\//, '')}`);
 const THAM_SO: Record<string, () => string[]> = {
   'phieu/:loai': () => LOAI.map((l) => l.ma),
   'phieu/:loai/lap': () => LOAI.filter((l) => l.lap && l.ma !== 'TH').map((l) => l.ma),
@@ -30,15 +32,12 @@ const THAM_SO: Record<string, () => string[]> = {
 };
 
 export function dsMan(): string[] {
-  // Đường dẫn chỉ để chuyển tiếp sang màn khác thì không phải một màn.
-  const duong = [...doc('main.tsx').matchAll(/\bpath="([^"]+)"(?! element=\{<Navigate)/g)]
-    .map((m) => m[1]!.replace(/^\//, ''))
-    .filter((d) => d !== '*' && d !== 'dang-nhap');
+  const duong = [...doc('main.tsx').matchAll(/\bpath="([^"]+)"/g)].map((m) => m[1]!.replace(/^\//, '')).filter((d) => d !== '*' && d !== 'dang-nhap');
   const ra = ['/'];
   for (const d of duong) {
     if (!d.includes(':')) ra.push(`/${d}`);
     else if (!THAM_SO[d]) throw new Error(`Đường dẫn ${d} chưa có trong e2e/ds-man.ts`);
     else for (const v of THAM_SO[d]!()) ra.push(`/${d.replace(/:[a-z]+\??/, v)}`.replace(/\/$/, ''));
   }
-  return [...new Set(ra)];
+  return [...new Set(ra)].filter((d) => !CHUYEN.includes(d));
 }
