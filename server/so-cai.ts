@@ -332,12 +332,13 @@ export async function tinhLaiDiem(t: Tx, hd: string, ghiChu: string) {
   await ghiDiem(t, { khach: h.doi_tac_id, diem: (h.trang_thai === 'huy' ? 0 : diemCua(h.con, h.diem_muc)) - h.da_co, chungTu: hd, ghiChu });
 }
 
-/** Tiền đã ứng mà chưa bảng lương nào trừ. */
-export const conUng = async (t: Tx, nv: string, cn: string, truocThang?: string) =>
-  (
-    await t.q<{ n: number }>(
-      `select coalesce((select sum(p.so_tien) from phieu_quy p where not p.da_huy and p.dao_cua_id is null and p.nhan_vien_id = $1 and p.chi_nhanh_id = $2 and p.loai = 'tam_ung' and ($3::date is null or p.thoi_gian < ($3::date + interval '1 month') at time zone 'Asia/Ho_Chi_Minh')), 0)::bigint
-        - coalesce((select sum(tam_ung) from bang_luong where nhan_vien_id = $1 and chi_nhanh_id = $2), 0)::bigint as n`,
-      [nv, cn, truocThang ?? null],
-    )
-  )[0]!.n;
+/** Tiền đã ứng mà chưa bảng lương nào trừ, của từng người. */
+export async function conUngNhieu(t: Tx, nv: string[], cn: string, truocThang?: string): Promise<Map<string, number>> {
+  const r = await t.q<{ id: string; n: number }>(
+    `select i.id, coalesce((select sum(p.so_tien) from phieu_quy p where not p.da_huy and p.dao_cua_id is null and p.nhan_vien_id = i.id and p.chi_nhanh_id = $2 and p.loai = 'tam_ung' and ($3::date is null or p.thoi_gian < ($3::date + interval '1 month') at time zone 'Asia/Ho_Chi_Minh')), 0)::bigint
+        - coalesce((select sum(b.tam_ung) from bang_luong b where b.nhan_vien_id = i.id and b.chi_nhanh_id = $2), 0)::bigint as n from unnest($1::uuid[]) as i(id)`,
+    [nv, cn, truocThang ?? null],
+  );
+  return new Map(r.map((x) => [x.id, x.n]));
+}
+export const conUng = async (t: Tx, nv: string, cn: string, truocThang?: string) => (await conUngNhieu(t, [nv], cn, truocThang)).get(nv) ?? 0;

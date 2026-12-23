@@ -189,3 +189,64 @@ export function tinhLuong(
     chi_tiet: ct,
   };
 }
+
+/** Lương nếu làm đủ mọi ca đã xếp. Chưa gồm hoa hồng, thưởng, làm thêm, tiền ứng: những khoản đó chưa biết trước. */
+export function luongDuKien(
+  m: MucLuong,
+  ca: (CaTruc & { ngay: string; ca_id: string })[],
+  o: NguongCong & { cong_chuan: number; ngay_le: { ngay: string; he_so: number }[]; noi_tra: boolean },
+  tronThang: boolean,
+) {
+  const lam = ca.map((c): LanCham => ({ ngay: c.ngay, loai: 'lam', ...tinhCong('lam', c, null, null, o), ca_id: c.ca_id, cong_ca: Number(c.cong) }));
+  // Xem một tuần thì khoản khoán cả tháng không chia ra được, nên để riêng chứ không cộng đủ tháng vào một tuần.
+  const tinh = (k: { kieu: string }) => tronThang || k.kieu !== 'thang';
+  const khoanLuong = m.loai_luong === 'thang' && !o.cong_chuan && m.muc_luong > 0;
+  const l = tinhLuong({ ...m, phu_cap: m.phu_cap.filter(tinh), giam_tru: m.giam_tru.filter(tinh), thuong_muc: [] }, lam, 0, {
+    ...o,
+    noi_tra: o.noi_tra && (tronThang || !khoanLuong),
+  });
+  return {
+    so_ca: ca.length,
+    tong: l.luong_chinh + l.phu_cap - l.giam_tru,
+    con_khoan_thang: !tronThang && o.noi_tra && (khoanLuong || [...m.phu_cap, ...m.giam_tru].some((k) => k.kieu === 'thang' && k.so > 0)),
+  };
+}
+
+export type TinhTrangCong = 'dung_gio' | 'muon' | 'som' | 'thieu_gio' | 'chua_cham' | 'nghi';
+interface Buoi {
+  nhan_vien_id: string;
+  ngay: string;
+  ca_id: string | null;
+}
+export interface LuotCong extends Buoi {
+  tt: TinhTrangCong[];
+}
+/** Mỗi buổi đã chấm hoặc đã xếp mà tới ngày: thuộc những tình trạng nào. Một buổi vừa muộn vừa về sớm thì có ở cả hai. */
+export function gomLuot(
+  lich: Buoi[],
+  cham: (Buoi & { loai: LoaiCong; vao: string | null; ra: string | null; phut_muon: number; phut_som: number })[],
+  homNay: string,
+): LuotCong[] {
+  const khoa = (b: Buoi, ca = b.ca_id) => `${b.nhan_vien_id} ${b.ngay} ${ca ?? ''}`;
+  const co = new Set(cham.map((k) => khoa(k)));
+  const ra: LuotCong[] = cham.map((k) => {
+    const tt: TinhTrangCong[] = [];
+    if (k.loai !== 'lam') tt.push('nghi');
+    else {
+      if (k.phut_muon) tt.push('muon');
+      if (k.phut_som) tt.push('som');
+      if (!k.vao !== !k.ra) tt.push('thieu_gio');
+      if (!tt.length) tt.push('dung_gio');
+    }
+    return { nhan_vien_id: k.nhan_vien_id, ngay: k.ngay, ca_id: k.ca_id, tt };
+  });
+  // Đã chấm chung cả ngày thì các ca của ngày đó không còn là chưa chấm.
+  for (const l of lich) if (l.ngay <= homNay && !co.has(khoa(l)) && !co.has(khoa(l, null))) ra.push({ ...l, tt: ['chua_cham'] });
+  return ra;
+}
+
+/** Lãi tạm tính khi bán một đơn vị nhỏ nhất: giá bán trừ giá vốn trừ hoa hồng. */
+export const laiMotDonVi = (gia_ban: number, gia_von: number, d: BangHoaHong['dong'][number]) =>
+  gia_ban -
+  gia_von -
+  tinhHoaHong([{ doanh_thu: gia_ban, so_luong: 1, hang_hoa_id: d.hang_hoa_id, nhom_id: d.nhom_id }], { muc_chung: 0, dong: [d] }, 0);

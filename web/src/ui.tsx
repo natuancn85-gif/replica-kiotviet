@@ -475,7 +475,7 @@ export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
   );
 
 /** Cột đang hiện của một bảng, nhớ riêng trên từng máy. */
-function useChonCot<T>(ten: string, cot: Cot<T>[]) {
+export function useChonCot<T>(ten: string, cot: Cot<T>[]) {
   const khoa = `sq.cot.${ten}`;
   const [chon, dat] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(khoa) ?? '{}'));
   // Đóng thì không vẽ các ô: tên cột trùng tên ô trong form, máy đọc màn hình sẽ đọc hai lần.
