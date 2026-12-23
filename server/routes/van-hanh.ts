@@ -74,7 +74,6 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
       );
       // Câu trả lời của lệnh thêm khách được giữ vài ngày để chống ghi trùng, trong đó có cả hồ sơ.
       await t.q(`delete from lenh_da_ghi where ket_qua->>'id' = $1`, [id]);
-      await t.q(`update chung_tu set giao_dat = null where doi_tac_id = $1 and giao_dat is not null`, [id]);
       await t.q(
         `update giao_hang set nguoi_nhan = 'Khách đã xóa', sdt = '', dia_chi = '', khu_vuc = '', phuong_xa = '', ghi_chu = '' where chung_tu_id in (select id from chung_tu where doi_tac_id = $1)`,
         [id],
