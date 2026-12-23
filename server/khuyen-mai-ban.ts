@@ -124,6 +124,7 @@ export interface VoucherDung {
   het_han: boolean;
   chua_toi: boolean;
   phat_hanh_luc: Date | null;
+  tang_cho_id: string | null;
   dot_id: string | null;
   dot_ten: string;
   dot_chay: boolean;
@@ -135,7 +136,7 @@ export interface VoucherDung {
   chi_nhanh_ids: string[] | null;
 }
 export const COT_VOUCHER = `v.id, v.ma, v.kieu, v.giam, v.giam_toi_da, v.don_tu, v.so_lan, v.chung_tu_id, v.hoat_dong, v.den_ngay < ${NAY} as het_han, coalesce(v.tu_ngay > ${NAY}, false) as chua_toi, v.phat_hanh_luc,
-  v.dot_id, coalesce(o.ten, '') as dot_ten, coalesce(o.hoat_dong, true) as dot_chay, coalesce(o.hieu_luc_ngay, 0) as hieu_luc_ngay, coalesce(o.gop, false) as gop, coalesce(o.nhom_ids, '{}') as nhom_ids,
+  v.tang_cho_id, v.dot_id, coalesce(o.ten, '') as dot_ten, coalesce(o.hoat_dong, true) as dot_chay, coalesce(o.hieu_luc_ngay, 0) as hieu_luc_ngay, coalesce(o.gop, false) as gop, coalesce(o.nhom_ids, '{}') as nhom_ids,
   coalesce(o.hang_ids, '{}') as hang_ids, coalesce(o.nhom_khach, '{}') as nhom_khach, o.chi_nhanh_ids`;
 
 /** Điều kiện của đợt không phụ thuộc hàng trong giỏ. Trả về câu báo, hoặc rỗng nếu dùng được. */
@@ -205,6 +206,7 @@ export async function layVoucher(
   const ds = ma.map((m) => {
     const v = r.find((x) => x.ma.toLowerCase() === m);
     if (!v || !(v.hoat_dong || cu.has(v.id))) throw vuong(`Không có voucher ${m.toUpperCase()}`);
+    if (o.goc && v.tang_cho_id === o.goc.id) throw vuong(`Voucher ${v.ma} tặng kèm chính hóa đơn này nên chỉ dùng cho lần mua khác`);
     return v;
   });
   for (const v of ds) await kiemVoucher(t, c, v, { ...o, giuCu: cu.has(v.id) });
