@@ -293,7 +293,7 @@ Tổng cộng 213 đường dẫn.
 ### `GET /api/doi-tac`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan
-- Tham số trên địa chỉ: `loai`, `q`, `nhom`, `no_tu`, `no_den`, `ngay_no_tu`, `ngay_no_den`, `mua_tu`, `mua_den`, `mua_tu_ngay`, `mua_den_ngay`, `tao_tu`, `tao_den`, `gd_tu`, `gd_den`, `nguoi_tao`, `phu_trach`, `loai_khach`, `gioi_tinh`, `sinh_nhat`, `khu_vuc`, `mua_trong_ngay`, `vang_ngay`, `moi_trong_ngay`, `trang_thai`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `loai`, `q`, `nhom`, `no_tu`, `no_den`, `ngay_no_tu`, `ngay_no_den`, `mua_tu`, `mua_den`, `mua_tu_ngay`, `mua_den_ngay`, `tao_tu`, `tao_den`, `gd_tu`, `gd_den`, `nguoi_tao`, `phu_trach`, `loai_khach`, `gioi_tinh`, `sinh_nhat`, `khu_vuc`, `mua_trong_ngay`, `vang_ngay`, `moi_trong_ngay`, `id`, `trang_thai`, `sap`, `co`, `trang`
 
 ### `POST /api/doi-tac`
 

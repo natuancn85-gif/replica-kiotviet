@@ -110,6 +110,7 @@ export async function dung(ch: Partial<CauHinh> = {}, zalo?: GoiMang) {
       return x.body;
     };
     return {
+      cookie: ck,
       thu,
       get: (u: string) => ok('GET', u),
       post: (u: string, b: unknown = {}) => ok('POST', u, b),

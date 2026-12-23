@@ -193,6 +193,12 @@ describe('giấu với người không có quyền', () => {
   });
 });
 
+it('ảnh tải bằng thẻ ảnh, không kèm chi nhánh: vẫn mở được ảnh ở chi nhánh thứ hai; người không làm ở đó thì không', async () => {
+  const o = await (await m.vao('chu', m.b)).post('/api/doi-tac', { loai: 'khach', ten: 'Khách chi nhánh hai', anh: ANH });
+  const tai = async (n: Nguoi) => (await m.app.request(`/api/doi-tac/${o.id}/anh`, { headers: { cookie: n.cookie } })).status;
+  expect([await tai(chu), await tai(await m.vao('thungan'))]).toEqual([200, 404]);
+});
+
 describe('cột tính và bộ lọc', () => {
   const K: Record<string, string> = {};
   const ra = async (q: string) => {
