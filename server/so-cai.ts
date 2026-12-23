@@ -130,26 +130,49 @@ export interface PhieuMoi {
   caCua?: string | null;
   /** Hỏi lại trước khi chi quá số đang có. Đặt true khi người chi đã bấm Vẫn chi. */
   choQuyAm?: boolean;
+  loaiThuChi?: string | null;
+  doiTuong?: string;
+  nguoiNop?: string | null;
+  /** Nhân viên thu, chi. Trống là người lập phiếu; không ảnh hưởng tới ca. */
+  nguoiLam?: string | null;
+  ghiChu?: string;
+  /** Phiếu thu của lần chuyển quỹ trỏ về phiếu chi. */
+  chuyenTu?: string;
+  /** Tiền đã trao tay lúc mất mạng: ghi vào đúng tài khoản đó dù nay chi nhánh không còn dùng nó. */
+  daNhan?: boolean;
 }
 
 /** Phương thức thanh toán nào đi vào loại tài khoản quỹ nào. */
 export const LOAI_QUY: Record<string, string> = { tien_mat: 'tien_mat', chuyen_khoan: 'ngan_hang', the: 'ngan_hang', vi: 'vi' };
 
+/** Nơi duy nhất chọn tài khoản cho một phiếu quỹ. Phiếu đảo luôn về đúng tài khoản của phiếu gốc. */
+async function chonTaiKhoan(t: Tx, p: PhieuMoi, pt: string): Promise<string> {
+  if (!p.taiKhoan) {
+    const [r] = await t.q<{ id: string }>(
+      'select id from tai_khoan_quy where loai = $1 and hoat_dong and (chi_nhanh_ids is null or $2 = any(chi_nhanh_ids)) order by ten limit 1',
+      [LOAI_QUY[pt], p.chiNhanh],
+    );
+    if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');
+    return r.id;
+  }
+  const [r] = await t.q<{ loai: string; ten: string; chi_nhanh_ids: string[] | null }>(
+    'select loai, ten, chi_nhanh_ids from tai_khoan_quy where id = $1',
+    [p.taiKhoan],
+  );
+  if (r?.loai !== LOAI_QUY[pt]) throw vuong('Tài khoản quỹ không hợp với phương thức thanh toán');
+  if (r.chi_nhanh_ids && !r.chi_nhanh_ids.includes(p.chiNhanh) && !p.daoCua && !p.daNhan)
+    throw vuong(`Tài khoản ${r.ten} không dùng ở chi nhánh này. Hãy chọn tài khoản khác`);
+  return p.taiKhoan;
+}
+
 export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: string }> {
   const pt = p.phuongThuc ?? 'tien_mat';
-  let tk = p.taiKhoan;
-  if (tk) {
-    const [r] = await t.q('select loai from tai_khoan_quy where id = $1', [tk]);
-    if (r?.loai !== LOAI_QUY[pt]) throw vuong('Tài khoản quỹ không hợp với phương thức thanh toán');
-  } else {
-    const [r] = await t.q<{ id: string }>('select id from tai_khoan_quy where loai = $1 and hoat_dong order by ten limit 1', [LOAI_QUY[pt]]);
-    if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');
-    tk = r.id;
-  }
+  const tk = await chonTaiKhoan(t, p, pt);
   const ma = await layMa(t, p.chieu === 'thu' ? 'PT' : 'PC');
   const [r] = await t.q<{ id: string }>(
-    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id, ca_cua_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) returning id`,
+    `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id, ca_cua_id,
+       loai_thu_chi_id, doi_tuong, nguoi_nop_id, nguoi_lam_id, ghi_chu, chuyen_tu_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) returning id`,
     [
       p.khoaLap ?? randomUUID(),
       ma,
@@ -169,6 +192,12 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
       p.nhanVien ?? null,
       p.bangLuong ?? null,
       p.caCua ?? null,
+      p.loaiThuChi ?? null,
+      p.doiTuong ?? '',
+      p.nguoiNop ?? null,
+      p.nguoiLam ?? null,
+      p.ghiChu ?? '',
+      p.chuyenTu ?? null,
     ],
   );
   if (p.chieu === 'chi' && p.choQuyAm === false) await hoiQuyAm(t, p, tk);
@@ -221,6 +250,9 @@ export async function daoQuy(t: Tx, p: BangQuy, nguoiTao: string) {
     daoCua: p.id,
     hachToan: p.hach_toan,
     nhanVien: p.nhan_vien_id,
+    loaiThuChi: p.loai_thu_chi_id,
+    doiTuong: p.doi_tuong,
+    nguoiNop: p.nguoi_nop_id,
     nguoiTao,
     caCua: await caGiuTien(t, p, nguoiTao),
   });

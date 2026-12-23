@@ -3,6 +3,7 @@ DELETE /api/chi-nhanh/:id: chu
 DELETE /api/doi-tac/:id: chu quan_ly thu_ngan
 DELETE /api/hang-hoa/:id: chu quan_ly
 DELETE /api/hoa-hong/:id: chu ke_toan
+DELETE /api/loai-thu-chi/:id: chu
 DELETE /api/mau-in/:id: chu
 DELETE /api/nguoi-dung/:id: chu
 DELETE /api/nhan-vien/:id: chu quan_ly
@@ -29,6 +30,7 @@ GET /api/ca-truc: chu quan_ly ke_toan
 GET /api/chi-nhanh: chu quan_ly thu_ngan ke_toan kho
 GET /api/chung-tu: chu quan_ly thu_ngan ke_toan
 GET /api/chung-tu/:id: chu quan_ly ke_toan
+GET /api/dich-vu: chu quan_ly ke_toan kho
 GET /api/do-luong: chu
 GET /api/doi-soat: chu quan_ly ke_toan
 GET /api/doi-tac: chu quan_ly thu_ngan ke_toan
@@ -47,13 +49,16 @@ GET /api/khuyen-mai/dang-chay: chu quan_ly thu_ngan ke_toan kho
 GET /api/lich-lam: chu quan_ly ke_toan
 GET /api/lo: chu quan_ly thu_ngan ke_toan kho
 GET /api/lo/:id/lich-su: chu quan_ly thu_ngan ke_toan kho
+GET /api/loai-thu-chi: chu quan_ly ke_toan kho
 GET /api/mau-in: chu quan_ly thu_ngan ke_toan kho
 GET /api/may: chu
 GET /api/may/xin: chu
 GET /api/nguoi-dung: chu
 GET /api/nguoi-dung/ten: chu quan_ly thu_ngan ke_toan kho
+GET /api/nguoi-nop-nhan: chu quan_ly ke_toan
 GET /api/nhan-hang: chu quan_ly thu_ngan ke_toan kho
 GET /api/nhan-vien: chu quan_ly ke_toan
+GET /api/nhan-vien-thu-chi: chu quan_ly ke_toan
 GET /api/nhan-vien/cham-cong: chu quan_ly ke_toan
 GET /api/nhan-vien/luong: chu ke_toan
 GET /api/nhat-ky: chu
@@ -65,6 +70,7 @@ GET /api/phan-tich/khach-hang: chu quan_ly ke_toan
 GET /api/phan-tich/kinh-doanh: chu quan_ly ke_toan
 GET /api/phien-ban: chu quan_ly thu_ngan ke_toan kho
 GET /api/so-quy: chu quan_ly ke_toan
+GET /api/so-quy/:id: chu quan_ly ke_toan
 GET /api/sua-chua: chu quan_ly thu_ngan
 GET /api/tai-khoan-quy: chu quan_ly thu_ngan ke_toan kho
 GET /api/thue/bang-ke: chu quan_ly ke_toan
@@ -95,6 +101,7 @@ POST /api/chuyen-hang: chu quan_ly kho
 POST /api/chuyen-hang/:id/nhan: chu quan_ly kho
 POST /api/dat-hang: chu quan_ly thu_ngan
 POST /api/dat-nhap: chu quan_ly kho
+POST /api/dich-vu: chu quan_ly ke_toan kho
 POST /api/doi-hang: chu quan_ly thu_ngan
 POST /api/doi-mat-khau: chu quan_ly thu_ngan ke_toan kho
 POST /api/doi-tac: chu quan_ly thu_ngan
@@ -112,11 +119,13 @@ POST /api/khuyen-mai: chu quan_ly
 POST /api/kiem-kho: chu quan_ly kho
 POST /api/lich-lam: chu quan_ly
 POST /api/lich-lam/xoa: chu quan_ly
+POST /api/loai-thu-chi: chu quan_ly ke_toan
 POST /api/mau-in: chu
 POST /api/may/go: chu
 POST /api/nguoi-dung: chu
 POST /api/nguoi-dung/:id/bo-ma2: chu
 POST /api/nguoi-dung/:id/ma-dat-lai: chu
+POST /api/nguoi-nop-nhan: chu quan_ly ke_toan
 POST /api/nhan-vien: chu quan_ly
 POST /api/nhan-vien/:id/bo-chot: chu ke_toan
 POST /api/nhan-vien/:id/chot-luong: chu ke_toan
@@ -131,6 +140,7 @@ POST /api/nhom-khach: chu quan_ly
 POST /api/san-xuat: chu quan_ly kho
 POST /api/so-quy: chu quan_ly ke_toan
 POST /api/so-quy/:id/huy: chu
+POST /api/so-quy/chuyen: chu quan_ly ke_toan
 POST /api/sua-chua: chu quan_ly thu_ngan
 POST /api/sua-chua/:id/trang-thai: chu quan_ly thu_ngan
 POST /api/tai-khoan-quy: chu
@@ -169,8 +179,10 @@ PUT /api/giao-hang/:id: chu quan_ly thu_ngan kho
 PUT /api/hang-hoa/:id: chu quan_ly
 PUT /api/hoa-hong/:id: chu ke_toan
 PUT /api/khuyen-mai/:id: chu quan_ly
+PUT /api/loai-thu-chi/:id: chu
 PUT /api/mau-in/:id: chu
 PUT /api/nguoi-dung/:id: chu
+PUT /api/nguoi-nop-nhan/:id: chu quan_ly ke_toan
 PUT /api/nhan-hang: chu quan_ly
 PUT /api/nhan-vien/:id/muc: chu ke_toan
 PUT /api/nhan-vien/:id{[0-9a-f-]{36}}: chu quan_ly

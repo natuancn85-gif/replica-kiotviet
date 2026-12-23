@@ -199,7 +199,7 @@ test('T023 T024 T026 T037 phiếu chi vào sổ quỹ và báo cáo cuối ngày
   await vao(page);
   await page.goto('/so-quy');
   await page.getByRole('button', { name: 'Phiếu chi' }).click();
-  await page.getByLabel('Số tiền').fill('123000');
+  await page.getByRole('dialog').getByLabel('Số tiền').fill('123000');
   await page.getByRole('dialog').getByLabel('Nội dung').fill('Tiền điện e2e');
   await page.getByRole('button', { name: 'Lưu phiếu' }).click();
   // Chạy riêng tệp này thì quỹ mẫu chưa đủ tiền, app hỏi lại trước khi chi.

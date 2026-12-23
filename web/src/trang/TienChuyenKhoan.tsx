@@ -446,7 +446,7 @@ interface CauHinh {
 }
 function CaiDat() {
   const { data, loi, lai } = useTai<CauHinh>('/api/tien-ve/cau-hinh');
-  const tk = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy').data?.filter((t) => t.loai === 'ngan_hang') ?? [];
+  const tk = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1').data?.filter((t) => t.loai === 'ngan_hang' && t.hoat_dong) ?? [];
   const [b, dat] = useState<CauHinh | null>(null);
   const [ten, datTen] = useState('');
   const [khoa, datKhoa] = useState('');

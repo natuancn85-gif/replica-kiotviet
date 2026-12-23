@@ -221,7 +221,7 @@ async function layDonVi(t: Tx, ids: string[]): Promise<Map<string, Dv>> {
 const coBan = (sl: number | string, quyDoi: string) => chiaTron(nghin(sl) * docThapPhan(quyDoi, 3), 1000n);
 
 /** R16: cùng khóa lập thì trả lại chứng từ đã ghi, không ghi lần hai. */
-async function daGhi(t: Tx, c: NguCanh, khoa: string): Promise<KetQuaLap | undefined> {
+export async function daGhi(t: Tx, c: NguCanh, khoa: string): Promise<KetQuaLap | undefined> {
   await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [khoa]);
   const [r] = await t.q<{ id: string; ma: string; nguoi_tao_id: string }>('select id, ma, nguoi_tao_id from chung_tu where khoa_lap = $1', [khoa]);
   if (!r) return undefined;
@@ -229,7 +229,7 @@ async function daGhi(t: Tx, c: NguCanh, khoa: string): Promise<KetQuaLap | undef
   return { id: r.id, ma: r.ma, da_co: true };
 }
 
-async function chen(t: Tx, bang: 'chung_tu' | 'chung_tu_dong', o: Record<string, unknown>): Promise<string> {
+export async function chen(t: Tx, bang: 'chung_tu' | 'chung_tu_dong', o: Record<string, unknown>): Promise<string> {
   const k = Object.keys(o);
   const [r] = await t.q<{ id: string }>(
     `insert into ${bang} (${k.join(',')}) values (${k.map((_, i) => `$${i + 1}`).join(',')}) returning id`,
@@ -238,7 +238,7 @@ async function chen(t: Tx, bang: 'chung_tu' | 'chung_tu_dong', o: Record<string,
   return r!.id;
 }
 
-async function kiemDoiTac(t: Tx, c: NguCanh, id: string | null | undefined, loai: 'khach' | 'ncc' | 'giao_hang') {
+export async function kiemDoiTac(t: Tx, c: NguCanh, id: string | null | undefined, loai: 'khach' | 'ncc' | 'giao_hang') {
   if (!id) return null;
   const [r] = await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [id]);
   if (!r || r.loai !== loai || r.chi_nhanh_id !== c.cn)
@@ -499,7 +499,7 @@ export function ketThucDon(
       const [k] = await t.q<{ ten: string }>('select ten from doi_tac where id = $1 for update', [d.doi_tac_id]);
       // Không chọn tài khoản thì tiền cọc ra khỏi đúng tài khoản đã nhận.
       const [nhan] = await t.q<{ tk: string }>(
-        `select p.tai_khoan_id as tk from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 and p.loai = 'dat_coc' and p.chieu = 'thu' and k.loai = $2 and k.hoat_dong limit 1`,
+        `select p.tai_khoan_id as tk from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chung_tu_id = $1 and p.loai = 'dat_coc' and p.chieu = 'thu' and k.loai = $2 and k.hoat_dong and (k.chi_nhanh_ids is null or p.chi_nhanh_id = any(k.chi_nhanh_ids)) limit 1`,
         [id, LOAI_QUY[b.phuong_thuc]],
       );
       await ghiQuy(t, {
@@ -747,6 +747,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         soTien: x.soTien,
         loai: 'ban_hang',
         caCua: x.phuongThuc === 'tien_mat' ? caCua : null,
+        daNhan: matMang,
         phuongThuc: x.phuongThuc,
         taiKhoan: x.tk,
         doiTac: khach?.id,

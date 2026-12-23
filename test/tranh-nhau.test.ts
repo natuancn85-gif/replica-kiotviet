@@ -147,6 +147,8 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
 const KHONG_GIOI_HAN: Record<string, string> = {
   'POST /api/dat-hang': 'đơn đặt chưa giữ hàng, mỗi đơn một khoản cọc riêng',
   'POST /api/so-quy': 'thu chi khác, mỗi phiếu một khoản tiền có thật',
+  'POST /api/so-quy/chuyen': 'mỗi lần chuyển là một khoản tiền có thật, hai phiếu luôn đi cùng nhau',
+  'POST /api/dich-vu': 'mỗi phiếu một hóa đơn dịch vụ riêng',
   'POST /api/hang-hoa': 'tạo hàng mới, tồn đầu của chính nó',
   'POST /api/nhan-vien/:id/tam-ung': 'mỗi lần ứng là một khoản tiền riêng, trừ dần vào lương lúc chốt',
 };

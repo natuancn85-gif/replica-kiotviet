@@ -85,6 +85,7 @@ interface SoTaiChinh {
   chiet_khau_cho_khach: number;
   phi_giao: number;
   chi_phi: number;
+  mua_dich_vu: number;
   thu_khac: number;
   chiet_khau_duoc_huong: number;
   loi_nhuan: number;
@@ -815,6 +816,7 @@ function TaiChinh({ ky }: PKy) {
             {h('Cộng chiết khấu nhà cung cấp cho', d.chiet_khau_duoc_huong)}
             {!!d.phi_giao && h('Trừ phí trả bên giao hàng', -d.phi_giao)}
             {h('Trừ chi phí trong sổ quỹ', -d.chi_phi)}
+            {!!d.mua_dich_vu && h('Trừ chi phí mua dịch vụ', -d.mua_dich_vu)}
             {h('Cộng thu nhập khác', d.thu_khac)}
             {h('Lợi nhuận', d.loi_nhuan, true)}
           </tbody>

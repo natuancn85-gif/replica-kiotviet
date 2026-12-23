@@ -8,6 +8,7 @@ import { gio, gui, layChiNhanh, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '.
 import { inChungTu, type MauCo } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { ChiTietDichVu } from './ChiTietDichVu.tsx';
 import { guiChon, type LoDong, NutLo, ngayLo } from './Lo.tsx';
 import { useTraBang } from './TraBang.tsx';
 
@@ -57,6 +58,7 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
     lap: 'kho.san_xuat',
     rong: 'Chưa có phiếu sản xuất nào ở đây. Bấm Lập phiếu để làm ra thành phẩm từ nguyên liệu',
   },
+  DV: { ten: 'Mua dịch vụ', quyen: ['nhap.tao', 'quy.lap'], rong: 'Chưa có phiếu mua dịch vụ nào ở đây' },
 };
 /** Dòng bấm nằm cuối màn thì nút vừa mở ra bị khuất: kéo tới vừa đủ thấy. */
 const hienRa = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' });
@@ -95,6 +97,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const xong = () => (datHop(null), nap(), lai());
   if (loi) return <p className="loi">{loi}</p>;
   if (!p) return <p className="mo">Đang tải</p>;
+  if (p.dich_vu) return <ChiTietDichVu p={p} d={p.dich_vu} xong={xong} />;
   const tien = !LA_KHO.includes(p.loai);
   const laDon = p.loai === 'DH' || p.loai === 'DN';
   const xong_ = p.trang_thai === 'hoan_thanh';

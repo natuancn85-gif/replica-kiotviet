@@ -10,8 +10,10 @@ import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { LoaiThuChiTrang } from './LoaiThuChi.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
+import { OPhamVi, tenPhamVi } from './OChung.tsx';
 import { Zalo } from './Zalo.tsx';
 
 /** Biểu mẫu thêm thì chưa có mã. */
@@ -65,6 +67,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
       ['ban-hang', 'Cách bán hàng', CachBan],
       ['kenh-ban', 'Kênh bán', KenhBan],
       ['tai-khoan', 'Tài khoản ngân hàng', TaiKhoan],
+      ['loai-thu-chi', 'Danh mục loại thu chi', LoaiThuChiTrang],
       ['mau-in', 'Mẫu in', MauInTrang],
       ['zalo', 'Nhắn Zalo cho khách', Zalo],
     ],
@@ -267,13 +270,25 @@ function TaiKhoan() {
   const [xoa, datXoa] = useState<TaiKhoanQuy | null>(null);
   const l = useLenh();
   const nh = b?.loai === 'ngan_hang';
+  const toi = useToi();
   return (
     <Khoi ten="Tài khoản ngân hàng, ví" mo="Khai đúng ngân hàng và số tài khoản thì màn hình bán hiện mã QR có sẵn số tiền cho khách quét.">
       <div>
         <button
           type="button"
           className="nut chinh"
-          onClick={() => dat({ loai: 'ngan_hang', ten: '', so_tai_khoan: '', ngan_hang: '970436', chu_tai_khoan: '', hoat_dong: true })}
+          onClick={() =>
+            dat({
+              loai: 'ngan_hang',
+              ten: '',
+              so_tai_khoan: '',
+              ngan_hang: '970436',
+              chu_tai_khoan: '',
+              hoat_dong: true,
+              chi_nhanh_ids: null,
+              ghi_chu: '',
+            })
+          }
         >
           <Plus size={16} />
           Thêm tài khoản
@@ -288,6 +303,7 @@ function TaiKhoan() {
               <th>Loại</th>
               <th>Số tài khoản</th>
               <th>Chủ tài khoản</th>
+              <th>Phạm vi áp dụng</th>
               <th>Trạng thái</th>
               <th>Thao tác</th>
             </tr>
@@ -299,10 +315,12 @@ function TaiKhoan() {
                 <tr key={t.id}>
                   <td>
                     <b>{t.ten}</b>
+                    {t.ghi_chu && <div className="mo nho">{t.ghi_chu}</div>}
                   </td>
                   <td>{t.loai === 'vi' ? 'Ví điện tử' : (NGAN_HANG[t.ngan_hang] ?? 'Ngân hàng')}</td>
                   <td>{t.so_tai_khoan}</td>
                   <td>{t.chu_tai_khoan}</td>
+                  <td>{tenPhamVi(t.chi_nhanh_ids, toi.chi_nhanh)}</td>
                   <td>{the(t.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã ngừng', 'do'])}</td>
                   <td>
                     <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
@@ -328,7 +346,7 @@ function TaiKhoan() {
             <button
               type="button"
               className="nut chinh"
-              disabled={l.dang || !b.ten.trim() || (nh && !b.so_tai_khoan)}
+              disabled={l.dang || !b.ten.trim() || (nh && !b.so_tai_khoan) || b.chi_nhanh_ids?.length === 0}
               onClick={() =>
                 l.chay(
                   async () => (
@@ -372,6 +390,10 @@ function TaiKhoan() {
           </O>
           <O ten="Tên chủ tài khoản">
             <input value={b.chu_tai_khoan} onChange={(e) => dat({ ...b, chu_tai_khoan: e.target.value })} />
+          </O>
+          <OPhamVi gt={b.chi_nhanh_ids} doi={(chi_nhanh_ids) => dat({ ...b, chi_nhanh_ids })} />
+          <O ten="Ghi chú">
+            <input value={b.ghi_chu} maxLength={300} onChange={(e) => dat({ ...b, ghi_chu: e.target.value })} />
           </O>
           {nh && (
             <p className="mo" style={{ margin: 0 }}>
@@ -845,7 +867,7 @@ function ChamCong() {
 const VIEC: [string, string][] = [
   ['HD,DH,TH,ban_hang,tra_hang,dat_hang,doi_hang,mat_mang', 'Bán hàng, trả hàng'],
   ['giao_hang,bao_hanh', 'Giao hàng, bảo hành'],
-  ['PN,TN,DN,nhap_hang,tra_nhap,dat_nhap', 'Mua hàng'],
+  ['PN,TN,DN,DV,nhap_hang,tra_nhap,dat_nhap,mua_dich_vu', 'Mua hàng'],
   ['KK,CH,XH,nhan_hang,san_xuat', 'Kho'],
   ['huy', 'Hủy phiếu'],
   ['hang_hoa,bang_gia', 'Hàng hóa, giá'],

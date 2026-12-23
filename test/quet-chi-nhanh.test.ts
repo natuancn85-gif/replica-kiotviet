@@ -18,7 +18,7 @@ beforeAll(async () => {
 afterAll(() => m.don());
 
 /** Danh mục dùng chung cả chuỗi (QĐ-09): sửa ở chi nhánh nào cũng là sửa chung, chỉ chặn bằng quyền. */
-const DUNG_CHUNG = /^\S+ \/api\/(hang-hoa|nhom-hang|nhan-hang|bang-gia|khuyen-mai|voucher|hoa-hong|mau-in|tai-khoan-quy|nhom-khach|nguoi-dung|vai-tro|chi-nhanh|thiet-lap|tien-ve\/cau-hinh|toi|doi-mat-khau)\b/; // biome-ignore format: gọn
+const DUNG_CHUNG = /^\S+ \/api\/(hang-hoa|nhom-hang|nhan-hang|bang-gia|khuyen-mai|voucher|hoa-hong|mau-in|tai-khoan-quy|loai-thu-chi|nhom-khach|nguoi-dung|vai-tro|chi-nhanh|thiet-lap|tien-ve\/cau-hinh|toi|doi-mat-khau)\b/; // biome-ignore format: gọn
 
 /** Chủ làm việc ở cả hai chi nhánh, nên hai việc này được chọn chi nhánh ngay trên màn hình. Người chỉ thuộc A thì không. */
 const CHU_DUOC = ['POST /api/nhan-vien', 'GET /api/lo/:id/lich-su'];

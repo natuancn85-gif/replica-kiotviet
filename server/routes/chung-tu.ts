@@ -26,6 +26,7 @@ import {
   zXuat,
 } from '../chung-tu.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
+import { chiTietDichVu, QUYEN_DV } from '../dich-vu.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
 import { DA_VE } from '../tien-ve.ts';
@@ -43,6 +44,7 @@ const QUYEN_LOAI: Record<string, Quyen[]> = {
   DH: ['ban.tao', 'bao_cao.xem'],
   DN: ['nhap.tao'],
   SX: ['kho.san_xuat'],
+  DV: QUYEN_DV,
 };
 function canLoai(x: NguCanh, loai: string) {
   if (!QUYEN_LOAI[loai]?.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem loại phiếu này');
@@ -193,6 +195,7 @@ export function routeChungTu(app: Hono<Bien>) {
       dong: dong.map((d) => (co(x, 'gia_von.xem') ? d : { ...d, gia_tri_von: undefined })),
       quy,
       tra,
+      dich_vu: ct.loai === 'DV' ? await chiTietDichVu(x, id) : null,
     });
   });
 }

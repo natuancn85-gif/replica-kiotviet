@@ -196,6 +196,7 @@ export const LOAI_QUY: Record<string, string> = {
   nhap_hang: 'Trả tiền nhập hàng',
   tra_nhap: 'Nhà cung cấp hoàn tiền',
   chi_phi_nhap: 'Chi phí nhập trả bên khác',
+  mua_dich_vu: 'Trả tiền dịch vụ',
   thu_no: 'Thu nợ khách',
   tra_no: 'Trả nợ nhà cung cấp',
   dat_coc: 'Đặt cọc',
@@ -204,7 +205,16 @@ export const LOAI_QUY: Record<string, string> = {
   sua_chua: 'Tiền sửa chữa',
   tam_ung: 'Tạm ứng lương',
   luong: 'Trả lương',
+  chuyen_quy: 'Chuyển tiền giữa các quỹ',
+  ban_voucher: 'Bán voucher',
   khac: 'Thu chi khác',
+};
+export const DOI_TUONG: Record<string, string> = {
+  khach: 'Khách hàng',
+  ncc: 'Nhà cung cấp',
+  giao_hang: 'Bên giao hàng',
+  nhan_vien: 'Nhân viên',
+  khac: 'Người khác',
 };
 export const TT_GIAO: Record<string, [string, string]> = {
   cho_giao: ['Chờ giao', 'vang'],

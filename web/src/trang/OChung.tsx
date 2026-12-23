@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { TINH_THANH } from '../../../shared/tinh-thanh.ts';
 import { useTai } from '../api.ts';
-import { O } from '../ui.tsx';
+import { O, Tich, useToi } from '../ui.tsx';
 
 /** Hai ô Tỉnh, thành phố và Phường, xã. */
 export function OKhuVuc<T extends { khu_vuc: string; phuong_xa: string }>({ gt, doi }: { gt: T; doi: (v: T) => void }) {
@@ -38,5 +38,25 @@ export function ONguoi({ ten, gt, doi, trong = 'Tất cả' }: { ten: string; gt
         ))}
       </select>
     </O>
+  );
+}
+
+/** Dòng chữ tả phạm vi chi nhánh. Chi nhánh người xem không có quyền vào thì chỉ đếm. */
+export const tenPhamVi = (ids: string[] | null, cn: MaTen[]) => {
+  if (!ids) return 'Mọi chi nhánh';
+  const ten = cn.filter((c) => ids.includes(c.id)).map((c) => c.ten);
+  return [...ten, ...(ids.length > ten.length ? [`${ids.length - ten.length} chi nhánh khác`] : [])].join(', ');
+};
+/** Chọn chi nhánh được dùng. Trống là mọi chi nhánh, kể cả chi nhánh mở sau này. */
+export function OPhamVi({ gt, doi }: { gt: string[] | null; doi: (ids: string[] | null) => void }) {
+  const cn = useToi().chi_nhanh;
+  return (
+    <fieldset className="o-pham-vi">
+      <legend>Phạm vi áp dụng</legend>
+      <Tich ten="Mọi chi nhánh" co={!gt} doi={(v) => doi(v ? null : cn.map((c) => c.id))} />
+      {gt && cn.map((c) => <Tich key={c.id} ten={c.ten} co={gt.includes(c.id)} doi={(v) => doi(v ? [...gt, c.id] : gt.filter((i) => i !== c.id))} />)}
+      {gt?.length === 0 && <p className="loi">Chọn ít nhất một chi nhánh</p>}
+      {gt && <p className="mo">Chi nhánh không chọn sẽ không thấy tài khoản này khi thu, chi, bán hàng. Phiếu cũ vẫn xem được.</p>}
+    </fieldset>
   );
 }

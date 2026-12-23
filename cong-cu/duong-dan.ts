@@ -67,7 +67,15 @@ export function sinhTaiLieu(): string {
     .filter((f) => f.endsWith('.ts') && f !== 'chung.ts')
     .sort()
     .map((f) => `server/routes/${f}`);
-  const khac = ['server/routes/chung.ts', 'server/app.ts', 'server/ngu-canh.ts', 'server/chung-tu.ts', 'server/lo.ts'];
+  const khac = [
+    'server/routes/chung.ts',
+    'server/app.ts',
+    'server/ngu-canh.ts',
+    'server/chung-tu.ts',
+    'server/lo.ts',
+    'server/dich-vu.ts',
+    'server/thu-chi.ts',
+  ];
   const khai = gomKhai([...duong, ...khac]);
   const tim = (p: string, ten: string) => khai.get(`${p}:${ten}`) ?? khac.map((k) => khai.get(`${k}:${ten}`)).find(Boolean);
   const quyen = new Map(

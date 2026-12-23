@@ -213,6 +213,7 @@ export interface PhieuDayDu extends Phieu {
   voucher: { ma: string; kieu: string; giam: number; giam_toi_da: number; don_tu: number } | null;
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
+  dich_vu?: ChiTietDichVu | null;
   tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];
 }
 
@@ -324,6 +325,86 @@ export interface PhieuQuy {
   bang_luong_id: string | null;
   /** Tiền tính vào ca của người này; trống là người lập phiếu. */
   ca_cua_id: string | null;
+  loai_thu_chi_id: string | null;
+  doi_tuong: string;
+  nguoi_nop_id: string | null;
+  nguoi_lam_id: string | null;
+  ghi_chu: string;
+  chuyen_tu_id: string | null;
+}
+/** Một dòng ở màn Sổ quỹ: thêm tên và thông tin người nộp, nhận lấy từ hồ sơ của họ. */
+export interface PhieuQuyXem extends PhieuQuy {
+  so_tai_khoan: string;
+  /** Người thu, chi; không ghi riêng thì là người lập. */
+  nguoi_lam: string;
+  loai_thu_chi: string | null;
+  /** Đối tượng, suy cả ra cho phiếu do máy ghi. */
+  nhom_nguoi: string;
+  ma_nguoi: string | null;
+  sdt_nguoi: string | null;
+  dia_chi_nguoi: string | null;
+}
+/** Chi tiết một phiếu thu, chi, dùng để xem và in. */
+export interface PhieuQuyDayDu extends PhieuQuyXem {
+  chi_nhanh: string;
+  chi_nhanh_dia_chi: string;
+  chi_nhanh_sdt: string;
+  /** Phiếu kia của lần chuyển quỹ. */
+  cap: { id: string; ma: string; tai_khoan: string } | null;
+}
+export interface LoaiThuChi {
+  id: string;
+  chieu: 'thu' | 'chi';
+  ten: string;
+  hach_toan: boolean;
+  ghi_chu: string;
+  hoat_dong: boolean;
+  so_phieu: number;
+}
+/** Người nộp, nhận tiền không phải khách, nhà cung cấp hay nhân viên. */
+export interface NguoiNop {
+  id: string;
+  ma: string;
+  ten: string;
+  sdt: string;
+  dia_chi: string;
+  ghi_chu: string;
+  hoat_dong: boolean;
+}
+/** Kết quả tìm người để ghi lên phiếu thu, chi, phiếu mua dịch vụ. */
+export interface NguoiTim {
+  id: string;
+  ma: string;
+  ten: string;
+  sdt?: string | null;
+}
+/** Một dòng ở màn Mua dịch vụ. */
+export interface PhieuDichVu {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  trang_thai: string;
+  loai_thu_chi_id: string;
+  loai_chi: string;
+  hach_toan: boolean;
+  doi_tuong: string;
+  doi_tac_id: string | null;
+  ma_nguoi: string | null;
+  nguoi: string;
+  sdt_nguoi: string | null;
+  dia_chi_nguoi: string | null;
+  tong: number;
+  da_tra: number;
+  con_no: number;
+  so_ngoai: string;
+  ghi_chu: string;
+  nguoi_tao: string;
+  nguoi_lam: string;
+}
+/** Phần riêng của phiếu mua dịch vụ trong chi tiết chứng từ. */
+export interface ChiTietDichVu extends PhieuDichVu {
+  /** Các lần trả nợ nhà cung cấp này kể từ khi lập phiếu. */
+  tra_sau: { id: string; ma: string; so_tien: number; thoi_gian: string }[];
 }
 /** Dòng danh sách chỉ có mã và tên, để chọn. */
 export interface MaTen {

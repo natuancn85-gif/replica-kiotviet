@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { veDong } from '../../shared/tinh.ts';
 import type { Dong } from '../db.ts';
+import { CHI_PHI_DV } from '../dich-vu.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { type C, CHO_XU_LY, Loc, locNgay, trang } from './chung.ts';
@@ -250,6 +251,9 @@ export function routeBaoCao(app: Hono<Bien>) {
         coalesce(sum(case when p.chieu='chi' and p.dao_cua_id is null then p.so_tien when p.chieu='thu' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as chi from phieu_quy p ${p.sql}`,
       p.ts,
     );
+    const h = new Loc().them('v.chi_nhanh_id = ?', x.cn);
+    locNgay(h, c, 'v.luc');
+    const [dv] = await x.db.q<{ n: number }>(`select coalesce(sum(v.tien),0)::bigint as n from ${CHI_PHI_DV} v ${h.sql}`, h.ts);
     const s = new Loc().them(`d.chi_nhanh_id = ? and s.loai = 'chiet_khau'`, x.cn);
     locNgay(s, c, 's.thoi_gian');
     const [ck] = await x.db.q<{ cho_khach: number; duoc_huong: number }>(
@@ -270,6 +274,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       chiet_khau_cho_khach: ck!.cho_khach,
       phi_giao: phi!.n,
       chi_phi: q!.chi,
+      mua_dich_vu: dv!.n,
       thu_khac: q!.thu,
       chiet_khau_duoc_huong: ck!.duoc_huong,
     };
@@ -282,7 +287,8 @@ export function routeBaoCao(app: Hono<Bien>) {
         r.chenh_gia_von -
         r.chiet_khau_cho_khach -
         r.phi_giao -
-        r.chi_phi +
+        r.chi_phi -
+        r.mua_dich_vu +
         r.thu_khac +
         r.chiet_khau_duoc_huong,
     });

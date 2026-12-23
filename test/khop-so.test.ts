@@ -5,7 +5,7 @@ import { doiSoat } from '../server/doi-soat.ts';
 import { thueTrong } from '../shared/tinh.ts';
 import { mauIn } from '../web/src/in.ts';
 import { dung, HUY, homNay, khoa, kiemSo, luiNgay, type May, type Nguoi, taoHang, tm } from './giup.ts';
-import { type Bo, banMau, bo, chuanBi, GHI, moiDuong, nhapMau, XEM } from './mau-lenh.ts';
+import { type Bo, banMau, bo, chuanBi, dvMau, GHI, loaiChi, moiDuong, nhapMau, XEM } from './mau-lenh.ts';
 
 // Tệp in của giao diện đọc chi nhánh đang chọn từ bộ nhớ trình duyệt.
 vi.hoisted(() => {
@@ -198,6 +198,7 @@ describe('2.24 lập rồi hủy thì mọi số về như trước', () => {
     DH: { 'có cọc': lap('POST /api/dat-hang') },
     DN: { 'chưa nhận': lap('POST /api/dat-nhap') },
     SX: { 'một mẻ': lap('POST /api/san-xuat') },
+    DV: { 'trả một phần': lap('POST /api/dich-vu'), 'trả đủ cho người ngoài': lap('POST /api/dich-vu', { doi_tuong: 'khac', nguoi_id: null, nguoi: 'Thợ điện', da_tra: 5000 }) }, // biome-ignore format: gọn
   };
   /** Phiếu quỹ theo loại. Hủy ở màn sổ quỹ, trừ các loại sống theo chứng từ. */
   const suaNo = async (loai: 'khach' | 'ncc') => {
@@ -215,11 +216,14 @@ describe('2.24 lập rồi hủy thì mọi số về như trước', () => {
     tra_no: () => suaNo('ncc'),
     tam_ung: theoLenh('POST /api/nhan-vien/:id/tam-ung'),
     luong: theoLenh('POST /api/nhan-vien/:id/tra-luong'),
+    chuyen_quy: theoLenh('POST /api/so-quy/chuyen'),
     ban_hang: 'sinh theo hóa đơn, hủy cùng hóa đơn (đã thử ở HD)',
     tra_hang: 'sinh theo phiếu trả, hủy cùng phiếu trả (đã thử ở TH)',
     nhap_hang: 'sinh theo phiếu nhập (đã thử ở PN)',
     tra_nhap: 'sinh theo phiếu trả nhập (đã thử ở TN)',
     chi_phi_nhap: 'sinh theo phiếu nhập (đã thử ở PN)',
+    mua_dich_vu: 'sinh theo phiếu mua dịch vụ (đã thử ở DV)',
+    ban_voucher: 'sinh theo lần bán voucher, thử ở bài của voucher',
     dat_coc: 'sinh theo đơn đặt (đã thử ở DH và HD giao từ đơn)',
     sua_chua: 'hủy bằng cách đổi trạng thái phiếu sửa chữa, thử riêng bên dưới',
   };
@@ -340,9 +344,10 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
     ] as const) {
       const p = await chu.post('/api/nhap-hang', nhapMau(b, { dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 50_000 }] }));
       const x = await chu.post('/api/ban-hang', banMau(b, { khach_id: k, dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 111_000 }], thanh_toan: [{ phuong_thuc: 'chuyen_khoan', so_tien: sl * 11_000, tai_khoan_id: tk }], giao: { doi_tac_id: b.n.giao, nguoi_nhan: 'A', dia_chi: 'B', phi: sl * 1000, thu_ho: false } })); // biome-ignore format: gọn
+      const v = await chu.post('/api/dich-vu', dvMau(await loaiChi(b), { nguoi_id: b.n.ncc, tong: sl * 1000, da_tra: 0 }));
       const s = await chu.post('/api/sua-chua', { doi_tac_id: k, ten_hang: 'Máy', tinh_trang: `lần ${sl}`, phi: 0 });
       id[ngay] = x.id;
-      for (const c of [p.id, x.id]) {
+      for (const c of [p.id, x.id, v.id]) {
         await luiNgay(m.db, 'update chung_tu set thoi_gian = $2 where id = $1', [c, luc]);
         await luiNgay(m.db, 'update the_kho set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
         await luiNgay(m.db, 'update so_no set thoi_gian = $2 where chung_tu_id = $1', [c, luc]);
@@ -368,6 +373,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/tien-ve': (x) => dem1(x.dong, x.tong.so_tien / 1000),
       'GET /api/tien-ve/canh-bao': (x) => dem1(x.dong, x.tong.so_tien / 11_000),
       'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
+      'GET /api/dich-vu': (x) => dem1(x.dong, x.tong.tong / 1000),
       'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
       'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),
       'GET /api/sua-chua': (x) => dem1(x.dong, Number(x.dong[0].tinh_trang.slice(4))),

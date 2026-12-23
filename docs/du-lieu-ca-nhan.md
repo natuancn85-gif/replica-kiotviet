@@ -8,6 +8,7 @@ Lập theo Nghị định 13/2023/NĐ-CP. Người chịu trách nhiệm: chủ 
 | Người nhận hàng | Tên, điện thoại, địa chỉ | Giao hàng | Người có quyền giao hàng | Như trên |
 | Nhà cung cấp, bên giao hàng | Tên, điện thoại, địa chỉ, mã số thuế | Mua hàng, công nợ | Người có quyền nhập hàng | Khi còn làm ăn, sau đó 10 năm theo chứng từ |
 | Nhân viên | Tên, điện thoại, email, ngày làm, lương | Chấm công, trả lương, phân quyền | Người có quyền chấm công, lương | 10 năm sau khi nghỉ, theo chứng từ lương |
+| Người nộp, nhận tiền khác | Tên, điện thoại, địa chỉ | Ghi phiếu thu, chi, mua dịch vụ | Người có quyền sổ quỹ | Khi còn giao dịch, sau đó 10 năm theo chứng từ |
 | Người chuyển khoản | Nội dung chuyển khoản, có khi kèm tên | Khớp tiền về với hóa đơn | Người có quyền xem sổ quỹ | Tới khi khách yêu cầu xóa |
 | Người dùng app | Tên đăng nhập, mật khẩu đã băm, địa chỉ mạng, tên máy | Đăng nhập, báo máy lạ | Chính họ và chủ cửa hàng | Phiên hết hạn và máy xin vào mà không được duyệt bị dọn hằng ngày; máy đã duyệt giữ tới khi bị gỡ; nhật ký thao tác giữ từ 10 năm |
 | Khách nhận tin Zalo | Có đồng ý không, lúc nào, ai ghi; tin nào đã gửi | Nhắn cảm ơn, báo điểm | Người có quyền khách hàng; danh sách tin chỉ chủ xem | Đồng ý: tới khi khách yêu cầu xóa. Tin đã gửi: 1 năm |
