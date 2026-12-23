@@ -287,3 +287,35 @@ test('T045 tạo mẫu in A4 có chữ ký, in hóa đơn theo mẫu mới', asy
   expect(ban).toContain('Ký, ghi rõ họ tên');
   expect(ban).toContain('<b>Đổi trả trong 3 ngày</b>');
 });
+
+test('T037 báo cáo cuối ngày đông khách: hiện trước 100 phiếu, bấm thì ra đủ, in thì luôn đủ', async ({ page }) => {
+  await vao(page);
+  let n = 1000;
+  await page.route(/\/api\/bao-cao\/cuoi-ngay/, async (r) => {
+    const tra = await r.fetch();
+    const d = await tra.json();
+    d.phieu = Array.from({ length: n }, (_, i) => ({
+      id: crypto.randomUUID(),
+      loai: 'HD',
+      ma: `HDDONG${i}`,
+      thoi_gian: new Date().toISOString(),
+      trang_thai: 'hoan_thanh',
+      tong: 1000,
+      da_tra: 1000,
+      doi_tac: null,
+    }));
+    await r.fulfill({ response: tra, json: d });
+  });
+  const dong = page.locator('tbody tr').filter({ hasText: 'HDDONG' });
+  await page.goto('/bao-cao/cuoi-ngay');
+  await expect(dong).toHaveCount(100);
+  await page.getByRole('button', { name: 'Hiện thêm 900 dòng' }).click();
+  await expect(dong).toHaveCount(1000);
+  await expect(page.getByText('Chỉ liệt kê 1.000 dòng đầu')).toBeVisible();
+  n = 130;
+  await page.reload();
+  await expect(dong).toHaveCount(100);
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+  await expect(dong).toHaveCount(130);
+  await expect(page.getByText('Chỉ liệt kê')).toHaveCount(0);
+});

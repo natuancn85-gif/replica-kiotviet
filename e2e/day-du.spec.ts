@@ -59,6 +59,10 @@ test('T062 T063 T067 nhập hàng theo lô và serial, quét serial để bán, 
   await page.getByLabel('Tiền sửa thu khách').fill('80000');
   await page.getByRole('button', { name: 'Lưu phiếu' }).click();
   await expect(page).toHaveURL(/sua-chua/);
+  // Ô tìm nằm ngoài Bộ lọc, màn hẹp cũng thấy.
+  await page.getByRole('searchbox').fill('không có phiếu này');
+  await expect(page.getByText('Chưa có phiếu sửa chữa nào')).toBeVisible();
+  await page.getByRole('searchbox').fill('SN2002');
   await dong1(page).click();
   await page.getByRole('button', { name: 'Sửa xong' }).click();
   await expect(page.getByText('Sửa xong, chờ lấy').last()).toBeVisible();

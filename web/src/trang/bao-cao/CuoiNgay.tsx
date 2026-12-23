@@ -1,6 +1,7 @@
 // Báo cáo cuối ngày, bốn cách xem: tổng hợp, bán hàng, thu chi, hàng hóa. In và xuất file theo cách đang xem.
 import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { HangTrongNgay, PhieuBaoCao, PhieuQuyBaoCao, SoBanKy } from '../../../../shared/kieu.ts';
 import { gio, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../../api.ts';
 import { type Cot, Cuon, O, taiBang, useCo, useLenh } from '../../ui.tsx';
@@ -189,6 +190,39 @@ function TongHop({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
     </div>
   );
 }
+/** Máy chủ liệt kê nhiều nhất từng này dòng ở báo cáo cuối ngày. */
+const LIET_KE = 1000;
+/** Danh sách dài trong báo cáo: hiện trước 100 dòng cho nhẹ máy, bấm thì hiện đủ, còn in ra giấy luôn đủ. */
+function DongDai<T>({ ds, ve, cot }: { ds: T[]; ve: (r: T, i: number) => ReactNode; cot: number }) {
+  const [du, datDu] = useState(false);
+  useEffect(() => {
+    const f = () => flushSync(() => datDu(true));
+    addEventListener('beforeprint', f);
+    return () => removeEventListener('beforeprint', f);
+  }, []);
+  const an = du ? 0 : Math.max(0, ds.length - 100);
+  return (
+    <>
+      {(an ? ds.slice(0, 100) : ds).map(ve)}
+      {an > 0 && (
+        <tr>
+          <td className="ca-dong" colSpan={cot}>
+            <button type="button" className="nut" onClick={() => datDu(true)}>
+              Hiện thêm {vnd(an)} dòng
+            </button>
+          </td>
+        </tr>
+      )}
+      {!an && ds.length >= LIET_KE && (
+        <tr>
+          <td className="ca-dong mo" colSpan={cot}>
+            Chỉ liệt kê {vnd(LIET_KE)} dòng đầu. Các số tổng ở trên vẫn tính đủ.
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 /** Bảng ngắn không chia trang. `tong`: dòng cuối là dòng tổng. */
 function BangNho<T>({ cot, ds, khoa, tong }: { cot: Cot<T>[]; ds: T[]; khoa: (r: T) => string; tong?: boolean }) {
   return (
@@ -204,15 +238,19 @@ function BangNho<T>({ cot, ds, khoa, tong }: { cot: Cot<T>[]; ds: T[]; khoa: (r:
           </tr>
         </thead>
         <tbody>
-          {ds.map((r, i) => (
-            <tr key={khoa(r)} className={tong && i === ds.length - 1 ? 'tong' : ''}>
-              {cot.map((c, k) => (
-                <td key={c.ten} className={c.so ? 'so' : k ? '' : 'ca-dong'} data-ten={c.ten}>
-                  {c.ve(r)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          <DongDai
+            ds={ds}
+            cot={cot.length}
+            ve={(r, i) => (
+              <tr key={khoa(r)} className={tong && i === ds.length - 1 ? 'tong' : ''}>
+                {cot.map((c, k) => (
+                  <td key={c.ten} className={c.so ? 'so' : k ? '' : 'ca-dong'} data-ten={c.ten}>
+                    {c.ve(r)}
+                  </td>
+                ))}
+              </tr>
+            )}
+          />
         </tbody>
       </table>
     </Cuon>

@@ -184,69 +184,71 @@ function SuaChua({ lan }: { lan: number }) {
   const [tt, datTt] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   return (
-    <div className="co-loc">
-      <BoLoc>
-        <O ten="Tìm">
-          <input value={q} placeholder="Mã phiếu, khách, serial" onChange={(e) => datQ(e.target.value)} />
-        </O>
-        <O ten="Tình trạng">
-          <select value={tt} onChange={(e) => datTt(e.target.value)}>
-            <option value="">Tất cả</option>
-            {Object.entries(TT).map(([k, [t]]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </O>
-        <ChonKy ky={ky} doi={datKy} />
-      </BoLoc>
-      <Bang<PhieuSua>
-        url="/api/sua-chua"
-        loc={{ q: useCho(q), trang_thai: tt, tu: ky[0], den: ky[1] }}
-        lamMoi={lan}
-        file="sua-chua"
-        rong="Chưa có phiếu sửa chữa nào"
-        toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
-        cot={[
-          { ten: 'Mã phiếu', ve: (r) => <b>{r.ma}</b>, csv: (r) => r.ma },
-          {
-            ten: 'Hàng',
-            ve: (r) => (
-              <>
-                {r.ten_hang}
-                {r.serial && <div className="mo nho">Serial {r.serial}</div>}
-              </>
-            ),
-            csv: (r) => r.ten_hang,
-          },
-          {
-            ten: 'Khách',
-            ve: (r) => (
-              <>
-                {r.khach ?? 'Khách lẻ'}
-                <div className="mo nho">{r.sdt}</div>
-              </>
-            ),
-            csv: (r) => r.khach ?? '',
-          },
-          { ten: 'Lỗi', ve: (r) => r.tinh_trang },
-          {
-            ten: 'Hẹn trả',
-            ve: (r) => (
-              <span className={r.qua_hen ? 'am' : ''}>
-                {ngay(r.hen_tra)}
-                {r.qua_hen && ', quá hẹn'}
-              </span>
-            ),
-            csv: (r) => ngay(r.hen_tra),
-          },
-          { ten: 'Tình trạng', ve: (r) => the(TT[r.trang_thai]!), csv: (r) => TT[r.trang_thai]![0] },
-          { ten: 'Tiền sửa', so: true, ve: (r) => vnd(r.phi), csv: (r) => r.phi },
-        ]}
-        chiTiet={(r, lai) => <ChiTiet key={r.trang_thai} r={r} lai={lai} />}
-      />
-    </div>
+    <>
+      <div className="hang-nut">
+        <OTim gt={q} doi={datQ} goiY="Mã phiếu, khách, serial, tên hàng" />
+      </div>
+      <div className="co-loc">
+        <BoLoc>
+          <O ten="Tình trạng">
+            <select value={tt} onChange={(e) => datTt(e.target.value)}>
+              <option value="">Tất cả</option>
+              {Object.entries(TT).map(([k, [t]]) => (
+                <option key={k} value={k}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </O>
+          <ChonKy ky={ky} doi={datKy} />
+        </BoLoc>
+        <Bang<PhieuSua>
+          url="/api/sua-chua"
+          loc={{ q: useCho(q), trang_thai: tt, tu: ky[0], den: ky[1] }}
+          lamMoi={lan}
+          file="sua-chua"
+          rong="Chưa có phiếu sửa chữa nào"
+          toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
+          cot={[
+            { ten: 'Mã phiếu', ve: (r) => <b>{r.ma}</b>, csv: (r) => r.ma },
+            {
+              ten: 'Hàng',
+              ve: (r) => (
+                <>
+                  {r.ten_hang}
+                  {r.serial && <div className="mo nho">Serial {r.serial}</div>}
+                </>
+              ),
+              csv: (r) => r.ten_hang,
+            },
+            {
+              ten: 'Khách',
+              ve: (r) => (
+                <>
+                  {r.khach ?? 'Khách lẻ'}
+                  <div className="mo nho">{r.sdt}</div>
+                </>
+              ),
+              csv: (r) => r.khach ?? '',
+            },
+            { ten: 'Lỗi', ve: (r) => r.tinh_trang },
+            {
+              ten: 'Hẹn trả',
+              ve: (r) => (
+                <span className={r.qua_hen ? 'am' : ''}>
+                  {ngay(r.hen_tra)}
+                  {r.qua_hen && ', quá hẹn'}
+                </span>
+              ),
+              csv: (r) => ngay(r.hen_tra),
+            },
+            { ten: 'Tình trạng', ve: (r) => the(TT[r.trang_thai]!), csv: (r) => TT[r.trang_thai]![0] },
+            { ten: 'Tiền sửa', so: true, ve: (r) => vnd(r.phi), csv: (r) => r.phi },
+          ]}
+          chiTiet={(r, lai) => <ChiTiet key={r.trang_thai} r={r} lai={lai} />}
+        />
+      </div>
+    </>
   );
 }
 
