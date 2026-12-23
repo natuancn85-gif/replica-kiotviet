@@ -22,3 +22,14 @@
   gap: 6px 14px;
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
 }
+/* Các khoản phụ tách ra từ một ô tiền trên phiếu. */
+.khoan-phu {
+  display: grid;
+  gap: 8px;
+}
+.dong-khoan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 36px;
+  gap: 6px;
+  align-items: center;
+}

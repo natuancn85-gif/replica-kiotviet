@@ -1,17 +1,13 @@
-import { ArrowLeftRight, Copy, PackageCheck, Pencil, Printer, Undo2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowLeftRight, Copy, NotebookPen, PackageCheck, Pencil, Printer, Undo2 } from 'lucide-react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { AnTien, DongPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
+import type { LoaiKhoan } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
-import { tienTraDong } from '../../../shared/tinh.ts';
-import { gio, gui, layChiNhanh, soLe, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
+import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { inChungTu, type MauCo } from '../in.ts';
-import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Cuon, Hop, O, OSo, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { guiChon, type LoDong, NutLo, ngayLo } from './Lo.tsx';
-import { useTraBang } from './TraBang.tsx';
-
-type PhieuXem = AnTien<PhieuDayDu>;
+import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
+import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
+import { ngayLo } from './Lo.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: {
@@ -51,6 +47,12 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
     lap: 'kho.xuat_huy',
     rong: 'Chưa có phiếu xuất hủy nào ở đây. Bấm Lập phiếu khi có hàng hỏng, hết hạn',
   },
+  XN: {
+    ten: 'Xuất dùng nội bộ',
+    quyen: ['kho.xuat_huy'],
+    lap: 'kho.xuat_huy',
+    rong: 'Chưa có phiếu xuất dùng nội bộ nào ở đây. Bấm Lập phiếu khi lấy hàng ra dùng cho cửa hàng, làm mẫu hoặc tặng',
+  },
   SX: {
     ten: 'Sản xuất',
     quyen: ['kho.san_xuat'],
@@ -60,11 +62,23 @@ export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; ro
 };
 /** Dòng bấm nằm cuối màn thì nút vừa mở ra bị khuất: kéo tới vừa đủ thấy. */
 const hienRa = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' });
-export const LA_KHO = ['KK', 'CH', 'XH', 'SX'];
-/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
+export const LA_KHO = ['KK', 'CH', 'XH', 'XN', 'SX'];
+/** Người đứng tên làm phiếu, khác người bấm máy lập phiếu. */
+export const TEN_NGUOI: Record<string, string> = {
+  PN: 'Người nhập',
+  DN: 'Người đặt',
+  TN: 'Người trả',
+  TH: 'Người nhận trả',
+  KK: 'Người kiểm',
+  CH: 'Người chuyển',
+  XH: 'Người xuất hủy',
+  XN: 'Người xuất',
+  SX: 'Người sản xuất',
+};
 /** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
 const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
   the((q.da_ve ?? 0) >= q.so_tien ? ['Đã thấy tiền về', 'xanh'] : q.da_ve ? [`Mới về ${vnd(q.da_ve)} đ`, 'vang'] : ['Chưa thấy tiền về', 'vang']);
+/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
 export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   const [mo, dat] = useState(false);
   return (
@@ -83,19 +97,115 @@ export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
   );
 }
 
+/** Tên và số tiền từng khoản nằm trong ô phí ngay phía trên. */
+const Khoan = ({ p, loai }: { p: PhieuXem; loai: LoaiKhoan[] }) =>
+  p.khoan_phu
+    .filter((k) => loai.includes(k.loai))
+    .map((k, i) => (
+      <Fragment key={i}>
+        <span className="mo nho">{k.ten}</span>
+        <span className="mo nho">{vnd(k.so_tien)}</span>
+      </Fragment>
+    ));
+
+/** Các lần thu, chi tiền của phiếu. */
+function LichSuTien({ p }: { p: PhieuXem }) {
+  if (!p.quy.length) return null;
+  return (
+    <div>
+      <b>Lịch sử thanh toán</b>
+      {p.quy.map((q) => (
+        <div key={q.id} className="mo">
+          {gio(q.thoi_gian)}, {q.ma}: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}, người {q.chieu === 'thu' ? 'thu' : 'chi'}{' '}
+          {q.nguoi_tao}
+          {q.dao_cua_id ? ', phiếu hủy' : ''}
+          {q.chieu === 'thu' && q.phuong_thuc === 'chuyen_khoan' && !q.da_huy && !q.dao_cua_id && q.da_ve !== null && <DaVe q={q} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
+  g
+    ? [
+        ['Giao hàng', the(TT_GIAO[g.trang_thai]!)],
+        ['Người nhận', `${g.nguoi_nhan} ${g.sdt}`],
+        ['Địa chỉ giao', g.dia_chi],
+        ['Bên giao', g.doi_tac],
+        ['Nhờ thu hộ', g.thu_ho > 0 && `${vnd(g.thu_ho)} đ`],
+        ['Phí trả bên giao', g.phi > 0 && `${vnd(g.phi)} đ`],
+      ]
+    : [];
+
+/** Các ô thông tin đầu phiếu; ô trống thì không hiện. */
+function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
+  const nhap = ['PN', 'TN', 'DN'].includes(p.loai);
+  const kiem = p.loai === 'KK' && p.trang_thai !== 'tam';
+  return (
+    <div className="luoi2" style={{ marginBottom: 12 }}>
+      {[
+        ['Trạng thái', the(TRANG_THAI[p.trang_thai]!)],
+        [kiem ? 'Ngày cân bằng' : 'Thời gian', gio(p.thoi_gian)],
+        ['Thời gian tạo', p.lap_luc !== p.thoi_gian && gio(p.lap_luc)],
+        ['Người tạo', p.nguoi_lap !== p.nguoi_tao && p.nguoi_lap],
+        [kiem ? 'Người cân bằng' : 'Người lập', p.nguoi_tao],
+        [TEN_NGUOI[man] ?? '', TEN_NGUOI[man] && p.nguoi_lam],
+        ['Người nhận đặt', p.loai === 'DH' && (p.nguoi_ban ?? p.nguoi_tao)],
+        ['Người bán', p.loai === 'HD' && p.nguoi_ban],
+        ['Kênh bán', p.kenh],
+        ['Bảng giá đã dùng', p.bang_gia],
+        ['Đổi hàng cùng', p.doi_cung && <NoiPhieu id={p.doi_cung.id} ma={p.doi_cung.ma} />],
+        ...giaoCua(p),
+        ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
+        ['Khuyến mại', p.khuyen_mai],
+        ['Bán lúc mất mạng', p.mat_mang_luc && gio(p.mat_mang_luc)],
+        [
+          nhap ? 'Nhà cung cấp' : 'Khách hàng',
+          !LA_KHO.includes(p.loai) && (p.doi_tac ?? (p.loai === 'HD' || p.loai === 'TH' ? 'Khách lẻ' : 'Không có')),
+        ],
+        ['Từ', p.chi_nhanh_den && p.chi_nhanh],
+        ['Đến', p.chi_nhanh_den],
+        ['Theo phiếu', p.ma_goc && p.goc_id && <NoiPhieu id={p.goc_id} ma={p.ma_goc} />],
+        ['Số hóa đơn của nhà cung cấp', p.so_ngoai],
+        [p.loai_xuat ? 'Loại xuất' : 'Lý do', p.ly_do],
+        ['Người nhận', p.nguoi_nhan],
+        ['Nhận hàng', p.nhan_luc && `${gio(p.nhan_luc)}, ${p.nhan_boi}`],
+        ['Hủy', p.huy_luc && `${gio(p.huy_luc)}, ${p.huy_boi}`],
+        ['Lý do hủy', p.huy_ly_do],
+        ['Ghi chú', p.ghi_chu],
+      ]
+        .filter((x): x is [string, ReactNode] => !!x[1])
+        .map(([t, v], i) => (
+          <div key={i}>
+            <span className="mo nho">{t}</span>
+            <br />
+            {v}
+          </div>
+        ))}
+    </div>
+  );
+}
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const co = useCo();
   const toi = useToi();
   const di = useNavigate();
   const { data: p, loi, lai: nap } = useTai<PhieuXem>(`/api/chung-tu/${id}`);
-  const [hop, datHop] = useState<null | 'huy' | 'sua' | 'tra' | 'nhan' | 'ket'>(null);
+  const [hop, datHop] = useState<null | 'huy' | 'sua' | 'tra' | 'nhan' | 'ket' | 'ghi'>(null);
   const [mau, datMau] = useState('');
   const mauCo = useTai<MauCo[]>('/api/mau-in').data?.filter((m) => m.loai === p?.loai) ?? [];
   const xong = () => (datHop(null), nap(), lai());
   if (loi) return <p className="loi">{loi}</p>;
   if (!p) return <p className="mo">Đang tải</p>;
   const tien = !LA_KHO.includes(p.loai);
+  const man = p.loai_xuat === 'noi_bo' ? 'XN' : p.loai;
+  const kiem = p.loai === 'KK';
+  const xuat = p.loai === 'XH';
+  const daNhan = p.loai === 'CH' && p.trang_thai === 'da_nhan';
+  const von = !tien && co('gia_von.xem');
+  const coThue = p.dong.some((d) => d.thue);
   const laDon = p.loai === 'DH' || p.loai === 'DN';
   const xong_ = p.trang_thai === 'hoan_thanh';
   const conGiao = laDon && ['cho', 'mot_phan'].includes(p.trang_thai);
@@ -104,65 +214,17 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
     cuaDay &&
     ['tam', 'cho', ...(laDon ? [] : ['hoan_thanh']), 'dang_chuyen'].includes(p.trang_thai) &&
     (co('chung_tu.huy') || (p.trang_thai === 'tam' && p.nguoi_tao_id === toi.id));
-  const lap = LOAI[p.loai]!.lap;
+  const lap = LOAI[man]!.lap;
   const con = laDon ? 0 : (p.tong ?? 0) - p.da_tra - p.tru_no;
   return (
     <>
       {p.trang_thai === 'tam' && cuaDay && lap && co(lap) && (
-        <Link className="nut chinh to lam-tiep" ref={hienRa} to={`/phieu/${p.loai}/lap?id=${p.id}`} aria-label="Mở phiếu để làm tiếp">
+        <Link className="nut chinh to lam-tiep" ref={hienRa} to={`/phieu/${man}/lap?id=${p.id}`} aria-label="Mở phiếu để làm tiếp">
           <Pencil size={16} />
           Làm tiếp
         </Link>
       )}
-      <div className="luoi2" style={{ marginBottom: 12 }}>
-        {[
-          ['Trạng thái', the(TRANG_THAI[p.trang_thai]!)],
-          ['Thời gian', gio(p.thoi_gian)],
-          ['Người lập', p.nguoi_tao],
-          ...(p.loai === 'HD' ? [['Người bán', p.nguoi_ban], ...(p.kenh ? [['Kênh bán', p.kenh]] : [])] : []),
-          ...(p.doi_cung ? [['Đổi hàng cùng', <NoiPhieu key="d" id={p.doi_cung.id} ma={p.doi_cung.ma} />]] : []),
-          ...(p.giao
-            ? [
-                ['Giao hàng', the(TT_GIAO[p.giao.trang_thai]!)],
-                ['Người nhận', `${p.giao.nguoi_nhan} ${p.giao.sdt}`],
-                ['Địa chỉ giao', p.giao.dia_chi],
-                ...(p.giao.doi_tac ? [['Bên giao', p.giao.doi_tac]] : []),
-                ...(p.giao.thu_ho ? [['Nhờ thu hộ', `${vnd(p.giao.thu_ho)} đ`]] : []),
-                ...(p.giao.phi ? [['Phí trả bên giao', `${vnd(p.giao.phi)} đ`]] : []),
-              ]
-            : []),
-          ...(p.hen_ngay ? [['Hẹn giao', p.hen_ngay.split('-').reverse().join('/')]] : []),
-          ...(p.khuyen_mai ? [['Khuyến mại', p.khuyen_mai]] : []),
-          ...(p.mat_mang_luc ? [['Bán lúc mất mạng', gio(p.mat_mang_luc)]] : []),
-          ...(tien
-            ? [
-                [
-                  ['PN', 'TN', 'DN'].includes(p.loai) ? 'Nhà cung cấp' : 'Khách hàng',
-                  p.doi_tac ?? (p.loai === 'HD' || p.loai === 'TH' ? 'Khách lẻ' : 'Không có'),
-                ],
-              ]
-            : []),
-          ...(p.chi_nhanh_den
-            ? [
-                ['Từ', p.chi_nhanh],
-                ['Đến', p.chi_nhanh_den],
-              ]
-            : []),
-          ...(p.ma_goc && p.goc_id ? [['Theo phiếu', <NoiPhieu key="g" id={p.goc_id} ma={p.ma_goc} />]] : []),
-          ...(p.so_ngoai ? [['Số hóa đơn của nhà cung cấp', p.so_ngoai]] : []),
-          ...(p.ly_do ? [['Lý do', p.ly_do]] : []),
-          ...(p.nhan_luc ? [['Nhận hàng', `${gio(p.nhan_luc)}, ${p.nhan_boi}`]] : []),
-          ...(p.huy_luc ? [['Hủy', `${gio(p.huy_luc)}, ${p.huy_boi}`]] : []),
-          ...(p.huy_ly_do ? [['Lý do hủy', p.huy_ly_do]] : []),
-          ...(p.ghi_chu ? [['Ghi chú', p.ghi_chu]] : []),
-        ].map(([t, v]) => (
-          <div key={t as string}>
-            <span className="mo nho">{t}</span>
-            <br />
-            {v}
-          </div>
-        ))}
-      </div>
+      <DauPhieu p={p} man={man} />
       <Cuon>
         <table style={{ background: 'var(--bg)' }}>
           <thead>
@@ -170,17 +232,27 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <th>Mã hàng</th>
               <th>Tên hàng</th>
               <th>Đơn vị</th>
-              {p.loai === 'KK' && <th className="so">Tồn trên sổ</th>}
-              <th className="so">{p.loai === 'KK' ? 'Đếm được' : 'Số lượng'}</th>
-              {p.loai === 'KK' && <th className="so">Lệch</th>}
+              {kiem && <th className="so">Tồn trên sổ</th>}
+              <th className="so">{kiem ? 'Đếm được' : 'Số lượng'}</th>
+              {kiem && <th className="so">Lệch</th>}
+              {daNhan && (
+                <>
+                  <th className="so">Số nhận</th>
+                  <th className="so">Số lệch</th>
+                </>
+              )}
               {tien && (
                 <>
                   <th className="so">Đơn giá</th>
                   <th className="so">Giảm giá</th>
+                  {coThue && <th className="so">Thuế GTGT</th>}
                   <th className="so">Thành tiền</th>
                 </>
               )}
-              {!tien && co('gia_von.xem') && <th className="so">Giá trị vốn</th>}
+              {von && xuat && <th className="so">Giá vốn</th>}
+              {von && (
+                <th className="so">{{ KK: 'Giá trị lệch', CH: 'Giá trị chuyển', XH: 'Giá trị hủy', XN: 'Giá trị xuất' }[man] ?? 'Giá trị vốn'}</th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -210,21 +282,31 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                   )}
                 </td>
                 <td>{d.ten_don_vi}</td>
-                {p.loai === 'KK' && <td className="so">{soLe(Number(d.ton_luc_dem) / Number(d.quy_doi))}</td>}
+                {kiem && <td className="so">{soLe(Number(d.ton_luc_dem) / Number(d.quy_doi))}</td>}
                 <td className="so">{soLe(d.so_luong)}</td>
-                {p.loai === 'KK' && (
+                {kiem && (
                   <td className="so">
                     <Lech n={Number(d.so_luong) - Number(d.ton_luc_dem) / Number(d.quy_doi)} />
                   </td>
+                )}
+                {daNhan && (
+                  <>
+                    <td className="so">{soLe(d.sl_nhan ?? d.so_luong)}</td>
+                    <td className="so">
+                      <Lech n={Number(d.sl_nhan ?? d.so_luong) - Number(d.so_luong)} />
+                    </td>
+                  </>
                 )}
                 {tien && (
                   <>
                     <td className="so">{vnd(d.don_gia)}</td>
                     <td className="so">{d.giam_gia ? vnd(d.giam_gia) : ''}</td>
+                    {coThue && <td className="so">{THUE_SUAT[d.thue] ?? ''}</td>}
                     <td className="so">{vnd(d.thanh_tien)}</td>
                   </>
                 )}
-                {!tien && co('gia_von.xem') && <td className="so">{vnd(d.gia_tri_von)}</td>}
+                {von && xuat && <td className="so">{vnd(Number(d.gia_tri_von) / Number(d.so_luong))}</td>}
+                {von && <td className="so">{vnd(d.gia_tri_von)}</td>}
               </tr>
             ))}
           </tbody>
@@ -232,13 +314,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
       </Cuon>
       <div className="hang-nut" style={{ alignItems: 'start', marginTop: 12 }}>
         <div>
-          {p.quy.map((q) => (
-            <div key={q.id} className="mo">
-              {q.ma}: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
-              {q.dao_cua_id ? ', phiếu hủy' : ''}
-              {q.chieu === 'thu' && q.phuong_thuc === 'chuyen_khoan' && !q.da_huy && !q.dao_cua_id && q.da_ve !== null && <DaVe q={q} />}
-            </div>
-          ))}
+          <LichSuTien p={p} />
           {p.tra.map((t) => (
             <div key={t.id}>
               {{ TH: 'Phiếu trả ', TN: 'Phiếu trả ', HD: 'Hóa đơn giao ', PN: 'Phiếu nhập ' }[t.loai as string]}
@@ -263,6 +339,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                   {p.loai === 'TH' && '−'}
                   {vnd(p.phu_phi)}
                 </b>
+                <Khoan p={p} loai={['thu_khac', 'chi_phi_ncc']} />
               </>
             )}
             {!!p.diem_dung && (
@@ -275,6 +352,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <>
                 <span>Tiền xe, bốc vác trả người khác</span>
                 <b>{vnd(p.chi_phi_khac)}</b>
+                <Khoan p={p} loai={['chi_phi_khac']} />
               </>
             )}
             <span>Tổng cộng</span>
@@ -395,6 +473,12 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             Sửa
           </button>
         )}
+        {p.loai === 'HD' && p.trang_thai !== 'huy' && cuaDay && co('chung_tu.huy') && (
+          <button type="button" className="nut" onClick={() => datHop('ghi')}>
+            <NotebookPen size={16} />
+            Sửa ghi chú, người bán
+          </button>
+        )}
         {p.loai === 'HD' && co('ban.tao') && (
           <Link className="nut" to={`/ban-hang?chep=${p.id}`}>
             <Copy size={16} />
@@ -402,7 +486,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           </Link>
         )}
         {['PN', 'XH', 'CH', 'DN', 'SX'].includes(p.loai) && cuaDay && p.trang_thai !== 'tam' && co(lap!) && (
-          <Link className="nut" to={`/phieu/${p.loai}/lap?chep=${p.id}`}>
+          <Link className="nut" to={`/phieu/${man}/lap?chep=${p.id}`}>
             <Copy size={16} />
             Sao chép
           </Link>
@@ -423,15 +507,8 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
         />
       )}
       {hop === 'ket' && <HopKetThuc p={p} dong={() => datHop(null)} xong={xong} />}
-      {hop === 'nhan' && (
-        <XacNhan
-          cau={`Nhận ${p.dong.length} mặt hàng của ${p.ma} vào kho chi nhánh này?`}
-          nut="Nhận hàng"
-          thuong
-          dong={() => datHop(null)}
-          lam={async () => (await gui(`/api/chuyen-hang/${p.id}/nhan`), bao(`Đã nhận ${p.ma}`), xong())}
-        />
-      )}
+      {hop === 'nhan' && <HopNhan p={p} dong={() => datHop(null)} xong={xong} />}
+      {hop === 'ghi' && <HopGhiChu p={p} dong={() => datHop(null)} xong={xong} />}
       {hop === 'sua' && (
         <XacNhan
           cau={`Mở ${p.ma} ra màn hình bán hàng để sửa? Hóa đơn cũ chỉ bị thay khi bạn bấm Thanh toán lại.`}
@@ -443,212 +520,5 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
       )}
       {hop === 'tra' && <HopTra p={p} dong={() => datHop(null)} xong={xong} />}
     </>
-  );
-}
-export const Lech = ({ n }: { n: number }) => (
-  <b className={n < 0 ? 'am' : n > 0 ? 'duong' : ''}>
-    {n > 0 && '+'}
-    {soLe(n)}
-  </b>
-);
-
-/** Kết thúc đơn đặt: tiền cọc trả lại bằng đúng cách khách đã đặt, trừ khi người dùng chọn khác. */
-function HopKetThuc({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => void }) {
-  const coc = p.quy.find((q) => q.chieu === 'thu' && !q.da_huy);
-  const tra = useTraBang(coc?.phuong_thuc ?? 'tien_mat', coc?.tai_khoan_id);
-  const l = useLenh();
-  return (
-    <Hop
-      ten={`Kết thúc ${p.ma}`}
-      dong={dong}
-      duoi={
-        <button
-          type="button"
-          className="nut nguy"
-          disabled={l.dang}
-          onClick={() =>
-            l.chay(async () => (await gui(`/api/chung-tu/${p.id}/ket-thuc`, p.coc_con ? tra.gui : {}), bao(`Đã kết thúc ${p.ma}`), xong()))
-          }
-        >
-          Kết thúc đơn
-        </button>
-      }
-    >
-      <p>Đơn sẽ đóng lại, không giao phần còn thiếu.</p>
-      {!!p.coc_con && (
-        <>
-          <p>
-            Trả lại khách <b>{vnd(p.coc_con)} đ</b> tiền cọc. Hãy chọn đúng nơi tiền đi ra.
-          </p>
-          <div className="luoi2">{tra.o('Trả tiền cọc bằng')}</div>
-        </>
-      )}
-    </Hop>
-  );
-}
-
-/** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
-function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => void }) {
-  const ban = p.loai === 'HD';
-  const [khoa] = useState(() => khoaNgau());
-  const [sl, datSl] = useState<Record<string, number>>({});
-  const [lo, datLo] = useState<Record<string, LoDong[]>>({});
-  const [phi, datPhi] = useState(0);
-  const tra = useTraBang('tien_mat');
-  const [ghi, datGhi] = useState('');
-  const l = useLenh();
-  const choAm = useToi().thiet_lap.cho_ban_am;
-  const [kho, datKho] = useState<Record<string, number>>({});
-  // Trả nhà cung cấp: hàng đã bán bớt thì chỉ trả được phần còn trong kho.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: tra tồn một lần lúc mở hộp
-  useEffect(() => {
-    if (!ban && !choAm)
-      gui<{ don_vi_id: string; ton: string }[]>('/api/hang-hoa/don-vi', { hang: [...new Set(p.dong.map((d) => d.hang_hoa_id))] }).then(
-        (r) => datKho(Object.fromEntries(r.map((v) => [v.don_vi_id, Number(v.ton)]))),
-        baoLoi,
-      );
-  }, []);
-  const chuaTra = (d: DongPhieu) => Number(d.so_luong) - Number(d.so_da_tra);
-  const con = (d: DongPhieu) =>
-    kho[d.don_vi_id] === undefined
-      ? chuaTra(d)
-      : Math.min(chuaTra(d), Math.max(0, Math.floor((kho[d.don_vi_id]! / Number(d.quy_doi)) * 1000 + 1e-6) / 1000));
-  const tienTra = (d: DongPhieu) => {
-    return tienTraDong({ thu: d.thanh_tien - d.giam_phan_bo, daTra: d.tien_da_tra, mua: d.so_luong, con: chuaTra(d) }, sl[d.id] ?? 0);
-  };
-  const hang = p.dong.filter((d) => chuaTra(d) > 0);
-  const chon = hang.filter((d) => sl[d.id]);
-  const tien = chon.reduce((a, d) => a + tienTra(d), 0);
-  const tong = tien - phi;
-  const truNo = p.doi_tac_id ? Math.min(Math.max(p.doi_tac_no ?? 0, 0), Math.max(tong, 0)) : 0;
-  return (
-    <Hop
-      rong
-      ten={`${ban ? 'Trả hàng' : 'Trả hàng nhập'} theo ${p.ma}`}
-      dong={dong}
-      duoi={
-        <button
-          type="button"
-          className="nut chinh"
-          disabled={l.dang || !chon.length || tong < 0}
-          onClick={() =>
-            l.chay(async () => {
-              const chung = {
-                khoa_lap: khoa,
-                ...tra.gui,
-                ghi_chu: ghi,
-                dong: chon.map((d) => ({ dong_goc_id: d.id, so_luong: sl[d.id], lo: guiChon(lo[d.id]) })),
-              };
-              const r = await gui<{ ma: string }>(
-                ban ? '/api/tra-hang' : '/api/tra-nhap',
-                ban ? { ...chung, hoa_don_id: p.id, phi_tra: phi } : { ...chung, phieu_nhap_id: p.id },
-              );
-              bao(`Đã lập phiếu ${r.ma}`);
-              xong();
-            })
-          }
-        >
-          {ban ? 'Nhận trả hàng' : 'Trả nhà cung cấp'}
-        </button>
-      }
-    >
-      {!hang.length ? (
-        <p>Phiếu này đã trả hết hàng.</p>
-      ) : (
-        <>
-          <div className="hang-nut">
-            <p className="mo" style={{ margin: 0 }}>
-              Gõ số lượng trả ở từng dòng.
-            </p>
-            <button type="button" className="nut day" onClick={() => datSl(Object.fromEntries(hang.map((d) => [d.id, con(d)])))}>
-              Trả tất cả
-            </button>
-          </div>
-          <Cuon>
-            <table className="the-dt the-lap">
-              <thead>
-                <tr>
-                  <th>Tên hàng</th>
-                  <th>Đơn vị</th>
-                  <th className="so">Còn trả được</th>
-                  <th className="so">Số lượng trả</th>
-                  <th className="so">Giá trả</th>
-                  <th className="so">Thành tiền</th>
-                </tr>
-              </thead>
-              <tbody>
-                {hang.map((d) => (
-                  <tr key={d.id}>
-                    <td className="ca-dong">
-                      {d.ten}
-                      {d.lo && !!sl[d.id] && (
-                        <div>
-                          <NutLo
-                            h={{ id: d.hang_hoa_id, ten: d.ten, theo_doi: d.theo_doi }}
-                            cach="chon"
-                            tuyChon
-                            can={sl[d.id]! * Number(d.quy_doi)}
-                            donVi={d.don_vi_goc}
-                            ds={lo[d.id]}
-                            nguon={(d.lo_con ?? []).map((x) => ({ id: x.id, so_lo: x.so_lo, han_dung: x.han_dung, so_luong: Number(x.so_luong) }))}
-                            doi={(x, t) => (
-                              datLo({ ...lo, [d.id]: x }), x.length && datSl({ ...sl, [d.id]: Math.min(con(d), t / Number(d.quy_doi)) })
-                            )}
-                          />
-                        </div>
-                      )}
-                    </td>
-                    <td className="an-dt">{d.ten_don_vi}</td>
-                    <td className="so" data-ten="Còn trả được">
-                      {soLe(con(d))}
-                      {con(d) < chuaTra(d) && <div className="mo nho">nhập {soLe(d.so_luong)}, kho chỉ còn vậy</div>}
-                    </td>
-                    <td className="so nhap-dt" data-ten={`Số lượng trả (${d.ten_don_vi})`}>
-                      <OSo
-                        gt={sl[d.id] ?? 0}
-                        le={3}
-                        toiDa={con(d)}
-                        doi={(n) => datSl((x) => ({ ...x, [d.id]: n }))}
-                        aria-label={`Số lượng trả ${d.ten}`}
-                        className="o-hep"
-                      />
-                    </td>
-                    <td className="so" data-ten="Giá trả">
-                      {vnd((d.thanh_tien - d.giam_phan_bo) / Number(d.so_luong))}
-                    </td>
-                    <td className="so" data-ten="Thành tiền">
-                      {vnd(sl[d.id] ? tienTra(d) : 0)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Cuon>
-          <div className="luoi2">
-            {ban && (
-              <O ten="Phí trả hàng, trừ vào tiền trả khách">
-                <OSo gt={phi} toiDa={tien} doi={datPhi} />
-              </O>
-            )}
-            {tra.o(ban ? 'Trả tiền khách bằng' : 'Nhận tiền bằng')}
-            <O ten="Ghi chú">
-              <input value={ghi} onChange={(e) => datGhi(e.target.value)} />
-            </O>
-          </div>
-          <div className="cap">
-            <span>Tiền hàng trả</span>
-            <b>{vnd(tien)}</b>
-            {truNo > 0 && (
-              <>
-                <span>Trừ vào nợ</span>
-                <b>{vnd(truNo)}</b>
-              </>
-            )}
-            <span>{ban ? 'Tiền trả khách' : 'Nhà cung cấp trả lại'}</span>
-            <b style={{ fontSize: 18 }}>{vnd(tong - truNo)}</b>
-          </div>
-        </>
-      )}
-    </Hop>
   );
 }

@@ -40,7 +40,7 @@ const Voucher = tre(() => import('./trang/KhuyenMai.tsx'), 'Voucher');
 const NhanVien = tre(() => import('./trang/NhanVien.tsx'), 'NhanVien');
 const PhanTich = tre(() => import('./trang/PhanTich.tsx'), 'PhanTich');
 const DanhSachPhieu = tre(() => import('./trang/Phieu.tsx'), 'default');
-const LapPhieu = tre(() => import('./trang/Phieu.tsx'), 'LapPhieu');
+const LapPhieu = tre(() => import('./trang/LapPhieu.tsx'), 'LapPhieu');
 const ThietLap = tre(() => import('./trang/ThietLap.tsx'), 'default');
 const TienChuyenKhoan = tre(() => import('./trang/TienChuyenKhoan.tsx'), 'TienChuyenKhoan');
 const TrangLo = tre(() => import('./trang/TrangLo.tsx'), 'TrangLo');
@@ -77,6 +77,7 @@ const MENU: [string, Muc[]][] = [
       phieu('KK'),
       phieu('CH'),
       phieu('XH'),
+      phieu('XN'),
       phieu('SX', 'dung_san_xuat'),
     ],
   ],

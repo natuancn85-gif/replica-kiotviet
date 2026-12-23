@@ -19,7 +19,7 @@ const LOAI = [...doc('trang/ChiTietPhieu.tsx').matchAll(/^ {2}([A-Z]{2}): (\{[\s
 const THAM_SO: Record<string, () => string[]> = {
   'phieu/:loai': () => LOAI.map((l) => l.ma),
   'phieu/:loai/lap': () => LOAI.filter((l) => l.lap && l.ma !== 'TH').map((l) => l.ma),
-  // Phiếu trả hàng lập ngay trong hóa đơn gốc, không có màn lập riêng (Phieu.tsx chặn sẵn).
+  // Phiếu trả hàng lập ngay trong hóa đơn gốc, không có màn lập riêng (LapPhieu.tsx chặn sẵn).
   'doi-tac/:loai': () => ['khach', ...[...doc('trang/DoiTac.tsx').matchAll(/'?([a-z-]+)'?: '(?:ncc|giao_hang)'/g)].map((m) => m[1]!)],
   'bao-hanh/:tab?': () => ['', ...[...doc('trang/BaoHanh.tsx').matchAll(/useParams\(\)\.tab === '([a-z-]+)'/g)].map((m) => m[1]!)],
   'thiet-lap/:tab?': () => ['', ...tab('trang/ThietLap.tsx', "['cua-hang'", 'export default function ThietLap')],

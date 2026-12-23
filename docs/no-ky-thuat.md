@@ -25,11 +25,10 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 | `web/src/trang/ChiTietPhieu.tsx` | `ChiTietPhieu` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/DoiTac.tsx` | `ChiTiet` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/HangHoa.tsx` | `FormHang` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/Phieu.tsx` | `DanhSach` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/Phieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/Phieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/Phieu.tsx` | `luu` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/Phieu.tsx` | `them` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
+| `web/src/trang/LapPhieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
+| `web/src/trang/LapPhieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
+| `web/src/trang/LapPhieu.tsx` | `luu` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
+| `web/src/trang/LapPhieu.tsx` | `them` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 
 ## Nợ khác
 

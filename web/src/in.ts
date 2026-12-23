@@ -17,6 +17,7 @@ const TEN: Record<string, string> = {
   DH: 'PHIẾU ĐẶT HÀNG',
   DN: 'PHIẾU ĐẶT HÀNG NHẬP',
   SX: 'PHIẾU SẢN XUẤT',
+  noi_bo: 'PHIẾU XUẤT DÙNG NỘI BỘ',
 };
 /** Giấy cuộn phải có chiều dài cụ thể, thiếu là trình duyệt bỏ luôn khổ giấy và in ra khổ A4; `vuaGiay` đo rồi thay số này. */
 const DAI_TAM = '300mm';
@@ -60,6 +61,8 @@ export interface PhieuIn {
   chi_nhanh_den?: ChuCo;
   ma_goc?: ChuCo;
   ly_do?: string;
+  loai_xuat?: string;
+  nguoi_nhan?: string;
   hen_ngay?: ChuCo;
   khuyen_mai?: string;
   ghi_chu: string;
@@ -139,11 +142,11 @@ export function mauIn(
     .cong { ${to ? 'width: 50%; margin-left: auto;' : ''} } .ky { display: flex; justify-content: space-around; text-align: center; margin: 14px 0 60px; } .qr svg { width: 36mm; height: 36mm; } .mv { height: 40px; width: 70%; margin: 8px auto 0; }
   </style></head><body>
     <p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(p.chi_nhanh_dia_chi || tl.dia_chi)}<br>${an(p.chi_nhanh_sdt || tl.sdt)}</p>${m.dau ? `<p class="g">${nhieuDong(m.dau)}</p>` : ''}
-    <h1>${o.tamTinh ? 'PHIẾU TẠM TÍNH' : an(m.tieu_de) || TEN[p.loai]}</h1>
+    <h1>${o.tamTinh ? 'PHIẾU TẠM TÍNH' : an(m.tieu_de) || (TEN[p.loai_xuat ?? ''] ?? TEN[p.loai])}</h1>
     ${o.tamTinh ? '<p class="g">Chưa thanh toán</p>' : `<p class="g">${an(p.ma)}<br>${gio(p.thoi_gian)}</p>`}
     ${p.trang_thai === 'huy' ? '<div class="huy">ĐÃ HỦY</div>' : ''}
     ${p.doi_tac || p.loai === 'HD' ? `<p>${ncc ? 'Nhà cung cấp' : 'Khách hàng'}: ${an(p.doi_tac ?? 'Khách lẻ')}${p.doi_tac_sdt ? ` · ${an(p.doi_tac_sdt)}` : ''}${co('dia_chi_khach') && p.doi_tac_dia_chi ? `<br>Địa chỉ: ${an(p.doi_tac_dia_chi)}` : ''}</p>` : ''}
-    ${p.chi_nhanh_den ? `<p>Từ: ${an(p.chi_nhanh)}<br>Đến: ${an(p.chi_nhanh_den)}</p>` : ''}${p.ma_goc ? `<p>Theo phiếu: ${an(p.ma_goc)}</p>` : ''}${p.ly_do ? `<p>Lý do: ${an(p.ly_do)}</p>` : ''}${p.hen_ngay ? `<p>Hẹn giao: ${an(p.hen_ngay.split('-').reverse().join('/'))}</p>` : ''}
+    ${p.chi_nhanh_den ? `<p>Từ: ${an(p.chi_nhanh)}<br>Đến: ${an(p.chi_nhanh_den)}</p>` : ''}${p.ma_goc ? `<p>Theo phiếu: ${an(p.ma_goc)}</p>` : ''}${p.ly_do ? `<p>${p.loai_xuat ? 'Loại xuất' : 'Lý do'}: ${an(p.ly_do)}</p>` : ''}${p.nguoi_nhan ? `<p>Người nhận: ${an(p.nguoi_nhan)}</p>` : ''}${p.hen_ngay ? `<p>Hẹn giao: ${an(p.hen_ngay.split('-').reverse().join('/'))}</p>` : ''}
     <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
     ${p.giao ? `<p>Giao đến: ${an(p.giao.nguoi_nhan)} ${an(p.giao.sdt)}<br>${an(p.giao.dia_chi)}${p.giao.doi_tac ? `<br>Bên giao: ${an(p.giao.doi_tac)}` : ''}${p.giao.ma_van_don ? `, vận đơn ${an(p.giao.ma_van_don)}` : ''}${p.giao.thu_ho ? `<br><b>Thu hộ: ${vnd(p.giao.thu_ho)} đ</b>` : ''}</p>` : ''}
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}

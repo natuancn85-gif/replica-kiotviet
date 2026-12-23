@@ -10,6 +10,7 @@ import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { KhoanChi, KhoanThu } from './KhoanPhu.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
 import { Zalo } from './Zalo.tsx';
@@ -64,6 +65,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
     [
       ['ban-hang', 'Cách bán hàng', CachBan],
       ['kenh-ban', 'Kênh bán', KenhBan],
+      ['thu-khac', 'Danh mục thu khác', KhoanThu],
       ['tai-khoan', 'Tài khoản ngân hàng', TaiKhoan],
       ['mau-in', 'Mẫu in', MauInTrang],
       ['zalo', 'Nhắn Zalo cho khách', Zalo],
@@ -74,6 +76,7 @@ const MUC: [string, [string, string, () => ReactNode][]][] = [
     [
       ['nhom-hang', 'Nhóm, thương hiệu, vị trí', NhomHang],
       ['bang-gia', 'Bảng giá', BangGiaDs],
+      ['chi-phi-nhap', 'Danh mục chi phí nhập', KhoanChi],
     ],
   ],
   ['Nhân viên', [['cham-cong', 'Chấm công, ngày lễ', ChamCong]]],
