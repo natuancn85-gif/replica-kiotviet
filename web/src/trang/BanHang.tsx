@@ -6,7 +6,7 @@ import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
 import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
-import { inChungTu, inPhieu, mauIn } from '../in.ts';
+import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
@@ -452,6 +452,7 @@ export default function BanHang() {
         khoa_lap: d.khoa,
         hoa_don_id: d.id,
         phi_tra: d.phi,
+        thu_khac_hoan: d.hoan ?? 0,
         ghi_chu: h.ghiChu,
         dong: d.dong.filter((x) => x.sl).map((x) => ({ dong_goc_id: x.id, so_luong: x.sl, lo: guiChon(x.lo) })),
       },
@@ -854,8 +855,24 @@ export default function BanHang() {
             <div className="cap" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
               <span>Tiền hàng khách trả lại</span>
               <b>{vnd(tra0.tien)}</b>
+              {!!h.doi.conHoan && (
+                <>
+                  <span>Thu khác hoàn lại</span>
+                  <OSo
+                    gt={h.doi.hoan ?? 0}
+                    toiDa={h.doi.conHoan}
+                    aria-label="Thu khác hoàn lại"
+                    doi={(hoan) => doi((x) => ({ ...x, doi: { ...x.doi!, hoan } }))}
+                  />
+                </>
+              )}
               <span>Phí trả hàng</span>
-              <OSo gt={h.doi.phi} toiDa={tra0.tien} aria-label="Phí trả hàng" doi={(phi) => doi((x) => ({ ...x, doi: { ...x.doi!, phi } }))} />
+              <OSo
+                gt={h.doi.phi}
+                toiDa={tra0.tien + (h.doi.hoan ?? 0)}
+                aria-label="Phí trả hàng"
+                doi={(phi) => doi((x) => ({ ...x, doi: { ...x.doi!, phi } }))}
+              />
               {tra0.truNo > 0 && (
                 <>
                   <span>Trừ vào nợ cũ</span>
@@ -1009,6 +1026,10 @@ export default function BanHang() {
           >
             <Printer size={16} />
             In tạm tính
+          </button>
+          <button type="button" className="nut" disabled={!h.dong.length} onClick={() => void inChungTu(baoGiaTu(phieuTam()), tl).catch(baoLoi)}>
+            <Printer size={16} />
+            In báo giá
           </button>
         </aside>
       </main>

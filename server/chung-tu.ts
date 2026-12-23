@@ -123,6 +123,8 @@ export const zTraHang = z.object({
   khach_id: zId.nullish(),
   nguoi_lam_id: zId.nullish(),
   phi_tra: zTien.default(0),
+  /** Phần thu khác (tiền công, tiền giao) của hóa đơn trả lại khách. */
+  thu_khac_hoan: zTien.default(0),
   phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
   tai_khoan_id: zId.nullish(),
   ghi_chu: zChu,
@@ -728,8 +730,17 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       };
     });
     const tienHang = dong.reduce((a, d) => a + d.tien, 0);
-    if (b.phi_tra > tienHang) throw sai('Phí trả hàng lớn hơn tiền hàng trả');
-    const tong = tienHang - b.phi_tra;
+    const hoan = b.thu_khac_hoan;
+    if (hoan) {
+      if (!hd) throw sai('Trả nhanh không có hóa đơn gốc nên không hoàn khoản thu khác được');
+      const [r] = await t.q<{ n: number }>(
+        `select coalesce(sum(thu_khac_hoan), 0)::bigint as n from chung_tu where goc_id = $1 and loai = 'TH' and trang_thai <> 'huy'`,
+        [hd.id],
+      );
+      if (hoan > hd.phu_phi - r!.n) throw vuong(`Hóa đơn chỉ còn ${tien(hd.phu_phi - r!.n)} tiền thu khác để hoàn lại`);
+    }
+    if (b.phi_tra > tienHang + hoan) throw sai('Phí trả hàng lớn hơn số tiền trả khách');
+    const tong = tienHang + hoan - b.phi_tra;
     const truNo = khach ? Math.min(Math.max(khach.no, 0), tong) : 0;
     const chi = tong - truNo;
 
@@ -747,7 +758,8 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       kenh: hd?.kenh ?? '',
       tien_hang: tienHang,
       tien_thue: dong.reduce((a, d) => a + d.tienThue, 0),
-      phu_phi: b.phi_tra,
+      phu_phi: b.phi_tra - hoan,
+      thu_khac_hoan: hoan,
       tong,
       da_tra: chi,
       tru_no: truNo,

@@ -1,6 +1,12 @@
-# Tương đương với app gốc, 22/12/2026
+# Tương đương với app gốc, 23/12/2026
 
-Kết luận: **chạy thử được, chưa kết luận "dùng được"** theo chuẩn của skill, vì chưa so số liệu và chưa so ảnh màn hình với app gốc (tài khoản app gốc đang ở màn hình đăng nhập, chủ dự án bảo làm sau). Điểm dưới đây chỉ là điểm tính năng, đếm từ bảng tính năng.
+## Từng trường dữ liệu (thêm 23/12)
+
+Bảng điểm bên dưới đếm theo tính năng: có màn Khách hàng là tính đủ, dù trong đó thiếu ngày sinh hay người phụ trách. Cách đếm đó đã bỏ sót 408 trường. Từ bản 1.5.0, mỗi cột, ô lọc, ô nhập, nút là một dòng trong `truong.csv`, kèm tệp mã và cách mở tới nó trên màn hình. Thiếu một dòng là bài thử đỏ.
+
+## Từng tính năng
+
+Kết luận: **chạy thử được, chưa kết luận "dùng được"** theo chuẩn của skill, vì chưa so số liệu với app gốc trên cùng một chuỗi việc. Điểm dưới đây chỉ là điểm tính năng, đếm từ bảng tính năng.
 
 features 99.4  (70 counted, must-haves 30 of 30 done)
 
@@ -13,11 +19,11 @@ features 99.4  (70 counted, must-haves 30 of 30 done)
 
 ## Left out on purpose (not scored)
 - Bán online và sàn thương mại điện tử: hợp đồng và mạng lưới đối tác của app gốc, không dựng lại được
-- Hóa đơn đầu vào, mua dịch vụ, tin nhắn chăm sóc khách: dịch vụ trả phí riêng của app gốc
+- Hóa đơn đầu vào, tin nhắn chăm sóc khách: dịch vụ trả phí riêng của app gốc
 
 ## Chưa đo
 
-- Điểm bố cục từng màn hình: chưa có ảnh app gốc.
+- Điểm bố cục từng màn hình.
 - Số liệu: chưa chạy cùng một chuỗi việc trên hai app.
 
 ## Khác app gốc có chủ đích

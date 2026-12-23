@@ -11,7 +11,7 @@ import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
 import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
-import { NhacQua } from './HopPhieu.tsx';
+import { conHoan, NhacQua } from './HopPhieu.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
 import { OKhuVuc } from './OChung.tsx';
 import { OGoiHang } from './OGiao.tsx';
@@ -38,15 +38,20 @@ export interface Doi {
   ma: string;
   khoa: string;
   phi: number;
+  /** Hóa đơn giữ từ bản cũ chưa có hai ô này. */
+  hoan?: number;
+  conHoan?: number;
   ghiNo: number;
   dong: DongTra[];
 }
 
-export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
+export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong' | 'phu_phi' | 'tra'>): Doi => ({
   id: p.id,
   ma: p.ma,
   khoa: khoaNgau(),
   phi: 0,
+  hoan: 0,
+  conHoan: conHoan(p),
   ghiNo: 0,
   dong: p.dong
     .map(
@@ -73,7 +78,7 @@ export const moDoi = (p: Pick<PhieuDayDu, 'id' | 'ma' | 'dong'>): Doi => ({
 const tienTra = (d: DongTra) => tienTraDong(d, d.sl);
 export function tinhDoi(d: Doi, no: number) {
   const tien = d.dong.reduce((a, x) => a + tienTra(x), 0);
-  const tong = Math.max(0, tien - d.phi);
+  const tong = Math.max(0, tien + (d.hoan ?? 0) - d.phi);
   const truNo = Math.min(Math.max(no, 0), tong);
   return { tien, truNo, hoan: tong - truNo };
 }

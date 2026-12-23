@@ -4,7 +4,59 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.5.0 (chưa phát hành)
 
-Bổ sung ô nhập, cột và ô lọc còn thiếu. Có thay đổi cơ sở dữ liệu (0016), chỉ thêm, không sửa số liệu cũ. Cách tính tiền, kho, nợ, quỹ của các việc đang làm giữ nguyên.
+Bổ sung ô nhập, cột và ô lọc còn thiếu, cùng hai màn mới: **Mua dịch vụ** và **Xuất dùng nội bộ**. Có thay đổi cơ sở dữ liệu (0016), chỉ thêm, không sửa số liệu cũ. Không dùng ô mới thì cách tính tiền, kho, nợ, quỹ ra đúng như bản 1.4.4. Danh sách đủ từng trường: `replica/truong.csv`.
+
+**Mọi danh sách**
+
+- Nút **Chọn cột**: bật thêm cột muốn xem, máy nhớ cho lần sau. Cột mới đa số tắt sẵn để bảng không bị chật.
+
+**Bán hàng**
+
+- **Thu khác** chọn được khoản có sẵn (tiền công, tiền giao), hóa đơn in ghi rõ tên từng khoản.
+- Đưa hàng vào giỏ từ Excel, thêm hàng mới, lập phiếu thu, thu nợ khách ngay ở quầy.
+- **In báo giá** cho khách xem trước, ở quầy và ở đơn đặt hàng. Mẫu báo giá chỉnh ở Thiết lập, Mẫu in.
+- Chọn khách đang có nợ quá hạn thì quầy báo số ngày và số tiền. Chỉ báo, không chặn bán.
+- Đơn đặt ghi kênh bán, nơi giao, bên giao, cân nặng, kích thước, khai giá; lúc giao tự điền lại. Tắt được việc nhận đặt hàng khi đã hết tồn.
+- Giao hàng thêm tỉnh, phường, cân nặng, kích thước, khai giá, dịch vụ, người giao, giờ giao xong.
+- Trả hàng, đổi hàng: thêm ô **Thu khác hoàn lại** để trả lại khách tiền công, tiền giao đã thu. Không hoàn quá số đã thu, điểm và báo cáo trừ theo.
+- Sửa lỗi: gõ tiếp trong lúc hóa đơn trước đang in có khi mất chữ vừa gõ.
+
+**Hàng hóa, giá**
+
+- Tới 5 ảnh, trọng lượng, thuộc tính, mẫu ghi chú, giá theo từng bảng giá ngay trong form. Nhóm hàng 3 cấp. Danh mục thuộc tính, đơn vị tính.
+- Tắt được Bán trực tiếp, Tích điểm; chọn chi nhánh kinh doanh cho từng hàng.
+- Đánh dấu nhiều hàng để đổi nhóm, ngừng bán, xóa. Lọc theo thuộc tính, nhà cung cấp, thời gian tạo, dự kiến hết hàng.
+- Bảng giá: xem 5 bảng cạnh nhau, đổi giá hàng loạt theo công thức. File Excel nhận thêm 10 cột; ô để trống thì giữ số cũ.
+
+**Khách hàng, nhà cung cấp**
+
+- Ngày sinh, giới tính, căn cước, ảnh, người phụ trách, thông tin xuất hóa đơn, nhiều nơi nhận hàng. Xóa dữ liệu cá nhân của khách thì xóa cả các ô này.
+- Lọc theo nợ, số ngày nợ, tổng bán, sinh nhật, khu vực; có sẵn nhóm khách mới, mua gần đây, lâu chưa quay lại, sinh nhật tháng này.
+- Nhập danh sách từ Excel (không nhập nợ và điểm). Nhóm nhà cung cấp. Cấn trừ nợ khi một người vừa mua vừa bán cho cửa hàng.
+- Thiết lập chọn được ô nào bắt buộc khi thêm khách.
+
+**Nhập hàng, kho**
+
+- Người làm phiếu, thuế từng dòng, nhiều khoản chi phí nhập có tên, giá vốn và giá trị từng dòng.
+- Kiểm kho từ file Excel, lọc hàng khớp, hàng lệch, hàng chưa kiểm.
+- Nhận hàng chuyển thiếu: gõ số thực nhận, phần thiếu tự về lại kho gửi.
+- Hóa đơn, phiếu nhập: xem các lần thanh toán, sửa ghi chú và người bán sau khi lập. Tháng đã chốt lương thì không đổi được người bán.
+
+**Sổ quỹ**
+
+- Loại thu chi, người nộp nhận, chuyển quỹ, in phiếu, lọc theo nhiều ô. Tài khoản ngân hàng chọn được chi nhánh nào dùng.
+
+**Khuyến mại, voucher**
+
+- Thêm tặng hàng, giảm giá hàng mua kèm, tặng voucher; nhiều mức; chạy theo giờ, thứ, ngày, tháng, sinh nhật; giới hạn số lần mỗi khách, nhóm khách, người bán.
+- Chương trình và hoa hồng đặt cho một nhóm thì tính cả nhóm con. Hoa hồng tính theo món không tính cho hàng tặng.
+- Voucher phát hành theo đợt, tặng hoặc bán, dùng nhiều voucher trên một hóa đơn.
+
+**Nhân viên, báo cáo**
+
+- Hồ sơ nhân viên đủ thông tin, mẫu lương, lương dự kiến theo lịch làm, nợ và tạm ứng. Căn cước, số tài khoản chỉ người được xem lương mới thấy.
+- Báo cáo cuối ngày có Mối quan tâm và xuất file. Thêm báo cáo giảm giá, trả hàng, đặt hàng, giá trị kho, xuất nhập tồn chi tiết, ai bán, ai mua. Kết quả kinh doanh xem tới 12 kỳ cạnh nhau.
+- Phân tích khách theo tuổi, giới tính, tỉnh và 10 khách nợ lâu nhất.
 
 ## 1.4.4 (23/12/2026)
 

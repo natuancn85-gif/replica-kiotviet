@@ -103,6 +103,7 @@ export async function gieo(page: Page) {
     khoa_lap: khoa(),
     hoa_don_id: hd.id,
     phi_tra: 1000,
+    thu_khac_hoan: 500,
     dong: [{ dong_goc_id: await goc(hd.id), so_luong: 1 }],
   });
   await gui(`/api/giao-hang/${hd.id}/trang-thai`, { trang_thai: 'da_giao' });

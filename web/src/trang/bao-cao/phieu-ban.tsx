@@ -5,7 +5,11 @@ import { gio, soLe, TRANG_THAI, vnd } from '../../api.ts';
 import { type Cot, the } from '../../ui.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
 
-const so = (ten: string, k: 'tien_hang' | 'giam_gia' | 'phu_phi' | 'tong' | 'da_tra', o: Partial<Cot<PhieuBaoCao>> = {}): Cot<PhieuBaoCao> => ({
+const so = (
+  ten: string,
+  k: 'tien_hang' | 'giam_gia' | 'phu_phi' | 'thu_khac_hoan' | 'tong' | 'da_tra',
+  o: Partial<Cot<PhieuBaoCao>> = {},
+): Cot<PhieuBaoCao> => ({
   ten,
   so: true,
   ve: (r) => vnd(r.dau * r[k]),
@@ -59,7 +63,16 @@ export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBa
     { ten: 'Giảm trên từng dòng hàng', so: true, an: true, ve: (r) => vnd(r.dau * r.giam_dong), csv: (r) => r.dau * r.giam_dong },
     so(tra ? 'Tiền hàng trả' : 'Tiền hàng', 'tien_hang', { sap: 'tien_hang' }),
     ...(tra
-      ? [so('Phí trả hàng', 'phu_phi')]
+      ? ([
+          so('Thu khác hoàn lại', 'thu_khac_hoan', { an: true }),
+          {
+            ten: 'Phí trả hàng',
+            so: true,
+            ve: (r: PhieuBaoCao) => vnd(r.dau * (r.phu_phi + r.thu_khac_hoan)),
+            csv: (r: PhieuBaoCao) => r.dau * (r.phu_phi + r.thu_khac_hoan),
+            tong: (t) => vnd(Number(t.phu_phi) + Number(t.thu_khac_hoan)),
+          },
+        ] satisfies Cot<PhieuBaoCao>[])
       : [
           so('Giảm giá', 'giam_gia', { sap: 'giam_gia' }),
           ...(giamGia

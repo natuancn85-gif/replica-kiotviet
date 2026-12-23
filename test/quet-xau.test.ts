@@ -1,6 +1,7 @@
 // 7.10 và chống chèn lệnh SQL: nhét dữ liệu xấu vào từng ô của mọi lệnh và mọi tham số xem. Không bao giờ được trả 500, và bảng dữ liệu phải còn nguyên.
 import { readdirSync, readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { HonoRequest } from 'hono/request';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { CONG_KHAI } from '../server/chan.ts';
 import { dung, kiemSo, type May, MK, type Nguoi, tuMay } from './giup.ts';
 import { type Bo, bo, chuanBi, moiDuong } from './mau-lenh.ts';
@@ -70,6 +71,15 @@ it('mã số trên đường dẫn và tham số xem bị phá', async () => {
   expect(TS.length).toBeGreaterThan(15);
   const V = ['', '-1', '1e99', 'NaN', "'; drop table chung_tu; --", '%00', '%F0%28', 'x'.repeat(3000), '2026-02-31', 'a:b:c', '__proto__:desc', ',,,', '{}']; // biome-ignore format: gọn
   const lot: string[] = [];
+  // Tham số nào đường này thật sự đọc thì thử đủ mọi giá trị; tham số nó không đụng tới thì hai giá trị là đủ.
+  const doc = new Set<string>();
+  const goc = HonoRequest.prototype.query;
+  const rinh = vi.spyOn(HonoRequest.prototype, 'query').mockImplementation(function (this: HonoRequest, ten?: string) {
+    if (ten) doc.add(ten);
+    else for (const t of TS) doc.add(t);
+    return (goc as (t?: string) => never).call(this, ten);
+  } as never);
+  let day = 0;
   for (const d of moiDuong(m.app)) {
     if (CONG_KHAI[d]) continue;
     const l = await chuanBi(b, d);
@@ -80,16 +90,20 @@ it('mã số trên đường dẫn và tham số xem bị phá', async () => {
         if (r.status >= 500 || r.status === 200) lot.push(`${d} mã số ${v}: ${r.status}`);
       }
     if (l.method !== 'GET') continue;
-    const viec = TS.flatMap((t) =>
-      V.map(async (v) => {
-        const u = new URL(l.url, 'http://x');
-        const goc = `${u.pathname}?${[...u.searchParams].filter(([k]) => k !== t).map(([k, x]) => `${k}=${x}`).join('&')}&${t}=${v.startsWith('%') ? v : encodeURIComponent(v)}`; // biome-ignore format: gọn
-        const r = await chu.thu('GET', goc);
-        if (r.status >= 500) lot.push(`${goc.slice(0, 200)}: ${r.status}`);
-      }),
-    );
-    await Promise.all(viec);
+    doc.clear();
+    const thu = async (t: string, v: string) => {
+      const u = new URL(l.url, 'http://x');
+      const goc = `${u.pathname}?${[...u.searchParams].filter(([k]) => k !== t).map(([k, x]) => `${k}=${x}`).join('&')}&${t}=${v.startsWith('%') ? v : encodeURIComponent(v)}`; // biome-ignore format: gọn
+      const r = await chu.thu('GET', goc);
+      if (r.status >= 500) lot.push(`${goc.slice(0, 200)}: ${r.status}`);
+    };
+    await Promise.all(TS.flatMap((t) => V.slice(0, 2).map((v) => thu(t, v))));
+    const can = TS.filter((t) => doc.has(t));
+    day += can.length;
+    await Promise.all(can.flatMap((t) => V.slice(2).map((v) => thu(t, v))));
   }
+  rinh.mockRestore();
+  expect(day).toBeGreaterThan(150);
   expect(lot).toEqual([]);
   expect((await m.db.q('select count(*)::int as n from chung_tu'))[0]!.n).toBeGreaterThan(0);
 }, 240_000); // bài nặng nhất: máy chậm có đo độ phủ từng quá 120 giây

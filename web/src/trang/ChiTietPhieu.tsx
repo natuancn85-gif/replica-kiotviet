@@ -5,7 +5,7 @@ import type { LoaiKhoan } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { diaChiDu, taGoi } from '../giao.ts';
-import { inChungTu, type MauCo } from '../in.ts';
+import { baoGiaTu, inChungTu, type MauCo } from '../in.ts';
 import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
 import { ChiTietDichVu } from './ChiTietDichVu.tsx';
 import { truocThue } from './dong-phieu.ts';
@@ -349,12 +349,18 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                 <b>−{vnd(p.giam_gia)}</b>
               </>
             )}
-            {!!p.phu_phi && (
+            {!!p.thu_khac_hoan && (
+              <>
+                <span>Thu khác hoàn lại</span>
+                <b>{vnd(p.thu_khac_hoan)}</b>
+              </>
+            )}
+            {!!(p.phu_phi + p.thu_khac_hoan) && (
               <>
                 <span>{p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác'}</span>
                 <b>
                   {p.loai === 'TH' && '−'}
-                  {vnd(p.phu_phi)}
+                  {vnd(p.phu_phi + p.thu_khac_hoan)}
                 </b>
                 <Khoan p={p} loai={['thu_khac', 'chi_phi_ncc']} />
               </>
@@ -467,6 +473,12 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <Printer size={16} />
               In
             </button>
+            {p.loai === 'DH' && (
+              <button type="button" className="nut" onClick={() => void inChungTu(baoGiaTu(p), toi.thiet_lap).catch(baoLoi)}>
+                <Printer size={16} />
+                In báo giá
+              </button>
+            )}
             {mauCo.length > 1 && (
               <select
                 aria-label="Mẫu in"

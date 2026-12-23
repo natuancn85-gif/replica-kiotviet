@@ -93,6 +93,36 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 
 Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu nợ**. Khách chuyển khoản thì chọn đúng tài khoản ngân hàng đã nhận tiền ở ô **Tài khoản**. Giảm bớt nợ cho khách thì gõ vào ô **Chiết khấu**, số tiền thu tự trừ đi. Lỡ thu nhầm thì hủy phiếu ở **Sổ quỹ**: nợ trở lại như trước, kể cả phần chiết khấu. Mục **Nợ cần thu** cho thấy từng lần mua và từng lần trả.
 
+## Xem thêm cột, lọc thêm
+
+Mỗi bảng chỉ hiện sẵn các cột hay dùng. Muốn xem thêm:
+
+1. Bấm nút **Chọn cột** ở phía trên bảng.
+2. Đánh dấu vào cột muốn hiện, ví dụ Ngày sinh, Người tạo, Ghi chú. Bỏ dấu thì cột ẩn đi.
+3. Bấm ra ngoài để đóng. Máy đó nhớ các cột đã chọn, lần sau khỏi chọn lại.
+
+Máy nhỏ mà bật nhiều cột quá thì phải kéo ngang bảng. File Excel xuất ra luôn có đủ mọi cột, kể cả cột đang ẩn.
+
+## Làm những việc mới có
+
+**Nhập danh sách khách từ Excel:** mở **Khách hàng, Danh sách khách**, bấm **Nhập từ Excel**, tải file mẫu về, điền rồi đưa file lên. App cho xem trước dòng nào đúng, dòng nào sai rồi mới lưu. File này không nhập nợ và điểm.
+
+**Bắt buộc gõ đủ thông tin khách:** chủ cửa hàng mở **Thiết lập, Trường bắt buộc của khách**, đánh dấu ô nào không được bỏ trống.
+
+**Báo giá cho khách:** ở màn bán hàng, thêm hàng như bán bình thường, bấm **In báo giá**. Chưa trừ kho, chưa ghi tiền. Đơn đặt hàng đã lưu cũng có nút này.
+
+**Trả hàng, trả lại cả tiền công, tiền giao:** mở hóa đơn, bấm **Trả hàng**, gõ số lượng trả. Hóa đơn có thu tiền công, tiền giao thì có thêm ô **Thu khác hoàn lại**. Không trả lại khoản đó thì để số 0.
+
+**Đưa hàng ra dùng trong cửa hàng:** mở **Hàng hóa, Xuất dùng nội bộ**, bấm Lập phiếu, chọn hàng, chọn dùng vào việc gì, ghi người nhận. Hàng trừ khỏi kho, giá vốn tính vào chi phí. Hàng hỏng, hết hạn thì dùng **Xuất hủy**.
+
+**Trả tiền điện, thuê xe, sửa máy:** mở **Mua hàng, Mua dịch vụ**, lập phiếu, chọn nhà cung cấp, gõ số tiền. Chưa trả đủ thì phần thiếu thành nợ của cửa hàng với bên đó. Không lập thêm phiếu chi cho cùng khoản này, vì như thế chi phí bị tính hai lần.
+
+**Chuyển tiền từ két vào ngân hàng:** mở **Sổ quỹ**, bấm **Chuyển quỹ**, chọn từ đâu, đến đâu, gõ số tiền. Lãi lỗ không đổi.
+
+**Một người vừa mua vừa bán cho cửa hàng:** mở khách đó, bấm **Cấn trừ nợ**, chọn nhà cung cấp tương ứng, gõ số tiền. Nợ hai bên cùng giảm, quỹ không đổi. Việc này không có nút hủy, nên xem kỹ số trước khi bấm. Lỡ nhầm thì báo chủ cửa hàng điều chỉnh nợ.
+
+**Nhận hàng chuyển đến bị thiếu:** lúc bấm nhận hàng, sửa số lượng của món thiếu thành số thật. Phần thiếu tự về lại kho gửi.
+
 ## Tiền chuyển khoản
 
 Dành cho chủ, quản lý, kế toán. Chủ cửa hàng phải bật trước, xem `docs/tien-chuyen-khoan.md`.

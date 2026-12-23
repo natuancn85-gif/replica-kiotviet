@@ -70,6 +70,10 @@ export function NhacQua({ dong }: { dong: { ten: string; qua: boolean }[] }) {
   );
 }
 
+/** Tiền thu khác của hóa đơn còn có thể hoàn lại khách. */
+export const conHoan = (p: Pick<PhieuDayDu, 'phu_phi' | 'tra'>) =>
+  p.phu_phi - p.tra.filter((t) => t.loai === 'TH' && t.trang_thai !== 'huy').reduce((a, t) => a + t.thu_khac_hoan, 0);
+
 /** Trả theo hóa đơn bán (HD) hoặc theo phiếu nhập (PN). */
 export function HopTra({ p, dong, xong }: Hop1) {
   const ban = p.loai === 'HD';
@@ -77,6 +81,8 @@ export function HopTra({ p, dong, xong }: Hop1) {
   const [sl, datSl] = useState<Record<string, number>>({});
   const [lo, datLo] = useState<Record<string, LoDong[]>>({});
   const [phi, datPhi] = useState(0);
+  const [hoan, datHoan] = useState(0);
+  const conThuKhac = ban ? conHoan(p) : 0;
   const tra = useTraBang('tien_mat');
   const [ghi, datGhi] = useState('');
   const [nguoi, datNguoi] = useState('');
@@ -104,7 +110,7 @@ export function HopTra({ p, dong, xong }: Hop1) {
   const hang = p.dong.filter((d) => chuaTra(d) > 0);
   const chon = hang.filter((d) => sl[d.id]);
   const tien = chon.reduce((a, d) => a + tienTra(d), 0);
-  const tong = tien - phi;
+  const tong = tien + hoan - phi;
   const truNo = p.doi_tac_id ? Math.min(Math.max(p.doi_tac_no ?? 0, 0), Math.max(tong, 0)) : 0;
   return (
     <Hop
@@ -127,7 +133,7 @@ export function HopTra({ p, dong, xong }: Hop1) {
               };
               const r = await gui<{ ma: string }>(
                 ban ? '/api/tra-hang' : '/api/tra-nhap',
-                ban ? { ...chung, hoa_don_id: p.id, phi_tra: phi } : { ...chung, phieu_nhap_id: p.id },
+                ban ? { ...chung, hoa_don_id: p.id, phi_tra: phi, thu_khac_hoan: hoan } : { ...chung, phieu_nhap_id: p.id },
               );
               bao(`Đã lập phiếu ${r.ma}`);
               xong();
@@ -212,9 +218,14 @@ export function HopTra({ p, dong, xong }: Hop1) {
             </table>
           </Cuon>
           <div className="luoi2">
+            {conThuKhac > 0 && (
+              <O ten={`Thu khác hoàn lại, còn hoàn được ${vnd(conThuKhac)} đ`}>
+                <OSo gt={hoan} toiDa={conThuKhac} doi={datHoan} />
+              </O>
+            )}
             {ban && (
               <O ten="Phí trả hàng, trừ vào tiền trả khách">
-                <OSo gt={phi} toiDa={tien} doi={datPhi} />
+                <OSo gt={phi} toiDa={tien + hoan} doi={datPhi} />
               </O>
             )}
             {tra.o(ban ? 'Trả tiền khách bằng' : 'Nhận tiền bằng')}
@@ -226,6 +237,12 @@ export function HopTra({ p, dong, xong }: Hop1) {
           <div className="cap">
             <span>Tiền hàng trả</span>
             <b>{vnd(tien)}</b>
+            {hoan > 0 && (
+              <>
+                <span>Thu khác hoàn lại</span>
+                <b>{vnd(hoan)}</b>
+              </>
+            )}
             {truNo > 0 && (
               <>
                 <span>Trừ vào nợ</span>

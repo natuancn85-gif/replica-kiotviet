@@ -91,7 +91,7 @@ function routeCuoiNgay(app: Hono<Bien>) {
     const dau = loai === 'DH' ? `(c.trang_thai <> 'huy')::int` : phanKy(TU, DEN);
     const W = `left join chung_tu w on w.id = case c.loai when 'TH' then c.goc_id else c.id end`;
     const cong = `count(*)::int as tong_so, coalesce(sum(greatest(z.dau, 0)),0)::int as so_phieu, coalesce(sum(greatest(z.dau, 0)) filter (where c.giam_gia > 0),0)::int as so_giam,
-        ${['tien_hang', 'giam_gia', 'phu_phi', 'tong', 'da_tra'].map((k) => `coalesce(sum(z.dau * c.${k}),0)::bigint as ${k}`).join(', ')},
+        ${['tien_hang', 'giam_gia', 'phu_phi', 'thu_khac_hoan', 'tong', 'da_tra'].map((k) => `coalesce(sum(z.dau * c.${k}),0)::bigint as ${k}`).join(', ')},
         coalesce(sum(z.dau * c.tien_hang) filter (where c.giam_gia > 0),0)::bigint as tien_hang_giam
       from chung_tu c cross join lateral (select ${dau} as dau) z`;
     // Tỷ lệ giảm giá so với cả những hóa đơn không giảm, nên phần này tính trước khi chỉ lấy hóa đơn có giảm.
@@ -112,7 +112,7 @@ function routeCuoiNgay(app: Hono<Bien>) {
           case when c.loai = 'DH' then c.giao_dat is not null when w.id is not null then exists (select 1 from giao_hang z where z.chung_tu_id = w.id) end as giao,
           (select coalesce(sum(y.so_luong * y.quy_doi),0) from chung_tu_dong y where y.chung_tu_id = c.id) as so_luong,
           (select coalesce(sum(y.giam_gia),0)::bigint from chung_tu_dong y where y.chung_tu_id = c.id) as giam_dong,
-          c.tien_hang, c.giam_gia, c.phu_phi, c.tong, c.da_tra
+          c.tien_hang, c.giam_gia, c.phu_phi, c.thu_khac_hoan, c.tong, c.da_tra
         from chung_tu c ${W} left join doi_tac d on d.id = c.doi_tac_id left join nguoi_dung u on u.id = c.nguoi_ban_id join nguoi_dung n on n.id = c.nguoi_tao_id ${l.sql} ${sx} ${trang(c)}`,
       l.ts,
     );

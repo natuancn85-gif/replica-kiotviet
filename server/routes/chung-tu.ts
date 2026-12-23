@@ -252,12 +252,13 @@ export function routeChungTu(app: Hono<Bien>) {
       giam_gia: number;
       tien_hang: number;
       phu_phi: number;
+      thu_khac_hoan: number;
       tien_thue: number;
       con_no: number;
     }>(
       `select count(*)::int as tong_so, coalesce(sum(c.tong) filter (where s),0)::bigint as tong, coalesce(sum(c.da_tra) filter (where s),0)::bigint as da_tra,
         coalesce(sum(c.giam_gia) filter (where s),0)::bigint as giam_gia, coalesce(sum(c.tien_hang) filter (where s),0)::bigint as tien_hang,
-        coalesce(sum(c.phu_phi) filter (where s),0)::bigint as phu_phi, coalesce(sum(c.tien_thue) filter (where s),0)::bigint as tien_thue, coalesce(sum(${CON_NO}) filter (where s),0)::bigint as con_no
+        coalesce(sum(c.phu_phi) filter (where s),0)::bigint as phu_phi, coalesce(sum(c.thu_khac_hoan) filter (where s),0)::bigint as thu_khac_hoan, coalesce(sum(c.tien_thue) filter (where s),0)::bigint as tien_thue, coalesce(sum(${CON_NO}) filter (where s),0)::bigint as con_no
         ${TU} cross join lateral (select c.trang_thai not in ('tam','huy') as s) y ${l.sql}`,
       l.ts,
     );
@@ -302,7 +303,10 @@ export function routeChungTu(app: Hono<Bien>) {
       `select p.id, p.ma, p.chieu, p.so_tien, p.phuong_thuc, p.tai_khoan_id, p.da_huy, p.dao_cua_id, p.thoi_gian, u.ten as nguoi_tao, k.ten as tai_khoan, case when h.bat_tu is not null then ${DA_VE} end as da_ve from phieu_quy p cross join cau_hinh_tien_ve h join tai_khoan_quy k on k.id = p.tai_khoan_id join nguoi_dung u on u.id = p.nguoi_tao_id where p.chung_tu_id = $1 order by p.thoi_gian, p.ma`,
       [id],
     );
-    const tra = await x.db.q(`select id, loai, ma, tong, giam_gia, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`, [id]);
+    const tra = await x.db.q(
+      `select id, loai, ma, tong, giam_gia, thu_khac_hoan, thoi_gian, trang_thai from chung_tu where goc_id = $1 order by thoi_gian`,
+      [id],
+    );
     const [giao] =
       ct.loai === 'HD'
         ? await x.db.q(

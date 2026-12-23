@@ -82,7 +82,9 @@ export interface Phieu {
   thoi_gian: string;
   tien_hang: number;
   giam_gia: number;
+  /** Phiếu trả hàng: phí trả hàng bớt `thu_khac_hoan`, nên có thể âm. */
   phu_phi: number;
+  thu_khac_hoan: number;
   tong: number;
   da_tra: number;
   khach_dua: number;
@@ -356,7 +358,7 @@ export interface PhieuDayDu extends Phieu {
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
   dich_vu?: ChiTietDichVu | null;
-  tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];
+  tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thu_khac_hoan: number; thoi_gian: string; trang_thai: string }[];
 }
 
 /** Voucher tra ở quầy. Voucher thuộc đợt thì có thêm bốn ô cuối. */
@@ -859,7 +861,9 @@ export interface PhieuBaoCao {
   tien_hang: number;
   giam_dong: number;
   giam_gia: number;
+  /** Phiếu trả hàng: phí trả hàng bớt `thu_khac_hoan`, nên có thể âm. */
   phu_phi: number;
+  thu_khac_hoan: number;
   tong: number;
   da_tra: number;
 }

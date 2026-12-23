@@ -770,6 +770,7 @@ Trả hàng,cot,Kênh bán,web/src/trang/CotPhieu.tsx,Kênh bán,/phieu/TH,mọi
 Trả hàng,cot,Ghi chú,web/src/trang/CotPhieu.tsx,Ghi chú,/phieu/TH,mọi thời gian
 Trả hàng,cot,Tổng tiền hàng,web/src/trang/CotPhieu.tsx,Tổng tiền hàng,/phieu/TH,mọi thời gian
 Trả hàng,cot,Giảm giá,web/src/trang/CotPhieu.tsx,Giảm giá,/phieu/TH,mọi thời gian
+Trả hàng,cot,Thu khác hoàn lại,web/src/trang/CotPhieu.tsx,Thu khác hoàn lại,/phieu/TH,mọi thời gian
 Trả hàng,cot,Phí trả hàng,web/src/trang/CotPhieu.tsx,Phí trả hàng,/phieu/TH,mọi thời gian
 Trả hàng,loc,"Loại trả (theo hóa đơn, trả nhanh)",web/src/trang/Phieu.tsx,Loại trả,/phieu/TH,mọi thời gian
 Trả hàng,loc,Người nhận trả,web/src/trang/Phieu.tsx,Người nhận trả,/phieu/TH,mọi thời gian
@@ -787,6 +788,7 @@ Trả hàng,cot,Mã vận đơn lúc bán,web/src/trang/CotPhieu.tsx,Mã vận �
 Trả hàng,loc,Thời gian,web/src/ui.tsx,Thời gian,/phieu/TH,mọi thời gian
 Trả hàng,loc,Người tạo,web/src/trang/Phieu.tsx,Người tạo,/phieu/TH,mọi thời gian
 Trả hàng,loc,Trạng thái,web/src/trang/Phieu.tsx,Trạng thái,/phieu/TH,mọi thời gian
+Trả hàng,xem,Thu khác hoàn lại,web/src/trang/ChiTietPhieu.tsx,Thu khác hoàn lại,/phieu/TH,mọi thời gian > dòng TH0
 Trả hàng,xem,Phí trả hàng,web/src/trang/ChiTietPhieu.tsx,Phí trả hàng,/phieu/TH,mọi thời gian > dòng TH0
 Trả hàng,xem,Theo phiếu,web/src/trang/ChiTietPhieu.tsx,Theo phiếu,/phieu/TH,mọi thời gian > dòng TH0
 Trả hàng,xem,Trừ vào nợ,web/src/trang/ChiTietPhieu.tsx,Trừ vào nợ,/phieu/TH,mọi thời gian > dòng TH0
@@ -839,6 +841,7 @@ Màn bán hàng,o,Thu khác,web/src/trang/BanHang.tsx,Thu khác,/ban-hang,tìm h
 Màn bán hàng,o,Nhiều phương thức thanh toán,web/src/trang/BanHang.tsx,Chia nhiều phương thức,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
 Màn bán hàng,o,Đặt hàng,web/src/trang/BanHang.tsx,"Đặt hàng, nhận cọc",/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
 Màn bán hàng,o,Giao hàng,web/src/trang/BanHang.tsx,Giao hàng tận nơi,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Màn bán hàng,o,In báo giá,web/src/trang/BanHang.tsx,In báo giá,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
 Màn bán hàng,o,In tạm tính,web/src/trang/BanHang.tsx,In tạm tính,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
 Màn bán hàng,o,Giảm giá dòng,web/src/trang/HopBan.tsx,Giảm cả dòng (đồng),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giá Xô nhựa thử trường: 50.000
 Màn bán hàng,o,Giảm giá dòng theo phần trăm,web/src/trang/HopBan.tsx,Hoặc giảm (%),/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Giá Xô nhựa thử trường: 50.000

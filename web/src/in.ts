@@ -17,6 +17,7 @@ const TEN: Record<string, string> = {
   CH: 'PHIẾU CHUYỂN HÀNG',
   XH: 'PHIẾU XUẤT HỦY',
   DH: 'PHIẾU ĐẶT HÀNG',
+  BG: 'BÁO GIÁ',
   DN: 'PHIẾU ĐẶT HÀNG NHẬP',
   SX: 'PHIẾU SẢN XUẤT',
   noi_bo: 'PHIẾU XUẤT DÙNG NỘI BỘ',
@@ -72,6 +73,7 @@ export interface PhieuIn {
   tien_hang: number | null;
   giam_gia: number;
   phu_phi: number;
+  thu_khac_hoan?: number;
   khoan_phu?: KhoanPhuPhieu[];
   tong: number | null;
   khach_dua?: number;
@@ -105,14 +107,23 @@ export function mauIn(
 ): string {
   const tong = p.tong ?? 0;
   const { khach_dua = 0, da_tra = 0, tru_coc = 0 } = p;
-  const m = o.mau ?? mauMacDinh(tl.kho_in);
+  const baoGia = p.loai === 'BG';
+  const m = o.mau ?? mauMacDinh(baoGia ? 'A4' : tl.kho_in);
   const co = (h: Hien) => m.hien.includes(h);
   const tien = !['KK', 'CH', 'XH', 'SX'].includes(p.loai);
   const to = m.kho === 'A4' || m.kho === 'A5';
   const ncc = ['PN', 'TN', 'DN'].includes(p.loai);
   const hang = (nhan: string, so: string, dam = false) => `<tr class="${dam ? 'dam' : ''}"><td>${nhan}</td><td class="p">${so}</td></tr>`;
   // Hóa đơn ghi tên từng khoản khách trả thêm; phiếu không tách khoản thì một dòng như cũ.
-  const thuThem = p.loai === 'HD' ? (p.khoan_phu ?? []).filter((k) => k.loai === 'thu_khac' && k.so_tien) : [];
+  const thuThem = p.loai === 'HD' || baoGia ? (p.khoan_phu ?? []).filter((k) => k.loai === 'thu_khac' && k.so_tien) : [];
+  const hoan = p.thu_khac_hoan ?? 0;
+  const phiTra = p.phu_phi + hoan;
+  const phuPhi =
+    p.loai === 'TH'
+      ? (hoan ? hang('Thu khác hoàn lại', vnd(hoan)) : '') + (phiTra ? hang('Phí trả hàng', `-${vnd(phiTra)}`) : '')
+      : p.phu_phi
+        ? hang(p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác', vnd(p.phu_phi))
+        : '';
   const goi = p.giao ?? p.giao_dat;
   const noiGiao = p.giao ?? (p.giao_dat && diaChiDu(p.giao_dat) ? p.giao_dat : null);
   const cong = !tien
@@ -120,12 +131,12 @@ export function mauIn(
     : `<table class="cong">
     ${hang('Tiền hàng', vnd(p.tien_hang))}
     ${p.giam_gia ? hang('Giảm giá', `-${vnd(p.giam_gia)}`) : ''}
-    ${thuThem.length ? thuThem.map((k) => hang(an(k.ten), vnd(k.so_tien))).join('') : p.phu_phi ? hang(p.loai === 'TH' ? 'Phí trả hàng' : p.loai === 'PN' ? 'Phí trả cho nhà cung cấp' : 'Thu khác', (p.loai === 'TH' ? '-' : '') + vnd(p.phu_phi)) : ''}
+    ${thuThem.length ? thuThem.map((k) => hang(an(k.ten), vnd(k.so_tien))).join('') : phuPhi}
     ${hang(p.loai === 'HD' ? 'Khách phải trả' : 'Tổng cộng', vnd(p.tong), true)}
     ${p.tru_coc ? hang('Đã trừ tiền cọc', vnd(p.tru_coc)) : ''}
     ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (khach_dua + tru_coc > da_tra ? hang('Tiền thừa', vnd(khach_dua + tru_coc - da_tra)) : '') + (tong > da_tra ? hang('Còn nợ', vnd(tong - da_tra)) : '') : ''}
     ${p.tru_no ? hang('Trừ vào nợ', vnd(p.tru_no)) : ''}
-    ${p.loai === 'DH' ? hang('Đã đặt cọc', vnd(p.da_tra)) : p.loai !== 'HD' && p.loai !== 'DN' ? hang('Đã thanh toán', vnd(p.da_tra)) : ''}
+    ${p.loai === 'DH' ? hang('Đã đặt cọc', vnd(p.da_tra)) : !['HD', 'DN', 'BG'].includes(p.loai) ? hang('Đã thanh toán', vnd(p.da_tra)) : ''}
     ${co('no') && p.doi_tac_no ? hang('Tổng nợ hiện tại', vnd(p.doi_tac_no)) : ''}${co('diem') && p.doi_tac_diem ? hang('Điểm tích lũy', vnd(p.doi_tac_diem)) : ''}
     ${p.tien_thue ? hang('Trong đó thuế GTGT', vnd(p.tien_thue)) : ''}</table>
     ${co('bang_chu') ? `<p><i>Bằng chữ: ${bangChu(tong)}</i></p>` : ''}
@@ -156,11 +167,11 @@ export function mauIn(
   </style></head><body>
     <p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(p.chi_nhanh_dia_chi || tl.dia_chi)}<br>${an(p.chi_nhanh_sdt || tl.sdt)}</p>${m.dau ? `<p class="g">${nhieuDong(m.dau)}</p>` : ''}
     <h1>${o.tamTinh ? 'PHIẾU TẠM TÍNH' : an(m.tieu_de) || (TEN[p.loai_xuat ?? ''] ?? TEN[p.loai])}</h1>
-    ${o.tamTinh ? '<p class="g">Chưa thanh toán</p>' : `<p class="g">${an(p.ma)}<br>${gio(p.thoi_gian)}</p>`}
+    ${o.tamTinh ? '<p class="g">Chưa thanh toán</p>' : `<p class="g">${an(p.ma)}${p.ma ? '<br>' : ''}${gio(p.thoi_gian)}</p>`}
     ${p.trang_thai === 'huy' ? '<div class="huy">ĐÃ HỦY</div>' : ''}
     ${p.doi_tac || p.loai === 'HD' ? `<p>${ncc ? 'Nhà cung cấp' : 'Khách hàng'}: ${an(p.doi_tac ?? 'Khách lẻ')}${p.doi_tac_sdt ? ` · ${an(p.doi_tac_sdt)}` : ''}${co('dia_chi_khach') && p.doi_tac_dia_chi ? `<br>Địa chỉ: ${an(p.doi_tac_dia_chi)}` : ''}</p>` : ''}
     ${p.chi_nhanh_den ? `<p>Từ: ${an(p.chi_nhanh)}<br>Đến: ${an(p.chi_nhanh_den)}</p>` : ''}${p.ma_goc ? `<p>Theo phiếu: ${an(p.ma_goc)}</p>` : ''}${p.ly_do ? `<p>${p.loai_xuat ? 'Loại xuất' : 'Lý do'}: ${an(p.ly_do)}</p>` : ''}${p.nguoi_nhan ? `<p>Người nhận: ${an(p.nguoi_nhan)}</p>` : ''}${p.hen_ngay ? `<p>Hẹn giao: ${an(p.hen_ngay.split('-').reverse().join('/'))}</p>` : ''}
-    <p>${p.loai === 'HD' ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
+    <p>${p.loai === 'HD' || baoGia ? 'Người bán' : 'Người lập'}: ${an(p.nguoi_ban ?? p.nguoi_tao)}</p>
     ${noiGiao ? `<p>Giao đến: ${an(noiGiao.nguoi_nhan)} ${an(noiGiao.sdt)}<br>${an(diaChiDu(noiGiao))}</p>` : ''}
     ${
       goi
@@ -183,6 +194,22 @@ export interface MauCo {
   mac_dinh: boolean;
   cau_hinh: MauIn;
 }
+/** Báo giá đưa khách xem trước khi mua: đủ hàng, giá, tổng tiền; không có mã phiếu, tiền đã trả hay nợ. */
+export const baoGiaTu = (p: PhieuIn): PhieuIn => ({
+  ...p,
+  loai: 'BG',
+  ma: p.loai === 'DH' ? p.ma : '',
+  trang_thai: undefined,
+  thoi_gian: new Date().toISOString(),
+  doi_tac_no: null,
+  doi_tac_diem: null,
+  da_tra: 0,
+  tru_coc: 0,
+  tru_no: 0,
+  quy: [],
+  giao: null,
+  dong: p.dong.map((d) => ({ ...d, lo: null })),
+});
 /** In bằng mẫu được chọn, hoặc mẫu mặc định của loại phiếu. */
 export async function inChungTu(p: PhieuIn, tl: Toi['thiet_lap'], mauId?: string) {
   const ds = (await lay<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).filter((m) => m.loai === p.loai);

@@ -38,13 +38,26 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D22: 22/12 chủ dự án yêu cầu mỗi tài khoản 2 máy cố định, máy lạ phải có mã chủ đọc cho -> bản 1.1.0, xem docs/quyet-dinh/06-hai-may.md
 - D23 ASSUMED: nhắn Zalo cảm ơn chỉ gửi khách đã đồng ý, đợi 2 phút sau khi bán, 7:00 đến 21:30, mỗi lần mua một tin; không rõ đã tới chưa thì không gửi lại (T073)
 
+- D24: 23/12 chủ dự án yêu cầu so lại từng trường dữ liệu, không chỉ từng tính năng -> bản 1.5.0. Kiểm kê từng trường ở `truong.csv`; `test/truong-nhan.test.ts` giữ cho không trường nào mất, `e2e/truong.spec.ts` mở từng màn xem trường có hiện thật
+- D25 ASSUMED: phí trả hàng và thu khác hoàn lại là hai ô riêng; phần hoàn không quá số thu khác còn lại của hóa đơn, trừ điểm theo
+- D26 ASSUMED: nợ quá hạn tính theo lần nợ cũ nhất, quầy chỉ báo, không chặn bán
+- D27 ASSUMED: hàng tặng là dòng thật giá 0 đ, có trừ kho, có giá vốn; hoa hồng theo món không tính cho hàng tặng
+- D28 ASSUMED: bán voucher là khoản thu của ngày bán; hóa đơn có voucher tặng kèm đã dùng thì không hủy được
+- D29 ASSUMED: phiếu mua dịch vụ tính chi phí một lần vào ngày lập, hủy thì trừ vào ngày hủy; chuyển quỹ và cấn trừ nợ không vào lãi lỗ
+- D30 ASSUMED: nhận hàng chuyển thiếu thì phần thiếu về lại kho gửi trong cùng một lần ghi
+- D31 ASSUMED: đổi người bán của hóa đơn bị chặn khi tháng đó đã chốt lương hoặc đã khóa sổ
+- D32 ASSUMED: căn cước, số tài khoản, nợ và tạm ứng của nhân viên chỉ hiện với người có quyền xem lương
+- D33 ASSUMED: cấn trừ nợ không có nút hủy, sửa bằng điều chỉnh nợ
+
 ## open
 
 - Khách hàng dùng chung cả chuỗi như app gốc, hay riêng từng chi nhánh như đã chốt (đang làm: riêng)
 
 ## gaps
 
-- Lần này chưa xem lại được tài khoản app gốc trên Chrome: đang ở màn hình đăng nhập; chủ dự án bảo làm phần đăng nhập sau (22/12). Vì vậy CHƯA so màn hình và CHƯA so số liệu với app gốc
+- 23/12 đã xem app gốc và so từng trường, từng cột, từng ô lọc của mọi màn. CHƯA so số liệu trên cùng một chuỗi việc
+- Trường chưa làm vì cần bên ngoài: giảm thuế trên hóa đơn và chặn sửa hóa đơn đã phát hành (đi cùng hóa đơn điện tử), cột của sàn bán hàng, tra vận đơn của hãng vận chuyển
+- Kỳ lương chỉ theo tháng; phiếu trả hàng nhập không sửa giá trả, vì làm đổi giá vốn
 - Chưa in thử trên máy in hóa đơn, máy in tem thật
 - Mã QR chuyển khoản: máy giải mã lại đã khớp, chưa quét bằng app ngân hàng thật
 - Cần bên ngoài: hóa đơn điện tử, thuế (T047, cần hợp đồng và chữ ký số); hãng vận chuyển, SMS
@@ -63,3 +76,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-22 brand: quét sạch · diff: audit QUA, phần so với app gốc chờ đăng nhập
 - 2026-12-22 rà lại toàn bộ (D14): recon QUA 241 mục, spec QUA 67 thẻ, architect QUA, build lát 10 đến 15, 69/72 tính năng
 - 2026-12-22 test: 87 bài máy chủ trên PostgreSQL, 28 bài trình duyệt, axe 0 lỗi; bấm từng nút trên mọi trang tìm ra và sửa BUG-008; dữ liệu bản cũ nâng lên bản mới được
+- 2026-12-23 so từng trường (D24): thiếu 408, viết đủ; lần soi thứ hai trên màn thật tìm thêm và viết nốt; soát riêng luồng tiền, kho, nợ, quỹ sửa 8 lỗi trước khi phát hành

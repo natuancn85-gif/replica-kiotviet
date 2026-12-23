@@ -11,7 +11,11 @@ type Them = Pick<C, 'an' | 'sap'>;
 const AN: Them = { an: true };
 
 /** Cột tiền có dòng tổng; máy chủ cộng sẵn các ô này. */
-const tien = (ten: string, k: 'tien_hang' | 'giam_gia' | 'tong' | 'da_tra' | 'phu_phi' | 'tien_thue' | 'con_no', o: Them = {}): C => ({
+const tien = (
+  ten: string,
+  k: 'tien_hang' | 'giam_gia' | 'tong' | 'da_tra' | 'phu_phi' | 'thu_khac_hoan' | 'tien_thue' | 'con_no',
+  o: Them = {},
+): C => ({
   ten,
   so: true,
   sap: k,
@@ -106,7 +110,8 @@ const COT: Record<string, (von: boolean) => C[]> = {
     tien('Tổng tiền hàng', 'tien_hang', AN),
     tien('Giảm giá', 'giam_gia', AN),
     { ten: 'Tổng sau giảm giá', so: true, an: true, ve: (r) => vnd((r.tien_hang ?? 0) - r.giam_gia), csv: (r) => (r.tien_hang ?? 0) - r.giam_gia },
-    tien('Phí trả hàng', 'phu_phi', AN),
+    tien('Thu khác hoàn lại', 'thu_khac_hoan', AN),
+    { ten: 'Phí trả hàng', so: true, an: true, ve: (r) => vnd(r.phu_phi + r.thu_khac_hoan), csv: (r) => r.phu_phi + r.thu_khac_hoan },
     tien('Tổng cộng', 'tong'),
     tien('Đã thanh toán', 'da_tra'),
     lap,

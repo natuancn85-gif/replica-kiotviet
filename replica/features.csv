@@ -73,3 +73,7 @@ T071,Mã QR chuyển khoản đúng số tiền,bán hàng,should,yes,yes,AC83 I
 T072,Kênh bán và chi phí nhập trả bên khác,báo cáo,should,yes,yes,RT54 RL45,test/day-du.test.ts: kênh bán vào báo cáo,server/routes/bao-cao.ts:76,
 T073,"Nhắn Zalo cảm ơn khách kèm điểm, khách tự xem điểm",đối tác,should,no,yes,,test/zalo.test.ts: Z1 đến Z7; e2e/zalo.spec.ts: T073,server/zalo.ts:1,"yêu cầu thêm của chủ; đã thử với Zalo giả, chưa gửi qua Zalo thật"
 T074,"Tiền chuyển khoản: nhận tin ngân hàng, tự khớp hóa đơn, cảnh báo chưa thấy tiền",sổ quỹ,should,yes,yes,,test/tien-ve.test.ts; test/doc-tin-mac.test.ts; e2e/tien-chuyen-khoan.spec.ts,server/tien-ve.ts:1,"chủ dự án yêu cầu 22/12, không có ở app gốc; chưa chạy với tin nhắn ngân hàng thật"
+T075,"Đủ từng trường, cột, ô lọc của mọi màn",thiết lập,must,yes,yes,,test/truong-nhan.test.ts; e2e/truong.spec.ts,replica/truong.csv:1,danh sách từng trường ở replica/truong.csv
+T076,"Mua dịch vụ: ghi nợ nhà cung cấp, chi phí",mua hàng,should,yes,yes,,test/truong-quy.test.ts; e2e/truong.spec.ts,server/dich-vu.ts:1,
+T077,Xuất dùng nội bộ,hàng hóa,should,yes,yes,,test/truong-phieu.test.ts; e2e/truong.spec.ts,server/phieu-kho.ts:1,
+T078,"Trả hàng hoàn cả khoản thu khác, in báo giá",giao dịch,should,yes,yes,,test/soat-1-5-0.test.ts; e2e/truong.spec.ts,server/chung-tu.ts:731,

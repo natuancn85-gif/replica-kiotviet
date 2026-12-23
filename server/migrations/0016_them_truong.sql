@@ -116,7 +116,14 @@ alter table chung_tu
   add column khoan_phu jsonb not null default '[]',                       -- [{ten, so_tien, loai}] chi tiết của phu_phi, chi_phi_khac
   add column giao_dat jsonb,                                              -- nơi giao ghi sẵn trên đơn đặt
   add column loai_thu_chi_id uuid references loai_thu_chi(id) on delete restrict, -- phiếu mua dịch vụ
-  add column nguoi_nop_id uuid references nguoi_nop_nhan(id) on delete restrict;
+  add column nguoi_nop_id uuid references nguoi_nop_nhan(id) on delete restrict,
+  add column thu_khac_hoan bigint not null default 0 check (thu_khac_hoan >= 0); -- phiếu TH: phần thu khác của hóa đơn trả lại khách
+-- Phiếu trả hàng: phu_phi là phí trả hàng bớt phần thu khác hoàn lại, nên có thể âm.
+alter table chung_tu drop constraint chung_tu_phu_phi_check;
+alter table chung_tu add constraint chung_tu_phu_phi_check check (phu_phi >= -thu_khac_hoan and (loai = 'TH' or thu_khac_hoan = 0)) not valid;
+alter table chung_tu validate constraint chung_tu_phu_phi_check;
+alter table mau_in drop constraint mau_in_loai_check;
+alter table mau_in add constraint mau_in_loai_check check (loai in ('HD','TH','PN','TN','KK','CH','XH','DH','BG','DN','SX'));
 create index on chung_tu (nguoi_lam_id) where nguoi_lam_id is not null;
 create index on chung_tu (lap_tam_boi_id) where lap_tam_boi_id is not null;
 create index on chung_tu (loai_thu_chi_id) where loai_thu_chi_id is not null;

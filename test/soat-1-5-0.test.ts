@@ -338,6 +338,60 @@ it.each(process.env.SOAT_HAT?.split(',').map(Number) ?? [1, 2])(
   120_000,
 );
 
+describe('trả hàng, hoàn cả khoản thu khác', () => {
+  it('hoàn từng phần, không quá số đã thu; nợ, quỹ, điểm, báo cáo đi theo; hủy phiếu trả thì về như cũ', async () => {
+    await chu.put('/api/thiet-lap', { diem_muc: 10_000 });
+    const h = await hang();
+    const k = await them('khach');
+    const diem = async () => (await m.db.q<{ diem: number }>('select diem from doi_tac where id = $1', [k.id]))[0]!.diem;
+    const loi = async () => (await chu.get(`/api/bao-cao/tai-chinh?tu=${homNay()}&den=${homNay()}`)).loi_nhuan as number | undefined;
+    const x = await chu.post(
+      '/api/ban-hang',
+      hd([d1(h, 2, 50_000)], {
+        khach_id: k.id,
+        thu_khac: 30_000,
+        khoan_phu: [{ loai: 'thu_khac', ten: 'Phí lắp', so_tien: 30_000 }],
+        thanh_toan: tm(120_000),
+      }),
+    );
+    expect([await no(k.id), await diem()]).toEqual([10_000, 13]);
+    const truoc = await loi();
+    const g = (await xem(x.id)).dong[0].id;
+    const gui = (o: object) =>
+      chu.thu('POST', '/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: x.id, dong: [{ dong_goc_id: g, so_luong: 1 }], ...o });
+    expect((await gui({ thu_khac_hoan: 30_001 })).status).toBe(409);
+    expect((await gui({ thu_khac_hoan: 10_000, phi_tra: 60_001 })).status).toBe(400);
+    const t1 = (await gui({ thu_khac_hoan: 20_000, phi_tra: 5000 })).body;
+    expect(await xem(t1.id)).toMatchObject({
+      tien_hang: 50_000,
+      phu_phi: -15_000,
+      thu_khac_hoan: 20_000,
+      tong: 65_000,
+      tru_no: 10_000,
+      da_tra: 55_000,
+    });
+    expect([await no(k.id), await diem()]).toEqual([0, 6]);
+    expect((await gui({ thu_khac_hoan: 10_001 })).status).toBe(409);
+    // Phiếu trả giảm lãi đúng bằng tiền hàng và khoản hoàn, bớt phí trả, bớt giá vốn hàng nhận lại.
+    if (truoc !== undefined) expect((await loi())! - truoc).toBe(-65_000 + 6000);
+    await sach();
+    const bc = await chu.get(`/api/bao-cao/phieu-ban?loai=TH&tu=${homNay()}&den=${homNay()}`);
+    expect(bc.dong.find((r: { id: string }) => r.id === t1.id)).toMatchObject({ phu_phi: -15_000, thu_khac_hoan: 20_000 });
+    await chu.post(`/api/chung-tu/${t1.id}/huy`, HUY);
+    expect([await no(k.id), await diem(), await loi()]).toEqual([10_000, 13, truoc]);
+    const t2 = (await gui({ thu_khac_hoan: 30_000 })).body;
+    expect((await xem(t2.id)).tong).toBe(80_000);
+    await sach();
+  });
+  it('trả nhanh không có hóa đơn gốc thì không hoàn thu khác được', async () => {
+    const h = await hang();
+    expect(
+      (await chu.thu('POST', '/api/tra-hang', { khoa_lap: khoa(), thu_khac_hoan: 1000, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 5000 }] }))
+        .status,
+    ).toBe(400);
+  });
+});
+
 describe('khóa sổ, ca, lương', () => {
   it('ngày đã khóa sổ thì mọi luồng tiền, hàng mới đều bị chặn và không ghi dở', async () => {
     const [k, h] = [await them('khach'), await hang()];

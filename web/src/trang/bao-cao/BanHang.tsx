@@ -116,6 +116,7 @@ interface TongPhieu {
   tien_hang: number;
   giam_gia: number;
   phu_phi: number;
+  thu_khac_hoan: number;
   tong: number;
 }
 const useTongPhieu = (loc: Loc) => {
@@ -161,7 +162,8 @@ function TraHang({ loc: goc }: { loc: Loc }) {
           ds={[
             ['Số phiếu trả', vnd(d.tong.so_phieu)],
             ['Tiền hàng trả', vnd(d.tong.tien_hang)],
-            ['Phí trả hàng', vnd(d.tong.phu_phi)],
+            ['Phí trả hàng', vnd(d.tong.phu_phi + d.tong.thu_khac_hoan)],
+            ...(d.tong.thu_khac_hoan ? [['Thu khác hoàn lại', vnd(d.tong.thu_khac_hoan)] as [string, string]] : []),
             ['Tổng tiền trả', vnd(d.tong.tong)],
           ]}
         />

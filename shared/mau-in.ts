@@ -1,6 +1,6 @@
 // Mẫu in là các lựa chọn và chữ thường, không nhận mã HTML, nên không thể chèn mã lệnh vào phiếu in.
 
-export const LOAI_MAU = ['HD', 'TH', 'PN', 'TN', 'KK', 'CH', 'XH', 'DH', 'DN', 'SX'] as const;
+export const LOAI_MAU = ['HD', 'TH', 'PN', 'TN', 'KK', 'CH', 'XH', 'DH', 'BG', 'DN', 'SX'] as const;
 export const TEN_LOAI_MAU: Record<string, string> = {
   HD: 'Hóa đơn',
   TH: 'Trả hàng',
@@ -10,6 +10,7 @@ export const TEN_LOAI_MAU: Record<string, string> = {
   CH: 'Chuyển hàng',
   XH: 'Xuất hủy',
   DH: 'Đặt hàng',
+  BG: 'Báo giá',
   DN: 'Đặt hàng nhập',
   SX: 'Sản xuất',
 };
@@ -36,7 +37,7 @@ export interface MauIn {
   cuoi: string;
   hien: Hien[];
 }
-export const mauMacDinh = (kho: 'K80' | 'A5'): MauIn => ({
+export const mauMacDinh = (kho: MauIn['kho']): MauIn => ({
   kho,
   co_chu: 12,
   tieu_de: '',

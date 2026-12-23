@@ -216,7 +216,7 @@ const layTin = (db: Db) =>
          select h.id as chung_tu_id, d.id as doi_tac_id, h.ma, to_char(h.thoi_gian at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY') as ngay, h.tong - r.tra as con, r.tra,
                 coalesce((select sum(s.diem) from so_diem s where s.chung_tu_id = h.id and not s.dung), 0)::bigint as diem_cong, d.ten, d.sdt, d.diem, coalesce(k.dong_y, false) as dong_y
            from chung_tu h join doi_tac d on d.id = h.doi_tac_id left join zalo_khach k on k.doi_tac_id = d.id
-           cross join lateral (select coalesce(sum(tong + phu_phi), 0)::bigint as tra from chung_tu where goc_id = h.id and loai = 'TH' and trang_thai <> 'huy') r
+           cross join lateral (select coalesce(sum(tong + phu_phi + thu_khac_hoan), 0)::bigint as tra from chung_tu where goc_id = h.id and loai = 'TH' and trang_thai <> 'huy') r
           where h.loai = 'HD' and h.trang_thai = 'hoan_thanh' and split_part(h.ma, '.', 1) = $1 order by h.tao_luc desc limit 1) x`,
       [c.so_goc],
     );
