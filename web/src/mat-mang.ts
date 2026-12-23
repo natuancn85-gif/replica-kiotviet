@@ -38,6 +38,16 @@ const khop = (chu: string, q: string) =>
     .split(' ')
     .filter(Boolean)
     .every((t) => chu.includes(t));
+/** Nhóm này và mọi nhóm con đã lưu, như cách máy chủ lọc. */
+async function cayNhom(cn: string, id: string): Promise<Set<string>> {
+  const ds = (await doc<{ id: string; cha_id: string | null }[]>(cn, '/api/nhom-hang')) ?? [];
+  const cay = new Set([id]);
+  for (let truoc = 0; truoc !== cay.size; ) {
+    truoc = cay.size;
+    for (const n of ds) if (n.cha_id && cay.has(n.cha_id)) cay.add(n.id);
+  }
+  return cay;
+}
 /** Trả lời thay máy chủ khi mất mạng. undefined: việc này phải có mạng. */
 export async function traLoiKhiMatMang(cn: string, method: string, url: string, body: unknown): Promise<unknown> {
   if (!co()) return undefined;
@@ -47,9 +57,10 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   if (method === 'GET' && NHO.has(url)) return doc(cn, url);
   if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {
     const q = (t.get('q') ?? '').trim();
+    const nhom = t.get('nhom') ? await cayNhom(cn, t.get('nhom')!) : null;
     const ds = (await dm(t.get('bang_gia')))
       ?.map((h) => ({ ...h, trung_ma: !!q && [h.ma_vach, h.ma].some((m) => m?.toLowerCase() === q.toLowerCase()) }))
-      .filter((h) => (!q || h.trung_ma || khop(boDau(`${h.ten} ${h.ma}`), q)) && (!t.get('nhom') || h.nhom_id === t.get('nhom')))
+      .filter((h) => (!q || h.trung_ma || khop(boDau(`${h.ten} ${h.ma}`), q)) && (!nhom || nhom.has(h.nhom_id ?? '')))
       .sort((a, b) => Number(b.trung_ma) - Number(a.trung_ma));
     const n = Number(t.get('co') ?? 15);
     const dau = (Number(t.get('trang') ?? 1) - 1) * n;

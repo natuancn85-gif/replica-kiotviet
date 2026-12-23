@@ -3,6 +3,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { DoLuong } from '../chan.ts';
 import { caLech, doiSoat, kiemNhatKy } from '../doi-soat.ts';
+import { BAN_DUOC, COT_DAT, DON_MO } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { nhatKyThayDoi, PHIEN_BAN } from '../phien-ban.ts';
@@ -104,9 +105,10 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
     const bg = c.req.query('bang_gia');
     return c.json(
       await x.db.q(
-        `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.bao_hanh, h.thue, h.anh <> '' as co_anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach, coalesce(k.so_luong, 0) as ton
-          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $2::uuid
-         where h.hoat_dong and d.hoat_dong order by h.ten_tim, h.id, d.quy_doi limit 20000`,
+        `select d.id as don_vi_id, h.id as hang_hoa_id, h.nhom_id, h.ma, h.ten, h.loai, h.theo_doi, h.bao_hanh, h.thue, h.anh <> '' as co_anh, d.ten as don_vi, d.quy_doi, d.la_goc, coalesce(g.gia, d.gia_ban) as gia_ban, d.ma_vach, coalesce(k.so_luong, 0) as ton,
+              h.thuoc_tinh, h.mau_ghi_chu, h.tich_diem, true as ban_duoc, ${COT_DAT}
+          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $2::uuid left join ${DON_MO} o on o.hang_hoa_id = h.id
+         where h.hoat_dong and d.hoat_dong and ${BAN_DUOC} order by h.ten_tim, h.id, d.quy_doi limit 20000`,
         [x.cn, bg ? zId.parse(bg) : null],
       ),
     );

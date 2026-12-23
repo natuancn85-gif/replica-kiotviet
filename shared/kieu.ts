@@ -468,6 +468,65 @@ export interface Hang {
   ton: string;
   gia_von?: string;
   gia_tri?: string;
+  /** Gam. */
+  trong_luong: string;
+  ban_truc_tiep: boolean;
+  /** Đơn vị cơ bản có bán lẻ được không. */
+  goc_truc_tiep: boolean;
+  tich_diem: boolean;
+  mau_ghi_chu: string;
+  thuoc_tinh: ThuocTinh[];
+  /** Trống: bán ở mọi chi nhánh. */
+  chi_nhanh_ids: string[] | null;
+  chi_nhanh: string | null;
+  ban_o_day: boolean;
+  so_anh: number;
+  /** Còn phải giao cho khách, còn chờ nhà cung cấp giao, ở chi nhánh đang xem, theo đơn vị cơ bản. */
+  dat_khach: string;
+  dat_ncc: string;
+  /** Tồn còn đủ bán khoảng mấy ngày; trống là 30 ngày qua không bán. */
+  con_ngay: number | null;
+}
+export interface ThuocTinh {
+  ten: string;
+  gia_tri: string;
+}
+/** Nhóm hàng, xếp cha trước con sau. */
+export interface NhomHang extends MaTen {
+  cha_id: string | null;
+  /** 1 là nhóm ngoài cùng. */
+  cap: number;
+  /** Tên đủ từ nhóm ngoài cùng, để phân biệt khi chọn. */
+  duong: string;
+  /** Số hàng nằm thẳng trong nhóm, không kể nhóm con. */
+  so_hang: number;
+  /** Số hàng của nhóm và mọi nhóm con. */
+  so_hang_ca: number;
+}
+/** Tên đang ghi trên hàng, kèm số hàng đang dùng. */
+export interface NhanHang {
+  ten: string;
+  so_hang: number;
+}
+export interface DanhMucHang {
+  thuong_hieu: NhanHang[];
+  vi_tri: NhanHang[];
+  don_vi: NhanHang[];
+  thuoc_tinh: (NhanHang & { gia_tri: NhanHang[] })[];
+}
+/** Một dòng ở màn Bảng giá. `gia` theo mã bảng giá; bảng không có giá riêng cho đơn vị này thì không có khóa. */
+export interface DongGia {
+  don_vi_id: string;
+  ma: string;
+  ten: string;
+  don_vi: string;
+  loai: string;
+  quy_doi: string;
+  gia_chung: number;
+  gia: Record<string, number>;
+  ton: string;
+  gia_von?: string;
+  gia_nhap_cuoi?: string | null;
 }
 
 /** Một đơn vị bán được, trả về khi tìm hàng. */
@@ -490,6 +549,15 @@ export interface HangTim {
   ma_vach: string | null;
   ton: string;
   gia_von?: string;
+  thuoc_tinh: ThuocTinh[];
+  /** Chữ tự điền vào ghi chú dòng khi bán, đặt hàng. */
+  mau_ghi_chu: string;
+  tich_diem: boolean;
+  /** Bán lẻ được ở quầy của chi nhánh này. */
+  ban_duoc: boolean;
+  /** Còn phải giao cho khách, còn chờ nhà cung cấp giao, theo đơn vị cơ bản như `ton`. */
+  dat_khach: string;
+  dat_ncc: string;
   lo: Omit<LoCuaDong, 'so_luong'> | null;
   trung_ma: boolean;
   tong_so: number;

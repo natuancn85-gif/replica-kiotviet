@@ -143,3 +143,70 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Hàng hóa: ảnh phụ, thuộc tính, chọn nhiều dòng, nhiều bảng giá. */
+.sat {
+  margin: 0;
+}
+.anh-phu {
+  position: relative;
+}
+.anh-phu img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.anh-phu .nut {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 4px;
+  min-height: 0;
+}
+.dong-thuoc-tinh {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.anh-nho img {
+  width: 44px;
+  height: 44px;
+  margin-top: 6px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.o-chon {
+  display: inline-flex;
+  padding: 6px 8px 6px 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+td.co-chon {
+  white-space: nowrap;
+}
+.chon-nhieu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.chon-nhieu select {
+  width: auto;
+}
+.loc-them {
+  grid-column: 1 / -1;
+}
+.loc-them > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}

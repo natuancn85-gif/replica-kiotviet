@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { diemCua } from '../shared/khuyen-mai.ts';
 import { buocKho, docThapPhan, ghiThapPhan, type Ton } from '../shared/tinh.ts';
 import type { BangChungTu, BangQuy, Tx } from './db.ts';
+import { TIEN_TINH_DIEM } from './diem.ts';
 import { daoLo } from './lo.ts';
 import { Loi, vuong } from './loi.ts';
 import { tien } from './ngu-canh.ts';
@@ -319,10 +320,10 @@ export async function ghiDiem(t: Tx, d: { khach: string; diem: number; chungTu?:
   ]);
 }
 
-/** Điểm của một hóa đơn = phần nguyên (tiền còn lại sau khi trả hàng / mức). Gọi lại sau mỗi lần bán, trả, hủy; chỉ ghi phần chênh. */
+/** Điểm của một hóa đơn = phần nguyên (tiền tính điểm / mức). Gọi lại sau mỗi lần bán, trả, hủy; chỉ ghi phần chênh. */
 export async function tinhLaiDiem(t: Tx, hd: string, ghiChu: string) {
   const [h] = await t.q<{ doi_tac_id: string | null; diem_muc: number; trang_thai: string; con: number; da_co: number }>(
-    `select c.doi_tac_id, c.diem_muc, c.trang_thai, c.tong - coalesce((select sum(r.tong + r.phu_phi) from chung_tu r where r.goc_id = c.id and r.loai = 'TH' and r.trang_thai <> 'huy'), 0)::bigint as con,
+    `select c.doi_tac_id, c.diem_muc, c.trang_thai, (${TIEN_TINH_DIEM})::bigint as con,
       coalesce((select sum(d.diem) from so_diem d where d.chung_tu_id = c.id and not d.dung), 0)::bigint as da_co from chung_tu c where c.id = $1`,
     [hd],
   );

@@ -3,6 +3,7 @@
 import { docThapPhan } from '../shared/tinh.ts';
 import { suKien } from './an-ninh.ts';
 import type { BangDoiTac, Tx } from './db.ts';
+import { khongBanDuoc } from './hang.ts';
 import { Loi } from './loi.ts';
 import { co, type NguCanh, tien } from './ngu-canh.ts';
 import type { BangTon } from './so-cai.ts';
@@ -92,6 +93,8 @@ export async function soatMatMang(t: Tx, c: NguCanh, o: HoaDonMatMang): Promise<
   for (const d of la) canDuyet.push(`${d.ten} giá ${tien(d.gia)}, giá của cửa hàng là ${tien(d.giaHienHanh)}`);
   const ngung = await dongNgung(t, o);
   for (const d of o.dong) if (ngung.has(d.donVi)) canDuyet.push(`${d.ten} đã ngừng bán từ trước`);
+  const donVi = o.dong.map((d) => d.donVi);
+  luuY.push(...(await khongBanDuoc(t, c.cn, donVi)));
   const am = [...o.kho].filter(([, k]) => k.con < 0n);
   if (am.length) luuY.push(`tồn âm: ${am.map(([, k]) => k.ten).join(', ')}`);
   if (!o.choAm) for (const [hang, k] of am) if ((await tonTungCo(t, c.cn, hang, o.luc)) < k.can) canDuyet.push(`${k.ten} bán nhiều hơn số trong kho`);

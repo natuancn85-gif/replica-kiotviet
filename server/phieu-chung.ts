@@ -79,13 +79,14 @@ export type Dv = HangLo & {
   loai: string;
   nhom_id: string | null;
   thue: string;
+  tich_diem: boolean;
   hoat_dong: boolean;
 };
 export type KetQuaLap = { id: string; ma: string; da_co?: true };
 
 export async function layDonVi(t: Tx, ids: string[]): Promise<Map<string, Dv>> {
   const r = await t.q<Dv>(
-    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, h.nhom_id, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.thue, (h.hoat_dong and d.hoat_dong) as hoat_dong
+    `select d.id, d.ten, d.quy_doi, d.gia_ban, d.hang_hoa_id, h.ten as ten_hang, h.loai, h.nhom_id, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.thue, h.tich_diem, (h.hoat_dong and d.hoat_dong) as hoat_dong
        from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id where d.id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );

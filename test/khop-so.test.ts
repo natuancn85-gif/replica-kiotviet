@@ -357,6 +357,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       await m.db.q(`insert into tien_ve (nguon, ma_ngoai, so_tien, luc_ngan_hang) values ('tay', $1, $2, $3)`, [luc, sl * 1000, luc]);
       await luiNgay(m.db, 'update sua_chua set tao_luc = $2 where id = $1', [s.id, luc]);
       await luiNgay(m.db, `insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca, mo_luc, ket_luc, tien_phai_co, tien_dem, ly_do) select $1, id, 0, $2::timestamptz - interval '1 hour', $2, 0, $3, 'Lệch' from nguoi_dung where ten_dang_nhap = 'chu'`, [b.cn, luc, sl]); // biome-ignore format: gọn
+      await m.db.q('update hang_hoa set tao_luc = $2 where id = $1', [(await taoHang(chu, `Hàng tạo ${sl}`)).id, luc]);
       await chu.put('/api/nhan-vien/cham-cong', { nhan_vien_id: b.n.nv, ngay, loai: 'lam', cong: sl / 2 });
       await chu.post('/api/lich-lam', { nhan_vien: [b.n.nv], ca_id: b.n.ca, ngay: [ngay] });
     }
@@ -374,6 +375,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/tien-ve/canh-bao': (x) => dem1(x.dong, x.tong.so_tien / 11_000),
       'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
       'GET /api/dich-vu': (x) => dem1(x.dong, x.tong.tong / 1000),
+      'GET /api/hang-hoa': (x) => dem1(x.dong, Number(x.dong[0].ten.slice(9))),
       'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
       'GET /api/so-quy': (x) => dem1(x.dong, x.tong.thu / 11_000),
       'GET /api/sua-chua': (x) => dem1(x.dong, Number(x.dong[0].tinh_trang.slice(4))),

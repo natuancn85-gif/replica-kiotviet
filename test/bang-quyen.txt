@@ -20,7 +20,7 @@ GET /api/an-ninh: chu
 GET /api/ban-luu/hang: chu quan_ly thu_ngan
 GET /api/ban-luu/khach: chu quan_ly thu_ngan
 GET /api/bang-gia: chu quan_ly thu_ngan ke_toan kho
-GET /api/bang-gia/:id/gia: chu quan_ly
+GET /api/bang-gia/gia: chu quan_ly
 GET /api/bao-cao/ban-hang: chu quan_ly ke_toan
 GET /api/bao-cao/cong-no: chu quan_ly ke_toan
 GET /api/bao-cao/cuoi-ngay: chu quan_ly thu_ngan ke_toan
@@ -98,6 +98,7 @@ GET /api/zalo/tin: chu
 POST /api/an-ninh/da-xem: chu
 POST /api/ban-hang: chu quan_ly thu_ngan
 POST /api/bang-gia: chu quan_ly
+POST /api/bang-gia/:id/cong-thuc: chu quan_ly
 POST /api/ca: chu quan_ly thu_ngan
 POST /api/ca-truc: chu quan_ly
 POST /api/ca/ket: chu quan_ly thu_ngan
@@ -124,6 +125,7 @@ POST /api/hang-hoa: chu quan_ly
 POST /api/hang-hoa/:id/trang-thai: chu quan_ly
 POST /api/hang-hoa/don-vi: chu quan_ly thu_ngan ke_toan kho
 POST /api/hang-hoa/nhap-file: chu quan_ly
+POST /api/hang-hoa/nhieu: chu quan_ly
 POST /api/hoa-hong: chu ke_toan
 POST /api/khoan-phu: chu
 POST /api/khuyen-mai: chu quan_ly

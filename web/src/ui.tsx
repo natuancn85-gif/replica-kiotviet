@@ -246,10 +246,12 @@ export const OTim = ({ gt, doi, goiY }: { gt: string; doi: (s: string) => void; 
 );
 
 export function ChonKy({
+  ten = 'Thời gian',
   ky,
   doi,
   macDinh = ['hom_nay', 'hom_qua', 'bay_ngay', 'thang_nay', 'thang_truoc', 'tat_ca'],
 }: {
+  ten?: string;
   ky: [string, string];
   doi: (k: [string, string]) => void;
   macDinh?: string[];
@@ -260,7 +262,7 @@ export function ChonKy({
   const lop = `o-ngay ${dang === 'tuy_chon' ? 'mo' : ''}`;
   return (
     <>
-      <O ten="Thời gian">
+      <O ten={ten}>
         <select
           value={dang}
           onChange={(e) => (datTuChon(e.target.value === 'tuy_chon'), e.target.value !== 'tuy_chon' && doi(KY[e.target.value]![1]()))}
@@ -476,24 +478,32 @@ export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
 function useChonCot<T>(ten: string, cot: Cot<T>[]) {
   const khoa = `sq.cot.${ten}`;
   const [chon, dat] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(khoa) ?? '{}'));
+  // Đóng thì không vẽ các ô: tên cột trùng tên ô trong form, máy đọc màn hình sẽ đọc hai lần.
+  const [mo, datMo] = useState(false);
   const hien = (c: Cot<T>, i: number) => i === 0 || (chon[c.ten] ?? !c.an);
   const luu = (m: Record<string, boolean>) => (dat(m), localStorage.setItem(khoa, JSON.stringify(m)));
   return {
     cot: cot.filter(hien),
     chon: (
-      <details className="chon-cot" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
+      <details
+        className="chon-cot"
+        onToggle={(e) => datMo(e.currentTarget.open)}
+        onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}
+      >
         <summary className="nut">
           <Columns3 size={16} />
           Chọn cột
         </summary>
-        <div className="khoi">
-          {cot.map((c, i) => (
-            <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
-          ))}
-          <button type="button" className="nut" onClick={() => luu({})}>
-            Về như ban đầu
-          </button>
-        </div>
+        {mo && (
+          <div className="khoi">
+            {cot.map((c, i) => (
+              <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
+            ))}
+            <button type="button" className="nut" onClick={() => luu({})}>
+              Về như ban đầu
+            </button>
+          </div>
+        )}
       </details>
     ),
   };
@@ -510,6 +520,7 @@ export function Bang<T = Dong>({
   moSan,
   lamMoi = 0,
   toanThoiGian,
+  chonDong,
 }: {
   url: string;
   loc: Record<string, unknown>;
@@ -522,12 +533,16 @@ export function Bang<T = Dong>({
   moSan?: string;
   lamMoi?: number;
   toanThoiGian?: () => void;
+  /** Cho đánh dấu nhiều dòng để làm cùng một việc. `nhan` là tên ngắn của dòng cho máy đọc màn hình; `lam` vẽ các nút, nhận những dòng đang chọn. */
+  chonDong?: { nhan: (r: T) => string; lam: (ds: T[], boChon: () => void) => ReactNode };
 }) {
   const { cot, chon } = useChonCot(file ?? url.split('?')[0]!, moiCot);
   const [trang, datTrang] = useState(1);
   const [co, datCo] = useState(() => Number(localStorage.getItem('sq.co')) || 15);
   const [sap, datSap] = useState('');
   const [mo, datMo] = useState<string | null>(null);
+  // Giữ cả dòng chứ không chỉ mã: sang trang khác vẫn còn những dòng đã đánh dấu ở trang trước.
+  const [danhDau, datDanhDau] = useState<Map<string, T>>(new Map());
   const lucMo = useRef(0);
   const qCu = useRef(loc.q);
   const batTat = (r: T) => {
@@ -539,6 +554,7 @@ export function Bang<T = Dong>({
   // biome-ignore lint/correctness/useExhaustiveDependencies: đổi bộ lọc thì về trang 1, l là cớ chạy chứ không dùng bên trong
   useEffect(() => {
     datTrang(1);
+    datDanhDau((m) => (m.size ? new Map() : m));
     // Ô tìm trễ một nhịp mới đổi bộ lọc: vừa gõ xong bấm luôn vào dòng thì đừng đóng mất phiếu người dùng vừa mở.
     const doTim = qCu.current !== loc.q && Date.now() - lucMo.current < 350;
     qCu.current = loc.q;
@@ -563,6 +579,13 @@ export function Bang<T = Dong>({
       </div>
     );
   const d = data?.dong ?? [];
+  const caTrang = d.length > 0 && d.every((r) => danhDau.has(maDong(r)));
+  const dau = (ds: T[], co: boolean) =>
+    datDanhDau((m) => {
+      const moi = new Map(m);
+      for (const r of ds) co ? moi.set(maDong(r), r) : moi.delete(maDong(r));
+      return moi;
+    });
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
   return (
     <div className={`khoi ${cu ? 'so-cu' : ''}`} style={{ padding: 0 }} aria-busy={dang}>
@@ -586,16 +609,35 @@ export function Bang<T = Dong>({
           </select>
         </label>
       )}
+      {chonDong && danhDau.size > 0 && (
+        <div className="chon-nhieu">
+          <b>Đã chọn {vnd(danhDau.size)}</b>
+          {chonDong.lam([...danhDau.values()], () => datDanhDau(new Map()))}
+          {!caTrang && (
+            <button type="button" className="nut trong" onClick={() => dau(d, true)}>
+              Chọn cả trang này
+            </button>
+          )}
+          <button type="button" className="nut trong" onClick={() => datDanhDau(new Map())}>
+            Bỏ chọn
+          </button>
+        </div>
+      )}
       <Cuon>
         <table className="the-dt" role={chiTiet ? 'treegrid' : undefined}>
           <thead>
             <tr>
-              {cot.map((c) => (
+              {cot.map((c, i) => (
                 <th
                   key={c.ten}
                   className={c.so ? 'so' : ''}
                   aria-sort={sap.startsWith(`${c.sap}:`) ? (sap.endsWith('desc') ? 'descending' : 'ascending') : undefined}
                 >
+                  {i === 0 && chonDong && (
+                    <label className="o-chon">
+                      <input type="checkbox" aria-label="Chọn cả trang" checked={caTrang} onChange={(e) => dau(d, e.target.checked)} />
+                    </label>
+                  )}
                   {c.sap ? (
                     <button type="button" onClick={() => datSap(sap === `${c.sap}:desc` ? `${c.sap}:asc` : `${c.sap}:desc`)}>
                       {c.ten}
@@ -625,11 +667,22 @@ export function Bang<T = Dong>({
                   className={`${chiTiet ? 'bam' : ''} ${mo === maDong(r) ? 'mo-ra' : ''}`}
                   tabIndex={chiTiet ? 0 : undefined}
                   aria-expanded={chiTiet ? mo === maDong(r) : undefined}
-                  onClick={() => chiTiet && batTat(r)}
+                  // Bấm ô đánh dấu thì chỉ đánh dấu, không mở chi tiết.
+                  onClick={(e) => chiTiet && !(e.target as Element).closest('.o-chon') && batTat(r)}
                   onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && batTat(r)}
                 >
-                  {cot.map((c) => (
-                    <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
+                  {cot.map((c, i) => (
+                    <td key={c.ten} className={c.so ? 'so' : i === 0 && chonDong ? 'co-chon' : ''} data-ten={c.ten}>
+                      {i === 0 && chonDong && (
+                        <label className="o-chon">
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn ${chonDong.nhan(r)}`}
+                            checked={danhDau.has(maDong(r))}
+                            onChange={(e) => dau([r], e.target.checked)}
+                          />
+                        </label>
+                      )}
                       {c.ve(r)}
                     </td>
                   ))}

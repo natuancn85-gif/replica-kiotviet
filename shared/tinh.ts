@@ -37,6 +37,13 @@ export const themThue = (gia: number, ma: string): number => {
 /** % của một số tiền, làm tròn tới đồng. Phần trăm tối đa 2 số lẻ. */
 export const phanTram = (tien: number, pt: number): number => Number(chiaTron(BigInt(tien) * BigInt(Math.round(pt * 100)), 10000n));
 
+/** Giá mới theo công thức: giá gốc (tới 4 số lẻ) cộng thêm phần trăm hoặc số tiền, âm là giảm, rồi làm tròn tới `tron` đồng. */
+export function giaCongThuc(goc: string | number, kieu: 'phan_tram' | 'tien', muc: number, tron: number): number {
+  const g = docThapPhan(String(goc), 4);
+  const moi = kieu === 'tien' ? g + BigInt(muc) * 10000n : chiaTron(g * BigInt(10000 + Math.round(muc * 100)), 10000n);
+  return Number(chiaTron(moi, 10000n * BigInt(tron))) * tron;
+}
+
 /** R03: chia một số tiền xuống các dòng theo tỉ trọng; phần dư dồn vào dòng cuối có giá trị > 0. */
 export function phanBo(tong: number, trong: number[]): number[] {
   const cong = trong.reduce((a, b) => a + BigInt(b), 0n);

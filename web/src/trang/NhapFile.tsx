@@ -15,7 +15,19 @@ const COT: [string, string][] = [
   ['ma_vach', 'Mã vạch'],
   ['thuong_hieu', 'Thương hiệu'],
   ['vi_tri', 'Vị trí'],
+  ['loai', 'Loại hàng'],
+  ['ton_min', 'Định mức tồn ít nhất'],
+  ['ton_max', 'Định mức tồn nhiều nhất'],
+  ['trong_luong', 'Trọng lượng'],
+  ['thuoc_tinh', 'Thuộc tính'],
+  ['ban_truc_tiep', 'Bán trực tiếp'],
+  ['tich_diem', 'Tích điểm'],
+  ['chi_nhanh', 'Chi nhánh kinh doanh'],
+  ['mau_ghi_chu', 'Mẫu ghi chú'],
+  ['mo_ta', 'Mô tả'],
 ];
+/** File xuất từ danh sách hàng ghi tên cột ngắn hơn. */
+const TEN_KHAC: Record<string, string> = { nhom: 'Nhóm' };
 const gon = (s: unknown) =>
   String(s ?? '')
     .normalize('NFC')
@@ -42,7 +54,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
       datTen(f.name);
       const o = await docExcel(f);
       const dau = (o[0] ?? []).map(gon);
-      const viTri = COT.map(([k, t]) => [k, dau.indexOf(gon(t))] as const);
+      const viTri = COT.map(([k, t]) => [k, dau.findIndex((d) => d === gon(t) || (!!d && d === gon(TEN_KHAC[k])))] as const);
       if (viTri.find(([k]) => k === 'ten')![1] < 0) throw new Error('Dòng đầu của file phải có cột "Tên hàng". Hãy tải file mẫu về rồi điền vào');
       const r = o
         .slice(1)
@@ -92,7 +104,30 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
               taiExcel(
                 'mau-nhap-hang',
                 COT.map(([, t]) => t),
-                [['', 'Phân NPK 20-20-15', 'Phân bón', 'kg', 15600, 13800, 200, '', '', 'Kệ A1']],
+                [
+                  [
+                    '',
+                    'Phân NPK 20-20-15',
+                    'Phân bón',
+                    'kg',
+                    15600,
+                    13800,
+                    200,
+                    '',
+                    '',
+                    'Kệ A1',
+                    'Hàng hóa',
+                    50,
+                    '',
+                    1000,
+                    'Dạng: Hạt; Màu: Nâu',
+                    'Có',
+                    'Có',
+                    'Tất cả',
+                    '',
+                    '',
+                  ],
+                ],
               ),
             )
           }
@@ -117,8 +152,19 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
       </div>
       <p className="mo">
         Bước 1: tải file mẫu. Bước 2: mở bằng Excel, mỗi dòng một mặt hàng, chỉ bắt buộc cột Tên hàng. Bước 3: chọn file đã điền. Mã hàng đã có thì
-        chỉ sửa tên, nhóm, giá bán, mã vạch; tồn kho và giá vốn giữ nguyên.
+        chỉ sửa những ô có ghi trong file; loại hàng, tồn kho và giá vốn giữ nguyên.
       </p>
+      <details>
+        <summary>Cách ghi các cột ít dùng</summary>
+        <ul className="mo">
+          <li>Thuộc tính: tên và giá trị cách nhau bằng dấu hai chấm, nhiều thuộc tính thì thêm dấu chấm phẩy. Ví dụ Màu: Đỏ; Cỡ: XL.</li>
+          <li>Bán trực tiếp, Tích điểm: ghi Có hoặc Không. Để trống khi thêm mới là Có.</li>
+          <li>
+            Chi nhánh kinh doanh: tên các chi nhánh, cách nhau bằng dấu chấm phẩy. Để trống khi thêm mới, hoặc ghi Tất cả, là bán ở mọi chi nhánh.
+          </li>
+          <li>Loại hàng: Hàng hóa hoặc Dịch vụ. Combo và hàng sản xuất phải thêm trên màn hình. Trọng lượng tính bằng gam.</li>
+        </ul>
+      </details>
       {l.dang && <p>Đang đọc file</p>}
       {kq && (
         <>
