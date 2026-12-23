@@ -368,6 +368,9 @@ describe('Bảng giá', () => {
     expect(await ten(`so_gia=${y}&so_phep=nho&so_voi=von`)).toEqual([]);
     expect(await ten('so_gia=chung&so_phep=lon&so_voi=von')).toEqual(['So lãi']);
     await nhap(lai.dv, 1, 2500);
+    const cb = await taoHang(chu, 'So combo', { loai: 'combo', gia_ban: 5000, thanh_phan: [{ hang_hoa_id: lo.id, so_luong: 2 }] });
+    const c = (await chu.get('/api/bang-gia/gia?q=So combo')).dong[0];
+    expect([c.don_vi_id, Number(c.ton), Number(c.gia_von)]).toEqual([cb.dv, 2, 2000]);
     expect(await ten('so_gia=chung&so_phep=nho&so_voi=nhap_cuoi')).toEqual(['So lãi']);
     expect((await chu.thu('GET', `/api/bang-gia/gia?bang=${Array(6).fill(x).join()}`)).status).toBe(400);
     expect((await chu.thu('GET', `/api/bang-gia/gia?bang=${khoa()}`)).status).toBe(404);

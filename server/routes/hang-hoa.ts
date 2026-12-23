@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { le3, zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
-import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO } from '../hang.ts';
+import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, TON, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -327,9 +327,6 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
 /** Như DON_MO nhưng của một mặt hàng ($1) ở mọi chi nhánh, để xem cạnh tồn từng chi nhánh. */
 const DAT_MOI_NOI = `select c.chi_nhanh_id, sum((d.so_luong - d.so_da_tra) * d.quy_doi) filter (where c.loai = 'DH') as khach, sum((d.so_luong - d.so_da_tra) * d.quy_doi) filter (where c.loai = 'DN') as ncc
   from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id where d.hang_hoa_id = $1 and c.loai in ('DH','DN') and c.trang_thai in ('cho','mot_phan') group by 1`;
-// Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
-const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p join hang_hoa m on m.id = p.thanh_phan_id and m.loai = 'hang' left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
-const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
 const GOC = '(select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc)';
 const ANH_BAN = '(extract(epoch from h.sua_luc) * 1000)::bigint as anh_ban';
 const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh <> '' as co_anh, (h.anh <> '')::int + cardinality(h.anh_phu) as so_anh, ${ANH_BAN}, h.cung_loai, h.thue,

@@ -404,9 +404,11 @@ export default function HangHoa() {
   const [loc, datLoc] = useState({ ...LOC0, ton: ts.get('ton') ?? '' });
   const [hop, datHop] = useState<null | { id?: string; chep?: boolean }>(null);
   const [lan, datLan] = useState(0);
-  const { data: nhom } = useTai<NhomHang[]>('/api/nhom-hang');
+  const { data: nhom, lai: laiNhom } = useTai<NhomHang[]>('/api/nhom-hang');
   const [ncc, datNcc] = useState('');
-  const nhan = useTai<DanhMucHang>('/api/nhan-hang').data;
+  const { data: nhan, lai: laiNhan } = useTai<DanhMucHang>('/api/nhan-hang');
+  /** Hàng vừa đổi: tải lại danh sách và các ô lọc, vì có thể có nhóm, thuộc tính mới. */
+  const taiLai = () => (datLan((n) => n + 1), laiNhom(), laiNhan());
   const giaTri = nhan?.thuoc_tinh.find((t) => t.ten === loc.thuoc_tinh)?.gia_tri ?? [];
   const chon = (k: keyof typeof loc, ten: string, ds: [string, string][]) => (
     <O ten={ten}>
@@ -488,7 +490,7 @@ export default function HangHoa() {
       csv: (r) => Number(r.dat_ncc),
       tong: (t) => soLe(t.dat_ncc),
     },
-    { ten: 'Dự kiến hết hàng', sap: 'con_ngay', ve: (r) => r.con_ngay !== null && conNgay(r.con_ngay), csv: (r) => r.con_ngay },
+    { ten: 'Dự kiến hết hàng', an: true, sap: 'con_ngay', ve: (r) => r.con_ngay !== null && conNgay(r.con_ngay), csv: (r) => r.con_ngay },
     { ten: 'Ngày tạo', sap: 'tao_luc', ve: (r) => gio(r.tao_luc) },
     { ten: 'Mã vạch', an: true, ve: (r) => r.ma_vach },
     { ten: 'Loại hàng', an: true, ve: (r) => LOAI_HANG[r.loai] },
@@ -557,9 +559,9 @@ export default function HangHoa() {
             ['ngung', 'Ngừng bán'],
             ['tat_ca', 'Tất cả'],
           ])}
-          <details>
+          <details className="loc-them">
             <summary>Lọc thêm</summary>
-            <div className="cot" style={{ marginTop: 10 }}>
+            <div>
               {!!nhan?.thuoc_tinh.length &&
                 chon('thuoc_tinh', 'Thuộc tính', [['', 'Tất cả'], ...nhan.thuoc_tinh.map((n) => [n.ten, n.ten] as [string, string])])}
               {loc.thuoc_tinh && chon('gia_tri', loc.thuoc_tinh, [['', 'Mọi giá trị'], ...giaTri.map((n) => [n.ten, n.ten] as [string, string])])}
@@ -616,7 +618,7 @@ export default function HangHoa() {
                       nhom={(nhom ?? []).map((n) => [n.id, n.duong])}
                       xong={() => {
                         bo();
-                        datLan((n) => n + 1);
+                        taiLai();
                       }}
                     />
                   ),
@@ -626,8 +628,8 @@ export default function HangHoa() {
           chiTiet={(r, lai) => <ChiTiet key={lan} r={r} lai={lai} mo={datHop} />}
         />
       </div>
-      {file && <NhapFile dong={() => datFile(false)} xong={() => (datFile(false), datLan((n) => n + 1))} />}
-      {hop && <FormHang {...hop} dong={() => datHop(null)} xong={() => datLan((n) => n + 1)} />}
+      {file && <NhapFile dong={() => datFile(false)} xong={() => (datFile(false), taiLai())} />}
+      {hop && <FormHang {...hop} dong={() => datHop(null)} xong={taiLai} />}
     </main>
   );
 }

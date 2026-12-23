@@ -322,6 +322,7 @@ export interface DongGia {
   ma: string;
   ten: string;
   don_vi: string;
+  loai: string;
   quy_doi: string;
   gia_chung: number;
   gia: Record<string, number>;

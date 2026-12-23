@@ -47,7 +47,12 @@ export function BangGia() {
     { ten: 'Mã hàng', ve: (r) => r.ma },
     { ten: 'Tên hàng', ve: (r) => r.ten },
     { ten: 'Đơn vị', ve: (r) => r.don_vi },
-    { ten: 'Tồn kho', so: true, ve: (r) => soLe(Number(r.ton) / Number(r.quy_doi)), csv: (r) => Number(r.ton) / Number(r.quy_doi) },
+    {
+      ten: 'Tồn kho',
+      so: true,
+      ve: (r) => (r.loai === 'dich_vu' ? '' : soLe(Number(r.ton) / Number(r.quy_doi))),
+      csv: (r) => Number(r.ton) / Number(r.quy_doi),
+    },
     ...(von
       ? ([
           { ten: 'Giá vốn', so: true, ve: (r) => vnd(r.gia_von), csv: (r) => Number(r.gia_von) },

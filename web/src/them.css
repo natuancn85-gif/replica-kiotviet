@@ -64,6 +64,9 @@
   vertical-align: middle;
   cursor: pointer;
 }
+td.co-chon {
+  white-space: nowrap;
+}
 .da-chon {
   display: flex;
   flex-wrap: wrap;
@@ -75,4 +78,13 @@
 }
 .da-chon select {
   width: auto;
+}
+.loc-them {
+  grid-column: 1 / -1;
+}
+.loc-them > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
 }

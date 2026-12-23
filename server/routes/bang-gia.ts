@@ -5,7 +5,7 @@ import type { DongGia } from '../../shared/kieu.ts';
 import { boDau, giaCongThuc } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { Tx } from '../db.ts';
-import { anVon, CAY_NHOM, giaNhapCuoi } from '../hang.ts';
+import { anVon, CAY_NHOM, VON as GIA_VON, giaNhapCuoi, TON } from '../hang.ts';
 import { Loi, sai } from '../loi.ts';
 import { type Bien, can, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { body, Loc, trang, tuTim, zId } from './chung.ts';
@@ -24,7 +24,7 @@ const zLocGia = z.object({
 });
 type LocGia = z.infer<typeof zLocGia>;
 const PHEP: Record<string, string> = { nho: '<', nho_bang: '<=', bang: '=', lon_bang: '>=', lon: '>' };
-const VON = 'round(coalesce(k.gia_von, 0) * d.quy_doi, 4)';
+const VON = `round((${GIA_VON}) * d.quy_doi, 4)`;
 const NHAP = `round(${giaNhapCuoi('h.id')} * d.quy_doi, 4)`;
 const TU = `from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1`;
 
@@ -35,7 +35,7 @@ function locGia(x: NguCanh, o: LocGia) {
   const q = boDau(o.q);
   if (q) l.them('h.ten_tim like all (?::text[])', tuTim(q));
   if (o.nhom) l.them(`h.nhom_id in ${CAY_NHOM}`, o.nhom);
-  const ton = 'coalesce(k.so_luong, 0)';
+  const ton = `(${TON})`;
   if (o.ton === 'con') l.them(`${ton} > 0`);
   if (o.ton === 'het') l.them(`h.loai = 'hang' and ${ton} <= 0`);
   if (o.ton === 'duoi_min') l.them(`h.loai = 'hang' and ${ton} < h.ton_min`);
@@ -119,7 +119,7 @@ export function routeBangGia(app: Hono<Bien>) {
     const [s] = await x.db.q<{ n: number }>(`select count(*)::int as n ${TU} ${l.sql}`, l.ts);
     l.ts.push(bang);
     const dong = await x.db.q<DongGia>(
-      `select d.id as don_vi_id, h.ma, h.ten, d.ten as don_vi, d.quy_doi, d.gia_ban as gia_chung, coalesce(k.so_luong, 0) as ton, ${VON} as gia_von, ${NHAP} as gia_nhap_cuoi,
+      `select d.id as don_vi_id, h.ma, h.ten, d.ten as don_vi, d.quy_doi, d.gia_ban as gia_chung, h.loai, ${TON} as ton, ${VON} as gia_von, ${NHAP} as gia_nhap_cuoi,
           coalesce((select json_object_agg(g.bang_gia_id, g.gia) from bang_gia_dong g where g.don_vi_id = d.id and g.bang_gia_id = any($${l.ts.length}::uuid[])), '{}') as gia
         ${TU} ${l.sql} order by h.ten_tim, h.id, d.quy_doi ${trang(c)}`,
       l.ts,

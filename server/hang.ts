@@ -26,6 +26,11 @@ export const giaNhapCuoi = (hang: string) =>
   `(select round(sum(d.thanh_tien - d.giam_phan_bo)::numeric / nullif(sum(d.so_luong * d.quy_doi), 0), 4) from chung_tu_dong d where d.hang_hoa_id = ${hang} and d.chung_tu_id = (
      select k.chung_tu_id from the_kho k join chung_tu c on c.id = k.chung_tu_id where k.chi_nhanh_id = $1 and k.hang_hoa_id = ${hang} and k.loai = 'nhap' and c.loai = 'PN' and c.trang_thai = 'hoan_thanh' order by k.stt desc limit 1))`;
 
+/** Hai câu dưới cần `h` là hàng, `k` là tồn của hàng ở chi nhánh $1. */
+// Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
+export const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p join hang_hoa m on m.id = p.thanh_phan_id and m.loai = 'hang' left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
+export const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
+
 /** Đơn vị này bán lẻ được ở quầy của chi nhánh $1. */
 export const BAN_DUOC = '(h.ban_truc_tiep and d.ban_truc_tiep and (h.chi_nhanh_ids is null or $1 = any(h.chi_nhanh_ids)))';
 

@@ -473,24 +473,32 @@ export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
 function useChonCot<T>(ten: string, cot: Cot<T>[]) {
   const khoa = `sq.cot.${ten}`;
   const [chon, dat] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(khoa) ?? '{}'));
+  // Đóng thì không vẽ các ô: tên cột trùng tên ô trong form, máy đọc màn hình sẽ đọc hai lần.
+  const [mo, datMo] = useState(false);
   const hien = (c: Cot<T>, i: number) => i === 0 || (chon[c.ten] ?? !c.an);
   const luu = (m: Record<string, boolean>) => (dat(m), localStorage.setItem(khoa, JSON.stringify(m)));
   return {
     cot: cot.filter(hien),
     chon: (
-      <details className="chon-cot" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
+      <details
+        className="chon-cot"
+        onToggle={(e) => datMo(e.currentTarget.open)}
+        onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}
+      >
         <summary className="nut">
           <Columns3 size={16} />
           Chọn cột
         </summary>
-        <div className="khoi">
-          {cot.map((c, i) => (
-            <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
-          ))}
-          <button type="button" className="nut" onClick={() => luu({})}>
-            Về như ban đầu
-          </button>
-        </div>
+        {mo && (
+          <div className="khoi">
+            {cot.map((c, i) => (
+              <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
+            ))}
+            <button type="button" className="nut" onClick={() => luu({})}>
+              Về như ban đầu
+            </button>
+          </div>
+        )}
       </details>
     ),
   };
@@ -659,7 +667,7 @@ export function Bang<T = Dong>({
                   onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && batTat(r)}
                 >
                   {cot.map((c, i) => (
-                    <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
+                    <td key={c.ten} className={c.so ? 'so' : i === 0 && chonDong ? 'co-chon' : ''} data-ten={c.ten}>
                       {i === 0 && chonDong && (
                         <label className="o-chon">
                           <input
