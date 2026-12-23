@@ -73,7 +73,11 @@ sleep 1
 CU="$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*' | sort | head -1)"
 mkdir -p "$THU_MUC/wal"
 age -r "$KHOA_CONG" -o "$THU_MUC/wal/$(basename "$CU").age" "$CU" && rm "$CU"
-sql "insert into nhom_hang (ten) values ('Sau nữa'); select pg_switch_wal()" >/dev/null
+sql "insert into nhom_hang (ten) values ('Sau nữa')"
+sleep 2
+LUC2="$(date '+%Y-%m-%d %H:%M:%S')"
+sleep 2
+sql "insert into nhom_hang (ten) values ('Sau cùng'); select pg_switch_wal()" >/dev/null
 for _ in $(seq 60); do [[ -n "$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*')" ]] && break; sleep 0.5; done
 van-hanh/day-wal.sh
 NHE="$(find "$THU_MUC/wal" -name '*.gz.age' -printf '%s\n' | sort -n | head -1)"
@@ -84,6 +88,20 @@ DAU=$SECONDS
 TOI="$(van-hanh/phuc-hoi-toi-luc.sh "$LUC")"
 echo "Dựng lại tới $LUC mất $((SECONDS - DAU)) giây"
 van-hanh/thu-phuc-hoi.sh "$TOI"
+[[ -z "$(find "$TMPDIR" -name 'so-quay.*')" ]] || sai "còn sót máy tạm sau khi phục hồi tới từng phút"
+
+buoc "3.13 Đoạn nhật ký cần tới bị hỏng một byte: báo lỗi ngay, không ra bản thiếu"
+cp -R "$THU_MUC" "$LAM/kho-hong"
+rm -rf "$LAM/kho-hong/toi-luc"
+HONG="$(find "$LAM/kho-hong/wal" -name '*.gz.age' ! -name '*.backup.*' | sort | tail -1)"
+printf 'X' | dd of="$HONG" bs=1 seek=$(($(stat -c %s "$HONG") / 2)) conv=notrunc status=none
+cmp -s "$HONG" "$THU_MUC/wal/$(basename "$HONG")" && sai "chưa làm hỏng được đoạn thử"
+DAU2=$SECONDS
+if THU_MUC="$LAM/kho-hong" van-hanh/phuc-hoi-toi-luc.sh "$LUC2" 2>"$LAM/loi"; then sai "đoạn hỏng mà vẫn báo phục hồi được"; fi
+grep -q 'bị thiếu hoặc bị hỏng' "$LAM/loi" || sai "không nói rõ đoạn nhật ký bị hỏng"
+((SECONDS - DAU2 < 60)) || sai "đợi quá lâu mới báo lỗi"
+[[ -z "$(find "$LAM/kho-hong/toi-luc" -name '*.age' 2>/dev/null)" ]] || sai "đoạn hỏng mà vẫn ra tệp"
+rm -rf "$LAM/kho-hong"
 
 buoc "Phục hồi thật bằng bản vừa dựng, dữ liệu cũ được giữ lại"
 if van-hanh/phuc-hoi.sh "$TOI" 2>/dev/null; then sai "phục hồi thật mà không bắt xác nhận"; fi

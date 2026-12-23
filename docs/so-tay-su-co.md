@@ -99,7 +99,7 @@ docker compose up -d --no-build app gac
 8. Nếu phục hồi vì có người lạ vào app: máy của người đó có thể vẫn còn trong danh sách đã duyệt. Chủ vào **Thiết lập, An ninh**, bấm **Gỡ máy** ở mọi máy không nhận ra, rồi đổi mật khẩu của tài khoản đó.
 9. Xóa tệp `khoa-phuc-hoi.txt` khỏi máy chủ.
 
-Muốn quay về đúng một phút nào đó, nhờ người hỗ trợ dùng `van-hanh/phuc-hoi-toi-luc.sh`.
+Muốn quay về đúng một phút nào đó, nhờ người hỗ trợ dùng `van-hanh/phuc-hoi-toi-luc.sh`. Phải dùng lệnh của bản 1.5.3 trở lên, vì từ bản đó nhật ký ghi được nén; lệnh cũ không đọc được và báo lỗi. Sao lưu hằng ngày không bị ảnh hưởng.
 
 ## Sổ lệch
 
