@@ -346,7 +346,8 @@ test('T037 báo cáo cuối ngày đông khách: hiện trước 100 phiếu, b�
 
 test('T043 thêm nhân viên khi đang ở chi nhánh thứ hai thì hồ sơ nằm ở chi nhánh đó', async ({ page }) => {
   await vao(page);
-  const { id } = await goi(page, 'post', '/api/chi-nhanh', { ten: `Kho ${Date.now()}` });
+  // Dùng chi nhánh mẫu có sẵn: thêm chi nhánh thứ ba thì phiếu chuyển hàng không còn tự điền nơi nhận, làm sai bài ở tệp khác.
+  const id = ((await goi(page, 'get', '/api/chi-nhanh')) as { id: string }[])[1]!.id;
   await page.evaluate((cn) => localStorage.setItem('sq.chi_nhanh', cn), id);
   await page.goto('/nhan-vien/ho-so');
   await page.getByRole('button', { name: 'Thêm nhân viên' }).click();
