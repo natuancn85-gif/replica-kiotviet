@@ -132,6 +132,7 @@ describe('tìm trong sổ quỹ', () => {
   it('bỏ dấu ở cơ sở dữ liệu giống hệt ở app, tìm không gửi thêm cột ra ngoài', async () => {
     for (const s of ['Đặng  Thị\tÁnh', 'NGUYỄN văn Ươm', 'e\u0302\u0301 ộ ữ ỹ', "Tạp hóa <b> 100% _x\\y's ", 'Müller Ñandú', ''])
       expect((await m.db.q<{ x: string }>('select bo_dau($1) as x', [s]))[0]!.x, s).toBe(boDau(s));
+    await chi('Phiếu để xem cột', 1_000, { hach_toan: false });
     expect((await chu.get('/api/so-quy')).dong[0]).not.toHaveProperty('tim');
   });
 });
