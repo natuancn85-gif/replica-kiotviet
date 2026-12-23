@@ -211,8 +211,8 @@ describe('1.12 số giả gửi lên không bao giờ được dùng', () => {
     const x = await chu.post(that.url, that.body);
     const lua = await chuanBi(b, d);
     type O = Record<string, unknown>;
-    // Chỉ chèn những ô mà lệnh không có: ô có thật (giảm giá, đơn giá, số tiền trả nhà cung cấp, số cần thanh toán của phiếu dịch vụ) là thứ người dùng gõ, có quyền riêng.
-    const doc = (x: O): O => ({ ...g.ct, ...x, ...(Array.isArray(x.dong) ? { dong: (x.dong as O[]).map((y) => ({ ...g.dong, ...y, don_gia: y.don_gia ?? undefined, giam_gia: y.giam_gia ?? undefined, ton_luc_dem: y.ton_luc_dem ?? undefined })) } : {}), giam_gia: x.giam_gia ?? undefined, tru_no: 1, tong: 1, diem_dung: undefined, ...(d.endsWith('nhap-hang') ? { da_tra: 0, chi_phi_khac: 0 } : {}), ...(d.endsWith('dich-vu') ? { tong: x.tong } : {}) }); // biome-ignore format: gọn
+    // Chỉ chèn những ô mà lệnh không có: ô có thật (giảm giá, đơn giá, số tiền trả nhà cung cấp, số cần thanh toán của phiếu dịch vụ, thu khác hoàn lại) là thứ người dùng gõ, có quyền riêng.
+    const doc = (x: O): O => ({ ...g.ct, ...x, ...(Array.isArray(x.dong) ? { dong: (x.dong as O[]).map((y) => ({ ...g.dong, ...y, don_gia: y.don_gia ?? undefined, giam_gia: y.giam_gia ?? undefined, ton_luc_dem: y.ton_luc_dem ?? undefined })) } : {}), giam_gia: x.giam_gia ?? undefined, tru_no: 1, tong: 1, diem_dung: undefined, thu_khac_hoan: undefined, ...(d.endsWith('nhap-hang') ? { da_tra: 0, chi_phi_khac: 0 } : {}), ...(d.endsWith('dich-vu') ? { tong: x.tong } : {}) }); // biome-ignore format: gọn
     const than = (d.endsWith('doi-hang') ? { ...(lua.body as O), tra: doc((lua.body as { tra: O }).tra), ban: doc((lua.body as { ban: O }).ban), tong: 1 } : doc(lua.body as O)) as O; // biome-ignore format: gọn
     const y = await chu.post(lua.url, than);
     const id = (r: O) => [r.id, (r.ban as O)?.id, (r.tra as O)?.id].filter(Boolean) as string[];
