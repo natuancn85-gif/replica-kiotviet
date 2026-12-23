@@ -544,3 +544,28 @@ it('1.12 địa chỉ đi lùi như /diem/../api bị từ chối, không lọt 
   for (const x of ['/api/song', '/api/song?a=../b', '/api/song?tu=2026..']) expect(await goi(x), x).toBe(200);
   await new Promise((xong) => may.close(xong));
 });
+
+it('1.13 mở bằng http từ internet thì được đưa sang https, gửi mật khẩu bằng http thì bị từ chối', async () => {
+  const x = await dung({ tinProxy: true });
+  try {
+    const goi = (method: string, url: string, dau: Record<string, string>) =>
+      x.app.request(
+        url,
+        { method, headers: { host: 'tiem.example.vn', 'x-ung-dung': '1', ...dau }, body: method === 'POST' ? '{}' : undefined },
+        tuMay('10.9.9.1'),
+      );
+    const http = { 'x-forwarded-proto': 'http' };
+    const r = await goi('GET', '/hang-hoa?tim=a%20b', http);
+    expect([r.status, r.headers.get('location')]).toEqual([301, 'https://tiem.example.vn/hang-hoa?tim=a%20b']);
+    expect((await goi('GET', '//la.example.com/a', http)).headers.get('location')).toMatch(/^https:\/\/tiem\.example\.vn\//);
+    expect((await goi('POST', '/api/dang-nhap', http)).status).toBe(403);
+    expect((await goi('GET', '/', { ...http, host: 'tiem.example.vn/@la.example.com' })).status).toBe(403);
+    // Qua https, và gọi thẳng trong máy chủ để kiểm sức khỏe, thì vẫn như cũ.
+    expect((await goi('GET', '/api/song', { 'x-forwarded-proto': 'https' })).status).toBe(200);
+    expect((await goi('GET', '/api/song', {})).status).toBe(200);
+  } finally {
+    await x.don();
+  }
+  // Không đứng sau máy trung gian thì đầu mục này do khách tự viết, không tin.
+  expect((await m.app.request('/api/song', { headers: { 'x-forwarded-proto': 'http' } }, tuMay('10.9.9.2'))).status).toBe(200);
+});

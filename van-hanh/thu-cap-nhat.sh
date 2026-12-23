@@ -31,6 +31,7 @@ grep -qi '^strict-transport-security' <<<"$(goi -D - -o /dev/null "$API/song")" 
 [[ "$(docker compose port app 3000)" == 127.0.0.1:13300 ]] || sai "cổng dành cho Cloudflare Tunnel mở ra ngoài máy"
 # Giả làm Cloudflare Tunnel: tên miền thật, khách ở ngoài tự khai thêm một địa chỉ giả ở đầu danh sách.
 [[ "$(curl -s -D /tmp/qua-ham -o /dev/null -w '%{http_code}' -H 'Host: tiem.example.vn' -H 'x-forwarded-proto: https' -H 'x-forwarded-for: 9.9.9.9, 203.0.113.7' -H 'x-ung-dung: 1' -H 'content-type: application/json' -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$MK\"}" http://127.0.0.1:13300/api/dang-nhap)" == 200 ]] || sai "không đăng nhập được qua đường hầm"
+[[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: tiem.example.vn' -H 'x-forwarded-proto: http' http://127.0.0.1:13300/)" == "301 https://tiem.example.vn/" ]] || sai "mở bằng http qua đường hầm mà không được đưa sang https"
 if grep -qvi '; secure' <<<"$(grep -i '^set-cookie' /tmp/qua-ham)"; then sai "cookie qua đường hầm thiếu Secure"; fi
 [[ "$(docker compose exec -T csdl psql -qAtX -U so_quay -d so_quay -c "select count(*) from thiet_bi_nguoi where ip = '203.0.113.7' and o_may is null and ma_xin is not null" </dev/null)" == 1 ]] || sai "máy thứ hai không bị giữ lại chờ mã, hoặc không ghi đúng địa chỉ mạng của khách qua đường hầm"
 

@@ -65,6 +65,21 @@ export function gioiHan(o: { phut: number; tinProxy: boolean }): MiddlewareHandl
   };
 }
 
+/**
+ * Người mở bằng http:// từ internet thì được đưa sang https://, để mật khẩu không bao giờ đi trần qua mạng wifi.
+ * Chỉ xét khi có máy trung gian báo khách dùng http. Gọi thẳng trong máy chủ thì không có đầu mục này nên vẫn chạy.
+ */
+export function chiHttps(tinProxy: boolean): MiddlewareHandler<Bien> {
+  return async (c, next) => {
+    if (!tinProxy || c.req.header('x-forwarded-proto')?.split(',').at(-1)?.trim().toLowerCase() !== 'http') return next();
+    const noi = c.req.header('host') ?? '';
+    if (!['GET', 'HEAD'].includes(c.req.method) || !/^[a-z0-9.-]+$/i.test(noi))
+      return c.json({ loi: 'Kết nối này không được mã hóa. Hãy mở lại app bằng địa chỉ bắt đầu bằng https://' }, 403);
+    const { pathname, search } = new URL(c.req.url);
+    return c.redirect(`https://${noi}${pathname}${search}`, 301);
+  };
+}
+
 // ---------------------------------------------------------------- đo
 interface So {
   lan: number;

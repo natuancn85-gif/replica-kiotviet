@@ -5,7 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { ZodError } from 'zod';
 import { MOI_QUYEN, type Quyen } from '../shared/quyen.ts';
 import type { CauHinh } from './cau-hinh.ts';
-import { CONG_KHAI, DoLuong, doYeuCau, gioiHan } from './chan.ts';
+import { CONG_KHAI, chiHttps, DoLuong, doYeuCau, gioiHan } from './chan.ts';
 import type { Db } from './db.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 import { Loi } from './loi.ts';
@@ -96,6 +96,7 @@ export function taoApp(db: Db, o: TuyChon) {
       if (coDiLui(tho)) throw new Loi(400, 'Địa chỉ không hợp lệ');
       await next();
     },
+    chiHttps(o.cauHinh.tinProxy),
   );
   app.onError((e, c) => {
     if (e instanceof Loi) return c.json({ ...e.kem, loi: e.message }, e.trangThai);

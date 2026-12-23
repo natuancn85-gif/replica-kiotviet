@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.4.2 (23/12/2026)
+
+- Mở app từ internet bằng địa chỉ `http://` thì tự chuyển sang `https://`, để mật khẩu luôn được mã hóa trên đường đi. Gửi mật khẩu qua `http://` thì app từ chối.
+
 ## 1.4.1 (23/12/2026)
 
 Ba chỗ tính tiền đổi theo lựa chọn của chủ cửa hàng. Bảng lương đã chốt và ca đã kết giữ nguyên số cũ.
