@@ -274,7 +274,7 @@ const BIEU: Bieu[] = [
     mo: `${HANG} > gõ Khách lẻ = thu truong > gợi ý > nút Đặt hàng, nhận cọc > chọn Bên giao hàng = Xe thử trường`,
     nut: 'Lập đơn đặt hàng',
     duongLai: '/phieu/DH',
-    lai: 'mọi thời gian > dòng DH000002',
+    lai: 'mọi thời gian > dòng Khách thử trường',
     o: {
       'Tiền cọc': '4.000',
       'Hẹn giao ngày': '2027-02-03',
