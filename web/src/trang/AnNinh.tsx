@@ -1,5 +1,5 @@
 // Trang của chủ cửa hàng: báo động an ninh, máy đang đăng nhập, tình trạng máy chủ, phiên bản.
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { gio, gui, useTai, vnd } from '../api.ts';
 import { Bang, bao, Cuon, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 import { MayDuocDung } from './May.tsx';
@@ -40,13 +40,14 @@ export function AnNinh() {
   const { lai } = useContext(ToiCtx);
   const kiem = useTai<{ so_dong: number; sai: number | null }>(toi.vai_tro === 'chu' ? '/api/nhat-ky/kiem' : null);
   const l = useLenh();
+  // Bấm Xem ngay ở dải báo thì phải thấy báo động ngay, không phải cuộn xuống tìm. Giữ nguyên chỗ sau khi đánh dấu đã xem.
+  const [truoc] = useState(toi.bao_an_ninh > 0);
   if (toi.vai_tro !== 'chu') return <p className="loi">Chỉ chủ cửa hàng xem được mục này.</p>;
-  return (
+  const baoDong = (
     <>
-      <MayDuocDung />
       <section className="khoi cot">
         <h2>Báo động an ninh</h2>
-        <p className="mo">Việc cần chú ý hiện ở đây. Nếu có dòng bạn không nhận ra, hãy gỡ máy đó ở bảng trên rồi đổi mật khẩu.</p>
+        <p className="mo">Việc cần chú ý hiện ở đây. Nếu có dòng bạn không nhận ra, hãy gỡ máy đó ở bảng Máy được dùng rồi đổi mật khẩu.</p>
         {kiem.data &&
           (kiem.data.sai ? (
             <p className="loi">Lịch sử thao tác bị sửa hoặc xóa từ dòng {kiem.data.sai}. Hãy giữ nguyên máy chủ và gọi người phụ trách kỹ thuật.</p>
@@ -78,6 +79,13 @@ export function AnNinh() {
           { ten: 'Địa chỉ mạng', ve: (r) => r.ip ?? '' },
         ]}
       />
+    </>
+  );
+  return (
+    <>
+      {truoc && baoDong}
+      <MayDuocDung />
+      {!truoc && baoDong}
       <section className="khoi cot">
         <h2>Máy đang đăng nhập</h2>
         <MayDangNhap tatCa />

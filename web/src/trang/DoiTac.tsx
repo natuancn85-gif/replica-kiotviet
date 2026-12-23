@@ -684,7 +684,7 @@ function DanhSach({ loai }: { loai: Loai }) {
           cot={cot}
           lamMoi={lan}
           file={khach ? 'khach-hang' : giao ? 'ben-giao-hang' : 'nha-cung-cap'}
-          rong={`Chưa có ${TEN[loai]} nào khớp`}
+          rong={`Chưa có ${TEN[loai]} nào ở đây. Bấm nút Thêm ở góc trên. Đang tìm hay lọc thì bỏ bớt điều kiện`}
           chiTiet={(r, lai) => <ChiTiet r={r} lai={lai} />}
         />
       </div>

@@ -1,7 +1,7 @@
 // 4.5, 4.10, 6.5, 6.9, 6.10, 6.11: chạy máy chủ thật như một tiến trình riêng, xem nó sống, sẵn sàng, đo, báo và tắt.
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -114,6 +114,27 @@ describe('máy chủ chạy như thật', () => {
     expect(m2.nhatKy).toContain('"viec":"da_tat","em":true');
     await expect(fetch(`${m2.goc}/api/song`)).rejects.toThrow();
   });
+});
+
+it('6.10 cập nhật bản mới: tệp của bản cũ báo 404 chứ không trả trang chính, trang chính luôn hỏi lại máy chủ', async () => {
+  const dist = mkdtempSync(join(tmpdir(), 'vo-app-'));
+  mkdirSync(join(dist, 'assets'));
+  for (const [ten, chu] of [
+    ['index.html', '<!doctype html><title>Vỏ app</title>'],
+    ['sw.js', '//'],
+    ['assets/moi-a1b2.js', 'export {}'],
+  ] as const)
+    writeFileSync(join(dist, ten), chu);
+  const app = taoApp({ q: async () => [], tx: async () => undefined as never, dong: async () => undefined }, { cauHinh: CAU_HINH, dist });
+  const xem = async (url: string) => {
+    const r = await app.request(url);
+    return [r.status, r.headers.get('cache-control'), (await r.text()).includes('Vỏ app')];
+  };
+  expect(await xem('/assets/moi-a1b2.js')).toEqual([200, 'public, max-age=31536000, immutable', false]);
+  expect(await xem('/assets/cu-c3d4.js')).toEqual([404, 'no-store', false]);
+  expect(await xem('/')).toEqual([200, 'no-cache', true]);
+  expect(await xem('/hang-hoa')).toEqual([200, 'no-cache', true]);
+  expect(await xem('/sw.js')).toEqual([200, 'no-cache', false]);
 });
 
 describe('6.10 sẵn sàng', () => {

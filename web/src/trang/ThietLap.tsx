@@ -455,36 +455,39 @@ function ChiNhanh() {
           ten={b.id ? `Sửa ${b.ten}` : 'Thêm chi nhánh'}
           dong={() => dat(null)}
           duoi={
-            <button
-              type="button"
-              className="nut chinh"
-              disabled={l.dang || !b.ten.trim()}
-              onClick={() =>
-                l.chay(async () => {
+            <button type="submit" form="sua-chi-nhanh" className="nut chinh" disabled={l.dang || !b.ten.trim()}>
+              Lưu
+            </button>
+          }
+        >
+          <form
+            id="sua-chi-nhanh"
+            className="cot"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (b.ten.trim())
+                void l.chay(async () => {
                   await goi(b.id ? 'PUT' : 'POST', `/api/chi-nhanh${b.id ? `/${b.id}` : ''}`, b);
                   dat(null);
                   lai();
                   await napToi();
                   bao('Đã lưu chi nhánh');
-                })
-              }
-            >
-              Lưu
-            </button>
-          }
-        >
-          {(
-            [
-              ['ten', 'Tên chi nhánh'],
-              ['dia_chi', 'Địa chỉ'],
-              ['sdt', 'Số điện thoại'],
-            ] as const
-          ).map(([k, t]) => (
-            <O key={k} ten={t} bat={k === 'ten'}>
-              <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
-            </O>
-          ))}
-          {b.id && <Tich ten="Đang hoạt động" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
+                });
+            }}
+          >
+            {(
+              [
+                ['ten', 'Tên chi nhánh'],
+                ['dia_chi', 'Địa chỉ'],
+                ['sdt', 'Số điện thoại'],
+              ] as const
+            ).map(([k, t]) => (
+              <O key={k} ten={t} bat={k === 'ten'}>
+                <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
+              </O>
+            ))}
+            {b.id && <Tich ten="Đang hoạt động" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
+          </form>
         </Hop>
       )}
       {xoa && (
@@ -742,28 +745,30 @@ function BangGiaDs() {
           ten={hop.id ? 'Đổi tên bảng giá' : 'Thêm bảng giá'}
           dong={() => datHop(null)}
           duoi={
-            <button
-              type="button"
-              className="nut chinh"
-              disabled={l.dang || !hop.ten.trim()}
-              onClick={() =>
-                l.chay(
+            <button type="submit" form="sua-bang-gia" className="nut chinh" disabled={l.dang || !hop.ten.trim()}>
+              Lưu
+            </button>
+          }
+        >
+          <form
+            id="sua-bang-gia"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (hop.ten.trim())
+                void l.chay(
                   async () => (
                     await goi(hop.id ? 'PUT' : 'POST', `/api/bang-gia${hop.id ? `/${hop.id}` : ''}`, { ten: hop.ten }),
                     datHop(null),
                     lai(),
                     bao('Đã lưu bảng giá')
                   ),
-                )
-              }
-            >
-              Lưu
-            </button>
-          }
-        >
-          <O ten="Tên bảng giá" bat>
-            <input value={hop.ten} onChange={(e) => datHop({ ...hop, ten: e.target.value })} />
-          </O>
+                );
+            }}
+          >
+            <O ten="Tên bảng giá" bat>
+              <input value={hop.ten} onChange={(e) => datHop({ ...hop, ten: e.target.value })} />
+            </O>
+          </form>
         </Hop>
       )}
       {xoa && (

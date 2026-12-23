@@ -51,25 +51,28 @@ export function KhungBao() {
   );
 }
 
-/** Chạy một lệnh: khóa nút trong lúc chờ, báo lỗi nếu hỏng. */
-export function useLenh() {
+/** Chạy một lệnh: khóa nút trong lúc chờ, báo lỗi nếu hỏng. `baoTaiCho`: trả lỗi về để hiện ngay trong hộp đang mở. */
+export function useLenh(baoTaiCho = false) {
   const [dang, dat] = useState(false);
+  const [loi, datLoi] = useState('');
   const khoa = useRef(false);
   const chay = async (viec: () => Promise<unknown>) => {
     if (khoa.current) return;
     khoa.current = true;
     dat(true);
+    datLoi('');
     boCauLoi();
     try {
       await viec();
     } catch (e) {
-      baoLoi(e);
+      if (baoTaiCho) datLoi((e as Error).message);
+      else baoLoi(e);
     } finally {
       khoa.current = false;
       dat(false);
     }
   };
-  return { dang, chay };
+  return { dang, chay, loi };
 }
 
 // ---------------------------------------------------------------- hộp thoại
@@ -97,21 +100,23 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
     </dialog>
   );
 }
-/** `canLyDo`: bắt ghi lý do, dùng cho việc hủy để sau này còn tra lại. */
+/** `canLyDo`: bắt ghi lý do, dùng cho việc hủy để sau này còn tra lại. `thuong`: việc làm hằng ngày, nút không tô đỏ như việc hủy, xóa. */
 export function XacNhan({
   cau,
   nut,
   dong,
   lam,
   canLyDo,
+  thuong,
 }: {
   cau: string;
   nut: string;
   dong: () => void;
   lam: (lyDo: string) => Promise<unknown>;
   canLyDo?: boolean;
+  thuong?: boolean;
 }) {
-  const l = useLenh();
+  const l = useLenh(true);
   const [lyDo, datLyDo] = useState('');
   return (
     <Hop
@@ -124,7 +129,7 @@ export function XacNhan({
           </button>
           <button
             type="button"
-            className="nut nguy"
+            className={`nut ${thuong ? 'chinh' : 'nguy'}`}
             disabled={l.dang || (canLyDo && lyDo.trim().length < 3)}
             onClick={() => l.chay(async () => (await lam(lyDo.trim()), dong()))}
           >
@@ -138,6 +143,11 @@ export function XacNhan({
         <O ten="Lý do" bat>
           <input value={lyDo} maxLength={200} placeholder="Ví dụ: khách đổi ý, nhập nhầm số lượng" onChange={(e) => datLyDo(e.target.value)} />
         </O>
+      )}
+      {l.loi && (
+        <p className="loi" role="alert">
+          {l.loi}
+        </p>
       )}
     </Hop>
   );
@@ -202,7 +212,11 @@ export function OSo({
         const tho = (le ? chamThanhPhay(e) : e.target.value).replace(le ? /[^\d,]/g : /\D/g, '');
         const [nguyen = '', ...thap] = tho.split(',');
         let n = Number(`${nguyen || 0}.${thap.join('').slice(0, le) || 0}`);
-        if (toiDa !== undefined && n > toiDa) n = toiDa;
+        if (toiDa !== undefined && n > toiDa) {
+          // Mức trần của ô, không phải số còn lại hay số phải trả: phải nói, nếu không người gõ tưởng số mình gõ đã được nhận.
+          if (toiDa >= 1e6) baoLoi(new Error(`Ô này nhận nhiều nhất ${soLe(toiDa, le)}. Hãy xem lại số vừa gõ`));
+          n = toiDa;
+        }
         const phan = thap.length ? `,${thap.join('').slice(0, le)}` : '';
         dat(tho === '' ? '' : toiDa !== undefined && n === toiDa ? hien(n) : vnd(nguyen || 0) + phan);
         doi(n);

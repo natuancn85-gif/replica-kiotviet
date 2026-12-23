@@ -82,13 +82,24 @@ export interface HoaDon {
   thayCho?: { id: string; ma: string };
   don?: { id: string; ma: string; coc: number };
   giamTay?: boolean;
+  /** Chia hai cách trả: người bán đã tự gõ số tiền của cách thứ hai. */
+  goHai?: boolean;
   voucher?: Phieu;
   kenh?: string;
   diem?: number;
   giao?: Giao;
   doi?: Doi;
 }
-export type DonVi = { don_vi_id: string; hang_hoa_id: string; don_vi: string; quy_doi: string; gia_ban: number; ton: string; nhom_id: string | null };
+export type DonVi = {
+  loai?: string;
+  don_vi_id: string;
+  hang_hoa_id: string;
+  don_vi: string;
+  quy_doi: string;
+  gia_ban: number;
+  ton: string;
+  nhom_id: string | null;
+};
 
 export const moi = (so: number): HoaDon => ({
   khoa: khoaNgau(),
@@ -104,6 +115,9 @@ export const moi = (so: number): HoaDon => ({
   bangGia: '',
   nguoiBan: '',
 });
+/** Mở lại hóa đơn cũ: tách phần giảm nhờ voucher và nhờ điểm ra khỏi ô Giảm giá, để hai phần đó không biến thành giảm tay. */
+export const giamConLai = (c: { giam_gia: number; tien_hang: number; diem_dung: number; voucher: Phieu | null }, diemGia: number) =>
+  Math.max(0, c.giam_gia - c.diem_dung * diemGia - (c.voucher ? giamVoucher(c.voucher, c.tien_hang) : 0));
 export const khoaMoi = () => khoaNgau().slice(0, 8);
 
 /** Tính cả hóa đơn: giảm tay, hoặc khuyến mại đang chạy nếu người bán không giảm tay. Máy chủ tính lại để kiểm. */

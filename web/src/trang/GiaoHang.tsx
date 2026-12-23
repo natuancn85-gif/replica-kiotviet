@@ -149,6 +149,8 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
         {[
           ['Lập lúc', gio(r.thoi_gian)],
           ['Khách hàng', r.khach ?? 'Khách lẻ'],
+          ['Người nhận', [r.nguoi_nhan, r.sdt].filter(Boolean).join(', ')],
+          ['Địa chỉ', r.dia_chi],
           ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
           ['Mã vận đơn', r.ma_van_don],
           ['Ghi chú', r.ghi_chu],
@@ -178,9 +180,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
             key={k}
             className={`nut ${i ? '' : 'chinh'}`}
             disabled={l.dang}
-            onClick={() =>
-              k === 'da_hoan' ? datHoan(true) : k === 'da_giao' && r.doi_tac_id && (r.thu_ho || r.phi) ? datHoi([k, t]) : void l.chay(() => doi(k))
-            }
+            onClick={() => (k === 'da_hoan' ? datHoan(true) : k === 'da_giao' ? datHoi([k, t]) : void l.chay(() => doi(k)))}
           >
             {t}
           </button>
@@ -193,8 +193,9 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
       </div>
       {hoi && (
         <XacNhan
-          cau={`${r.doi_tac} đã giao xong ${r.ma}?${r.thu_ho ? ` Khách hết nợ ${vnd(r.thu_ho)} đ, bên giao phải nộp lại số này.` : ''}${r.phi ? ` Ghi phí giao ${vnd(r.phi)} đ phải trả bên giao.` : ''}`}
+          cau={`${r.doi_tac ?? 'Cửa hàng'} đã giao xong ${r.ma}?${r.thu_ho ? ` Khách hết nợ ${vnd(r.thu_ho)} đ, bên giao phải nộp lại số này.` : ''}${r.phi ? ` Ghi phí giao ${vnd(r.phi)} đ phải trả bên giao.` : ''}`}
           nut="Đã giao xong"
+          thuong
           dong={() => datHoi(null)}
           lam={() => doi(hoi[0])}
         />

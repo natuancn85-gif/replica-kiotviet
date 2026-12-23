@@ -210,6 +210,7 @@ export interface PhieuDayDu extends Phieu {
   nhan_boi: string | null;
   giao: GiaoCuaPhieu | null;
   doi_cung: { id: string; ma: string; loai: string } | null;
+  voucher: { ma: string; kieu: string; giam: number; giam_toi_da: number; don_tu: number } | null;
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
   tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thoi_gian: string; trang_thai: string }[];

@@ -82,7 +82,7 @@ function CanhBao() {
           url="/api/tien-ve/canh-bao"
           loc={{ tt, tu: ky[0], den: ky[1], q: useCho(q) }}
           lamMoi={lan}
-          rong={tt || !bat ? 'Chưa có khoản nào' : 'Mọi khoản chuyển khoản đều đã thấy tiền về'}
+          rong={tt || !bat ? 'Chưa có khoản nào' : 'Từ lúc bật theo dõi, mọi khoản chuyển khoản đều đã thấy tiền về'}
           cot={[
             { ten: 'Hóa đơn', ve: (r) => r.ma_chung_tu ?? r.ma },
             { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },

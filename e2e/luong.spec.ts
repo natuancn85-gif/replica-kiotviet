@@ -183,7 +183,7 @@ test('T017 T018 T029 kiểm kho và chuyển hàng giữa hai chi nhánh', async
   await page.getByLabel('Chuyển đến chi nhánh').selectOption({ label: 'Chi nhánh Ngoại thành' });
   await page.getByRole('button', { name: 'Chuyển hàng', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Chuyển hàng' }).click();
-  await expect(page.getByText(/Đã hoàn thành CH\d+/)).toBeVisible();
+  await expect(page.getByText(/Đã gửi CH\d+/)).toBeVisible();
   await Promise.all([page.waitForEvent('load'), page.getByLabel('Chi nhánh đang làm').selectOption({ label: 'Chi nhánh Ngoại thành' })]);
   await page.goto('/phieu/CH?tt=dang_chuyen');
   await page.getByRole('gridcell', { name: 'Đang chuyển' }).first().click();

@@ -285,6 +285,7 @@ function BatGui({ z, lai }: Phan) {
         <XacNhan
           cau={`Bật thì khách đã đồng ý sẽ nhận tin thật, mỗi tin ${vnd(z.gia_tin)} đ chưa thuế, trừ vào tài khoản Zalo. Hóa đơn cũ không nhắn lại. Bật chứ?`}
           nut="Bật nhắn tin"
+          thuong
           dong={() => datHoi(false)}
           lam={() => luu(true)}
         />

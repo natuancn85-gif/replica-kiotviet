@@ -408,6 +408,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: React.ReactNod
         <XacNhan
           cau={`Chốt lương tháng ${thang.slice(5)}/${thang.slice(0, 4)} cho mọi người còn tạm tính? Ai có thưởng, phạt riêng thì hãy chốt riêng trước. ${nhacChuaHet(thang)}`}
           nut="Chốt cả bảng"
+          thuong
           dong={dong}
           lam={async () => {
             const r = await gui<{ chot: number; bo_qua: { ten: string; ly_do: string }[] }>('/api/nhan-vien/chot-het', { thang });

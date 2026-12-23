@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Copy, PackageCheck, Pencil, Printer, Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { AnTien, DongPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
@@ -14,20 +14,49 @@ import { useTraBang } from './TraBang.tsx';
 type PhieuXem = AnTien<PhieuDayDu>;
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
-  HD: { ten: 'Hóa đơn', quyen: ['ban.tao', 'bao_cao.xem'], rong: 'Không có hóa đơn nào khớp' },
+  HD: {
+    ten: 'Hóa đơn',
+    quyen: ['ban.tao', 'bao_cao.xem'],
+    rong: 'Chưa có hóa đơn nào ở đây. Bấm Bán hàng ở góc trên để bán. Đang tìm hay lọc thì bỏ bớt điều kiện',
+  },
   DH: {
     ten: 'Đặt hàng',
     quyen: ['ban.tao', 'bao_cao.xem'],
     rong: 'Chưa có đơn đặt hàng nào khớp. Lập đơn ở màn hình bán hàng, nút Đặt hàng, nhận cọc',
   },
-  DN: { ten: 'Đặt hàng nhập', quyen: ['nhap.tao'], lap: 'nhap.tao', rong: 'Chưa có đơn đặt hàng nhập nào khớp' },
-  TH: { ten: 'Trả hàng', quyen: ['ban.tao', 'tra_hang.tao'], lap: 'tra_hang.nhanh', rong: 'Không có phiếu trả hàng nào khớp' },
-  PN: { ten: 'Nhập hàng', quyen: ['nhap.tao'], lap: 'nhap.tao', rong: 'Chưa có phiếu nhập nào khớp' },
+  DN: {
+    ten: 'Đặt hàng nhập',
+    quyen: ['nhap.tao'],
+    lap: 'nhap.tao',
+    rong: 'Chưa có đơn đặt hàng nhập nào ở đây. Bấm Lập phiếu để đặt hàng nhà cung cấp',
+  },
+  TH: {
+    ten: 'Trả hàng',
+    quyen: ['ban.tao', 'tra_hang.tao'],
+    lap: 'tra_hang.nhanh',
+    rong: 'Chưa có phiếu trả hàng nào ở đây. Khách trả hàng thì mở hóa đơn đã bán rồi bấm Trả hàng',
+  },
+  PN: { ten: 'Nhập hàng', quyen: ['nhap.tao'], lap: 'nhap.tao', rong: 'Chưa có phiếu nhập nào ở đây. Bấm Lập phiếu để nhập hàng vào kho' },
   TN: { ten: 'Trả hàng nhập', quyen: ['nhap.tao'], rong: 'Chưa có phiếu trả hàng nhập. Mở một phiếu nhập rồi bấm Trả hàng nhập' },
-  KK: { ten: 'Kiểm kho', quyen: ['kho.kiem'], lap: 'kho.kiem', rong: 'Chưa có phiếu kiểm nào khớp' },
-  CH: { ten: 'Chuyển hàng', quyen: ['kho.chuyen'], lap: 'kho.chuyen', rong: 'Chưa có phiếu chuyển nào khớp' },
-  XH: { ten: 'Xuất hủy', quyen: ['kho.xuat_huy'], lap: 'kho.xuat_huy', rong: 'Chưa có phiếu xuất hủy nào khớp' },
-  SX: { ten: 'Sản xuất', quyen: ['kho.san_xuat'], lap: 'kho.san_xuat', rong: 'Chưa có phiếu sản xuất nào khớp' },
+  KK: { ten: 'Kiểm kho', quyen: ['kho.kiem'], lap: 'kho.kiem', rong: 'Chưa có phiếu kiểm nào ở đây. Bấm Lập phiếu để đếm và sửa tồn kho' },
+  CH: {
+    ten: 'Chuyển hàng',
+    quyen: ['kho.chuyen'],
+    lap: 'kho.chuyen',
+    rong: 'Chưa có phiếu chuyển nào ở đây. Bấm Lập phiếu để gửi hàng sang chi nhánh khác',
+  },
+  XH: {
+    ten: 'Xuất hủy',
+    quyen: ['kho.xuat_huy'],
+    lap: 'kho.xuat_huy',
+    rong: 'Chưa có phiếu xuất hủy nào ở đây. Bấm Lập phiếu khi có hàng hỏng, hết hạn',
+  },
+  SX: {
+    ten: 'Sản xuất',
+    quyen: ['kho.san_xuat'],
+    lap: 'kho.san_xuat',
+    rong: 'Chưa có phiếu sản xuất nào ở đây. Bấm Lập phiếu để làm ra thành phẩm từ nguyên liệu',
+  },
 };
 /** Dòng bấm nằm cuối màn thì nút vừa mở ra bị khuất: kéo tới vừa đủ thấy. */
 const hienRa = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' });
@@ -124,6 +153,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           ...(p.ly_do ? [['Lý do', p.ly_do]] : []),
           ...(p.nhan_luc ? [['Nhận hàng', `${gio(p.nhan_luc)}, ${p.nhan_boi}`]] : []),
           ...(p.huy_luc ? [['Hủy', `${gio(p.huy_luc)}, ${p.huy_boi}`]] : []),
+          ...(p.huy_ly_do ? [['Lý do hủy', p.huy_ly_do]] : []),
           ...(p.ghi_chu ? [['Ghi chú', p.ghi_chu]] : []),
         ].map(([t, v]) => (
           <div key={t as string}>
@@ -397,6 +427,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
         <XacNhan
           cau={`Nhận ${p.dong.length} mặt hàng của ${p.ma} vào kho chi nhánh này?`}
           nut="Nhận hàng"
+          thuong
           dong={() => datHop(null)}
           lam={async () => (await gui(`/api/chuyen-hang/${p.id}/nhan`), bao(`Đã nhận ${p.ma}`), xong())}
         />
@@ -405,6 +436,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
         <XacNhan
           cau={`Mở ${p.ma} ra màn hình bán hàng để sửa? Hóa đơn cũ chỉ bị thay khi bạn bấm Thanh toán lại.`}
           nut="Mở để sửa"
+          thuong
           dong={() => datHop(null)}
           lam={async () => di(`/ban-hang?sua=${p.id}`)}
         />
@@ -465,11 +497,26 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
   const tra = useTraBang('tien_mat');
   const [ghi, datGhi] = useState('');
   const l = useLenh();
-  const con = (d: DongPhieu) => Number(d.so_luong) - Number(d.so_da_tra);
+  const choAm = useToi().thiet_lap.cho_ban_am;
+  const [kho, datKho] = useState<Record<string, number>>({});
+  // Trả nhà cung cấp: hàng đã bán bớt thì chỉ trả được phần còn trong kho.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tra tồn một lần lúc mở hộp
+  useEffect(() => {
+    if (!ban && !choAm)
+      gui<{ don_vi_id: string; ton: string }[]>('/api/hang-hoa/don-vi', { hang: [...new Set(p.dong.map((d) => d.hang_hoa_id))] }).then(
+        (r) => datKho(Object.fromEntries(r.map((v) => [v.don_vi_id, Number(v.ton)]))),
+        baoLoi,
+      );
+  }, []);
+  const chuaTra = (d: DongPhieu) => Number(d.so_luong) - Number(d.so_da_tra);
+  const con = (d: DongPhieu) =>
+    kho[d.don_vi_id] === undefined
+      ? chuaTra(d)
+      : Math.min(chuaTra(d), Math.max(0, Math.floor((kho[d.don_vi_id]! / Number(d.quy_doi)) * 1000 + 1e-6) / 1000));
   const tienTra = (d: DongPhieu) => {
-    return tienTraDong({ thu: d.thanh_tien - d.giam_phan_bo, daTra: d.tien_da_tra, mua: d.so_luong, con: con(d) }, sl[d.id] ?? 0);
+    return tienTraDong({ thu: d.thanh_tien - d.giam_phan_bo, daTra: d.tien_da_tra, mua: d.so_luong, con: chuaTra(d) }, sl[d.id] ?? 0);
   };
-  const hang = p.dong.filter((d) => con(d) > 0);
+  const hang = p.dong.filter((d) => chuaTra(d) > 0);
   const chon = hang.filter((d) => sl[d.id]);
   const tien = chon.reduce((a, d) => a + tienTra(d), 0);
   const tong = tien - phi;
@@ -554,6 +601,7 @@ function HopTra({ p, dong, xong }: { p: PhieuXem; dong: () => void; xong: () => 
                     <td className="an-dt">{d.ten_don_vi}</td>
                     <td className="so" data-ten="Còn trả được">
                       {soLe(con(d))}
+                      {con(d) < chuaTra(d) && <div className="mo nho">nhập {soLe(d.so_luong)}, kho chỉ còn vậy</div>}
                     </td>
                     <td className="so nhap-dt" data-ten={`Số lượng trả (${d.ten_don_vi})`}>
                       <OSo

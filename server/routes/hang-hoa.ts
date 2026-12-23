@@ -141,7 +141,11 @@ async function ghiThanhPhan(t: Tx, hang: string, b: Hang) {
     'select id, ten, loai, theo_doi from hang_hoa where id = any($1::uuid[])',
     [ids],
   );
-  if (cua.length !== ids.length || cua.some((h) => h.loai !== 'hang')) throw new Loi(400, 'Thành phần phải là hàng hóa thường');
+  if (cua.length !== ids.length) throw new Loi(400, 'Có thành phần không còn trong danh mục');
+  // Gói kèm công thợ: combo nhận cả dịch vụ, nhưng phải có ít nhất một món trong kho để biết còn bán được mấy gói.
+  const la = cua.find((h) => h.loai !== 'hang' && !(b.loai === 'combo' && h.loai === 'dich_vu'));
+  if (la) throw new Loi(400, `${la.ten} là ${la.loai === 'combo' ? 'combo' : 'dịch vụ'} nên không làm thành phần được`);
+  if (!cua.some((h) => h.loai === 'hang')) throw new Loi(400, 'Combo phải có ít nhất một món hàng trong kho, không chỉ có dịch vụ');
   const serial = cua.find((h) => h.theo_doi === 'serial');
   if (serial) throw vuong(`${serial.ten} quản lý theo serial nên không làm thành phần được`);
   if (
@@ -211,7 +215,7 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
 }
 
 // Combo không có tồn riêng: bán được bao nhiêu tùy thành phần ít nhất; giá vốn là tổng các thành phần.
-const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
+const TON = `case when h.loai = 'combo' then coalesce((select greatest(min(floor(coalesce(q.so_luong, 0) / p.so_luong)), 0) from thanh_phan p join hang_hoa m on m.id = p.thanh_phan_id and m.loai = 'hang' left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.so_luong, 0) end`;
 const VON = `case when h.loai = 'combo' then coalesce((select sum(p.so_luong * coalesce(q.gia_von, 0)) from thanh_phan p left join ton_kho q on q.hang_hoa_id = p.thanh_phan_id and q.chi_nhanh_id = $1 where p.hang_hoa_id = h.id), 0) else coalesce(k.gia_von, 0) end`;
 const GOC = '(select v.ten from don_vi_tinh v where v.hang_hoa_id = h.id and v.la_goc)';
 const ANH_BAN = '(extract(epoch from h.sua_luc) * 1000)::bigint as anh_ban';
@@ -243,6 +247,8 @@ export function routeHangHoa(app: Hono<Bien>) {
     const tho = (c.req.query('q') ?? '').trim();
     const l = new Loc();
     l.ts.push(x.cn, tho.toLowerCase(), c.req.query('bang_gia') ? zId.parse(c.req.query('bang_gia')) : null);
+    // Gõ "nhớt" thì Nhớt máy đứng trước Công thay nhớt.
+    l.ts.push(`${boDau(tho).replace(/[\\%_]/g, '\\$&')}%`);
     l.them('h.hoat_dong and d.hoat_dong');
     if (tho)
       l.them(
@@ -263,7 +269,7 @@ export function routeHangHoa(app: Hono<Bien>) {
               (lower(d.ma_vach) = $2 or lower(h.ma) = $2) is true as trung_ma, count(*) over ()::int as tong_so
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1
          left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
-        ${l.sql} order by (lower(d.ma_vach) = $2) is true desc, (lower(h.ma) = $2) desc, h.ten_tim, h.id, d.quy_doi ${trang(c)}`,
+        ${l.sql} order by (lower(d.ma_vach) = $2) is true desc, (lower(h.ma) = $2) desc, (h.ten_tim like $4) desc, h.ten_tim, h.id, d.quy_doi ${trang(c)}`,
       l.ts,
     );
     return c.json(r.map((h) => anVon(x, h)));
@@ -275,7 +281,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const b = await body(c, z.object({ hang: z.array(zId).max(1000), bang_gia_id: zId.nullish() }));
     return c.json(
       await x.db.q(
-        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.theo_doi, d.ten as don_vi, d.quy_doi, ${GOC} as don_vi_goc, coalesce(g.gia, d.gia_ban) as gia_ban, ${TON} as ton
+        `select d.id as don_vi_id, d.hang_hoa_id, h.nhom_id, h.loai, h.theo_doi, d.ten as don_vi, d.quy_doi, ${GOC} as don_vi_goc, coalesce(g.gia, d.gia_ban) as gia_ban, ${TON} as ton
          from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = $3::uuid
          left join ton_kho k on k.hang_hoa_id = d.hang_hoa_id and k.chi_nhanh_id = $1
         where d.hang_hoa_id = any($2::uuid[]) and d.hoat_dong order by d.quy_doi`,

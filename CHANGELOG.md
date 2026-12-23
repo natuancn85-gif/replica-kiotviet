@@ -2,6 +2,17 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.4.4 (23/12/2026)
+
+Sửa các chỗ vướng khi dùng thử như chủ cửa hàng mới. Không đổi cách tính tiền, kho, nợ hay quyền.
+
+- **Bán hàng trên laptop màn thấp:** nút Thanh toán luôn thấy ở cuối cột tiền, không phải cuộn xuống mới bấm được.
+- Vừa bán xong gõ ngay tên khách cho hóa đơn sau thì gợi ý không biến mất, con trỏ không nhảy về ô tìm hàng.
+- **Nhập hàng:** còn nợ mà chưa chọn nhà cung cấp thì báo ngay trên phiếu, không đợi bấm qua hộp xác nhận.
+- Bấm **Xem ngay** ở dải báo động an ninh thì báo động nằm ngay trên cùng.
+- Sau khi cập nhật bản mới, máy nào mở app cũng nhận đúng bản mới, không bị trắng màn hình vì tệp cũ.
+- Google và các trang tìm kiếm không đưa trang đăng nhập của cửa hàng vào kết quả.
+
 ## 1.4.3 (23/12/2026)
 
 - Chủ cửa hàng đăng nhập ở máy mới chỉ phải gõ một mã: mã 6 số trong ứng dụng xác thực. Trước đây gõ xong còn bị hỏi thêm mã duyệt máy. Nhân viên vẫn phải có mã chủ đọc, và mỗi tài khoản vẫn chỉ dùng 2 máy.

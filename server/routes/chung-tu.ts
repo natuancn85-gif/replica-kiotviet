@@ -182,11 +182,13 @@ export function routeChungTu(app: Hono<Bien>) {
             [id],
           )
         : [];
+    const [voucher] = ct.voucher_id ? await x.db.q('select ma, kieu, giam, giam_toi_da, don_tu from voucher where id = $1', [ct.voucher_id]) : [];
     const [doi] = await x.db.q('select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 limit 1', [ct.doi_cung_id, id]);
     const [khach] = await xemKhach(x, [{ id: ct.doi_tac_id, sdt: ct.doi_tac_sdt }], (k) => k.id);
     return c.json({
       ...anVon(x, { ...ct, doi_tac_sdt: khach!.sdt }),
       giao: giao ?? null,
+      voucher: voucher ?? null,
       doi_cung: doi ?? null,
       dong: dong.map((d) => (co(x, 'gia_von.xem') ? d : { ...d, gia_tri_von: undefined })),
       quy,

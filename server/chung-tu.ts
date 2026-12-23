@@ -157,6 +157,7 @@ export const zChuyen = zPhieuKho.extend({
 
 interface ThanhPhan extends HangLo {
   so_luong: string;
+  loai: string;
 }
 type Dv = HangLo & {
   san_xuat: boolean;
@@ -197,7 +198,7 @@ async function layDonVi(t: Tx, ids: string[]): Promise<Map<string, Dv>> {
   const m = new Map(r.map((x) => [x.id, x]));
   if (ids.some((i) => !m.has(i))) throw sai('Có hàng không còn trong danh mục');
   const tp = await t.q<ThanhPhan & { cha: string }>(
-    `select p.hang_hoa_id as cha, p.so_luong, h.id as hang_hoa_id, h.ten as ten_hang, h.theo_doi from thanh_phan p join hang_hoa h on h.id = p.thanh_phan_id where p.hang_hoa_id = any($1::uuid[]) order by h.id`,
+    `select p.hang_hoa_id as cha, p.so_luong, h.id as hang_hoa_id, h.ten as ten_hang, h.theo_doi, h.loai from thanh_phan p join hang_hoa h on h.id = p.thanh_phan_id where p.hang_hoa_id = any($1::uuid[]) order by h.id`,
     [r.filter((d) => d.loai === 'combo' || d.san_xuat).map((d) => d.hang_hoa_id)],
   );
   for (const d of r) d.tp = tp.filter((p) => p.cha === d.hang_hoa_id);
@@ -282,7 +283,8 @@ async function xuatHang(t: Tx, bang: BangTon, dv: HangLo & { loai?: string }, o:
     choAm: o.choAm,
   });
 }
-type Tp = HangLo & { sl: bigint; von: bigint };
+/** Thành phần là dịch vụ (công thợ) chỉ ghi tên vào hóa đơn, không trừ kho. */
+type Tp = HangLo & { loai: string; sl: bigint; von: bigint };
 const lamTp = (dv: Dv, sl: bigint): Tp[] => dv.tp.map((p) => ({ ...p, sl: chiaTron(sl * docThapPhan(p.so_luong, 3), 1000n), von: 0n }));
 /** Xuất hoặc nhập lại các thành phần; giaTri lấy từ tp.von khi trả theo hóa đơn. */
 async function ghiTp(t: Tx, bang: BangTon, tp: Tp[], o: Omit<Xuat, 'sl' | 'giaTri'>, dau: 1n | -1n, theoVon = false) {
@@ -300,12 +302,13 @@ const luuTp = async (t: Tx, dong: string, tp: Tp[]) => {
     ]);
 };
 const tpCuaDong = async (t: Tx, goc: string[]) =>
-  t.q<HangLo & { dong_id: string; so_luong: string; gia_tri: string }>(
-    'select p.*, h.ten as ten_hang, h.theo_doi from chung_tu_tp p join hang_hoa h on h.id = p.hang_hoa_id where p.dong_id = any($1::uuid[]) order by p.hang_hoa_id',
+  t.q<HangLo & { loai: string; dong_id: string; so_luong: string; gia_tri: string }>(
+    'select p.*, h.ten as ten_hang, h.theo_doi, h.loai from chung_tu_tp p join hang_hoa h on h.id = p.hang_hoa_id where p.dong_id = any($1::uuid[]) order by p.hang_hoa_id',
     [goc],
   );
+const coKho = <T extends { loai: string }>(tp: T[]) => tp.filter((p) => p.loai === 'hang');
 const hangKho = (dv: Iterable<Dv>) =>
-  [...dv].flatMap((d) => (d.loai === 'hang' ? [d.hang_hoa_id] : d.loai === 'combo' ? d.tp.map((p) => p.hang_hoa_id) : []));
+  [...dv].flatMap((d) => (d.loai === 'hang' ? [d.hang_hoa_id] : d.loai === 'combo' ? coKho(d.tp).map((p) => p.hang_hoa_id) : []));
 const chiHangKho = (dv: Iterable<Dv>, cau = 'Dịch vụ và combo không có tồn kho riêng') => {
   if ([...dv].some((d) => d.loai !== 'hang')) throw sai(cau);
 };
@@ -594,7 +597,9 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         `select *, den_ngay < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han from voucher where lower(ma) = lower($1) for update`,
         [b.voucher],
       );
-      if (!vc?.hoat_dong) throw vuong(`Không có voucher ${b.voucher}`);
+      // Sửa hóa đơn thì khách vẫn giữ voucher đã đưa lúc mua, dù nay mã đã ngừng hoặc hết hạn.
+      const giuCu = !!vc && vc.id === goc?.voucher_id;
+      if (!vc || !(vc.hoat_dong || giuCu)) throw vuong(`Không có voucher ${b.voucher}`);
       if (
         vc.chung_tu_id ||
         (vc.so_lan !== 1 &&
@@ -603,7 +608,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
             vc.so_lan)
       )
         throw vuong(`Voucher ${vc.ma} đã dùng ${vc.so_lan === 1 ? 'rồi' : 'hết lượt'}`);
-      if (vc.het_han && !matMang) throw vuong(`Voucher ${vc.ma} đã hết hạn`);
+      if (vc.het_han && !matMang && !giuCu) throw vuong(`Voucher ${vc.ma} đã hết hạn`);
       if (kq.tienHang < vc.don_tu) throw vuong(`Voucher ${vc.ma} chỉ dùng cho hóa đơn từ ${tien(vc.don_tu)}`);
     }
     let truDiem = 0;
@@ -689,7 +694,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       const o = { chiNhanh: c.cn, loai: 'ban', id, ma, giaGd: u.loai === 'combo' ? 0 : d.don_gia, choAm: tl.cho_ban_am || matMang };
       const tp = u.loai === 'combo' ? lamTp(u, sl) : [];
       const von = u.loai === 'combo' ? await ghiTp(t, bang, tp, o, -1n) : await xuatHang(t, bang, u, { ...o, sl: -sl });
-      roi.push(...(u.loai === 'hang' ? [{ ...u, sl, von }] : tp));
+      roi.push(...(u.loai === 'hang' ? [{ ...u, sl, von }] : coKho(tp)));
       const dongId = randomUUID();
       await chen(t, 'chung_tu_dong', {
         id: dongId,
@@ -872,6 +877,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       goc_id: hd?.id,
       nguoi_tao_id: c.nd.id,
       nguoi_ban_id: hd?.nguoi_ban_id ?? c.nd.id,
+      kenh: hd?.kenh ?? '',
       tien_hang: tienHang,
       tien_thue: dong.reduce((a, d) => a + d.tienThue, 0),
       phu_phi: b.phi_tra,
@@ -880,7 +886,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       tru_no: truNo,
       ghi_chu: b.ghi_chu,
     });
-    const bang = await khoaTon(t, c.cn, [...hangKho(dv.values()), ...tpGoc.map((p) => p.hang_hoa_id)]);
+    const bang = await khoaTon(t, c.cn, [...hangKho(dv.values()), ...coKho(tpGoc).map((p) => p.hang_hoa_id)]);
     for (const [i, d] of dong.entries()) {
       const sl = coBan(d.sl, d.g?.quy_doi ?? d.u.quy_doi);
       const o = { chiNhanh: c.cn, loai: 'tra_hang', id, ma, giaGd: d.u.loai === 'combo' ? 0 : d.gia, choAm: true };
@@ -897,6 +903,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
                   hang_hoa_id: p.hang_hoa_id,
                   ten_hang: p.ten_hang,
                   theo_doi: p.theo_doi,
+                  loai: p.loai,
                   sl: phan(p.so_luong, 3),
                   von: phan(p.gia_tri, 4),
                 }))

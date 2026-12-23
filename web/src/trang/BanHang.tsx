@@ -32,7 +32,7 @@ import { bao, baoLoi, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, use
 import { ChoDuyetGui, HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import { HopCa } from './Ca.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
-import { type DongGio, type DongKhach, type DonVi, type HoaDon, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
+import { type DongGio, type DongKhach, type DonVi, giamConLai, type HoaDon, khoaMoi, moi, type Tra, tinh, tuKhach } from './gio-hang.ts';
 import { HopDat, HopGhi, HopGia, HopGiam, HopVoucher, Luoi } from './HopBan.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
@@ -153,6 +153,7 @@ export default function BanHang() {
               )
             )?.dong.find((d) => d.id === c.doi_tac_id)
           : undefined;
+        const giamCu = giamConLai({ ...c, tien_hang: c.tien_hang ?? 0 }, tl.diem_gia);
         const x: HoaDon = {
           ...moi(0),
           dong: c.dong.map((d) => ({
@@ -175,8 +176,9 @@ export default function BanHang() {
           })),
           khach: k ? tuKhach(k) : c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac ?? '', sdt: c.doi_tac_sdt ?? '', no: c.doi_tac_no ?? 0 } : null,
           kenh: c.kenh || undefined,
-          giam: c.giam_gia,
-          giamTay: laSua || c.giam_gia > 0,
+          giam: giamCu,
+          giamTay: laSua || giamCu > 0,
+          voucher: laSua ? (c.voucher ?? undefined) : undefined,
           thuKhac: c.phu_phi,
           ghiChu: c.ghi_chu,
           bangGia: c.bang_gia_id ?? '',
@@ -193,7 +195,6 @@ export default function BanHang() {
         };
         if (!x.tra.length) x.tra = moi(0).tra;
         if (laSua && c.diem_dung) {
-          x.giam = Math.max(0, x.giam - c.diem_dung * tl.diem_gia);
           x.diem = c.diem_dung;
           if (x.khach) x.khach.diem = (x.khach.diem ?? 0) + c.diem_dung;
         }
@@ -455,8 +456,11 @@ export default function BanHang() {
       datDang(x.khoa);
     } else dongTab(h.khoa);
     datNapLuoi((n) => n + 1);
-    if (tuIn) await viecIn().catch(baoLoi);
     oTim.current?.focus();
+    if (!tuIn) return;
+    await viecIn().catch(baoLoi);
+    // In xong mà người bán đã sang ô khác của hóa đơn mới thì để yên, đừng giật con trỏ về.
+    if (!document.activeElement?.matches('input, select, textarea')) oTim.current?.focus();
   };
   /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. */
   const hoiCa = (e: LoiApi): never => {
@@ -531,7 +535,17 @@ export default function BanHang() {
   }, []);
 
   const doiTra = (o: Partial<Tra>, i = 0) =>
-    doi((x) => ({ ...x, tuNhap: x.tuNhap || o.so_tien !== undefined, tra: x.tra.map((t, j) => (j === i ? { ...t, ...o } : t)) }));
+    doi((x) => {
+      const goHai = x.goHai || (i > 0 && o.so_tien !== undefined);
+      // Chia hai cách trả: gõ số của cách thứ nhất thì cách thứ hai tự nhận phần còn lại, cho tới khi người bán tự gõ nó.
+      const conLai = !goHai && i === 0 && o.so_tien !== undefined && x.tra.length === 2 ? Math.max(0, phaiThu - o.so_tien) : null;
+      return {
+        ...x,
+        goHai,
+        tuNhap: x.tuNhap || o.so_tien !== undefined,
+        tra: x.tra.map((t, j) => (j === i ? { ...t, ...o } : conLai !== null ? { ...t, so_tien: conLai } : t)),
+      };
+    });
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
   const nutTra = (
@@ -668,7 +682,7 @@ export default function BanHang() {
                     <b>{d.ten}</b>
                     <div className="mo nho">
                       {d.ma}
-                      {con !== null && <span className={con < d.sl ? 'am' : ''}> · Tồn {soLe(con)}</span>}
+                      {con !== null && u?.loai !== 'dich_vu' && <span className={con < d.sl ? 'am' : ''}> · Tồn {soLe(con)}</span>}
                       <button
                         type="button"
                         className="nut trong nho"
@@ -890,6 +904,11 @@ export default function BanHang() {
               {h.giamPt !== null && <span className="mo">{soLe(h.giamPt)}%</span>}
               {vnd(kq.giam)}
             </button>
+            {h.thayCho && h.giamTay && h.giam > 0 && (
+              <span className="mo nho" style={{ gridColumn: '1 / -1' }}>
+                Giữ mức giảm {vnd(h.giam)} đ của hóa đơn cũ. Đổi số lượng thì xem lại mức này.
+              </span>
+            )}
             {kq.kmHd && (
               <>
                 <span className="mo">Khuyến mại</span>
@@ -1021,7 +1040,7 @@ export default function BanHang() {
                           type="button"
                           className="nut trong"
                           aria-label="Bỏ phương thức này"
-                          onClick={() => doi((x) => ({ ...x, tra: x.tra.filter((_, j) => j !== i) }))}
+                          onClick={() => doi((x) => ({ ...x, goHai: false, tra: x.tra.filter((_, j) => j !== i) }))}
                         >
                           <X size={16} />
                         </button>

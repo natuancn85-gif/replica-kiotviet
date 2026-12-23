@@ -1,5 +1,5 @@
 import { Copy, FileUp, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DongTong, Hang, MaTen, ThanhPhan } from '../../../shared/kieu.ts';
 import { gio, goi, gui, lay, soLe, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
@@ -153,6 +153,7 @@ export function FormHang({
   const [cungLoai, datCungLoai] = useState(false);
   const [them, datThem] = useState(false);
   const l = useLenh();
+  const oTen = useRef<HTMLInputElement>(null);
   const moi = !id || chep;
   const tl = useToi().thiet_lap;
   const combo = b.loai === 'combo';
@@ -209,7 +210,7 @@ export function FormHang({
   }, [id]);
   const chu = (k: 'ten' | 'ma' | 'ma_vach' | 'don_vi' | 'thuong_hieu' | 'vi_tri', ten: string, goiY = '') => (
     <O ten={ten} bat={k === 'ten' || k === 'don_vi'}>
-      <input value={b[k]} placeholder={goiY} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
+      <input ref={k === 'ten' ? oTen : undefined} value={b[k]} placeholder={goiY} onChange={(e) => dat({ ...b, [k]: e.target.value })} />
     </O>
   );
   const so = (k: 'gia_ban' | 'ton_min' | 'ton_max' | 'ton_dau' | 'gia_von_dau', ten: string, le = 0) => (
@@ -231,8 +232,9 @@ export function FormHang({
       const r = moi ? await gui<{ id: string }>('/api/hang-hoa', gt) : await sua<{ id: string }>(`/api/hang-hoa/${id}`, gt);
       bao(moi ? `Đã thêm ${b.ten}` : 'Đã lưu');
       xong(r.id);
-      if (tiep) dat({ ...TRONG, nhom_id: b.nhom_id, don_vi: b.don_vi });
-      else dong();
+      if (!tiep) return dong();
+      dat({ ...TRONG, nhom_id: b.nhom_id, don_vi: b.don_vi, loai: b.loai, theo_doi: b.theo_doi });
+      oTen.current?.focus();
     });
   const du =
     b.ten.trim() &&
@@ -427,6 +429,7 @@ export function FormHang({
                 )}
                 chon={(h) => {
                   if (h.loai === 'combo' || h.hang_hoa_id === id) return baoLoi(new Error('Không chọn được combo khác hoặc chính hàng này'));
+                  if (h.loai === 'dich_vu' && !combo) return baoLoi(new Error(`${h.ten} là dịch vụ nên không làm nguyên liệu được`));
                   if (b.thanh_phan.some((t) => t.hang_hoa_id === h.hang_hoa_id)) return bao(`${h.ten} đã có trong danh sách`);
                   lay<HangDayDu>(`/api/hang-hoa/${h.hang_hoa_id}`).then(
                     (g) =>
@@ -492,7 +495,9 @@ export function FormHang({
                     Tổng giá vốn hiện tại <b>{vnd(vonTp)} đ</b>.{' '}
                   </>
                 )}
-                {combo ? 'Bán combo thì kho tự trừ từng hàng bên trong.' : 'Lập phiếu Sản xuất thì kho trừ nguyên liệu và cộng thành phẩm.'}
+                {combo
+                  ? 'Bán combo thì kho tự trừ từng hàng bên trong. Dịch vụ như công thợ thì ghi tên vào hóa đơn, không trừ kho.'
+                  : 'Lập phiếu Sản xuất thì kho trừ nguyên liệu và cộng thành phẩm.'}
               </p>
             </fieldset>
           )}
@@ -895,7 +900,7 @@ export default function HangHoa() {
           cot={cot}
           lamMoi={lan}
           file="hang-hoa"
-          rong="Không có hàng nào khớp"
+          rong="Chưa có hàng nào ở đây. Bấm Thêm hàng, hoặc Nhập từ Excel để đưa cả danh sách vào. Đang tìm hay lọc thì bỏ bớt điều kiện"
           chiTiet={(r, lai) => <ChiTiet key={lan} r={r} lai={lai} mo={datHop} />}
         />
       </div>
@@ -961,13 +966,9 @@ export function BangGia() {
                   <OGia
                     key={`${r.gia}`}
                     r={r}
-                    luu={(gia) =>
-                      l.chay(
-                        async () => (
-                          await sua(`/api/bang-gia/${dang}/gia`, { don_vi_id: r.don_vi_id, gia }), bao(`Đã lưu giá ${r.ten}`), datLan((n) => n + 1)
-                        ),
-                      )
-                    }
+                    luu={async (gia) => (
+                      await sua(`/api/bang-gia/${dang}/gia`, { don_vi_id: r.don_vi_id, gia }), bao(`Đã lưu giá ${r.ten}`), datLan((n) => n + 1)
+                    )}
                   />
                 ),
               },
@@ -980,41 +981,53 @@ export function BangGia() {
           ten="Thêm bảng giá"
           dong={() => datTen(null)}
           duoi={
-            <button
-              type="button"
-              className="nut chinh"
-              disabled={l.dang || !ten.trim()}
-              onClick={() =>
-                l.chay(async () => {
-                  const b = await gui<{ id: string }>('/api/bang-gia', { ten });
-                  datTen(null);
-                  datId(b.id);
-                  lai();
-                })
-              }
-            >
+            <button type="submit" form="them-bang-gia" className="nut chinh" disabled={l.dang || !ten.trim()}>
               Lưu
             </button>
           }
         >
-          <O ten="Tên bảng giá">
-            <input value={ten} onChange={(e) => datTen(e.target.value)} placeholder="Giá sỉ" />
-          </O>
+          <form
+            id="them-bang-gia"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (ten.trim())
+                void l.chay(async () => {
+                  const b = await gui<{ id: string }>('/api/bang-gia', { ten });
+                  datTen(null);
+                  datId(b.id);
+                  lai();
+                });
+            }}
+          >
+            <O ten="Tên bảng giá">
+              <input value={ten} onChange={(e) => datTen(e.target.value)} placeholder="Giá sỉ" />
+            </O>
+          </form>
         </Hop>
       )}
     </main>
   );
 }
-function OGia({ r, luu }: { r: Pick<DongGia, 'ten' | 'don_vi' | 'gia'>; luu: (g: number | null) => void }) {
+function OGia({ r, luu }: { r: Pick<DongGia, 'ten' | 'don_vi' | 'gia'>; luu: (g: number | null) => Promise<unknown> }) {
   const [g, dat] = useState<number | null>(r.gia);
+  // Mỗi ô một khóa riêng: gõ nhanh sang dòng dưới thì giá dòng trên đang lưu không chặn giá dòng sau.
+  const l = useLenh();
+  const ghi = () => g !== r.gia && void l.chay(() => luu(g || null));
   return (
     <OSo
       gt={g}
       aria-label={`Giá ${r.ten} ${r.don_vi}`}
       style={{ width: 130 }}
       doi={dat}
-      xong={() => g !== r.gia && luu(g || null)}
-      onBlur={() => g !== r.gia && luu(g || null)}
+      data-gia=""
+      // Enter thì sang dòng dưới; rời ô là lưu, nên không gọi lưu hai lần.
+      xong={() => {
+        const ds = [...document.querySelectorAll<HTMLInputElement>('[data-gia]')];
+        const ke = ds[ds.findIndex((o) => o === document.activeElement) + 1];
+        if (ke) ke.focus();
+        else ghi();
+      }}
+      onBlur={ghi}
     />
   );
 }

@@ -558,8 +558,9 @@ dialog .duoi {
   border: 0;
   padding: 0;
   background: none;
-  /* Góc trái dưới: nút Thanh toán và nút Lưu đều nằm bên phải, câu báo không được che. */
-  inset: auto auto 16px 16px;
+  /* Giữa cạnh dưới: nút Thanh toán, Lưu nằm bên phải; nút Lưới hàng, In sau khi bán nằm bên trái. */
+  inset: auto auto 16px 50%;
+  translate: -50% 0;
   overflow: visible;
 }
 .bao div {
@@ -758,6 +759,13 @@ dialog .duoi {
   display: grid;
   gap: 12px;
   align-content: start;
+}
+/* Màn thấp như laptop 1366 × 768: nút Thanh toán luôn thấy, không phải cuộn cột tiền mới bấm được. */
+.tra-tien > .nut.tra {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 6px var(--bg);
 }
 .tra-tien .cap {
   align-items: center;
@@ -1143,6 +1151,7 @@ dialog .duoi {
 @media (max-width: 640px) {
   .bao {
     inset: 8px 8px auto 8px;
+    translate: none;
     max-width: none;
   }
   .sap-dt {

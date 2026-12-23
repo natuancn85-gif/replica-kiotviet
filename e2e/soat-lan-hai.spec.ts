@@ -141,3 +141,123 @@ test('người chỉ được sửa hàng thì không thấy ô tồn đầu, gi
   await expect(page.getByLabel('Tồn kho ban đầu')).toHaveCount(0);
   await expect(page.getByLabel('Giá vốn ban đầu')).toHaveCount(0);
 });
+
+test('laptop màn thấp: nút Thanh toán luôn thấy; gõ khách ngay sau khi bán thì gợi ý không biến mất', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 620 });
+  await vao(page);
+  const ten = rieng('Món màn thấp');
+  await taoHang(page, { ten });
+  const khach = rieng('Khách gõ nhanh');
+  await goi(page, 'post', '/api/doi-tac', { loai: 'khach', ten: khach });
+  await page.goto('/ban-hang');
+  await them(page, ten);
+  const nut = page.getByRole('complementary', { name: 'Thanh toán' }).getByRole('button', { name: /^Thanh toán/ });
+  await expect(nut).toBeInViewport({ ratio: 1 });
+  expect(await soiMan(page)).toEqual([]);
+  await nut.click();
+  await expect(page.getByText(/Đã bán HD\d+/)).toBeVisible();
+  await page.getByRole('combobox', { name: /Tìm khách/ }).fill(khach);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('option', { name: khach })).toBeVisible();
+});
+
+test('nhập hàng còn nợ mà chưa chọn nhà cung cấp thì được báo ngay trên phiếu, trả đủ thì nhập được', async ({ page }) => {
+  await vao(page);
+  const ten = rieng('Hàng nhập');
+  await taoHang(page, { ten });
+  await page.goto('/phieu/PN/lap');
+  await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(ten);
+  await page.locator('.goi-y [role=option]').first().click();
+  await page.getByLabel(`Giá nhập ${ten}`).fill('10000');
+  const nut = page.getByRole('button', { name: 'Nhập hàng', exact: true });
+  await expect(page.getByText('Còn nợ tiền hàng thì phải chọn nhà cung cấp')).toBeVisible();
+  await expect(nut).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Lưu tạm' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Trả đủ' }).click();
+  await expect(nut).toBeEnabled();
+});
+
+test('sửa hóa đơn có voucher thì voucher còn trên màn, không biến thành giảm tay', async ({ page }) => {
+  await vao(page);
+  const { id } = await taoHang(page, { ten: rieng('Hàng voucher'), gia_ban: 200_000 });
+  const h = await goi(page, 'get', `/api/hang-hoa/${id}`);
+  const dau = `S${randomBytes(3).toString('hex')}`.toUpperCase();
+  await goi(page, 'post', '/api/voucher', { so_luong: 1, dau, giam: 20_000, don_tu: 0, den_ngay: '2099-12-31' });
+  const ma = (await goi(page, 'get', `/api/voucher?q=${dau}`)).dong[0].ma;
+  const hd = await goi(page, 'post', '/api/ban-hang', {
+    khoa_lap: crypto.randomUUID(),
+    giam_gia: 20_000,
+    voucher: ma,
+    thanh_toan: [{ phuong_thuc: 'tien_mat', so_tien: 180_000 }],
+    dong: [{ don_vi_id: h.don_vi_id, so_luong: 1, don_gia: 200_000 }],
+  });
+  await page.goto(`/ban-hang?sua=${hd.id}`);
+  await expect(page.getByText(`${ma}, giảm 20.000`)).toBeVisible();
+  await expect(page.locator('[data-tong]')).toHaveText('180.000');
+  await expect(page.getByText(/Giữ mức giảm/)).toHaveCount(0);
+  await page.goto(`/ban-hang?chep=${hd.id}`);
+  await expect(page.locator('[data-tong]')).toHaveText('200.000');
+});
+
+test('gõ liền tay: phiếu mở ra là gõ được, lưu và thêm tiếp về ô tên, Enter lưu hộp ngắn, giá sỉ Enter xuống dòng', async ({ page }) => {
+  await vao(page);
+  await page.goto('/phieu/KK/lap');
+  await expect(page.getByRole('combobox', { name: /^Tìm hàng/ })).toBeFocused();
+  await page.goto('/hang-hoa');
+  await page.getByRole('button', { name: 'Thêm hàng' }).click();
+  const hai = rieng('Gõ liền');
+  const si = rieng('Sỉ');
+  for (const so of [1, 2]) {
+    await expect(page.getByLabel(/^Tên hàng/)).toBeFocused();
+    await page.keyboard.type(`${hai} ${so}`);
+    await page.getByLabel(/^Đơn vị cơ bản/).fill('cái');
+    await page.getByRole('button', { name: 'Lưu và thêm tiếp' }).click();
+    await expect(page.getByText(`Đã thêm ${hai} ${so}`)).toBeVisible();
+  }
+  await page.goto('/bang-gia');
+  await page.getByRole('button', { name: 'Thêm bảng giá' }).click();
+  await page.getByLabel('Tên bảng giá').fill(si);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByPlaceholder('Tìm hàng').fill(hai);
+  const o = (so: number) => page.getByLabel(`Giá ${hai} ${so} cái`);
+  await expect(o(2)).toBeVisible();
+  await o(1).click();
+  await page.keyboard.type('1000');
+  await page.keyboard.press('Enter');
+  await expect(o(2)).toBeFocused();
+  await page.keyboard.type('2000');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(`Đã lưu giá ${hai} 2`)).toBeVisible();
+  await page.reload();
+  await page.getByLabel('Bảng giá').selectOption({ label: si });
+  await page.getByPlaceholder('Tìm hàng').fill(hai);
+  await expect(o(1)).toHaveValue('1.000');
+  await expect(o(2)).toHaveValue('2.000');
+});
+
+test('hộp xác nhận báo lỗi ngay trong hộp; chia hai cách trả thì cách thứ hai tự nhận phần còn lại', async ({ page }) => {
+  await vao(page);
+  const ten = rieng('Hàng chia tiền');
+  await taoHang(page, { ten, gia_ban: 100_000 });
+  await page.goto('/phieu/XH/lap');
+  await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(ten);
+  await page.locator('.goi-y [role=option]').first().click();
+  await page.getByLabel(`Số lượng ${ten}`).fill('99999');
+  await page.getByLabel(/^Lý do xuất/).fill('Hàng hỏng');
+  await page.getByRole('button', { name: 'Xuất hủy', exact: true }).click();
+  const hop = page.getByRole('dialog');
+  await hop.getByRole('button', { name: 'Xuất hủy' }).click();
+  await expect(hop.getByRole('alert')).toContainText(ten);
+  await hop.getByRole('button', { name: 'Quay lại' }).click();
+  page.on('dialog', (d) => void d.accept());
+  await page.goto('/ban-hang');
+  await them(page, ten);
+  await page.getByRole('button', { name: 'Chia nhiều phương thức' }).click();
+  const dua = page.getByLabel('Khách đưa');
+  await dua.first().fill('30000');
+  await expect(dua.nth(1)).toHaveValue('70.000');
+  await dua.nth(1).fill('50000');
+  await dua.first().fill('60000');
+  await expect(dua.nth(1)).toHaveValue('50.000');
+});

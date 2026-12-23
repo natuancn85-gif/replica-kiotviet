@@ -228,6 +228,7 @@ interface KhoDoi {
   truoc: number;
   nay: number;
 }
+const coTheoDoi = (d: DongPhieu) => !!d.theoDoi && d.theoDoi !== 'khong';
 const tuHang = (h: HangTim, sl: number | null = 1): DongPhieu => ({
   dv: h.don_vi_id,
   hang: h.hang_hoa_id,
@@ -580,6 +581,15 @@ function Lap({
         baoLoi,
       );
   }, []);
+  // Vào phiếu là quét, gõ được ngay. Điện thoại thì không, vì bàn phím bật lên che mất phiếu.
+  useEffect(() => {
+    if (san && matchMedia('(pointer: fine)').matches) o.current?.focus();
+  }, [san]);
+  const nhanh = cn?.filter((c) => c.hoat_dong && c.id !== layChiNhanh()) ?? [];
+  const mot = nhanh.length === 1 ? nhanh[0]!.id : '';
+  useEffect(() => {
+    if (mot) datB((x) => (x.chi_nhanh_den_id ? x : { ...x, chi_nhanh_den_id: mot }));
+  }, [mot]);
   const tp = useThanhPhan(sx ? ds.map((d) => d.hang) : []);
   const canTp = sx ? congTp(ds, tp) : [];
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ quan tâm phiếu trống hay không, không cần gắn lại mỗi lần thêm dòng
@@ -676,7 +686,12 @@ function Lap({
               ? await gui<DaLap>('/api/xuat-huy', { ...chung, ly_do: b.ly_do, dong })
               : await gui<DaLap>('/api/chuyen-hang', { ...chung, chi_nhanh_den_id: b.chi_nhanh_den_id, dong });
     if (!r) return;
-    bao(hoan_thanh ? `Đã hoàn thành ${r.ma}` : `Đã lưu tạm ${r.ma}`);
+    const xongRoi = datNhap
+      ? `Đã gửi đơn đặt ${r.ma}, chờ giao`
+      : loai === 'CH'
+        ? `Đã gửi ${r.ma}, chờ bên kia bấm Nhận hàng`
+        : `Đã hoàn thành ${r.ma}`;
+    bao(hoan_thanh ? xongRoi : `Đã lưu tạm ${r.ma}`);
     datKhoa(khoaNgau());
     di(`/phieu/${loai}`);
   };
@@ -705,7 +720,13 @@ function Lap({
     loai === 'XH' && !b.ly_do.trim() && 'lý do xuất',
     loai === 'CH' && !b.chi_nhanh_den_id && 'chi nhánh nhận',
     datNhap && !ncc && 'nhà cung cấp',
+    ...(!datNhap && (nhap || sx)
+      ? ds.filter((d) => coTheoDoi(d) && !d.lo?.length).map((d) => `${d.theoDoi === 'serial' ? 'serial' : 'số lô'} của ${d.ten}`)
+      : []),
   ].filter(Boolean);
+  const thieuLo = !datNhap && (nhap || sx) && ds.some((d) => coTheoDoi(d) && !d.lo?.length);
+  // Máy chủ cũng chặn, nhưng báo trước thì người nhập khỏi bấm qua hộp xác nhận rồi mới biết.
+  const noChuaRoAi = loai === 'PN' && !ncc && ds.length > 0 && b.da_tra < kq.tong;
   const nutXong = { DN: 'Gửi đơn đặt', PN: 'Nhập hàng', KK: 'Cân bằng kho', XH: 'Xuất hủy', CH: 'Chuyển hàng', SX: 'Sản xuất' }[loai];
   return (
     <main className="trang">
@@ -907,9 +928,6 @@ function Lap({
                   <O ten="Phí trả cho nhà cung cấp, cộng vào giá vốn">
                     <OSo gt={b.chi_phi} toiDa={1e11} doi={(chi_phi) => datB({ ...b, chi_phi })} />
                   </O>
-                  <O ten="Tiền xe, bốc vác trả người khác">
-                    <OSo gt={b.chi_phi_khac} toiDa={1e11} doi={(chi_phi_khac) => datB({ ...b, chi_phi_khac })} />
-                  </O>
                   <div className="cap">
                     <b>Cần trả nhà cung cấp</b>
                     <b style={{ fontSize: 20 }}>{vnd(kq.tong)}</b>
@@ -922,7 +940,6 @@ function Lap({
                       Trả đủ
                     </button>
                   </div>
-                  {(b.da_tra > 0 || b.chi_phi_khac > 0) && tra.o('Trả bằng')}
                   {b.da_tra > kq.tong ? (
                     <p className="loi">Tiền trả lớn hơn số cần trả</p>
                   ) : (
@@ -931,6 +948,10 @@ function Lap({
                       <b className={kq.tong > b.da_tra ? 'am' : ''}>{vnd(kq.tong - b.da_tra)}</b>
                     </div>
                   )}
+                  <O ten="Tiền xe, bốc vác trả người khác">
+                    <OSo gt={b.chi_phi_khac} toiDa={1e11} doi={(chi_phi_khac) => datB({ ...b, chi_phi_khac })} />
+                  </O>
+                  {(b.da_tra > 0 || b.chi_phi_khac > 0) && tra.o('Trả bằng')}
                 </>
               )}
             </>
@@ -939,15 +960,16 @@ function Lap({
             <O ten="Chuyển đến chi nhánh" bat>
               <select value={b.chi_nhanh_den_id} onChange={(e) => datB({ ...b, chi_nhanh_den_id: e.target.value })}>
                 <option value="">Chọn chi nhánh nhận</option>
-                {cn
-                  ?.filter((c) => c.hoat_dong && c.id !== layChiNhanh())
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.ten}
-                    </option>
-                  ))}
+                {nhanh.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.ten}
+                  </option>
+                ))}
               </select>
             </O>
+          )}
+          {loai === 'CH' && cn && !nhanh.length && (
+            <p className="con-thieu">Cửa hàng mới có một chi nhánh nên chưa chuyển đi đâu được. Thêm chi nhánh ở Thiết lập, mục Chi nhánh.</p>
           )}
           {loai === 'XH' && (
             <O ten="Lý do xuất" bat>
@@ -975,12 +997,13 @@ function Lap({
             <textarea value={b.ghi_chu} onChange={(e) => datB({ ...b, ghi_chu: e.target.value })} />
           </O>
           {loi && ds.length > 0 && <p className="loi">{loi}</p>}
-          {conThieu.length > 0 && (
-            <p className="con-thieu">
-              Còn thiếu: {conThieu.join(', ')}.{datNhap && !ncc && ds.length > 0 && ' Lưu tạm thì chưa cần nhà cung cấp.'}
-            </p>
-          )}
-          <button type="button" className="nut chinh" style={{ minHeight: 44 }} disabled={thieu || l.dang} onClick={() => datHoi(true)}>
+          <button
+            type="button"
+            className="nut chinh"
+            style={{ minHeight: 44 }}
+            disabled={thieu || thieuLo || noChuaRoAi || l.dang}
+            onClick={() => datHoi(true)}
+          >
             {nutXong}
           </button>
           <button
@@ -991,6 +1014,13 @@ function Lap({
           >
             Lưu tạm
           </button>
+          {/* Dưới hai nút: câu nhắc hiện hay mất thì nút không nhảy chỗ, không bấm trượt. */}
+          {conThieu.length > 0 && (
+            <p className="con-thieu">
+              Còn thiếu: {conThieu.join(', ')}.{datNhap && !ncc && ds.length > 0 && ' Lưu tạm thì chưa cần nhà cung cấp.'}
+            </p>
+          )}
+          {noChuaRoAi && <p className="con-thieu">Còn nợ tiền hàng thì phải chọn nhà cung cấp. Nếu đã trả hết, hãy bấm Trả đủ.</p>}
         </aside>
       </div>
       {khoDoi && (
@@ -1012,6 +1042,7 @@ function Lap({
       {hoi && (
         <XacNhan
           nut={nutXong!}
+          thuong={loai !== 'XH'}
           dong={() => datHoi(false)}
           lam={() => luu(true)}
           cau={
