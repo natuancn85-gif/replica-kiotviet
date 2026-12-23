@@ -1,26 +1,31 @@
-import { Plus } from 'lucide-react';
-import { useId, useState } from 'react';
+import { FileSpreadsheet, Plus } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import type { DoiTac as DoiTacChung, DongTong, MaTen, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
-import { gio, goi, gui, soLe, sua, useTai, vnd } from '../api.ts';
+import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
+import { gio, goi, gui, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, BoLoc, bao, baoLoi, type Cot, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, type Cot, Hop, O, OSo, OTim, Tab, Tich, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { KhachLaNcc } from './CanTru.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import type { NhomKhachDong } from './NhomKhach.tsx';
+import { FormDoiTac, type HoSoDoiTac, type LoaiDoiTac, TEN_DOI_TAC } from './FormDoiTac.tsx';
+import { chuoiDieuKien, docDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.tsx';
+import { NhapKhach } from './NhapKhach.tsx';
+import { HopNhomDieuKien } from './NhomDieuKien.tsx';
+import { HopNhomNcc } from './NhomNcc.tsx';
+import { GIOI_TINH, LOAI_KHACH, ngayChu, ThongTinDoiTac } from './ThongTinDoiTac.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 import { DongYZalo, HopXemDiem } from './Zalo.tsx';
 
-type Loai = 'khach' | 'ncc' | 'giao_hang';
-const TEN = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'bên giao hàng' };
+export { FormDoiTac, type HoSoDoiTac };
+
+type Loai = LoaiDoiTac;
+const TEN = TEN_DOI_TAC;
 const QUYEN_SUA = { khach: 'khach.sua', ncc: 'ncc.sua', giao_hang: 'giao_hang.sua' } as const;
 
 /** Một dòng danh sách đối tác. */
-interface DoiTacDong extends DoiTacChung {
+interface DoiTacDong extends DoiTacTrongDanhSach {
   loai: Loai;
 }
-/** Hồ sơ vừa thêm hoặc vừa sửa: chưa kèm mức giảm, bảng giá của nhóm và tổng mua. */
-export type HoSoDoiTac = Omit<DoiTacDong, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua'>;
-type FormDt = Pick<DoiTacDong, 'loai' | 'ma' | 'ten' | 'sdt' | 'dia_chi' | 'email' | 'ma_so_thue' | 'nhom' | 'ghi_chu' | 'hoat_dong' | 'no_toi_da'>;
 interface DongNo {
   stt: number;
   loai: string;
@@ -36,122 +41,6 @@ type DongDiem = { stt: number; diem: number; du_cuoi: number; ghi_chu: string; t
   | { chung_tu_id: string; ma: string }
   | { chung_tu_id: null; ma: null }
 );
-
-export function FormDoiTac({
-  loai,
-  cu,
-  tenSan = '',
-  dong,
-  xong,
-}: {
-  loai: Loai;
-  cu?: HoSoDoiTac;
-  tenSan?: string;
-  dong: () => void;
-  xong: (d: HoSoDoiTac) => void;
-}) {
-  // Ở quầy, chữ đang tìm được chuyển thẳng vào đây: toàn số thì là số điện thoại.
-  const laSo = /^[\d .+-]*\d[\d .+-]*$/.test(tenSan);
-  const [b, dat] = useState<FormDt>({
-    loai,
-    ma: cu?.ma ?? '',
-    ten: cu?.ten ?? (laSo ? '' : tenSan),
-    sdt: cu?.sdt ?? (laSo ? tenSan : ''),
-    dia_chi: cu?.dia_chi ?? '',
-    email: cu?.email ?? '',
-    ma_so_thue: cu?.ma_so_thue ?? '',
-    nhom: cu?.nhom ?? '',
-    ghi_chu: cu?.ghi_chu ?? '',
-    hoat_dong: cu?.hoat_dong ?? true,
-    no_toi_da: cu?.no_toi_da ?? 0,
-  });
-  const { data: nhom } = useTai<NhomKhachDong[]>(loai === 'khach' ? '/api/nhom-khach' : null);
-  const co = useCo();
-  const duocGiam = co('ban.giam_gia');
-  const coGiam = (n: NhomKhachDong) => Number(n.giam) > 0 || !!n.bang_gia_id;
-  const khoaNo = !!cu && !co('no.dieu_chinh');
-  const [zalo, datZalo] = useState(false);
-  const [moThem] = useState(!!(b.email || b.ma_so_thue || b.ghi_chu || b.no_toi_da));
-  const form = useId();
-  const l = useLenh();
-  const o = (k: Exclude<keyof FormDt, 'loai' | 'hoat_dong' | 'no_toi_da'>, ten: string, them: object = {}) => (
-    <O ten={ten} bat={k === 'ten'}>
-      <input value={b[k]} onChange={(e) => dat({ ...b, [k]: e.target.value })} {...them} />
-    </O>
-  );
-  const luu = () =>
-    l.chay(async () => {
-      if (!cu) {
-        const r = await gui<HoSoDoiTac>('/api/doi-tac', b);
-        bao(`Đã thêm ${b.ten}`);
-        // Khách đã thêm xong; ghi đồng ý mà hỏng thì chỉ báo, không để người dùng bấm Lưu lần nữa thành hai khách.
-        if (zalo && b.sdt.trim()) await sua(`/api/zalo/khach/${r.id}/dong-y`, { dong_y: true }).catch(baoLoi);
-        return xong(r);
-      }
-      const { hoi_lai_zalo } = await sua<{ hoi_lai_zalo: boolean }>(`/api/doi-tac/${cu.id}`, b);
-      bao(hoi_lai_zalo ? 'Đã lưu. Số điện thoại đã đổi, hãy hỏi lại khách có nhận tin Zalo không' : 'Đã lưu');
-      xong({ ...cu, ...b });
-    });
-  return (
-    <Hop
-      ten={`${cu ? 'Sửa' : 'Thêm'} ${TEN[loai]}`}
-      dong={dong}
-      duoi={
-        <button type="submit" form={form} className="nut chinh" disabled={l.dang || !b.ten.trim()}>
-          Lưu
-        </button>
-      }
-    >
-      <form id={form} className="cot" onSubmit={(e) => (e.preventDefault(), void luu())}>
-        <div className="luoi2">
-          {o('ten', 'Tên')}
-          {o('sdt', 'Số điện thoại', { inputMode: 'tel' })}
-          {o('dia_chi', 'Địa chỉ')}
-          {o('nhom', 'Nhóm', { list: 'ds-nhom' })}
-        </div>
-        {loai === 'khach' && !cu && (
-          <Tich
-            ten={`Khách đồng ý nhận tin Zalo${b.sdt.trim() ? '' : ', cần có số điện thoại'}`}
-            co={zalo && !!b.sdt.trim()}
-            khoa={!b.sdt.trim()}
-            doi={datZalo}
-          />
-        )}
-        <details className="o-nhom" open={moThem}>
-          <summary>Thêm chi tiết</summary>
-          <div className="luoi2">
-            {o('email', 'Email')}
-            {o('ma_so_thue', 'Mã số thuế')}
-            {o('ma', 'Mã', { placeholder: 'Để trống thì tự sinh' })}
-            {o('ghi_chu', 'Ghi chú')}
-            {loai === 'khach' && (
-              <O ten="Nợ tối đa, để 0 nếu không giới hạn">
-                <OSo
-                  gt={b.no_toi_da}
-                  toiDa={1e12}
-                  disabled={khoaNo}
-                  title={khoaNo ? 'Chỉ người được điều chỉnh công nợ mới đổi được hạn mức' : undefined}
-                  doi={(no_toi_da) => dat((x) => ({ ...x, no_toi_da }))}
-                />
-              </O>
-            )}
-          </div>
-        </details>
-        <datalist id="ds-nhom">
-          {nhom
-            ?.filter((n) => duocGiam || !coGiam(n))
-            .map((n) => (
-              <option key={n.id} value={n.ten} />
-            ))}
-        </datalist>
-      </form>
-      {loai === 'khach' && !duocGiam && nhom?.some(coGiam) && (
-        <p className="mo">Nhóm được giảm giá không có trong gợi ý. Muốn xếp khách vào nhóm đó hãy nhờ người có quyền giảm giá.</p>
-      )}
-      {cu && <Tich ten="Đang giao dịch" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
-    </Hop>
-  );
-}
 
 /** Bên giao hàng: nợ dương là mình phải trả phí, nợ âm là họ đang giữ tiền thu hộ. */
 function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () => void }) {
@@ -380,6 +269,7 @@ const LOAI_NO: Record<string, string> = {
   chiet_khau: 'Chiết khấu',
   thu_ho: 'Thu hộ',
   phi_giao: 'Phí giao hàng',
+  can_tru: 'Cấn trừ nợ',
   huy: 'Hủy',
 };
 
@@ -428,30 +318,10 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
         doi={datTab}
       />
       {tab === 'tt' && (
-        <div className="luoi2">
-          {[
-            ['Mã', r.ma],
-            ['Số điện thoại', r.sdt],
-            ['Địa chỉ', r.dia_chi],
-            ['Nhóm', r.nhom],
-            ['Email', r.email],
-            ['Mã số thuế', r.ma_so_thue],
-            ...(khach
-              ? [
-                  ['Nợ tối đa', r.no_toi_da ? `${vnd(r.no_toi_da)} đ` : 'Không giới hạn'],
-                  ...(Number(r.nhom_giam) ? [['Giảm theo nhóm', `${soLe(r.nhom_giam)}%`]] : []),
-                ]
-              : []),
-            ['Ghi chú', r.ghi_chu],
-            ['Ngày tạo', gio(r.tao_luc)],
-          ].map(([t, v]) => (
-            <div key={t}>
-              <span className="mo nho">{t}</span>
-              <br />
-              {v || 'Chưa có'}
-            </div>
-          ))}
+        <div className="cot">
+          <ThongTinDoiTac r={r} />
           {khach && r.sdt && <DongYZalo key={r.sdt} id={r.id} />}
+          {!giao && <KhachLaNcc r={r} lai={xong} />}
         </div>
       )}
       {['HD', 'TH', 'PN', 'TN', 'DV'].includes(tab) && (
@@ -564,23 +434,61 @@ export default function DoiTac() {
   const loai = ({ 'nha-cung-cap': 'ncc', 'giao-hang': 'giao_hang' } as Record<string, Loai>)[useParams().loai!] ?? 'khach';
   return <DanhSach key={loai} loai={loai} />;
 }
-function DanhSach({ loai }: { loai: Loai }) {
-  const co = useCo();
-  const [ts] = useSearchParams();
-  const [q, datQ] = useState('');
-  const [no, datNo] = useState(ts.get('no') === 'co' ? 'co' : '');
-  const [tt, datTt] = useState('dang_dung');
-  const [nhom, datNhom] = useState('');
-  const [them, datThem] = useState(false);
-  const [lan, datLan] = useState(0);
+/** Cột ít dùng, bật ở nút Chọn cột. `du`: người này được xem đủ hồ sơ. */
+function cotThem(khach: boolean, du: boolean): Cot<DoiTacDong>[] {
+  const chu = (ten: string, ve: (r: DoiTacDong) => string, sap?: string): Cot<DoiTacDong> => ({ ten, ve, sap, an: true });
+  const riengKhach: Cot<DoiTacDong>[] = [
+    { ten: 'Điểm', so: true, sap: 'diem', an: true, ve: (r) => vnd(r.diem), csv: (r) => r.diem, tong: (t) => vnd(t.diem) },
+    chu('Loại khách', (r) => LOAI_KHACH[r.loai_khach] ?? ''),
+    chu('Người phụ trách', (r) => r.phu_trach ?? ''),
+    ...(du
+      ? [
+          chu('Giới tính', (r) => GIOI_TINH[r.gioi_tinh] ?? ''),
+          chu('Ngày sinh', (r) => ngayChu(r.ngay_sinh), 'ngay_sinh'),
+          chu('Facebook', (r) => r.facebook),
+        ]
+      : []),
+  ];
+  return [
+    {
+      ten: khach ? 'Tổng bán' : 'Tổng mua',
+      so: true,
+      sap: 'tong_ban',
+      an: true,
+      ve: (r) => vnd(r.tong_ban),
+      csv: (r) => r.tong_ban,
+      tong: (t) => vnd(t.tong_ban),
+    },
+    { ten: 'Số ngày nợ', so: true, sap: 'so_ngay_no', an: true, ve: (r) => r.so_ngay_no ?? '', csv: (r) => r.so_ngay_no },
+    chu('Ngày giao dịch cuối', (r) => gio(r.gd_cuoi), 'gd_cuoi'),
+    ...(khach ? riengKhach : []),
+    chu('Điện thoại 2', (r) => r.sdt2),
+    chu('Địa chỉ', (r) => r.dia_chi),
+    ...(du || !khach
+      ? [
+          chu('Tỉnh, thành phố', (r) => r.khu_vuc, du ? 'khu_vuc' : undefined),
+          chu('Phường, xã', (r) => r.phuong_xa),
+          chu('Email', (r) => r.email),
+          chu('Tên công ty', (r) => r.ten_cong_ty),
+          chu('Mã số thuế', (r) => r.ma_so_thue),
+        ]
+      : []),
+    ...(du ? [chu('Số căn cước', (r) => r.cccd)] : []),
+    chu('Ghi chú', (r) => r.ghi_chu),
+    chu('Người tạo', (r) => r.nguoi_tao ?? ''),
+    chu('Ngày tạo', (r) => gio(r.tao_luc), 'tao_luc'),
+    chu('Trạng thái', (r) => (r.hoat_dong ? 'Đang giao dịch' : 'Đã ngừng')),
+  ];
+}
+
+function cotDanhSach(loai: Loai, du: boolean, dk: DieuKienKhach): Cot<DoiTacDong>[] {
   const khach = loai === 'khach';
   const giao = loai === 'giao_hang';
-  const { data: dsNhom } = useTai<MaTen[]>(khach ? '/api/nhom-khach' : null);
   const cot: Cot<DoiTacDong>[] = [
     { ten: 'Mã', sap: 'ma', ve: (r) => r.ma },
     { ten: khach ? 'Tên khách hàng' : giao ? 'Tên bên giao hàng' : 'Tên nhà cung cấp', sap: 'ten', ve: (r) => r.ten },
     { ten: 'Điện thoại', ve: (r) => r.sdt },
-    { ten: 'Nhóm', ve: (r) => r.nhom },
+    { ten: 'Nhóm', ve: (r) => [r.nhom, ...r.nhom_phu].filter(Boolean).join(', ') },
     {
       ten: khach ? 'Nợ cần thu' : giao ? 'Cần trả phí (âm là đang giữ tiền thu hộ)' : 'Nợ cần trả',
       so: true,
@@ -589,72 +497,173 @@ function DanhSach({ loai }: { loai: Loai }) {
       csv: (r) => r.no,
       tong: (t) => vnd(t.no),
     },
-    ...(giao
-      ? []
-      : [
-          {
-            ten: khach ? 'Tổng bán trừ trả' : 'Tổng mua trừ trả',
-            so: true,
-            sap: 'tong_mua',
-            ve: (r: DoiTacDong) => vnd(r.tong_mua),
-            csv: (r: DoiTacDong) => r.tong_mua,
-            tong: (t: DongTong) => vnd(t.tong_mua),
-          },
-        ]),
   ];
+  if (giao) return cot;
+  cot.push({
+    ten: khach ? 'Tổng bán trừ trả' : 'Tổng mua trừ trả',
+    so: true,
+    sap: 'tong_mua',
+    ve: (r) => vnd(r.tong_mua),
+    csv: (r) => r.tong_mua,
+    tong: (t) => vnd(t.tong_mua),
+  });
+  if (dk.mua_tu_ngay || dk.mua_den_ngay)
+    cot.push({ ten: khach ? 'Tổng bán trong khoảng ngày' : 'Tổng mua trong khoảng ngày', so: true, ve: (r) => vnd(r.ban_ky), csv: (r) => r.ban_ky });
+  return [...cot, ...cotThem(khach, du)];
+}
+
+const MUC_NO: Record<string, number> = { co: 1, lon: 1_000_000, 10: 10_000_000 };
+/** Hai cách lọc nợ là một: chọn mức có sẵn hoặc tự nhập ở Lọc thêm. */
+function OCongNo({ dk, doi }: { dk: DieuKienKhach; doi: (o: DieuKienKhach) => void }) {
+  const san = dk.no_den === undefined ? Object.keys(MUC_NO).find((k) => MUC_NO[k] === dk.no_tu) : undefined;
+  const tuNhap = !san && (dk.no_tu !== undefined || dk.no_den !== undefined);
+  return (
+    <O ten="Công nợ">
+      <select value={san ?? (tuNhap ? 'tu' : '')} onChange={(e) => doi({ no_tu: MUC_NO[e.target.value], no_den: undefined })}>
+        <option value="">Tất cả</option>
+        <option value="co">Đang còn nợ</option>
+        <option value="lon">Nợ từ 1.000.000 đ</option>
+        <option value="10">Nợ từ 10.000.000 đ</option>
+        {tuNhap && <option value="tu">Tự nhập ở Lọc thêm</option>}
+      </select>
+    </O>
+  );
+}
+
+const DUONG_NHOM = { khach: '/api/nhom-khach', ncc: '/api/nhom-ncc', giao_hang: null };
+function BoLocDoiTac({ loai, dk, dat, du, tt }: { loai: Loai; dk: DieuKienKhach; dat: (dk: DieuKienKhach) => void; du: boolean; tt: ReactNode }) {
+  const khach = loai === 'khach';
+  const duocLuu = useCo()('khuyen_mai.sua') && khach;
+  const { data: nhom } = useTai<MaTen[]>(DUONG_NHOM[loai]);
+  const { data: nhomDk, lai } = useTai<NhomDieuKien[]>(khach ? '/api/nhom-dieu-kien' : null);
+  const [luu, datLuu] = useState(false);
+  const doi = (o: DieuKienKhach) => dat(gonDieuKien({ ...dk, ...o }));
+  const chuoi = chuoiDieuKien(dk);
+  const dang = chuoi ? nhomDk?.find((n) => chuoiDieuKien(n.dieu_kien) === chuoi) : undefined;
+  const { nhom: _nhom, no_tu: _tu, no_den: _den, ...conLai } = dk;
+  const [moSan] = useState(() => !!chuoiDieuKien(conLai));
+  return (
+    <>
+      <BoLoc>
+        {!!nhom?.length && (
+          <O ten={khach ? 'Nhóm khách' : 'Nhóm nhà cung cấp'}>
+            <select value={dk.nhom ?? ''} onChange={(e) => doi({ nhom: e.target.value })}>
+              <option value="">Tất cả</option>
+              {nhom.map((n) => (
+                <option key={n.id}>{n.ten}</option>
+              ))}
+            </select>
+          </O>
+        )}
+        {khach && !!nhomDk?.length && (
+          <O ten="Nhóm theo điều kiện">
+            <select value={dang?.id ?? ''} onChange={(e) => dat(nhomDk.find((n) => n.id === e.target.value)?.dieu_kien ?? {})}>
+              <option value="">{chuoi ? 'Đang tự chọn' : 'Tất cả'}</option>
+              {nhomDk.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.ten}
+                </option>
+              ))}
+            </select>
+          </O>
+        )}
+        {loai !== 'giao_hang' && <OCongNo dk={dk} doi={doi} />}
+        {tt}
+        {loai !== 'giao_hang' && (
+          <details className="o-nhom" open={moSan || undefined}>
+            <summary>Lọc thêm</summary>
+            <div className="cot">
+              <OLocThem khach={khach} dk={dk} doi={doi} xemDu={du} />
+            </div>
+          </details>
+        )}
+        {chuoi && (
+          <div className="hang-nut">
+            <button type="button" className="nut" onClick={() => dat({})}>
+              Bỏ lọc
+            </button>
+            {duocLuu && !dang && (
+              <button type="button" className="nut" onClick={() => datLuu(true)}>
+                Lưu thành nhóm
+              </button>
+            )}
+          </div>
+        )}
+      </BoLoc>
+      {luu && <HopNhomDieuKien san={{ ten: '', dieu_kien: dk, ghi_chu: '' }} dong={() => datLuu(false)} xong={() => (datLuu(false), lai())} />}
+    </>
+  );
+}
+
+function DanhSach({ loai }: { loai: Loai }) {
+  const co = useCo();
+  const [ts] = useSearchParams();
+  const [q, datQ] = useState(ts.get('q') ?? '');
+  const [dk, datDk] = useState(() => (loai === 'giao_hang' ? {} : docDieuKien(ts)));
+  const [tt, datTt] = useState('dang_dung');
+  const [hop, datHop] = useState<null | 'them' | 'nhap' | 'nhom'>(null);
+  const [lan, datLan] = useState(0);
+  const khach = loai === 'khach';
+  const giao = loai === 'giao_hang';
+  const du = co(QUYEN_SUA[loai], 'du_lieu.xuat');
+  const duocSua = co(QUYEN_SUA[loai]);
+  const dkCho = useCho(dk);
+  const xong = () => (datHop(null), datLan((n) => n + 1));
   return (
     <main className="trang">
       <div className="tua">
         <h1>{khach ? 'Khách hàng' : giao ? 'Bên giao hàng' : 'Nhà cung cấp'}</h1>
         <OTim gt={q} doi={datQ} goiY="Tìm theo tên, mã, số điện thoại" />
-        {co(QUYEN_SUA[loai]) && (
-          <button type="button" className="nut chinh day" onClick={() => datThem(true)}>
-            <Plus size={16} />
-            Thêm {TEN[loai]}
-          </button>
+        {duocSua && (
+          <span className="hang-nut day">
+            {!giao && (
+              <button type="button" className="nut" onClick={() => datHop('nhap')}>
+                <FileSpreadsheet size={16} />
+                Nhập từ Excel
+              </button>
+            )}
+            {loai === 'ncc' && (
+              <button type="button" className="nut" onClick={() => datHop('nhom')}>
+                Nhóm nhà cung cấp
+              </button>
+            )}
+            <button type="button" className="nut chinh" onClick={() => datHop('them')}>
+              <Plus size={16} />
+              Thêm {TEN[loai]}
+            </button>
+          </span>
         )}
       </div>
       <div className="co-loc">
-        <BoLoc>
-          {khach && !!dsNhom?.length && (
-            <O ten="Nhóm khách">
-              <select value={nhom} onChange={(e) => datNhom(e.target.value)}>
-                <option value="">Tất cả</option>
-                {dsNhom.map((n) => (
-                  <option key={n.id}>{n.ten}</option>
-                ))}
+        <BoLocDoiTac
+          key={lan}
+          loai={loai}
+          dk={dk}
+          dat={datDk}
+          du={du}
+          tt={
+            <O ten="Trạng thái">
+              <select value={tt} onChange={(e) => datTt(e.target.value)}>
+                <option value="dang_dung">Đang giao dịch</option>
+                <option value="ngung">Đã ngừng</option>
+                <option value="tat_ca">Tất cả</option>
               </select>
             </O>
-          )}
-          {!giao && (
-            <O ten="Công nợ">
-              <select value={no} onChange={(e) => datNo(e.target.value)}>
-                <option value="">Tất cả</option>
-                <option value="co">Đang còn nợ</option>
-                <option value="lon">Nợ từ 1.000.000 đ</option>
-                <option value="10">Nợ từ 10.000.000 đ</option>
-              </select>
-            </O>
-          )}
-          <O ten="Trạng thái">
-            <select value={tt} onChange={(e) => datTt(e.target.value)}>
-              <option value="dang_dung">Đang giao dịch</option>
-              <option value="ngung">Đã ngừng</option>
-              <option value="tat_ca">Tất cả</option>
-            </select>
-          </O>
-        </BoLoc>
+          }
+        />
         <Bang<DoiTacDong>
           url="/api/doi-tac"
-          loc={{ loai, nhom, q: useCho(q), no_tu: { co: 1, lon: 1_000_000, 10: 10_000_000 }[no], trang_thai: tt }}
-          cot={cot}
+          loc={{ loai, q: useCho(q), ...dkCho, trang_thai: tt }}
+          cot={cotDanhSach(loai, du, dk)}
           lamMoi={lan}
           file={khach ? 'khach-hang' : giao ? 'ben-giao-hang' : 'nha-cung-cap'}
           rong={`Chưa có ${TEN[loai]} nào ở đây. Bấm nút Thêm ở góc trên. Đang tìm hay lọc thì bỏ bớt điều kiện`}
           chiTiet={(r, lai) => <ChiTiet r={r} lai={lai} />}
         />
       </div>
-      {them && <FormDoiTac loai={loai} dong={() => datThem(false)} xong={() => (datThem(false), datLan(lan + 1))} />}
+      {hop === 'them' && <FormDoiTac loai={loai} dong={() => datHop(null)} xong={xong} />}
+      {hop === 'nhap' && !giao && <NhapKhach loai={loai} dong={() => datHop(null)} xong={xong} />}
+      {hop === 'nhom' && <HopNhomNcc dong={xong} />}
     </main>
   );
 }

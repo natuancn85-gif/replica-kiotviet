@@ -114,6 +114,11 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
     }
   });
+  // Một người vừa là khách vừa là nhà cung cấp, đã cấn trừ nợ hai bên.
+  beforeAll(async () => {
+    await chu.post(`/api/doi-tac/${b.n.khach}/cung-la`, { ncc_id: b.n.ncc });
+    await chu.post(`/api/doi-tac/${b.n.khach}/can-tru`, { so_tien: 50 });
+  });
   afterAll(() => m.don());
   const canh = async () =>
     (await m.db.q(`select mo_ta from su_kien where loai in ('doi_soat_lech', 'nhat_ky_sai') order by thoi_gian`)).map((r) => r.mo_ta as string);
@@ -128,6 +133,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     no_giao_hang: [`update doi_tac set no = no + 1 where loai = 'giao_hang'`, `update doi_tac set no = no - 1 where loai = 'giao_hang'`],
     quy_chung_tu: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'ban_hang'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'ban_hang'`],
     quy_no: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'thu_no'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'thu_no'`],
+    can_tru: [`update so_no s set so_tien = s.so_tien + 1 from doi_tac d where d.id = s.doi_tac_id and d.loai = 'ncc' and s.loai = 'can_tru'`, `update so_no s set so_tien = s.so_tien - 1 from doi_tac d where d.id = s.doi_tac_id and d.loai = 'ncc' and s.loai = 'can_tru'`],
     coc: [`update chung_tu set coc_con = coc_con + 1 where loai = 'DH'`, `update chung_tu set coc_con = coc_con - 1 where loai = 'DH'`],
     no_dich_vu: [`update chung_tu set tong = tong + 1 where loai = 'DV'`, `update chung_tu set tong = tong - 1 where loai = 'DV'`],
     chuyen_quy: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'chuyen_quy' and chieu = 'thu'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'chuyen_quy' and chieu = 'thu'`],

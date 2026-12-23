@@ -66,11 +66,16 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
       if (!d || d.chi_nhanh_id !== x.cn || d.loai !== 'khach') throw new Loi(404, 'Không thấy khách ở chi nhánh này');
       if (d.no) throw vuong('Khách còn công nợ nên chưa xóa được. Hãy thu hoặc điều chỉnh nợ về 0 trước');
       await t.q(
-        `update doi_tac set ten = 'Khách đã xóa', ten_tim = lower(ma), sdt = '', dia_chi = '', email = '', ma_so_thue = '', nhom = '', ghi_chu = '', hoat_dong = false where id = $1`,
+        `update doi_tac set ten = 'Khách đã xóa', ten_tim = lower(ma), sdt = '', dia_chi = '', email = '', ma_so_thue = '', nhom = '', ghi_chu = '', hoat_dong = false,
+           sdt2 = '', ngay_sinh = null, gioi_tinh = '', facebook = '', khu_vuc = '', phuong_xa = '', loai_khach = 'ca_nhan', ten_cong_ty = '', cccd = '', anh = '', phu_trach_id = null,
+           nhom_phu = '{}', xuat_hd = '{}', dia_chi_khac = '[]', cung_la_id = null where id = $1`,
         [id],
       );
+      // Câu trả lời của lệnh thêm khách được giữ vài ngày để chống ghi trùng, trong đó có cả hồ sơ.
+      await t.q(`delete from lenh_da_ghi where ket_qua->>'id' = $1`, [id]);
+      await t.q(`update chung_tu set giao_dat = null where doi_tac_id = $1 and giao_dat is not null`, [id]);
       await t.q(
-        `update giao_hang set nguoi_nhan = 'Khách đã xóa', sdt = '', dia_chi = '', ghi_chu = '' where chung_tu_id in (select id from chung_tu where doi_tac_id = $1)`,
+        `update giao_hang set nguoi_nhan = 'Khách đã xóa', sdt = '', dia_chi = '', khu_vuc = '', phuong_xa = '', ghi_chu = '' where chung_tu_id in (select id from chung_tu where doi_tac_id = $1)`,
         [id],
       );
       // Nơi giao ghi sẵn trên đơn đặt hàng.
@@ -84,8 +89,8 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
            or exists (select 1 from chung_tu c where c.doi_tac_id = $1 and (
              strpos(upper(regexp_replace(v.noi_dung, '\\s', '', 'g')), 'SQ' || upper(left(c.khoa_lap::text, 8))) > 0
              or upper(v.noi_dung) ~ ('(^|[^A-Z0-9])' || c.ma || '([^0-9]|$)')))
-           or (length($2) >= 9 and strpos(regexp_replace(v.noi_dung, '\\D', '', 'g'), $2) > 0))`,
-        [id, String(d.sdt).replace(/\D/g, '')],
+           or exists (select 1 from unnest($2::text[]) s where length(s) >= 9 and strpos(regexp_replace(v.noi_dung, '\\D', '', 'g'), s) > 0))`,
+        [id, [d.sdt, d.sdt2].map((s) => String(s).replace(/\D/g, ''))],
       );
       await nhatKy(t, x, 'doi_tac', `Xóa dữ liệu cá nhân của ${d.ma} theo yêu cầu của khách`);
     });

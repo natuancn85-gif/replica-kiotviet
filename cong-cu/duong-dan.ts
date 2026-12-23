@@ -77,6 +77,8 @@ export function sinhTaiLieu(): string {
     'server/lo.ts',
     'server/dich-vu.ts',
     'server/thu-chi.ts',
+    'server/ho-so.ts',
+    'server/loc-ho-so.ts',
   ];
   const khai = gomKhai([...duong, ...khac]);
   const tim = (p: string, ten: string) => khai.get(`${p}:${ten}`) ?? khac.map((k) => khai.get(`${k}:${ten}`)).find(Boolean);

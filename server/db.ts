@@ -19,7 +19,10 @@ export type BangDong = Omit<DongPhieu, 'gia_tri_von' | 'ma' | 'ten' | 'loai_hang
 /** Dòng của bảng phieu_quy. */
 export type BangQuy = NgayGio<Omit<PhieuQuy, 'tai_khoan' | 'ma_chung_tu' | 'nguoi_tao'>, 'thoi_gian'>;
 /** Dòng của bảng doi_tac. */
-export type BangDoiTac = NgayGio<Omit<DoiTac, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua'>, 'tao_luc'> & { ten_tim: string };
+export type BangDoiTac = NgayGio<Omit<DoiTac, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua' | 'co_anh' | 'anh_ban'>, 'tao_luc' | 'ngay_sinh'> & {
+  ten_tim: string;
+  anh: string;
+};
 export interface Tx {
   q<T = Dong>(sql: string, thamSo?: unknown[]): Promise<T[]>;
 }

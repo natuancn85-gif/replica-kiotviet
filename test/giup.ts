@@ -110,6 +110,7 @@ export async function dung(ch: Partial<CauHinh> = {}, zalo?: GoiMang) {
       return x.body;
     };
     return {
+      cookie: ck,
       thu,
       get: (u: string) => ok('GET', u),
       post: (u: string, b: unknown = {}) => ok('POST', u, b),
@@ -161,6 +162,9 @@ export async function kiemSo(db: Db) {
   );
   await rong(
     `select * from (select so_tien, du_cuoi, lag(du_cuoi,1,0::bigint) over (partition by doi_tac_id order by stt) truoc from so_no) x where truoc + so_tien <> du_cuoi`,
+  );
+  await rong(
+    `select s.ma from so_no s join doi_tac d on d.id = s.doi_tac_id where s.loai = 'can_tru' group by s.ma having count(*) <> 2 or sum(s.so_tien) filter (where d.loai = 'khach') is distinct from sum(s.so_tien) filter (where d.loai = 'ncc')`,
   );
   await rong(
     `select c.ma from chung_tu c join chung_tu_dong d on d.chung_tu_id = c.id where c.loai in ('HD','PN') group by c.id having sum(d.giam_phan_bo) <> c.giam_gia or sum(d.thanh_tien) - c.giam_gia + c.phu_phi <> c.tong`,

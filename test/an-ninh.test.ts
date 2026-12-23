@@ -456,10 +456,12 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     for (const { t } of await m.db.q<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'public'`))
       expect(await m.db.q(`select x::text as x from ${t} x where x::text ~ 'Trần Văn Quên|0987000111|Ngõ Xóa Tên' limit 1`), t).toEqual([]);
     expect((await chu.get(`/api/chung-tu/${hd.id}`)).tong).toBe(1000);
-    // Phần mềm không có ô nào để nhập số căn cước.
+    // Số căn cước chỉ nằm ở hồ sơ khách, nhà cung cấp và nhân viên; thêm ở bảng khác phải xem lại cách giấu và cách xóa.
     expect(
-      await m.db.q(`select column_name from information_schema.columns where table_schema = 'public' and column_name ~ 'cccd|cmnd|can_cuoc'`),
-    ).toEqual([]);
+      await m.db.q(
+        `select table_name as t from information_schema.columns where table_schema = 'public' and column_name ~ 'cccd|cmnd|can_cuoc' order by 1`,
+      ),
+    ).toEqual([{ t: 'doi_tac' }, { t: 'nhan_vien' }]);
   });
   it('1.17 1.30 nhật ký nối băm: hủy hóa đơn, đổi giá, đổi quyền đều có người và giờ; sửa tay, xóa giữa, xóa cuối đều bị phát hiện', async () => {
     const chu = await m.vao('chu');
@@ -513,7 +515,7 @@ describe('dữ liệu cá nhân và nhật ký', () => {
 
 it('1.11 không câu SQL nào ghép thẳng dữ liệu người gửi: mọi chỗ ghép chuỗi trong SQL đều nằm trong danh sách đã xem', () => {
   // Bắt mọi ${...} nằm trong chuỗi SQL. Biến được phép là mảnh câu do mã tự viết, không bao giờ là giá trị.
-  const DUOC = /^([A-Z_]+$|k\.(sql|cot|tu|nhom|chiHang)\b|soBanDen\(l\)$|nen$|noi$|theo$|theo === '1'|gh$|[qhps]\.sql|gh\.sql|am\.sql|c\.req\.query\('tat_ca'\) \? ''|b\.loai$|tu(\.replace\([^)]*\))?|l\.sql|l2?\.sql|sx|mua|sql|trang\(c\)|bang|b\.ma|loai|ban\[[01]\]|CN\([^)]*\)|c\.sql|k\.(join|map)\(.*|Object\.keys\(.*|cot|dk|nen\(\)\.sql|t\.sql|x\.sql)/s; // biome-ignore format: gọn
+  const DUOC = /^([A-Z_]+$|k\.(sql|cot|tu|nhom|chiHang)\b|soBanDen\(l\)$|nen$|noi$|theo$|theo === '1'|gh$|[qhps]\.sql|gh\.sql|am\.sql|c\.req\.query\('tat_ca'\) \? ''|b\.loai$|tu(\.replace\([^)]*\))?|l\.sql|l2?\.sql|sx|mua|sql|trang\(c\)|bang|b\.ma|loai|ban\[[01]\]|CN\([^)]*\)|c\.sql|k\.(join|map)\(.*|Object\.keys\(.*|cot|dk|nen\(\)\.sql|t\.sql|x\.sql|phieu\(ban\)$|benKia$)/s; // biome-ignore format: gọn
   const la: string[] = [];
   for (const f of readdirSync('server', { recursive: true }) as string[]) {
     if (!f.endsWith('.ts')) continue;

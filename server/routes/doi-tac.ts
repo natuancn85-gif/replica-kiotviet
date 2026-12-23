@@ -3,69 +3,44 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import type { BangDoiTac, Tx } from '../db.ts';
+import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
+import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, cheSdt, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
-import { ghiNo, ghiQuy, layMa } from '../so-cai.ts';
-import { xemKhach } from '../xem-khach.ts';
-import { doiSoKhach } from '../zalo.ts';
-import { body, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
+import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { ghiNo, ghiQuy } from '../so-cai.ts';
+import { body, type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
-const zLoai = z.enum(['khach', 'ncc', 'giao_hang']);
-const TEN_LOAI = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'đối tác giao hàng' };
-const MA_LOAI = { khach: 'KH', ncc: 'NCC', giao_hang: 'GH' };
 const chu = z.string().trim().max(300).default('');
-const zDt = z.object({
-  loai: zLoai,
-  ma: z.string().trim().max(40).default(''),
-  ten: z.string().trim().min(1, 'Chưa nhập tên').max(200),
-  sdt: z
-    .string()
-    .trim()
-    .max(20)
-    .regex(/^[0-9+ .-]*$/, 'Số điện thoại chỉ gồm số')
-    .default('')
-    .transform((s) => s.replace(/[ .-]/g, '')),
-  dia_chi: chu,
-  email: chu,
-  ma_so_thue: chu,
-  nhom: chu,
-  ghi_chu: chu,
-  no_toi_da: zTien.default(0),
-});
 const zPt = z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat');
 
-const quyenSua = (loai: string): Quyen => (loai === 'khach' ? 'khach.sua' : loai === 'ncc' ? 'ncc.sua' : 'giao_hang.sua');
 const quyenNo = (loai: string): Quyen => (loai === 'khach' ? 'khach.no' : loai === 'ncc' ? 'ncc.sua' : 'giao_hang.sua');
-function canXem(x: NguCanh, loai: string) {
-  const du: Quyen[] =
-    loai === 'khach' ? ['khach.sua', 'khach.no', 'ban.tao'] : loai === 'ncc' ? ['ncc.sua', 'nhap.tao'] : ['giao_hang.sua', 'ban.tao'];
-  if (!du.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem danh sách này');
-}
 
-/** Hồ sơ gửi ra màn hình: che số điện thoại, và bỏ cột dùng để tìm vì trong đó có cả số điện thoại đầy đủ. */
-const hoSo = async (x: NguCanh, ds: BangDoiTac[]) => {
-  const bo = ds.map(({ ten_tim: _tim, ...d }) => d);
-  // Nhà cung cấp, bên giao hàng không tính vào mức xem khách mỗi ngày.
-  return bo[0]?.loai === 'khach' ? xemKhach(x, bo, (d) => d.id) : bo.map((d) => ({ ...d, sdt: cheSdt(x, d.sdt) }));
-};
-
-async function khoaDoiTac(t: Tx, x: NguCanh, id: string) {
-  const [d] = await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [id]);
-  if (!d || d.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
-  return d;
-}
-
-/** Gõ tên nhóm mới ở form khách thì tạo luôn nhóm. */
-const themNhom = (t: Tx, b: { loai: string; nhom: string }) =>
-  b.loai === 'khach' && b.nhom ? t.q('insert into nhom_khach (ten) values ($1) on conflict do nothing', [b.nhom]) : undefined;
-
-/** Nhóm có giảm giá hoặc bảng giá riêng thì xếp khách vào nhóm cũng là cho giảm giá. */
-async function canXepNhom(t: Tx, x: NguCanh, b: { loai: string; nhom: string }) {
-  if (b.loai !== 'khach' || !b.nhom || co(x, 'ban.giam_gia')) return;
-  if ((await t.q('select 1 from nhom_khach where ten = $1 and (giam > 0 or bang_gia_id is not null)', [b.nhom])).length)
-    throw new Loi(403, `Nhóm ${b.nhom} được giảm giá. Cần người có quyền giảm giá xếp khách vào nhóm này`);
-}
+/** Đọc bộ lọc từ địa chỉ; ô để trống coi như không lọc. */
+const docDieuKien = (c: C) =>
+  zDieuKien.parse({
+    nhom: c.req.query('nhom') || undefined,
+    no_tu: c.req.query('no_tu') || undefined,
+    no_den: c.req.query('no_den') || undefined,
+    ngay_no_tu: c.req.query('ngay_no_tu') || undefined,
+    ngay_no_den: c.req.query('ngay_no_den') || undefined,
+    mua_tu: c.req.query('mua_tu') || undefined,
+    mua_den: c.req.query('mua_den') || undefined,
+    mua_tu_ngay: c.req.query('mua_tu_ngay') || undefined,
+    mua_den_ngay: c.req.query('mua_den_ngay') || undefined,
+    tao_tu: c.req.query('tao_tu') || undefined,
+    tao_den: c.req.query('tao_den') || undefined,
+    gd_tu: c.req.query('gd_tu') || undefined,
+    gd_den: c.req.query('gd_den') || undefined,
+    nguoi_tao: c.req.query('nguoi_tao') || undefined,
+    phu_trach: c.req.query('phu_trach') || undefined,
+    loai_khach: c.req.query('loai_khach') || undefined,
+    gioi_tinh: c.req.query('gioi_tinh') || undefined,
+    sinh_nhat: c.req.query('sinh_nhat') || undefined,
+    khu_vuc: c.req.query('khu_vuc') || undefined,
+    mua_trong_ngay: c.req.query('mua_trong_ngay') || undefined,
+    vang_ngay: c.req.query('vang_ngay') || undefined,
+    moi_trong_ngay: c.req.query('moi_trong_ngay') || undefined,
+  });
 
 /** Bên giao hàng: số dương là mình trả phí, số âm là họ nộp tiền thu hộ. */
 const quyetToanGiao = (
@@ -116,72 +91,95 @@ export function routeDoiTac(app: Hono<Bien>) {
     const loai = zLoai.parse(c.req.query('loai'));
     canXem(x, loai);
     const l = new Loc().them('d.loai = ? and d.chi_nhanh_id = ?', loai, x.cn);
+    const du = xemDu(x, loai);
     const q = boDau(c.req.query('q') ?? '');
-    if (q) l.them('d.ten_tim like all (?::text[])', tuTim(q));
-    if (c.req.query('no_tu')) l.them('d.no >= ?', z.coerce.number().int().parse(c.req.query('no_tu')));
-    if (c.req.query('no_den')) l.them('d.no <= ?', z.coerce.number().int().parse(c.req.query('no_den')));
-    if (c.req.query('nhom')) l.them('d.nhom = ?', c.req.query('nhom'));
+    // Số căn cước phải gõ đủ mới ra, và chỉ ra với người được xem ô đó.
+    if (q && du) l.them(`d.ten_tim like all (?::text[]) or (d.cccd <> '' and d.cccd = ?)`, tuTim(q), q);
+    else if (q) l.them('d.ten_tim like all (?::text[])', tuTim(q));
+    const dk = docDieuKien(c);
+    locHoSo(l, loai, dk, du);
+    const id = c.req.query('id');
+    if (id) l.them('d.id = ?', zId.parse(id));
     const tt = c.req.query('trang_thai') ?? 'dang_dung';
     if (tt !== 'tat_ca') l.them('d.hoat_dong = ?', tt === 'dang_dung');
-    const ban = loai === 'khach' ? ['HD', 'TH'] : ['PN', 'TN'];
-    const mua = `(select coalesce(sum(case when c.loai = '${ban[0]}' then c.tong else -c.tong end), 0)::bigint from chung_tu c where c.doi_tac_id = d.id and c.loai in ('${ban[0]}','${ban[1]}') and c.trang_thai = 'hoan_thanh')`;
     // Ô tìm ở quầy chỉ bày 10 người. Nếu chỉ xếp theo ngày tạo thì gõ đủ cả tên mà người cần tìm vẫn có thể bị khuất,
     // vì mã của nhiều người khác cũng chứa các chữ số đó. Người khớp đúng mã, số điện thoại, tên phải đứng đầu.
     const n = l.ts.length;
-    const khop = q ? `(lower(d.ma) = $${n + 1} or d.sdt = $${n + 1}) desc, (d.ten_tim like $${n + 2}) desc, ` : '';
-    const sx = sapXep(c, { ten: 'd.ten_tim', ma: 'd.ma', no: 'd.no', tong_mua: mua }, `${khop}d.tao_luc desc, d.id`);
+    const khop = q ? `(lower(d.ma) = $${n + 1} or d.sdt = $${n + 1} or d.sdt2 = $${n + 1}) desc, (d.ten_tim like $${n + 2}) desc, ` : '';
+    const sx = sapXep(
+      c,
+      {
+        ten: 'd.ten_tim',
+        ma: 'd.ma',
+        no: 'd.no',
+        diem: 'd.diem',
+        nhom: `nullif(d.nhom, '')`,
+        tao_luc: 'd.tao_luc',
+        ...cotTinh(loai),
+        ...(du ? { ngay_sinh: 'd.ngay_sinh', khu_vuc: `nullif(d.khu_vuc, '')` } : {}),
+      },
+      `${khop}d.tao_luc desc, d.id`,
+    );
     const tsKhop = q ? [q, `${q.replace(/[\\%_]/g, '\\$&')}%`] : [];
-    const dong = await x.db.q<BangDoiTac>(
-      `select d.*, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, ${mua} as tong_mua from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
+    const dong = await x.db.q<DongHoSo & { nhom_giam: string | null; nhom_bang_gia: string | null }>(
+      `select ${cotHoSo('d')}, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
       [...l.ts, ...tsKhop],
     );
-    const [s] = await x.db.q<{ tong_so: number; no: number; tong_mua: number }>(
-      `select count(*)::int as tong_so, coalesce(sum(d.no),0)::bigint as no, coalesce(sum(${mua}),0)::bigint as tong_mua from doi_tac d ${l.sql}`,
+    const tinh = await oTinh(
+      x.db,
+      x,
+      loai,
+      dong.map((d) => d.id),
+      dk,
+    );
+    const [s] = await x.db.q<{ tong_so: number; no: number; diem: number }>(
+      `select count(*)::int as tong_so, coalesce(sum(d.no),0)::bigint as no, coalesce(sum(d.diem),0)::bigint as diem from doi_tac d ${l.sql}`,
       l.ts,
     );
-    return c.json({ dong: await hoSo(x, dong), tong_so: s!.tong_so, tong: { no: s!.no, tong_mua: s!.tong_mua } });
+    const ban = loai === 'khach' ? ['HD', 'TH'] : ['PN', 'TN'];
+    const [m] = await x.db.q<{ tong_mua: number; tong_ban: number }>(
+      `select coalesce(sum(case when c.loai = '${ban[0]}' then c.tong else -c.tong end), 0)::bigint as tong_mua, coalesce(sum(c.tong) filter (where c.loai = '${ban[0]}'), 0)::bigint as tong_ban
+         from chung_tu c where c.loai in ('${ban[0]}','${ban[1]}') and c.trang_thai = 'hoan_thanh' and c.doi_tac_id in (select d.id from doi_tac d ${l.sql})`,
+      l.ts,
+    );
+    return c.json({
+      dong: (await hoSo(x, dong)).map((d) => ({ ...d, ...tinh.get(d.id) })),
+      tong_so: s!.tong_so,
+      tong: { no: s!.no, diem: s!.diem, ...m },
+    });
   });
 
   app.post('/api/doi-tac', async (c) => {
     const x = c.get('ctx');
-    const b = await body(c, zDt);
+    const b = await body(c, zHoSo);
     can(x, quyenSua(b.loai));
     return c.json(
       await motLan(x, async (t) => {
-        await canXepNhom(t, x, b);
-        const ma = b.ma || (await layMa(t, MA_LOAI[b.loai]));
-        const [d] = await t.q<BangDoiTac>(
-          `insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim, sdt, dia_chi, email, ma_so_thue, nhom, ghi_chu, no_toi_da)
-          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
-          [b.loai, x.cn, ma, b.ten, boDau(`${b.ten} ${ma} ${b.sdt}`), b.sdt, b.dia_chi, b.email, b.ma_so_thue, b.nhom, b.ghi_chu, b.no_toi_da],
-        );
-        await themNhom(t, b);
+        const { id, ma } = await luuHoSo(t, x, b);
         await nhatKy(t, x, 'doi_tac', `Thêm ${TEN_LOAI[b.loai]} ${ma}`);
-        return d!;
+        return (await t.q<DongHoSo>(`select ${cotHoSo('d')} from doi_tac d where d.id = $1`, [id]))[0]!;
       }),
     );
   });
 
   app.put('/api/doi-tac/:id', async (c) => {
     const x = c.get('ctx');
-    const b = await body(c, zDt.extend({ hoat_dong: z.boolean().default(true) }));
+    const b = await body(c, zHoSo.extend({ hoat_dong: z.boolean().default(true) }));
     can(x, quyenSua(b.loai));
     const hoiLai = await motLan(x, async (t) => {
-      const d = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
-      if (d.loai !== b.loai) throw new Loi(400, 'Sai loại đối tác');
-      if (!b.hoat_dong && d.no !== 0) throw vuong('Còn công nợ nên chưa ngừng được');
-      if (b.nhom !== d.nhom) await canXepNhom(t, x, b);
-      if (b.no_toi_da !== d.no_toi_da && d.loai === 'khach')
+      const cu = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
+      if (cu.loai !== b.loai) throw new Loi(400, 'Sai loại đối tác');
+      if (!b.hoat_dong && cu.no !== 0) throw vuong('Còn công nợ nên chưa ngừng được');
+      if (b.no_toi_da !== cu.no_toi_da && cu.loai === 'khach')
         can(x, 'no.dieu_chinh', 'Bạn không có quyền đổi hạn mức nợ của khách. Hãy nhờ người quản lý');
-      const ma = b.ma || d.ma;
-      await t.q(
-        'update doi_tac set ma=$2, ten=$3, ten_tim=$4, sdt=$5, dia_chi=$6, email=$7, ma_so_thue=$8, nhom=$9, ghi_chu=$10, hoat_dong=$11, no_toi_da=$12 where id=$1',
-        [d.id, ma, b.ten, boDau(`${b.ten} ${ma} ${b.sdt}`), b.sdt, b.dia_chi, b.email, b.ma_so_thue, b.nhom, b.ghi_chu, b.hoat_dong, b.no_toi_da],
+      const { ma, hoiLaiZalo } = await luuHoSo(t, x, b, { cu, hoatDong: b.hoat_dong });
+      await nhatKy(
+        t,
+        x,
+        'doi_tac',
+        `Sửa ${TEN_LOAI[b.loai]} ${ma}${hoiLaiZalo ? '. Đổi số điện thoại nên phải hỏi lại khách có nhận tin Zalo không' : ''}`,
       );
-      await themNhom(t, b);
-      const hoi = await doiSoKhach(t, d.id, d.sdt, b.sdt);
-      await nhatKy(t, x, 'doi_tac', `Sửa ${TEN_LOAI[b.loai]} ${ma}${hoi ? '. Đổi số điện thoại nên phải hỏi lại khách có nhận tin Zalo không' : ''}`);
-      return hoi;
+      return hoiLaiZalo;
     });
     return c.json({ ok: true, hoi_lai_zalo: hoiLai });
   });
@@ -205,7 +203,7 @@ export function routeDoiTac(app: Hono<Bien>) {
   app.get('/api/doi-tac/:id/so-no', async (c) => {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
-    const [d] = await x.db.q<BangDoiTac>('select * from doi_tac where id = $1 and chi_nhanh_id = $2', [id, x.cn]);
+    const [d] = await x.db.q<DongHoSo>(`select ${cotHoSo('d')} from doi_tac d where d.id = $1 and d.chi_nhanh_id = $2`, [id, x.cn]);
     if (!d) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
     if (!co(x, quyenSua(d.loai))) can(x, quyenNo(d.loai));
     const dong = await x.db.q(
@@ -306,7 +304,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       await c
         .get('ctx')
         .db.q(
-          `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and d.nhom = n.ten and d.chi_nhanh_id = $1) as so_khach from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
+          `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and (d.nhom = n.ten or n.ten = any(d.nhom_phu)) and d.chi_nhanh_id = $1) as so_khach from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
           [c.get('ctx').cn],
         ),
     ),
@@ -351,7 +349,14 @@ export function routeDoiTac(app: Hono<Bien>) {
         b.mua_tu,
         b.ghi_chu,
       ]);
-      if (cu.ten !== b.ten) await t.q(`update doi_tac set nhom = $2 where loai = 'khach' and nhom = $1`, [cu.ten, b.ten]);
+      if (cu.ten !== b.ten) {
+        await t.q(`update doi_tac set nhom = $2 where loai = 'khach' and nhom = $1`, [cu.ten, b.ten]);
+        await t.q(`update nhom_dieu_kien set dieu_kien = jsonb_set(dieu_kien, '{nhom}', to_jsonb($2::text)) where dieu_kien->>'nhom' = $1`, [
+          cu.ten,
+          b.ten,
+        ]);
+        await t.q(`update doi_tac set nhom_phu = array_replace(nhom_phu, $1, $2) where loai = 'khach' and $1 = any(nhom_phu)`, [cu.ten, b.ten]);
+      }
       await nhatKy(t, x, 'doi_tac', `Sửa nhóm khách ${b.ten}, giảm ${b.giam}%`);
     });
     return c.json({ ok: true });
@@ -363,6 +368,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       const [r] = await t.q('delete from nhom_khach where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
       if (!r) throw new Loi(404, 'Không thấy nhóm này');
       await t.q(`update doi_tac set nhom = '' where loai = 'khach' and nhom = $1`, [r.ten]);
+      await t.q(`update doi_tac set nhom_phu = array_remove(nhom_phu, $1) where loai = 'khach' and $1 = any(nhom_phu)`, [r.ten]);
       await nhatKy(t, x, 'doi_tac', `Xóa nhóm khách ${r.ten}`);
     });
     return c.json({ ok: true });
