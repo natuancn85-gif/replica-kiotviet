@@ -6,19 +6,33 @@ import { Loi, sai } from './loi.ts';
 import type { NguCanh } from './ngu-canh.ts';
 import { ghiDiem, tinhLaiDiem } from './so-cai.ts';
 
+/** Tìm một người dùng và xem người đó còn làm ở chi nhánh này không. Không thấy thì báo theo tên ô đang chọn. */
+async function timNguoi(t: Tx, c: NguCanh, id: string, o: string) {
+  const [n] = await t.q<{ ten: string; dang_lam: boolean }>(
+    `select n.ten, n.hoat_dong and (n.vai_tro = 'chu' or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = $2)) as dang_lam
+       from nguoi_dung n where n.id = $1`,
+    [id, c.cn],
+  );
+  if (!n) throw sai(`Không thấy ${o} này. Hãy chọn lại ${o}`);
+  return n;
+}
+
 /**
  * Doanh số ghi cho ai: phải là người đang làm ở chi nhánh này. Sửa hóa đơn thì giữ được người bán cũ dù đã nghỉ;
  * hóa đơn mất mạng gửi lên muộn cũng vậy, vì lúc bán người đó còn làm.
  */
 export async function nguoiBan(t: Tx, c: NguCanh, id: string | null | undefined, o: { cu?: string | null; matMang?: boolean } = {}) {
   if (!id || id === c.nd.id || id === o.cu) return id || c.nd.id;
-  const [n] = await t.q<{ ten: string; dang_lam: boolean }>(
-    `select n.ten, n.hoat_dong and (n.vai_tro = 'chu' or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = $2)) as dang_lam
-       from nguoi_dung n where n.id = $1`,
-    [id, c.cn],
-  );
-  if (!n) throw sai('Không thấy người bán này. Hãy chọn lại người bán');
+  const n = await timNguoi(t, c, id, 'người bán');
   if (!n.dang_lam && !o.matMang) throw sai(`${n.ten} không còn làm ở chi nhánh này. Hãy chọn người bán khác`);
+  return id;
+}
+
+/** Người nhập, đặt, trả, xuất, kiểm: chỉ để ghi nhận, không tính doanh số. Trống là người lập. Phiếu tạm giữ được người đã chọn dù nay đã nghỉ. */
+export async function nguoiLam(t: Tx, c: NguCanh, id: string | null | undefined, cu?: string | null) {
+  if (!id || id === c.nd.id || id === cu) return id || null;
+  const n = await timNguoi(t, c, id, 'người làm phiếu');
+  if (!n.dang_lam) throw sai(`${n.ten} không còn làm ở chi nhánh này. Hãy chọn người khác`);
   return id;
 }
 

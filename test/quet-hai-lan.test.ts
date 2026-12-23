@@ -29,7 +29,7 @@ async function dauVan() {
 const khac = (a: Record<string, string>, c: Record<string, string>) => Object.keys(c).filter((k) => a[k] !== c[k]);
 
 /** Lệnh đọc dùng POST vì danh sách gửi lên dài. */
-const CHI_DOC = ['POST /api/hang-hoa/don-vi'];
+const CHI_DOC = ['POST /api/hang-hoa/don-vi', 'POST /api/phieu/hang'];
 /** Lệnh về chính mật khẩu của mình: không đi qua khóa chống lặp vì phải kiểm lại mật khẩu mỗi lần; làm hai lần kết quả vẫn thế. */
 const TU_LAP = /^POST \/api\/(doi-mat-khau|toi\/)/;
 /** Mã đặt lại mật khẩu, khóa kết nối không được cất lại để trả lần hai. Gửi lại thì sinh mã mới và mã cũ hết hiệu lực. */

@@ -4,7 +4,7 @@ import { chiaTron, docThapPhan, ghiThapPhan, nghin } from '../shared/tinh.ts';
 import type { BangChungTu, BangDoiTac, Tx } from './db.ts';
 import type { HangLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
-import { can, motLan, type NguCanh, nhatKy } from './ngu-canh.ts';
+import { can, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
 import { type BangTon, ghiKho, layMa } from './so-cai.ts';
 
 const TIEN_MAX = 1_000_000_000_000;
@@ -34,6 +34,30 @@ export const zDong = z.object({
 });
 export const zDongBan = zDong.extend({ lo: zLoXuat, bao_hanh: z.number().int().min(0).max(240).nullish() });
 export const zTra = z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']), tai_khoan_id: zId.nullish(), so_tien: zTien });
+/** Khoản thu thêm của khách, phí trả nhà cung cấp, phí trả người khác: tên từng khoản của một ô tiền trên phiếu. */
+export const zKhoanPhu = z
+  .array(
+    z.object({
+      ten: z.string().trim().min(1, 'Khoản thu, chi phí chưa có tên').max(100),
+      so_tien: zTien,
+      loai: z.enum(['thu_khac', 'chi_phi_ncc', 'chi_phi_khac']),
+    }),
+  )
+  .max(20)
+  .default([]);
+export type LoaiKhoan = z.infer<typeof zKhoanPhu>[number]['loai'];
+const TEN_KHOAN: Record<LoaiKhoan, string> = { thu_khac: 'thu khác', chi_phi_ncc: 'chi phí trả nhà cung cấp', chi_phi_khac: 'chi phí khác' };
+/** Tiền chỉ tính theo ô tổng. Có ghi tên từng khoản thì cộng lại phải đúng bằng ô đó. */
+export function kiemKhoan(ds: z.infer<typeof zKhoanPhu>, o: Partial<Record<LoaiKhoan, number>>): string {
+  for (const k of ds) if (o[k.loai] === undefined) throw sai(`Phiếu này không có ${TEN_KHOAN[k.loai]}`);
+  for (const [loai, tong] of Object.entries(o) as [LoaiKhoan, number][]) {
+    const cua = ds.filter((k) => k.loai === loai);
+    const cong = cua.reduce((a, k) => a + k.so_tien, 0);
+    if (cua.length && cong !== tong) throw sai(`Các khoản ${TEN_KHOAN[loai]} cộng lại là ${tien(cong)}, ô tổng ghi ${tien(tong)}`);
+  }
+  return JSON.stringify(ds);
+}
+
 export type PhuongThuc = z.infer<typeof zTra>['phuong_thuc'];
 export const nhieuDong = <T extends z.ZodType>(d: T) => z.array(d).min(1, 'Chưa có hàng nào').max(1000);
 
@@ -195,3 +219,9 @@ export async function moPhieu(t: Tx, c: NguCanh, loai: string, b: { id?: string 
   await t.q('delete from chung_tu where id = $1', [r.id]);
   return { ma: r.ma, cu: r };
 }
+
+/** Lúc và người lưu tạm lần đầu, giữ lại khi phiếu tạm được sửa hoặc hoàn thành. */
+export const lapTam = (cu?: BangChungTu) => ({
+  lap_tam_luc: cu ? (cu.lap_tam_luc ?? cu.tao_luc) : null,
+  lap_tam_boi_id: cu ? (cu.lap_tam_boi_id ?? cu.nguoi_tao_id) : null,
+});

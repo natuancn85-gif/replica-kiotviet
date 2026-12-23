@@ -73,6 +73,8 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
         `update giao_hang set nguoi_nhan = 'Khách đã xóa', sdt = '', dia_chi = '', ghi_chu = '' where chung_tu_id in (select id from chung_tu where doi_tac_id = $1)`,
         [id],
       );
+      // Nơi giao ghi sẵn trên đơn đặt hàng.
+      await t.q('update chung_tu set giao_dat = null where doi_tac_id = $1 and giao_dat is not null', [id]);
       await t.q(`update phieu_quy set nguoi = 'Khách đã xóa' where doi_tac_id = $1 and nguoi <> 'Khách đã xóa'`, [id]);
       // Đường dẫn xem điểm hết mở được, và không còn được nhắn tin.
       await t.q('delete from zalo_khach where doi_tac_id = $1', [id]);

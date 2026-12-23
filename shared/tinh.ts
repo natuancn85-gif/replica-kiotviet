@@ -28,6 +28,12 @@ export const thueTrong = (tien: number, ma: string): number => {
   return Number(chiaTron(BigInt(tien) * r, 100n + r));
 };
 
+/** Đơn giá chưa thuế cộng thuế, ra đơn giá đã gồm thuế để ghi lên phiếu nhập. */
+export const themThue = (gia: number, ma: string): number => {
+  const r = BigInt(/^\d+$/.test(ma) ? ma : 0);
+  return Number(chiaTron(BigInt(gia) * (100n + r), 100n));
+};
+
 /** % của một số tiền, làm tròn tới đồng. Phần trăm tối đa 2 số lẻ. */
 export const phanTram = (tien: number, pt: number): number => Number(chiaTron(BigInt(tien) * BigInt(Math.round(pt * 100)), 10000n));
 
@@ -169,6 +175,10 @@ export function ghiThapPhan(n: bigint, le: number): string {
   const s = (am ? -n : n).toString().padStart(le + 1, '0');
   return `${(am ? '-' : '') + s.slice(0, -le)}.${s.slice(-le)}`;
 }
+
+/** Giá trị theo giá vốn của một số lượng, làm tròn tới đồng. `giaVon` là của một đơn vị cơ bản. */
+export const giaTriVon = (sl: number | string, quyDoi: number | string, giaVon: number | string): number =>
+  Number(chiaTron(nghin(sl) * docThapPhan(quyDoi, 3) * docThapPhan(giaVon, 4), 10_000_000_000n));
 
 /** Số nhỏ hơn trong hai số nguyên lớn. */
 export const beHon = (a: bigint, b: bigint) => (a < b ? a : b);

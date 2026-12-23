@@ -234,8 +234,8 @@ export function routeBaoCao(app: Hono<Bien>) {
       gh.ts,
     );
     locNgay(k, c, 'k.thoi_gian');
-    const kho = await x.db.q<{ loai: string; chi_phi: string }>(
-      `select c.loai, -sum(k.gia_tri) as chi_phi from the_kho k join chung_tu c on c.id = k.chung_tu_id ${k.sql} group by 1`,
+    const kho = await x.db.q<{ loai: string; chi_phi: string; noi_bo: string }>(
+      `select c.loai, -sum(k.gia_tri) as chi_phi, coalesce(-sum(k.gia_tri) filter (where c.loai_xuat = 'noi_bo'), 0) as noi_bo from the_kho k join chung_tu c on c.id = k.chung_tu_id ${k.sql} group by 1`,
       k.ts,
     );
     // Bán lúc kho âm rồi nhập bù với giá khác: sổ kho ghi phần chênh, và phần đó là chi phí của kỳ.
@@ -265,6 +265,8 @@ export function routeBaoCao(app: Hono<Bien>) {
       gia_von: b.gia_von,
       lai_gop: b.loi_nhuan,
       xuat_huy: lay('XH'),
+      // Nằm trong số xuất hủy ở trên, tách ra chỉ để hiện riêng.
+      xuat_noi_bo: veDong(kho.find((r) => r.loai === 'XH')?.noi_bo ?? '0'),
       lech_kiem_kho: lay('KK'),
       chenh_gia_von: veDong(chenh!.n),
       chiet_khau_cho_khach: ck!.cho_khach,

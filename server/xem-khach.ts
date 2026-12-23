@@ -4,11 +4,12 @@ import { cheSdt, co, type NguCanh } from './ngu-canh.ts';
 
 /** Người không có quyền xuất dữ liệu xem đủ số của chừng này khách mỗi ngày. Quá mức thì số bị che và chủ được báo. */
 export const KHACH_MOI_NGAY = 300;
-const che = (x: NguCanh, sdt: string | null) => cheSdt({ ...x, nd: { ...x.nd, quyen: new Set() } }, sdt);
+/** Che số không cần biết quyền, dùng cho danh sách lướt qua nhiều khách. */
+export const giauSdt = (x: NguCanh, sdt: string | null) => cheSdt({ ...x, nd: { ...x.nd, quyen: new Set() } }, sdt);
 
 export async function xemKhach<T extends { sdt: string | null }>(x: NguCanh, ds: T[], id: (d: T) => string | null): Promise<T[]> {
   if (co(x, 'du_lieu.xuat')) return ds;
-  if (!co(x, 'khach.sua')) return ds.map((d) => ({ ...d, sdt: che(x, d.sdt) }));
+  if (!co(x, 'khach.sua')) return ds.map((d) => ({ ...d, sdt: giauSdt(x, d.sdt) }));
   const hoi = [...new Set(ds.filter((d) => d.sdt).map(id))].filter((i) => i !== null);
   if (!hoi.length) return ds;
   const an = await x.db.tx(async (t) => {
@@ -44,5 +45,5 @@ export async function xemKhach<T extends { sdt: string | null }>(x: NguCanh, ds:
       );
     return new Set(moi.slice(duoc.length));
   });
-  return an.size ? ds.map((d) => (an.has(id(d) ?? '') ? { ...d, sdt: che(x, d.sdt) } : d)) : ds;
+  return an.size ? ds.map((d) => (an.has(id(d) ?? '') ? { ...d, sdt: giauSdt(x, d.sdt) } : d)) : ds;
 }

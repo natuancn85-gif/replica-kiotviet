@@ -203,13 +203,49 @@ export async function demLo(t: Tx, o: Cho, h: HangLo, dem: bigint, lech: bigint,
     );
 }
 
-/** Chi nhánh nhận hàng chuyển: vào đúng các lô đã gửi. */
-export async function nhanLo(t: Tx, ct: Pick<BangChungTu, 'id'>, cn: string) {
+/** Dòng phiếu chuyển nhận thiếu: `sl` tới nơi, `tra` quay về kho gửi. */
+interface NhanThieu {
+  dong: string;
+  hang: HangLo;
+  sl: bigint;
+  tra: bigint;
+  chon?: LoXuat[] | null;
+}
+/** Lô nào tới, lô nào quay về. Nhận thiếu mà phiếu có từ hai lô thì người nhận phải chỉ rõ, vì đoán sai là lô ở hai kho đều sai. */
+function chiaLo(n: NhanThieu, gui: Map<string, bigint>): Map<string, bigint> {
+  const { hang: h, sl, tra } = n;
+  const tong = [...gui.values()].reduce((a, x) => a + x, 0n);
+  if (!sl || !tong) return new Map();
+  let toi: Map<string, bigint>;
+  if (n.chon?.length) {
+    toi = new Map(n.chon.map((l) => [l.id, nghin(l.so_luong)]));
+    if (toi.size !== n.chon.length) throw sai(`${h.ten_hang}: có ${goiTen(h)} bị nhập hai lần`);
+    for (const [id, x] of toi)
+      if ((gui.get(id) ?? 0n) < x) throw sai(`${h.ten_hang}: ${goiTen(h)} đã chọn không có trong phiếu chuyển hoặc quá số đã gửi`);
+  } else if (gui.size === 1) toi = new Map([[[...gui.keys()][0]!, beHon(sl, tong)]]);
+  else throw sai(`${h.ten_hang}: nhận thiếu thì phải chọn ${goiTen(h)} nào đã tới`);
+  const nhan = [...toi.values()].reduce((a, x) => a + x, 0n);
+  // Phần hàng gửi đi chưa ghi lô thì không đòi: chỉ cần số lô quay về không vượt số hàng quay về.
+  if (nhan > sl || tong - nhan > tra) throw sai(`${h.ten_hang}: số lượng theo ${goiTen(h)} chưa bằng số nhận (${so(sl)})`);
+  return toi;
+}
+
+/** Chi nhánh nhận hàng chuyển: vào đúng các lô đã gửi; phần thiếu quay về đúng lô ở kho gửi. */
+export async function nhanLo(t: Tx, ct: Pick<BangChungTu, 'id' | 'chi_nhanh_id'>, cn: string, thieu: NhanThieu[] = []) {
+  const gui = new Map<string, Map<string, bigint>>();
   for (const l of await t.q<{ lo_id: string; dong_id: string; sl: string }>(
-    'select lo_id, dong_id, -sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by lo_id, dong_id having sum(so_luong) < 0',
+    'select lo_id, dong_id, -sum(so_luong) as sl from the_lo where chung_tu_id = $1 group by lo_id, dong_id having sum(so_luong) < 0 order by dong_id, lo_id',
     [ct.id],
-  )) {
-    await congLo(t, { cn, chungTu: ct.id, dong: l.dong_id }, l.lo_id, docThapPhan(l.sl, 3));
+  ))
+    gui.set(l.dong_id, (gui.get(l.dong_id) ?? new Map<string, bigint>()).set(l.lo_id, docThapPhan(l.sl, 3)));
+  for (const [dong, lo] of gui) {
+    const n = thieu.find((x) => x.dong === dong);
+    const toi = n ? chiaLo(n, lo) : lo;
+    for (const [id, sl] of lo) {
+      const den = toi.get(id) ?? 0n;
+      await congLo(t, { cn, chungTu: ct.id, dong }, id, den);
+      await congLo(t, { cn: ct.chi_nhanh_id, chungTu: ct.id, dong }, id, sl - den);
+    }
   }
 }
 

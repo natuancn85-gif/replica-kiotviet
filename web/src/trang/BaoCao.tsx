@@ -80,6 +80,7 @@ interface SoTaiChinh {
   gia_von: number;
   lai_gop: number;
   xuat_huy: number;
+  xuat_noi_bo: number;
   lech_kiem_kho: number;
   chenh_gia_von: number;
   chiet_khau_cho_khach: number;
@@ -808,7 +809,8 @@ function TaiChinh({ ky }: PKy) {
             {h('Doanh thu thuần', d.doanh_thu, true)}
             {h('Trừ giá vốn hàng bán', -d.gia_von)}
             {h('Lợi nhuận gộp', d.lai_gop, true)}
-            {h('Trừ hàng xuất hủy', -d.xuat_huy)}
+            {h('Trừ hàng xuất hủy', d.xuat_noi_bo - d.xuat_huy)}
+            {d.xuat_noi_bo !== 0 && h('Trừ hàng xuất dùng nội bộ', -d.xuat_noi_bo)}
             {h('Cộng, trừ chênh lệch kiểm kho', -d.lech_kiem_kho)}
             {!!d.chenh_gia_von && h('Trừ chênh giá vốn do bán lúc kho âm', -d.chenh_gia_von)}
             {h('Trừ chiết khấu cho khách trả nợ', -d.chiet_khau_cho_khach)}

@@ -18,11 +18,13 @@ import { batDangNhap, routeDangNhap, routeToi } from './routes/dang-nhap.ts';
 import { routeDoiTac } from './routes/doi-tac.ts';
 import { routeGiaoHang } from './routes/giao-hang.ts';
 import { routeHangHoa } from './routes/hang-hoa.ts';
+import { routeKhoanPhu } from './routes/khoan-phu.ts';
 import { routeKhuyenMai } from './routes/khuyen-mai.ts';
 import { routeMay } from './routes/may.ts';
 import { routeNguoiDung } from './routes/nguoi-dung.ts';
 import { routeNhanVien } from './routes/nhan-vien.ts';
 import { routePhanTich } from './routes/phan-tich.ts';
+import { routePhieuHang } from './routes/phieu-hang.ts';
 import { routeThietLap } from './routes/thiet-lap.ts';
 import { routeThue } from './routes/thue.ts';
 import { routeNhanTien, routeTienVe } from './routes/tien-ve.ts';
@@ -48,6 +50,7 @@ const TRUNG: Record<string, string> = {
   nhom_khach_ten_key: 'Tên nhóm khách đã có',
   nhan_vien_ma_key: 'Mã nhân viên đã có',
   nhan_vien_nguoi_dung_id_key: 'Tài khoản đăng nhập này đã gắn với nhân viên khác',
+  khoan_phu_loai_ten_key: 'Tên khoản đã có',
   bang_hoa_hong_ten_key: 'Tên bảng hoa hồng đã có',
 };
 
@@ -149,6 +152,8 @@ export function taoApp(db: Db, o: TuyChon) {
   routeMay(app, o.cauHinh);
   routeHangHoa(app);
   routeChungTu(app);
+  routePhieuHang(app);
+  routeKhoanPhu(app);
   routeDoiTac(app);
   routeBaoCao(app);
   routeKhuyenMai(app);

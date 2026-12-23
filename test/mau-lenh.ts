@@ -69,6 +69,7 @@ const suaChua = (b: Bo) => ({ doi_tac_id: b.n.khach, ten_hang: 'Máy khoan', tin
 const lam = { nhan: async (b: Bo) => b.chu.post('/api/sua-chua', suaChua(b)) };
 const km = () => ({ ten: `Giảm ${so()}`, pham_vi: 'hoa_don', tien_tu: 1e11, kieu: 'tien', muc: 1, tu_ngay: homNay(), den_ngay: homNay() });
 const mauIn = () => ({ loai: 'HD', ten: `Mẫu ${so()}`, mac_dinh: false, cau_hinh: { kho: 'K80', co_chu: 12, tieu_de: '', dau: '', cuoi: '', hien: [] } }); // biome-ignore format: gọn
+const khoanPhu = () => ({ loai: 'chi_phi_ncc', ten: `Bốc vác ${so()}`, muc: 1000 });
 const hh = () => ({ ten: `Hoa hồng ${so()}`, muc_chung: 1, dong: [] });
 const ma2 = async (b: Bo, bat: boolean) => {
   // Bật cho chính người đang thử thì các lệnh sau bị đòi mã, nên luôn trả về trạng thái tắt trước.
@@ -135,6 +136,15 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/chung-tu/${d.id}/ket-thuc`, body: {} };
   },
   'POST /api/chung-tu/:id/huy': async (b) => ({ url: `/api/chung-tu/${(await banNo(b)).id}/huy`, body: HUY }),
+  'PUT /api/chung-tu/:id/ghi-chu': async (b) => {
+    const h = await ban(b);
+    const [d] = await b.m.db.q('select nguoi_ban_id from chung_tu where id = $1', [h.id]);
+    return { url: `/api/chung-tu/${h.id}/ghi-chu`, body: { nguoi_ban_id: d!.nguoi_ban_id, ghi_chu: 'Khách hẹn lấy sau' } };
+  },
+  'POST /api/phieu/hang': (b) => ({ url: '/api/phieu/hang', body: { hang: [b.n.hang.id] } }),
+  'POST /api/khoan-phu': () => ({ url: '/api/khoan-phu', body: khoanPhu() }),
+  'PUT /api/khoan-phu/:id': async (b) => ({ url: `/api/khoan-phu/${(await b.chu.post('/api/khoan-phu', khoanPhu())).id}`, body: khoanPhu() }),
+  'DELETE /api/khoan-phu/:id': async (b) => ({ url: `/api/khoan-phu/${(await b.chu.post('/api/khoan-phu', khoanPhu())).id}` }),
   'POST /api/doi-tac': () => ({ url: '/api/doi-tac', body: { loai: 'khach', ten: `Khách mới ${so()}` } }),
   'PUT /api/doi-tac/:id': (b) => ({ url: `/api/doi-tac/${b.n.khach}`, body: { loai: 'khach', ten: `Đổi tên ${so()}` } }),
   'DELETE /api/doi-tac/:id': async (b) => ({ url: `/api/doi-tac/${(await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Xóa ${so()}` })).id}` }),
@@ -361,7 +371,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
       '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
-      '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
+      '/api/do-luong', '/api/giao-hang', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay', '/api/lo', '/api/mau-in', '/api/may', '/api/may/xin', '/api/nguoi-dung',
       '/api/nguoi-dung/ten', '/api/nhan-hang', '/api/nhan-vien', '/api/nhat-ky', '/api/nhat-ky/kiem', '/api/nhom-hang', '/api/nhom-khach', '/api/phien-ban', '/api/so-quy', '/api/sua-chua',
       '/api/tai-khoan-quy', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher', '/api/zalo', '/api/zalo/tin',
       '/api/tai-khoan-quy', '/api/tien-ve', '/api/tien-ve/canh-bao', '/api/tien-ve/cau-hinh', '/api/tien-ve/dem', '/api/toi', '/api/toi/phien', '/api/vai-tro', '/api/voucher',

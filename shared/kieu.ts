@@ -40,6 +40,8 @@ export interface DongPhieu {
   dong_goc_id: string | null;
   so_da_tra: string;
   tien_da_tra: number;
+  /** Phiếu chuyển nhận thiếu: số thực nhận. Trống là nhận đủ. */
+  sl_nhan: string | null;
   ghi_chu: string;
   bao_hanh: number;
   bao_tri: number;
@@ -104,6 +106,18 @@ export interface Phieu {
   tra_tam: { phuong_thuc: string; tai_khoan_id: string | null } | null;
   doi_cung_id: string | null;
   tien_thue: number;
+  /** Lần đổi gần nhất sau khi lập; trống là chưa đổi. */
+  sua_luc: string | null;
+  /** Người nhập, đặt, trả, xuất, kiểm; trống là người lập phiếu. */
+  nguoi_lam_id: string | null;
+  /** Lúc và người lưu tạm lần đầu; trống khi phiếu lập một lần là xong. */
+  lap_tam_luc: string | null;
+  lap_tam_boi_id: string | null;
+  /** Phiếu XH: trống là xuất hủy, noi_bo là xuất dùng nội bộ. */
+  loai_xuat: '' | 'noi_bo';
+  nguoi_nhan: string;
+  khoan_phu: KhoanPhuPhieu[];
+  giao_dat: GiaoDat | null;
   doi_tac: string | null;
   nguoi_tao: string;
   nguoi_ban: string | null;
@@ -111,11 +125,90 @@ export interface Phieu {
   chi_nhanh_den: string | null;
   ma_goc: string | null;
 }
+export type LoaiKhoan = 'thu_khac' | 'chi_phi_ncc' | 'chi_phi_khac';
+/** Tên và số tiền của một khoản nằm trong ô thu khác, chi phí nhập. */
+export interface KhoanPhuPhieu {
+  ten: string;
+  so_tien: number;
+  loai: LoaiKhoan;
+}
+/** Số liệu của một hàng để lập phiếu mua, phiếu kho. */
+export interface HangCuaPhieu {
+  don_vi_id: string;
+  hang_hoa_id: string;
+  ma: string;
+  ten: string;
+  ma_vach: string | null;
+  loai: string;
+  theo_doi: string;
+  don_vi: string;
+  quy_doi: string;
+  don_vi_goc: string;
+  la_goc: boolean;
+  gia_ban: number;
+  thue: string;
+  thuong_hieu: string;
+  ton: string;
+  /** Giá vốn một đơn vị cơ bản. Không có khi không được xem giá vốn. */
+  gia_von?: string;
+  /** Tồn ở chi nhánh nhận hàng chuyển. */
+  ton_den?: string | null;
+}
+/** Một dòng của danh mục thu khác, chi phí nhập. */
+export interface KhoanPhu {
+  id: string;
+  loai: LoaiKhoan;
+  ma: string;
+  ten: string;
+  kieu: 'tien' | 'phan_tram';
+  muc: string;
+  tu_dong: boolean;
+  hoat_dong: boolean;
+}
+/** Nơi giao ghi sẵn trên đơn đặt hàng. */
+export interface GiaoDat {
+  nguoi_nhan: string;
+  sdt: string;
+  dia_chi: string;
+  khu_vuc: string;
+  phuong_xa: string;
+}
 /** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
 export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
 export interface PhieuTrongDanhSach extends Phieu {
   ma_tra: string | null;
   so_mat_hang: number;
+  goc_loai: string | null;
+  /** Phiếu lập ra từ phiếu này: hóa đơn của đơn đặt, phiếu trả của hóa đơn. */
+  phieu_con: { id: string; ma: string }[] | null;
+  /** Lúc và người lập phiếu lần đầu, kể cả lúc còn là phiếu tạm. */
+  lap_luc: string;
+  nguoi_lap: string;
+  cap_nhat_luc: string;
+  nguoi_lam: string;
+  nhan_boi: string | null;
+  so_luong: string;
+  con_no: number;
+  /** Số ngày từ lúc lập đến nay của đơn chưa xong. */
+  so_ngay_cho: number | null;
+  da_tra_ncc: number;
+  bang_gia: string | null;
+  giao_luc: string | null;
+  doi_tac_ma: string | null;
+  doi_tac_sdt: string | null;
+  doi_tac_email: string | null;
+  doi_tac_dia_chi: string | null;
+  doi_tac_khu_vuc: string | null;
+  doi_tac_ngay_sinh: string | null;
+  /** Phiếu kiểm kho, theo đơn vị cơ bản. Giá trị trống khi không được xem giá vốn. */
+  sl_thuc: string | null;
+  sl_tang: string | null;
+  sl_giam: string | null;
+  gt_tang?: number | null;
+  gt_giam?: number | null;
+  /** Phiếu chuyển đã nhận. */
+  sl_nhan: string | null;
+  gt_nhan?: number | null;
 }
 
 export interface GiaoCuaPhieu {
@@ -141,6 +234,8 @@ export interface TienCuaPhieu {
   phuong_thuc: string;
   tai_khoan_id: string;
   tai_khoan: string;
+  thoi_gian: string;
+  nguoi_tao: string;
   da_huy: boolean;
   dao_cua_id: string | null;
   /** Tiền ngân hàng báo đã về cho phiếu này. Trống khi chưa bật theo dõi tiền chuyển khoản. */
@@ -208,6 +303,10 @@ export interface PhieuDayDu extends Phieu {
   chi_nhanh_sdt: string;
   huy_boi: string | null;
   nhan_boi: string | null;
+  bang_gia: string | null;
+  lap_luc: string;
+  nguoi_lap: string;
+  nguoi_lam: string;
   giao: GiaoCuaPhieu | null;
   doi_cung: { id: string; ma: string; loai: string } | null;
   voucher: { ma: string; kieu: string; giam: number; giam_toi_da: number; don_tu: number } | null;

@@ -10,7 +10,7 @@ type NgayGio<T, K extends keyof T> = Omit<T, K> & { [k in K]: null extends T[k] 
 /** Dòng của bảng chung_tu, đọc bằng select *. */
 export type BangChungTu = NgayGio<
   Omit<Phieu, 'doi_tac' | 'nguoi_tao' | 'nguoi_ban' | 'chi_nhanh' | 'chi_nhanh_den' | 'ma_goc'>,
-  'thoi_gian' | 'huy_luc' | 'nhan_luc' | 'tao_luc' | 'hen_ngay' | 'mat_mang_luc'
+  'thoi_gian' | 'huy_luc' | 'nhan_luc' | 'tao_luc' | 'hen_ngay' | 'mat_mang_luc' | 'sua_luc' | 'lap_tam_luc'
 >;
 /** Dòng của bảng chung_tu_dong. */
 export type BangDong = Omit<DongPhieu, 'gia_tri_von' | 'ma' | 'ten' | 'loai_hang' | 'theo_doi' | 'lo' | 'lo_con' | 'don_vi_goc' | 'thanh_phan'> & {

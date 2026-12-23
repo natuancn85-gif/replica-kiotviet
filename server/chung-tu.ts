@@ -10,6 +10,7 @@ import {
   nghin,
   phanBo,
   phanTram,
+  THUE,
   thueTrong,
   tienThuHo,
   tienTraDong,
@@ -35,7 +36,9 @@ import {
   khoaNhieuDoiTac,
   khoaPhieuTam,
   kiemDoiTac,
+  kiemKhoan,
   lamTp,
+  lapTam,
   layDonVi,
   luuTp,
   moPhieu,
@@ -49,13 +52,14 @@ import {
   zDong,
   zDongBan,
   zId,
+  zKhoanPhu,
   zLoNhap,
   zLoXuat,
   zSl,
   zTien,
   zTra,
 } from './phieu-chung.ts';
-import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, xepNhom } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, xepNhom } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
@@ -85,11 +89,22 @@ export const zBan = z.object({
   thu_khac: zTien.default(0),
   thanh_toan: z.array(zTra).max(10).default([]),
   ghi_chu: zChu,
+  khoan_phu: zKhoanPhu,
   thay_cho_id: zId.nullish(),
   don_dat_id: zId.nullish(),
   voucher: z.string().trim().max(60).nullish(),
   mat_mang_luc: z.iso.datetime({ offset: true }).nullish(),
 });
+/** Nơi giao ghi sẵn trên đơn đặt, lúc giao hàng thì lấy ra dùng. */
+const zGiaoDat = z.object({
+  nguoi_nhan: z.string().trim().max(200).default(''),
+  sdt: z.string().trim().max(20).default(''),
+  dia_chi: z.string().trim().max(500).default(''),
+  khu_vuc: z.string().trim().max(100).default(''),
+  phuong_xa: z.string().trim().max(100).default(''),
+});
+/** Thuế GTGT của nhà cung cấp. Đơn giá gửi lên luôn đã gồm thuế, nên ô này chỉ để biết trong đó có bao nhiêu thuế. */
+const zThue = z.enum(THUE).default('');
 export const zDat = z.object({
   khoa_lap: zId,
   id: zId.nullish(),
@@ -97,7 +112,10 @@ export const zDat = z.object({
   doi_tac_id: zId.nullish(),
   nguoi_ban_id: zId.nullish(),
   bang_gia_id: zId.nullish(),
-  dong: nhieuDong(zDong),
+  nguoi_lam_id: zId.nullish(),
+  kenh: z.string().trim().max(40).default(''),
+  giao_dat: zGiaoDat.nullish(),
+  dong: nhieuDong(zDong.extend({ thue: zThue })),
   giam_gia: zTien.default(0),
   coc: zTien.default(0),
   phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
@@ -109,6 +127,7 @@ export const zTraHang = z.object({
   khoa_lap: zId,
   hoa_don_id: zId.nullish(),
   khach_id: zId.nullish(),
+  nguoi_lam_id: zId.nullish(),
   phi_tra: zTien.default(0),
   phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
   tai_khoan_id: zId.nullish(),
@@ -130,7 +149,9 @@ export const zNhap = z.object({
   id: zId.nullish(),
   hoan_thanh: z.boolean(),
   ncc_id: zId.nullish(),
-  dong: nhieuDong(zDong.extend({ lo: zLoNhap })),
+  nguoi_lam_id: zId.nullish(),
+  dong: nhieuDong(zDong.extend({ lo: zLoNhap, thue: zThue })),
+  khoan_phu: zKhoanPhu,
   giam_gia: zTien.default(0),
   chi_phi: zTien.default(0),
   chi_phi_khac: zTien.default(0),
@@ -144,6 +165,7 @@ export const zNhap = z.object({
 export const zTraNhap = z.object({
   khoa_lap: zId,
   phieu_nhap_id: zId,
+  nguoi_lam_id: zId.nullish(),
   dong: nhieuDong(z.object({ dong_goc_id: zId, so_luong: zSl, lo: zLoXuat })),
   phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
   tai_khoan_id: zId.nullish(),
@@ -225,7 +247,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
     if (loai === 'DH' && !dt) throw vuong('Đặt hàng thì phải chọn khách');
     if (loai === 'DN' && b.hoan_thanh && !dt) throw vuong('Chọn nhà cung cấp trước khi gửi đơn đặt');
     if (b.coc && (loai === 'DN' || !b.hoan_thanh)) throw sai('Chỉ nhận cọc khi lập đơn đặt hàng của khách');
-    const { ma } = await moPhieu(t, c, loai, b);
+    const { ma, cu: tam } = await moPhieu(t, c, loai, b);
     const dv = await layDonVi(
       t,
       b.dong.map((d) => d.don_vi_id),
@@ -255,8 +277,15 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       if (b.giam_gia || b.dong.some((d) => d.giam_gia || d.don_gia !== (gia.get(d.don_vi_id) ?? dv.get(d.don_vi_id)!.gia_ban)))
         can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
     }
+    // Thuế của nhà cung cấp chỉ ghi trên đơn đặt hàng nhập; đơn của khách tính thuế lúc giao.
+    const thue = kq.dong.map((d, i) => (loai === 'DN' ? thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue) : 0));
     const id = await chen(t, 'chung_tu', {
       khoa_lap: b.khoa_lap,
+      ...lapTam(tam),
+      nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
+      kenh: loai === 'DH' ? b.kenh : '',
+      giao_dat: loai === 'DH' && b.giao_dat ? JSON.stringify(b.giao_dat) : null,
+      tien_thue: thue.reduce((a, n) => a + n, 0),
       loai,
       ma,
       trang_thai: b.hoan_thanh ? 'cho' : 'tam',
@@ -287,6 +316,8 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
         giam_gia: d.giam_gia,
         thanh_tien: kq.dong[i]!.thanhTien,
         giam_phan_bo: kq.dong[i]!.giamPhanBo,
+        thue: loai === 'DN' ? d.thue : '',
+        tien_thue: thue[i],
         ghi_chu: d.ghi_chu,
       });
     }
@@ -519,6 +550,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       tien_hang: kq.tienHang,
       giam_gia: b.giam_gia,
       phu_phi: b.thu_khac,
+      khoan_phu: kiemKhoan(b.khoan_phu, { thu_khac: b.thu_khac }),
       tong: kq.tong,
       da_tra: daTra,
       khach_dua: tt.khachDua,
@@ -528,7 +560,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       mat_mang_luc: b.mat_mang_luc,
       khuyen_mai: tenKm,
       diem_muc: khach ? tl.diem_muc : 0,
-      kenh: b.kenh || tl.kenh_ban[0],
+      kenh: b.kenh || don?.kenh || tl.kenh_ban[0],
       voucher_id: vc?.id,
       diem_dung: b.diem_dung,
       doi_cung_id: doiCung,
@@ -709,6 +741,7 @@ export function traHang(c: NguCanh, b: z.infer<typeof zTraHang>, t0?: Tx): Promi
       goc_id: hd?.id,
       nguoi_tao_id: c.nd.id,
       nguoi_ban_id: hd?.nguoi_ban_id ?? c.nd.id,
+      nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id),
       kenh: hd?.kenh ?? '',
       tien_hang: tienHang,
       tien_thue: dong.reduce((a, d) => a + d.tienThue, 0),
@@ -848,7 +881,7 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
     const ncc = await kiemDoiTac(t, c, b.ncc_id, 'ncc');
     if (don && don.doi_tac_id !== b.ncc_id) throw sai(`Nhà cung cấp phải là nhà cung cấp của đơn ${don.ma}`);
     if (don) await dongDat(t, don, b.dong);
-    const { ma } = await moPhieu(t, c, 'PN', b);
+    const { ma, cu: tam } = await moPhieu(t, c, 'PN', b);
     const dv = await layDonVi(
       t,
       b.dong.map((d) => d.don_vi_id),
@@ -870,8 +903,14 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
     // Phiếu toàn hàng tặng: chia chi phí theo số lượng.
     const phi = phanBo(b.chi_phi + b.chi_phi_khac, kq.tienHang ? trong : b.dong.map((d) => Number(nghin(d.so_luong))));
 
+    const thue = kq.dong.map((d, i) => thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue));
+
     const id = await chen(t, 'chung_tu', {
       khoa_lap: b.khoa_lap,
+      ...lapTam(tam),
+      nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
+      khoan_phu: kiemKhoan(b.khoan_phu, { chi_phi_ncc: b.chi_phi, chi_phi_khac: b.chi_phi_khac }),
+      tien_thue: thue.reduce((a, n) => a + n, 0),
       loai: 'PN',
       ma,
       trang_thai: b.hoan_thanh ? 'hoan_thanh' : 'tam',
@@ -911,6 +950,8 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
         thanh_tien: kq.dong[i]!.thanhTien,
         giam_phan_bo: kq.dong[i]!.giamPhanBo,
         phi_phan_bo: phi[i],
+        thue: d.thue,
+        tien_thue: thue[i],
         gia_tri_von: ghiThapPhan(giaTri, 4),
         ghi_chu: d.ghi_chu,
         dong_goc_id: don ? d.dong_dat_id : null,
@@ -1000,6 +1041,7 @@ export function traNhap(c: NguCanh, b: z.infer<typeof zTraNhap>): Promise<KetQua
       doi_tac_id: ncc?.id,
       goc_id: pn.id,
       nguoi_tao_id: c.nd.id,
+      nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id),
       tien_hang: tong,
       tong,
       da_tra: tong - truNo,
