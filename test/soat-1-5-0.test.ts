@@ -305,7 +305,7 @@ it.each(process.env.SOAT_HAT?.split(',').map(Number) ?? [1, 2])(
     async () => { const d = chon([...K, ...N]); const n = await no(d.id); if (n > 100) await goi('thu nợ', chu, `/api/doi-tac/${d.id}/thanh-toan`, { khoa_lap: khoa(), so_tien: Math.floor(n / 2), chiet_khau: 50, cho_quy_am: true }); }, // biome-ignore format: gọn
     () => huy('HD'), () => huy('HD'), () => huy('TH'), () => huy('PN'), () => huy('DV'), () => huy('CH'), () => huy('XH'), () => huy('quy', (id) => `/api/so-quy/${id}/huy`),
   ]; // biome-ignore format: gọn
-    for (let i = 0; i < 45; i++) await Promise.all(Array.from({ length: process.env.TEST_DATABASE_URL ? 6 : 2 }, () => chon(VIEC)()));
+    for (let i = 0; i < 45; i++) await Promise.all(Array.from({ length: 6 }, () => chon(VIEC)()));
     expect(Object.keys(dem).length, JSON.stringify(dem)).toBeGreaterThan(17);
     await sach();
     const [c1, l1] = [await cuaCai(), await loiNhuan()];
