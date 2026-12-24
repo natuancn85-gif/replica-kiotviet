@@ -189,22 +189,25 @@ export function routeBaoCao(app: Hono<Bien>) {
     const nen = () => cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     const l = nen();
     locNgay(l, c, 'v.luc');
-    const [nay] = await x.db.q<SoBan>(`select ${soBanDen(l)} from v_ban_hang v ${l.sql}`, l.ts);
+    const moc = tu === den ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`;
+    // Số trong kỳ, biểu đồ, hàng và khách bán chạy cùng lấy từ một lượt đọc sổ bán. Số lẻ đi bằng chữ để không mất số.
+    const [trongKy] = await x.db.q<{ nay: SoBan; bieu_do: unknown[]; top_hang: unknown[]; top_khach: unknown[] }>(
+      `with v as materialized (select v.chung_tu_id, v.loai, v.huy_luc, v.luc, v.hang_hoa_id, v.doi_tac_id, v.so_luong, v.doanh_thu, v.gia_von from v_ban_hang v ${l.sql}),
+        nay as (select ${soBanDen(l)} from v),
+        gio as (select ${moc} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v group by 1),
+        hang as (select h.ten, sum(v.so_luong)::text as so_luong, sum(v.doanh_thu)::bigint as doanh_thu from v join hang_hoa h on h.id = v.hang_hoa_id
+                 group by h.id having sum(v.doanh_thu) > 0 order by 3 desc limit 10),
+        khach as (select d.ten, sum(v.doanh_thu)::bigint as doanh_thu from v join doi_tac d on d.id = v.doi_tac_id
+                  group by d.id having sum(v.doanh_thu) > 0 order by 2 desc limit 10)
+       select (select to_jsonb(n) || jsonb_build_object('gia_von', n.gia_von::text) from nay n) as nay,
+        (select coalesce(jsonb_agg(g order by g.moc), '[]') from gio g) as bieu_do,
+        (select coalesce(jsonb_agg(h order by h.doanh_thu desc), '[]') from hang h) as top_hang,
+        (select coalesce(jsonb_agg(k order by k.doanh_thu desc), '[]') from khach k) as top_khach`,
+      l.ts,
+    );
+    const { nay, bieu_do: bieuDo, top_hang: topHang, top_khach: topKhach } = trongKy!;
     const t = nen().them(`v.luc >= (?::date - (?::date - ?::date + 1))::timestamp ${VN} and v.luc < (?::date)::timestamp ${VN}`, tu, den, tu, tu);
     const [truoc] = await x.db.q<SoBan>(`select ${soBan(`($${t.ts.length}::date)::timestamp ${VN}`)} from v_ban_hang v ${t.sql}`, t.ts);
-    const theoGio = tu === den;
-    const bieuDo = await x.db.q(
-      `select ${theoGio ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v_ban_hang v ${l.sql} group by 1 order by 1`,
-      l.ts,
-    );
-    const topHang = await x.db.q(
-      `select h.ten, sum(v.so_luong) as so_luong, sum(v.doanh_thu)::bigint as doanh_thu from v_ban_hang v join hang_hoa h on h.id = v.hang_hoa_id ${l.sql} group by h.id having sum(v.doanh_thu) > 0 order by 3 desc limit 10`,
-      l.ts,
-    );
-    const topKhach = await x.db.q(
-      `select d.ten, sum(v.doanh_thu)::bigint as doanh_thu from v_ban_hang v join doi_tac d on d.id = v.doi_tac_id ${l.sql} group by d.id having sum(v.doanh_thu) > 0 order by 2 desc limit 10`,
-      l.ts,
-    );
     const xem = co(x, 'bao_cao.xem');
     const gan = await x.db.q(
       `select k.mo_ta, k.thoi_gian, n.ten as nguoi from nhat_ky k join nguoi_dung n on n.id = k.nguoi_dung_id where k.chi_nhanh_id = $1 and ($2 or k.nguoi_dung_id = $3) order by k.stt desc limit 12`,
