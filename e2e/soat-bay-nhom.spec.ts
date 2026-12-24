@@ -92,6 +92,8 @@ test('gõ lại đúng tên món vừa tìm lúc mạng chậm: đợi số mớ
   await expect(goiY).toContainText('Đang tìm');
   // Chọn xong gõ lại ngay, nhanh hơn nhịp đợi 220 ms của ô tìm: vẫn phải hỏi lại máy chủ.
   await goiY.getByRole('option').first().click();
+  // Kiểm kho chọn món xong thì con trỏ nhảy sang ô số lượng; gõ trước lúc đó là ô tìm tự đóng.
+  await expect(page.getByLabel(`Số lượng ${ten}`)).toBeFocused();
   await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(ten);
   await expect(goiY).toContainText('Đang tìm');
   await goiY.getByRole('option').first().click();
