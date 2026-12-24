@@ -80,6 +80,8 @@ thu_doi() { # $1: 0 là phải đạt, 3 là phải báo mất; $2: câu phải 
 sql "update chi_nhanh set ten = 'Kho | phụ' where ten = 'Chi nhánh Ngoại thành'" # tên lạ không được làm báo nhầm
 TRUOC="$(sql "select count(*) from the_kho") $(sql "select sum(no) from doi_tac")"
 thu_doi 0 'KHÔNG MẤT DỮ LIỆU' "select 1"
+# Phần lẻ viết sau dấu phẩy: viết sau dấu chấm thì nhìn như lớn gấp nghìn lần.
+thu_doi 0 'Giá trị hàng tồn: [0-9.]*,[0-9]*, không đổi' "select 1"
 thu_doi 0 'thêm 1 dòng mới' "alter table hang_hoa add column cot_moi text not null default 'x'; create table bang_moi (a int); insert into bang_moi values (1); insert into nhom_hang (ten) values ('Nhóm mới')"
 thu_doi 3 'Bảng nhom_hang: 1 dòng' "alter table hang_hoa disable trigger all; update hang_hoa set nhom_id = null; delete from nhom_hang where id = (select min(id::text)::uuid from nhom_hang)"
 thu_doi 3 'Bảng hang_hoa: 1 dòng' "alter table hang_hoa disable trigger all; update hang_hoa set ten = ten || ' ' where id = (select min(id::text)::uuid from hang_hoa)"
