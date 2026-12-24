@@ -97,11 +97,26 @@ Mở **Khách hàng, Danh sách khách**, bấm vào tên khách, bấm **Thu n�
 
 Mỗi bảng chỉ hiện sẵn các cột hay dùng. Muốn xem thêm:
 
-1. Bấm nút **Chọn cột** ở phía trên bảng.
+1. Bấm nút **Chọn cột** ở góc trên bên phải của bảng.
 2. Đánh dấu vào cột muốn hiện, ví dụ Ngày sinh, Người tạo, Ghi chú. Bỏ dấu thì cột ẩn đi.
-3. Bấm ra ngoài để đóng. Máy đó nhớ các cột đã chọn, lần sau khỏi chọn lại.
+3. Bấm ra ngoài để đóng. Máy đó nhớ các cột đã chọn, lần sau khỏi chọn lại. Muốn trở lại như lúc đầu thì bấm **Về như ban đầu**.
 
 Máy nhỏ mà bật nhiều cột quá thì phải kéo ngang bảng. File Excel xuất ra luôn có đủ mọi cột, kể cả cột đang ẩn.
+
+**Tìm theo từng ô:** ở khung lọc bên trái, bấm **Tìm theo từng ô**, rồi gõ vào đúng ô cần tìm, ví dụ Ghi chú của phiếu hay Số lô, serial. Gõ hai ô thì chỉ ra dòng khớp cả hai. Trên điện thoại, bấm **Bộ lọc** trước để mở khung lọc.
+
+**Đánh dấu sao:** bấm ngôi sao ở đầu dòng để nhớ món hàng hay phiếu cần để ý. Muốn xem riêng các dòng đó thì đánh dấu ô **Chỉ xem dòng có dấu sao**. Người khác không thấy dấu sao của bạn.
+
+## Làm một việc cho nhiều dòng
+
+Đánh dấu ô vuông ở đầu các dòng cần làm. Một thanh nút hiện ra phía trên bảng:
+
+- **Hàng hóa:** In tem mã, Nhập hàng, Đặt hàng nhập, Đổi nhóm, Ngừng bán.
+- **Hóa đơn và các phiếu khác:** In nhiều phiếu, mỗi phiếu ra một tờ, mỗi lần tối đa 50 phiếu. Riêng hóa đơn có thêm **Đổi người bán**.
+- **Đặt hàng:** **Gộp đơn** nhập nhiều đơn của cùng một khách thành một đơn mới. Tiền cọc của các đơn cũ chuyển hết sang đơn mới. Các đơn cũ chuyển sang Đã hủy, mở ra sẽ thấy lý do là đã gộp vào đơn nào. Việc này không có nút hoàn lại, nên xem kỹ mã đơn trước khi bấm.
+- **Khách hàng:** **Đổi người phụ trách**.
+
+**Xuất chi tiết:** ở trang danh sách phiếu, nút **Xuất file** cho mỗi phiếu một dòng, nút **Xuất chi tiết** cho mỗi món hàng một dòng. File ra đúng theo các ô lọc đang chọn, nên chọn ngày trước khi bấm.
 
 ## Làm những việc mới có
 

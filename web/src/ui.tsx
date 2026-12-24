@@ -1,9 +1,9 @@
-import { ChevronDown, ChevronUp, Columns3, Download, ListFilter, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Columns3, Download, ListFilter, Search, Star, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DongTong } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
-import { type Dong, KY, lay, soLe, type Toi, thamSo, useTai, vnd } from './api.ts';
+import { type Dong, KY, lay, soLe, sua, type Toi, thamSo, useTai, vnd } from './api.ts';
 import { taiExcel } from './excel.ts';
 
 export const ToiCtx = createContext<{ toi: Toi; lai: () => Promise<void> }>(null!);
@@ -474,21 +474,40 @@ export const taiBang = <T,>(ten: string, cot: Cot<T>[], dong: T[]) =>
     dong.map((r) => cot.map((c) => oFile(c, r))),
   );
 
+/** Máy chủ đưa mỗi lần tối đa 5.000 dòng: lấy đủ mọi phần để ghi ra một file. */
+export async function layHet<T>(url: string): Promise<T[]> {
+  const het: T[] = [];
+  for (let p = 1; ; p++) {
+    const { dong, tong_so } = await lay<{ dong: T[]; tong_so: number }>(`${url}&co=5000&trang=${p}`);
+    het.push(...dong);
+    if (dong.length < 5000 || het.length >= tong_so) return het;
+  }
+}
+
 /** Cột đang hiện của một bảng, nhớ riêng trên từng máy. */
 export function useChonCot<T>(ten: string, cot: Cot<T>[]) {
   const khoa = `sq.cot.${ten}`;
   const [chon, dat] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(khoa) ?? '{}'));
   // Đóng thì không vẽ các ô: tên cột trùng tên ô trong form, máy đọc màn hình sẽ đọc hai lần.
   const [mo, datMo] = useState(false);
+  const r = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!mo) return;
+    const f = (e: PointerEvent) => !r.current?.contains(e.target as Node) && r.current?.removeAttribute('open');
+    document.addEventListener('pointerdown', f);
+    return () => document.removeEventListener('pointerdown', f);
+  }, [mo]);
   const hien = (c: Cot<T>, i: number) => i === 0 || (chon[c.ten] ?? !c.an);
   const luu = (m: Record<string, boolean>) => (dat(m), localStorage.setItem(khoa, JSON.stringify(m)));
+  const dang = cot.filter(hien);
   return {
-    cot: cot.filter(hien),
+    cot: dang,
     chon: (
       <details
         className="chon-cot"
+        ref={r}
         onToggle={(e) => datMo(e.currentTarget.open)}
-        onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}
+        onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.removeAttribute('open'), e.currentTarget.querySelector('summary')?.focus())}
       >
         <summary className="nut">
           <Columns3 size={16} />
@@ -496,18 +515,49 @@ export function useChonCot<T>(ten: string, cot: Cot<T>[]) {
         </summary>
         {mo && (
           <div className="khoi">
-            {cot.map((c, i) => (
-              <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
-            ))}
-            <button type="button" className="nut" onClick={() => luu({})}>
-              Về như ban đầu
-            </button>
+            <p className="mo">
+              Đánh dấu cột muốn hiện. Đang hiện {dang.length} trong {cot.length} cột
+            </p>
+            <div className="cac-cot">
+              {cot.map((c, i) => (
+                <Tich key={c.ten} ten={c.ten} co={hien(c, i)} khoa={i === 0} doi={(v) => luu({ ...chon, [c.ten]: v })} />
+              ))}
+            </div>
+            <div className="hang-nut">
+              <button type="button" className="nut" onClick={() => luu(Object.fromEntries(cot.map((c) => [c.ten, true])))}>
+                Hiện hết
+              </button>
+              <button type="button" className="nut" onClick={() => luu({})}>
+                Về như ban đầu
+              </button>
+            </div>
           </div>
         )}
       </details>
     ),
   };
 }
+
+/** Nút sao ở đầu dòng. Dấu sao là của riêng người đang dùng, người khác không thấy. */
+function NutSao({ loai, id, ten, co }: { loai: LoaiSao; id: string; ten: string; co: boolean }) {
+  const [sao, dat] = useState(co);
+  useEffect(() => dat(co), [co]);
+  const l = useLenh();
+  return (
+    <button
+      type="button"
+      className={`nut-sao ${sao ? 'co' : ''}`}
+      aria-pressed={sao}
+      aria-label={`Đánh dấu sao ${ten}`}
+      title={sao ? 'Bỏ dấu sao' : 'Đánh dấu sao để dễ tìm lại'}
+      disabled={l.dang}
+      onClick={() => l.chay(async () => (await sua('/api/dau-sao', { loai, id, co: !sao }), dat(!sao)))}
+    >
+      <Star size={16} />
+    </button>
+  );
+}
+type LoaiSao = 'hang' | 'phieu' | 'quy';
 
 export function Bang<T = Dong>({
   url,
@@ -517,10 +567,13 @@ export function Bang<T = Dong>({
   khoa = 'id',
   rong = 'Chưa có dữ liệu',
   file,
+  tenCot,
   moSan,
   lamMoi = 0,
   toanThoiGian,
   chonDong,
+  sao,
+  nutThem,
 }: {
   url: string;
   loc: Record<string, unknown>;
@@ -530,13 +583,19 @@ export function Bang<T = Dong>({
   khoa?: string;
   rong?: string;
   file?: string;
+  /** Tên để nhớ các cột đã chọn, khi tên file hay địa chỉ đổi theo từng món. */
+  tenCot?: string;
   moSan?: string;
   lamMoi?: number;
   toanThoiGian?: () => void;
   /** Cho đánh dấu nhiều dòng để làm cùng một việc. `nhan` là tên ngắn của dòng cho máy đọc màn hình; `lam` vẽ các nút, nhận những dòng đang chọn. */
   chonDong?: { nhan: (r: T) => string; lam: (ds: T[], boChon: () => void) => ReactNode };
+  /** Có nút sao ở đầu mỗi dòng; máy chủ gửi kèm ô `sao`. */
+  sao?: { loai: LoaiSao; nhan: (r: T) => string };
+  /** Nút thêm cạnh nút Xuất file, nhận tham số lọc đang dùng. */
+  nutThem?: (loc: string, tongSo: number) => ReactNode;
 }) {
-  const { cot, chon } = useChonCot(file ?? url.split('?')[0]!, moiCot);
+  const { cot, chon } = useChonCot(tenCot ?? file ?? url.split('?')[0]!, moiCot);
   const [trang, datTrang] = useState(1);
   const [co, datCo] = useState(() => Number(localStorage.getItem('sq.co')) || 15);
   const [sap, datSap] = useState('');
@@ -587,8 +646,28 @@ export function Bang<T = Dong>({
       return moi;
     });
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
+  const chonDuoc = moiCot.length > 3;
+  const dauO = !!chonDong || !!sao;
   return (
     <div className={`khoi ${cu ? 'so-cu' : ''}`} style={{ padding: 0 }} aria-busy={dang}>
+      {data && chonDuoc && (
+        <div className="dau-bang">
+          <span className="mo">{data.tong_so > 0 && `${vnd(data.tong_so)} dòng`}</span>
+          {chon}
+          {data.tong_so > 0 && nutThem?.(l, data.tong_so)}
+          {file && data.tong_so > 0 && duocXuat('du_lieu.xuat') && (
+            <button
+              type="button"
+              className="nut"
+              disabled={l2.dang}
+              onClick={() => l2.chay(async () => taiBang(file, moiCot, await layHet<T>(`${url}?${l}&sap=${sap}`)))}
+            >
+              <Download size={16} />
+              Xuất file
+            </button>
+          )}
+        </div>
+      )}
       {d.length > 1 && cot.some((c) => c.sap) && (
         <label className="sap-dt">
           <span className="mo">Sắp theo</span>
@@ -667,12 +746,12 @@ export function Bang<T = Dong>({
                   className={`${chiTiet ? 'bam' : ''} ${mo === maDong(r) ? 'mo-ra' : ''}`}
                   tabIndex={chiTiet ? 0 : undefined}
                   aria-expanded={chiTiet ? mo === maDong(r) : undefined}
-                  // Bấm ô đánh dấu thì chỉ đánh dấu, không mở chi tiết.
-                  onClick={(e) => chiTiet && !(e.target as Element).closest('.o-chon') && batTat(r)}
+                  // Bấm ô đánh dấu, nút sao thì chỉ đánh dấu, không mở chi tiết.
+                  onClick={(e) => chiTiet && !(e.target as Element).closest('.o-chon, .nut-sao') && batTat(r)}
                   onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && chiTiet && batTat(r)}
                 >
                   {cot.map((c, i) => (
-                    <td key={c.ten} className={c.so ? 'so' : i === 0 && chonDong ? 'co-chon' : ''} data-ten={c.ten}>
+                    <td key={c.ten} className={c.so ? 'so' : i === 0 && dauO ? 'co-chon' : ''} data-ten={c.ten}>
                       {i === 0 && chonDong && (
                         <label className="o-chon">
                           <input
@@ -683,6 +762,7 @@ export function Bang<T = Dong>({
                           />
                         </label>
                       )}
+                      {i === 0 && sao && <NutSao loai={sao.loai} id={maDong(r)} ten={sao.nhan(r)} co={!!(r as { sao?: boolean }).sao} />}
                       {c.ve(r)}
                     </td>
                   ))}
@@ -711,55 +791,28 @@ export function Bang<T = Dong>({
           ) : null}
         </div>
       )}
-      {data && (data.tong_so > 0 || moiCot.some((c) => c.an)) && (
+      {data && data.tong_so > 0 && (
         <div className="phan-trang">
-          {data.tong_so > 0 && (
-            <>
-              <select
-                aria-label="Số dòng mỗi trang"
-                value={co}
-                onChange={(e) => (datCo(Number(e.target.value)), datTrang(1), localStorage.setItem('sq.co', e.target.value))}
-              >
-                {[15, 30, 50, 100].map((n) => (
-                  <option key={n} value={n}>
-                    {n} dòng
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
-                Trước
-              </button>
-              <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
-                Sau
-              </button>
-              <span className="mo">
-                {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
-              </span>
-            </>
-          )}
-          {moiCot.some((c) => c.an) && chon}
-          {file && data.tong_so > 0 && duocXuat('du_lieu.xuat') && (
-            <button
-              type="button"
-              className="nut day"
-              disabled={l2.dang}
-              onClick={() =>
-                l2.chay(async () => {
-                  // Máy chủ đưa mỗi lần tối đa 5.000 dòng: lấy đủ mọi phần rồi mới ghi ra một file.
-                  const het: T[] = [];
-                  for (let p = 1; p === 1 || het.length < data.tong_so; p++) {
-                    const { dong } = await lay<{ dong: T[] }>(`${url}?${l}&co=5000&trang=${p}&sap=${sap}`);
-                    het.push(...dong);
-                    if (dong.length < 5000) break;
-                  }
-                  taiBang(file, moiCot, het);
-                })
-              }
-            >
-              <Download size={16} />
-              Xuất file
-            </button>
-          )}
+          <select
+            aria-label="Số dòng mỗi trang"
+            value={co}
+            onChange={(e) => (datCo(Number(e.target.value)), datTrang(1), localStorage.setItem('sq.co', e.target.value))}
+          >
+            {[15, 30, 50, 100].map((n) => (
+              <option key={n} value={n}>
+                {n} dòng
+              </option>
+            ))}
+          </select>
+          <button type="button" className="nut" disabled={trang <= 1} onClick={() => datTrang(trang - 1)}>
+            Trước
+          </button>
+          <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datTrang(trang + 1)}>
+            Sau
+          </button>
+          <span className="mo">
+            {(trang - 1) * co + 1} – {(trang - 1) * co + d.length} trong {vnd(data.tong_so)}
+          </span>
         </div>
       )}
     </div>

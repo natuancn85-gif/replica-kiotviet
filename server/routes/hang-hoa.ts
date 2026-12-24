@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
+import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
 import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -279,7 +280,7 @@ export async function taoHang(t: Tx, c: NguCanh, b: Hang): Promise<string> {
   let ma = b.ma || (await layMa(t, 'SP'));
   // Mã nhập từ file có thể đã chiếm số kế tiếp: bỏ qua số đó.
   while (!b.ma && (await hangCungMa(t, ma))) ma = await layMa(t, 'SP');
-  const cot = await cotHang(t, b, ma);
+  const cot = { ...(await cotHang(t, b, ma)), nguoi_tao_id: c.nd.id };
   const [h] = await t.q<{ id: string }>(
     `insert into hang_hoa (${Object.keys(cot).join(', ')}) values (${Object.keys(cot).map((_, i) => `$${i + 1}`)}) returning id`,
     Object.values(cot),
@@ -316,7 +317,7 @@ const ANH_BAN = '(extract(epoch from h.sua_luc) * 1000)::bigint as anh_ban';
 const COT = `h.id, h.ma, h.ten, h.loai, h.nhom_id, n.ten as nhom, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min, h.ton_max, h.hoat_dong, h.tao_luc, h.theo_doi, h.san_xuat, h.bao_hanh, h.bao_tri, h.anh <> '' as co_anh, (h.anh <> '')::int + cardinality(h.anh_phu) as so_anh, ${ANH_BAN}, h.cung_loai, h.thue,
   h.trong_luong, h.ban_truc_tiep, d.ban_truc_tiep as goc_truc_tiep, h.tich_diem, h.mau_ghi_chu, h.thuoc_tinh, h.chi_nhanh_ids, h.chi_nhanh_ids is null or $1 = any(h.chi_nhanh_ids) as ban_o_day,
   (select string_agg(c.ten, '; ' order by c.tao_luc, c.ten) from chi_nhanh c where c.id = any(h.chi_nhanh_ids)) as chi_nhanh, ${COT_DAT}, ${CON_NGAY} as con_ngay,
-  d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri`;
+  d.id as don_vi_id, d.ten as don_vi, d.gia_ban, d.ma_vach, ${TON} as ton, ${VON} as gia_von, coalesce(k.gia_tri, 0) as gia_tri, (select u.ten from nguoi_dung u where u.id = h.nguoi_tao_id) as nguoi_tao`;
 const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join nhom_hang n on n.id = h.nhom_id
   left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join ${DON_MO} o on o.hang_hoa_id = h.id left join ${BAN_30} b30 on b30.hang_hoa_id = h.id`;
 
@@ -331,10 +332,22 @@ const coHang = async (x: NguCanh, ma: string | undefined) => {
   return id;
 };
 
+/** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. */
+const O_TIM: Record<string, string> = {
+  tim_ten: 'h.ten_tim like all (?::text[])',
+  tim_lo: 'exists (select 1 from lo_hang o where o.hang_hoa_id = h.id and lower(o.so_lo) like all (?::text[]))',
+  tim_ghi_chu: `bo_dau(h.mo_ta || ' ' || h.mau_ghi_chu) like all (?::text[])`,
+};
 /** Các ô lọc theo thuộc tính, cách bán, sức bán và nhà cung cấp của danh sách hàng. */
 function locThem(l: Loc, x: NguCanh, c: Context<Bien>) {
   const [ten, gt] = [c.req.query('thuoc_tinh'), c.req.query('gia_tri')];
   if (ten) l.them('h.thuoc_tinh @> ?::jsonb', JSON.stringify([gt ? { ten, gia_tri: gt } : { ten }]));
+  if (c.req.query('nguoi_tao')) l.them('h.nguoi_tao_id = ?', zId.parse(c.req.query('nguoi_tao')));
+  if (c.req.query('sao')) l.them(LOC_SAO('hang', 'h.id'), x.nd.id);
+  for (const [o, sql] of Object.entries(O_TIM)) {
+    const q = tuTim(boDau(c.req.query(o) ?? ''));
+    if (q.length) l.them(sql, q);
+  }
   const ban = c.req.query('truc_tiep');
   if (ban) l.them('h.ban_truc_tiep = ?', ban === 'co');
   const hetHang = c.req.query('du_kien');
@@ -519,6 +532,7 @@ export function routeHangHoa(app: Hono<Bien>) {
         gia_ban: 'd.gia_ban',
         ton: TON,
         tao_luc: 'h.tao_luc',
+        nguoi_tao: '(select u.ten from nguoi_dung u where u.id = h.nguoi_tao_id)',
         thuong_hieu: `nullif(h.thuong_hieu, '')`,
         vi_tri: `nullif(h.vi_tri, '')`,
         dat_khach: 'coalesce(o.khach, 0)',
@@ -535,7 +549,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       l.ts,
     );
     const { tong_so, ...tong } = s!;
-    return c.json({ dong: dong.map((h) => anVon(x, h)), tong_so, tong: anVon(x, tong) });
+    return c.json({ dong: (await themSao(x.db, x, 'hang', dong)).map((h) => anVon(x, h)), tong_so, tong: anVon(x, tong) });
   });
 
   app.get('/api/hang-hoa/:id', async (c) => {

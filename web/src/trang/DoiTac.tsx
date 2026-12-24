@@ -13,6 +13,7 @@ import { chuoiDieuKien, docDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.t
 import { NhapKhach } from './NhapKhach.tsx';
 import { HopNhomDieuKien } from './NhomDieuKien.tsx';
 import { HopNhomNcc } from './NhomNcc.tsx';
+import { ONguoi, useTimTheoO } from './OChung.tsx';
 import { GIOI_TINH, LOAI_KHACH, ngayChu, ThongTinDoiTac } from './ThongTinDoiTac.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 import { DongYZalo, HopXemDiem } from './Zalo.tsx';
@@ -268,7 +269,9 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
           ]}
         />
       )}
-      {tab === 'no' && <Bang<DongNo> key={lan} khoa="stt" url={`/api/doi-tac/${r.id}/so-no`} loc={{}} cot={cotNo} file={`cong-no-${r.ma}`} />}
+      {tab === 'no' && (
+        <Bang<DongNo> key={lan} khoa="stt" url={`/api/doi-tac/${r.id}/so-no`} loc={{}} cot={cotNo} file={`cong-no-${r.ma}`} tenCot="cong-no" />
+      )}
       {tab === 'diem' && (
         <>
           <p>
@@ -288,6 +291,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
             key={lan}
             khoa="stt"
             url={`/api/doi-tac/${r.id}/so-diem`}
+            tenCot="so-diem"
             loc={{}}
             rong="Chưa có điểm nào"
             cot={[
@@ -471,7 +475,15 @@ function OCongNo({ dk, doi }: { dk: DieuKienKhach; doi: (o: DieuKienKhach) => vo
 }
 
 const DUONG_NHOM = { khach: '/api/nhom-khach', ncc: '/api/nhom-ncc', giao_hang: null };
-function BoLocDoiTac({ loai, dk, dat, du, tt }: { loai: Loai; dk: DieuKienKhach; dat: (dk: DieuKienKhach) => void; du: boolean; tt: ReactNode }) {
+interface LocDoiTac {
+  loai: Loai;
+  dk: DieuKienKhach;
+  dat: (dk: DieuKienKhach) => void;
+  du: boolean;
+  tt: ReactNode;
+  tim: ReactNode;
+}
+function BoLocDoiTac({ loai, dk, dat, du, tt, tim }: LocDoiTac) {
   const khach = loai === 'khach';
   const duocLuu = useCo()('khuyen_mai.sua') && khach;
   const { data: nhom } = useTai<MaTen[]>(DUONG_NHOM[loai]);
@@ -485,6 +497,7 @@ function BoLocDoiTac({ loai, dk, dat, du, tt }: { loai: Loai; dk: DieuKienKhach;
   return (
     <>
       <BoLoc>
+        {tim}
         {!!nhom?.length && (
           <O ten={khach ? 'Nhóm khách' : 'Nhóm nhà cung cấp'}>
             <select value={dk.nhom ?? ''} onChange={(e) => doi({ nhom: e.target.value })}>
@@ -535,6 +548,67 @@ function BoLocDoiTac({ loai, dk, dat, du, tt }: { loai: Loai; dk: DieuKienKhach;
   );
 }
 
+/** Ô tìm riêng. Email, địa chỉ, mã số thuế chỉ dò được khi được xem đủ hồ sơ. */
+const timO = (loai: Loai, du: boolean): [string, string][] => [
+  ['tim_ghi_chu', 'Ghi chú'],
+  ...(loai === 'giao_hang' ? [] : ([['tim_phieu', loai === 'khach' ? 'Mã hóa đơn, mã đơn đặt' : 'Mã phiếu nhập']] as [string, string][])),
+  ...(du
+    ? ([
+        ['tim_dia_chi', 'Địa chỉ, khu vực'],
+        ['tim_email', 'Email'],
+        ['tim_mst', 'Mã số thuế'],
+      ] as [string, string][])
+    : []),
+];
+
+/** Giao các khách đang chọn cho một nhân viên phụ trách. */
+function DoiPhuTrach({ ds, xong }: { ds: DoiTacDong[]; xong: () => void }) {
+  const [mo, datMo] = useState(false);
+  const [ai, datAi] = useState('');
+  const l = useLenh(true);
+  return (
+    <>
+      <button type="button" className="nut" onClick={() => datMo(true)}>
+        Đổi người phụ trách
+      </button>
+      {mo && (
+        <Hop
+          ten={`Đổi người phụ trách ${vnd(ds.length)} khách`}
+          dong={() => datMo(false)}
+          duoi={
+            <>
+              <button type="button" className="nut" onClick={() => datMo(false)}>
+                Quay lại
+              </button>
+              <button
+                type="button"
+                className="nut chinh"
+                disabled={l.dang}
+                onClick={() =>
+                  l.chay(async () => {
+                    const r = await gui<{ so_khach: number }>('/api/doi-tac/phu-trach', { khach: ds.map((d) => d.id), phu_trach_id: ai || null });
+                    bao(`Đã đổi người phụ trách của ${vnd(r.so_khach)} khách`);
+                    xong();
+                  })
+                }
+              >
+                Lưu
+              </button>
+            </>
+          }
+        >
+          <ONguoi ten="Người phụ trách" gt={ai} doi={datAi} trong="Bỏ người phụ trách" />
+          {l.loi && (
+            <p className="loi" role="alert">
+              {l.loi}
+            </p>
+          )}
+        </Hop>
+      )}
+    </>
+  );
+}
+
 function DanhSach({ loai }: { loai: Loai }) {
   const co = useCo();
   const [ts] = useSearchParams();
@@ -548,6 +622,7 @@ function DanhSach({ loai }: { loai: Loai }) {
   const du = co(QUYEN_SUA[loai], 'du_lieu.xuat');
   const duocSua = co(QUYEN_SUA[loai]);
   const dkCho = useCho(dk);
+  const tim = useTimTheoO(timO(loai, du));
   const xong = () => (datHop(null), datLan((n) => n + 1));
   return (
     <main className="trang">
@@ -581,6 +656,7 @@ function DanhSach({ loai }: { loai: Loai }) {
           dk={dk}
           dat={datDk}
           du={du}
+          tim={tim.o}
           tt={
             <O ten="Trạng thái">
               <select value={tt} onChange={(e) => datTt(e.target.value)}>
@@ -593,11 +669,14 @@ function DanhSach({ loai }: { loai: Loai }) {
         />
         <Bang<DoiTacDong>
           url="/api/doi-tac"
-          loc={{ loai, q: useCho(q), ...dkCho, trang_thai: tt }}
+          loc={{ loai, q: useCho(q), ...dkCho, ...tim.loc, trang_thai: tt }}
           cot={cotDanhSach(loai, du, dk)}
           lamMoi={lan}
           file={khach ? 'khach-hang' : giao ? 'ben-giao-hang' : 'nha-cung-cap'}
           rong={`Chưa có ${TEN[loai]} nào ở đây. Bấm nút Thêm ở góc trên. Đang tìm hay lọc thì bỏ bớt điều kiện`}
+          chonDong={
+            khach && duocSua ? { nhan: (r) => r.ma, lam: (ds, bo) => <DoiPhuTrach ds={ds} xong={() => (bo(), datLan((n) => n + 1))} /> } : undefined
+          }
           chiTiet={(r, lai) => <ChiTiet r={r} lai={lai} />}
         />
       </div>

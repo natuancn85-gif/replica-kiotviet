@@ -31,7 +31,7 @@ export interface DongPhieu {
   xacNhan?: number;
 }
 export const coTheoDoi = (d: DongPhieu) => !!d.theoDoi && d.theoDoi !== 'khong';
-type HangVao = Pick<HangTim, 'don_vi_id' | 'hang_hoa_id' | 'ma' | 'ten' | 'don_vi' | 'don_vi_goc' | 'quy_doi' | 'ton' | 'theo_doi'>;
+export type HangVao = Pick<HangTim, 'don_vi_id' | 'hang_hoa_id' | 'ma' | 'ten' | 'don_vi' | 'don_vi_goc' | 'quy_doi' | 'ton' | 'theo_doi'>;
 export const tuHang = (h: HangVao, sl: number | null = 1): DongPhieu => ({
   dv: h.don_vi_id,
   hang: h.hang_hoa_id,

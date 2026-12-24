@@ -7,7 +7,7 @@ Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sử
 - Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.
 - Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.
 
-Tổng cộng 264 đường dẫn.
+Tổng cộng 269 đường dẫn.
 
 ## server/routes/bang-gia.ts
 
@@ -223,6 +223,21 @@ Tổng cộng 264 đường dẫn.
 - Ai dùng được: chu quan_ly
 - Thân: `z.object({ phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'), tai_khoan_id: zId.nullish() })`
 
+### `POST /api/dat-hang/gop`
+
+- Ai dùng được: chu quan_ly
+- Thân: `zGopDon`
+
+### `POST /api/hoa-don/nguoi-ban`
+
+- Ai dùng được: chu
+- Thân: `zDoiNguoiBan`
+
+### `PUT /api/dau-sao`
+
+- Ai dùng được: chu quan_ly thu_ngan ke_toan kho
+- Thân: `zDauSao`
+
 ### `PUT /api/chung-tu/:id/ghi-chu`
 
 - Ai dùng được: chu
@@ -236,7 +251,12 @@ Tổng cộng 264 đường dẫn.
 ### `GET /api/chung-tu`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan
-- Tham số trên địa chỉ: `loai`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `q`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `loai`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `q`, `sap`, `co`, `trang`
+
+### `GET /api/chung-tu-dong`
+
+- Ai dùng được: chu quan_ly ke_toan
+- Tham số trên địa chỉ: `loai`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `q`, `co`, `trang`
 
 ### `GET /api/chung-tu/:id`
 
@@ -440,6 +460,11 @@ Tổng cộng 264 đường dẫn.
 - Ai dùng được: chu quan_ly thu_ngan
 - Thân: `zHoSo.extend({ hoat_dong: z.boolean().default(true) })`
 
+### `POST /api/doi-tac/phu-trach`
+
+- Ai dùng được: chu quan_ly thu_ngan
+- Thân: `z.object({ khach: z.array(zId).min(1, 'Chưa chọn khách nào').max(1000, 'Mỗi lần đổi tối đa 1.000 khách'), phu_trach_id: zId.nullable() })`
+
 ### `DELETE /api/doi-tac/:id`
 
 - Ai dùng được: chu quan_ly thu_ngan
@@ -518,7 +543,7 @@ Tổng cộng 264 đường dẫn.
 ### `GET /api/hang-hoa`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-- Tham số trên địa chỉ: `q`, `thuong_hieu`, `vi_tri`, `nhom`, `thuoc_tinh`, `gia_tri`, `truc_tiep`, `du_kien`, `ncc`, `tu`, `den`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `q`, `thuong_hieu`, `vi_tri`, `nhom`, `thuoc_tinh`, `gia_tri`, `nguoi_tao`, `sao`, `truc_tiep`, `du_kien`, `ncc`, `tu`, `den`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
 
 ### `GET /api/hang-hoa/:id`
 
@@ -983,7 +1008,7 @@ Tổng cộng 264 đường dẫn.
 ### `GET /api/so-quy`
 
 - Ai dùng được: chu quan_ly ke_toan
-- Tham số trên địa chỉ: `tu`, `den`, `q`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `tu`, `den`, `q`, `sao`, `sap`, `co`, `trang`
 
 ### `GET /api/so-quy/:id`
 

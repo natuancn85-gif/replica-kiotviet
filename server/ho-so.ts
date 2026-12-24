@@ -150,7 +150,7 @@ async function kiemTrungSdt(t: Tx, x: NguCanh, loai: string, so: string[], tru?:
   if (r) throw vuong(`Số điện thoại đã có ở chi nhánh này, ở hồ sơ ${r.ma}`);
 }
 
-async function kiemPhuTrach(t: Tx, x: NguCanh, id: string | null) {
+export async function kiemPhuTrach(t: Tx, x: NguCanh, id: string | null) {
   if (!id) return;
   const [n] = await t.q(
     `select 1 from nguoi_dung n where n.id = $1 and n.hoat_dong and (n.vai_tro = 'chu' or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = $2))`,

@@ -5,6 +5,7 @@ import type { LoaiThuChi, NguoiNop, NguoiTim, PhieuQuyDayDu, PhieuQuyXem } from 
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
+import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
@@ -86,6 +87,13 @@ function locHep(l: Loc, b: LocQuy, q: string) {
   if (q) l.them('p.tim like all (?::text[])', tuTim(q));
 }
 
+/** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. */
+const O_TIM: Record<string, string> = {
+  tim_ma: 'lower(p.ma) like all (?::text[])',
+  tim_ghi_chu: `bo_dau(p.dien_giai || ' ' || p.ghi_chu) like all (?::text[])`,
+  tim_noi_dung_ck:
+    'exists (select 1 from khop_tien e join tien_ve v on v.id = e.tien_ve_id where e.phieu_id = p.id and e.go_luc is null and bo_dau(v.noi_dung) like all (?::text[]))',
+};
 const THU_CHI = `coalesce(sum(p.so_tien) filter (where p.chieu='thu'),0)::bigint as thu, coalesce(sum(p.so_tien) filter (where p.chieu='chi'),0)::bigint as chi`;
 async function danhSach(c: C) {
   const x = c.get('ctx');
@@ -101,6 +109,11 @@ async function danhSach(c: C) {
     dau = d!.thu - d!.chi;
   }
   locHep(l, b, boDau(c.req.query('q') ?? ''));
+  for (const [o, sql] of Object.entries(O_TIM)) {
+    const q = tuTim(boDau(c.req.query(o) ?? ''));
+    if (q.length) l.them(sql, q);
+  }
+  if (c.req.query('sao')) l.them(LOC_SAO('quy', 'p.id'), x.nd.id);
   const sx = sapXep(
     c,
     { ma: 'p.ma', thoi_gian: 'p.thoi_gian', so_tien: `case p.chieu when 'thu' then p.so_tien else -p.so_tien end` },
@@ -109,7 +122,7 @@ async function danhSach(c: C) {
   const dong = await x.db.q<PhieuQuyXem & { tim: string }>(`select ${COT} ${l.sql} ${sx} ${trang(c)}`, l.ts);
   const [n] = await x.db.q<{ n: number; thu: number; chi: number }>(`select count(*)::int as n, ${THU_CHI} ${TU} ${l.sql}`, l.ts);
   return {
-    dong: dong.map(({ tim: _, ...d }) => cheNguoi(x, d, d.nhom_nguoi)),
+    dong: (await themSao(x.db, x, 'quy', dong)).map(({ tim: _, ...d }) => cheNguoi(x, d, d.nhom_nguoi)),
     tong_so: n!.n,
     // loc_thu, loc_chi: cộng đúng những dòng đang lọc. Bốn số đầu luôn là của cả quỹ trong kỳ.
     tong: { dau_ky: dau, thu: s!.thu, chi: s!.chi, ton: dau + s!.thu - s!.chi, loc_thu: n!.thu, loc_chi: n!.chi },

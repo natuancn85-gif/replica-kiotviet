@@ -1,7 +1,7 @@
 import { FileSpreadsheet, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { DoiTac, Hang, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import type { DoiTac, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
 import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
 import { gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
@@ -14,6 +14,7 @@ import {
   type DongPhieu,
   doiDong,
   giamChia,
+  type HangVao,
   type KhoanChon,
   lechDong,
   tinhKhoan,
@@ -223,22 +224,15 @@ function GiaNhap({ d, thue, doi }: { d: DongPhieu; thue: boolean; doi: (x: Parti
 export function LapPhieu() {
   const loai = useParams().loai ?? 'PN';
   const [ts] = useSearchParams();
-  return <Lap key={loai + ts.toString()} loai={loai} mo={ts.get('id')} chep={ts.get('chep')} dat={ts.get('dat')} hang={ts.get('hang')} />;
+  const mot = ts.get('hang');
+  // Chọn nhiều hàng ở trang Hàng hóa rồi bấm Nhập hàng thì các mã đi kèm lần chuyển trang.
+  const nhieu = (useLocation().state as { hang?: string[] } | null)?.hang;
+  return (
+    <Lap key={loai + ts.toString()} loai={loai} mo={ts.get('id')} chep={ts.get('chep')} dat={ts.get('dat')} hang={mot ? [mot] : (nhieu ?? [])} />
+  );
 }
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-function Lap({
-  loai,
-  mo,
-  chep,
-  dat: tuDon,
-  hang,
-}: {
-  loai: string;
-  mo: string | null;
-  chep: string | null;
-  dat: string | null;
-  hang: string | null;
-}) {
+function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | null; chep: string | null; dat: string | null; hang: string[] }) {
   const co = useCo();
   const toi = useToi();
   const di = useNavigate();
@@ -371,11 +365,10 @@ function Lap({
   // Mở từ trang hàng hóa: đưa sẵn hàng đó vào phiếu.
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ thêm hàng một lần lúc mở trang, chạy lại sẽ thêm trùng
   useEffect(() => {
-    if (hang)
-      lay<Hang>(`/api/hang-hoa/${hang}`).then(
-        (h) => them({ ...h, hang_hoa_id: h.id, don_vi_goc: h.don_vi, quy_doi: '1', trung_ma: false, lo: null }),
-        baoLoi,
-      );
+    if (hang.length)
+      gui<HangCuaPhieu[]>('/api/phieu/hang', { hang }).then((r) => {
+        for (const h of r) if (h.la_goc) them({ ...h, trung_ma: false, lo: null });
+      }, baoLoi);
   }, []);
   // Vào phiếu là quét, gõ được ngay. Điện thoại thì không, vì bàn phím bật lên che mất phiếu.
   useEffect(() => {
@@ -408,7 +401,7 @@ function Lap({
   }, [ds.length > 0]);
 
   const vuaDem = (dv: string) => kiem && datGan((x) => [dv, ...x.filter((k) => k !== dv)].slice(0, 10));
-  const them = (h: HangTim) => {
+  const them = (h: HangVao & Pick<HangTim, 'trung_ma' | 'lo' | 'gia_von'>) => {
     if (h.trung_ma) vuaDem(ds.find((d) => kiem && d.hang === h.hang_hoa_id)?.dv ?? h.don_vi_id);
     datLoc({ k: 'tat_ca', dv: null });
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình

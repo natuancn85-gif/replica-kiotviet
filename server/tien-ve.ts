@@ -63,7 +63,7 @@ async function timTaiKhoan(t: Tx, duoi: string): Promise<string | null> {
   return r.length === 1 ? r[0]!.id : null; // hai tài khoản trùng số cuối thì không đoán
 }
 
-const KHOA_KHOP = `select pg_advisory_xact_lock(hashtextextended('khop_tien', 2))`;
+export const KHOA_KHOP = `select pg_advisory_xact_lock(hashtextextended('khop_tien', 2))`;
 async function nhanTien(t: Tx, m: TinMoi): Promise<KetQuaNhan> {
   const [r] = await t.q<{ id: string }>(
     `insert into tien_ve (nguon, ma_ngoai, duoi_tai_khoan, so_tien, noi_dung, luc_ngan_hang, nguoi_tao_id) values ($1,$2,$3,$4,$5,$6,$7) on conflict (ma_ngoai) do nothing returning id`,

@@ -2,6 +2,33 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.0 (chưa phát hành)
+
+So lại từng danh sách với app đang dùng, viết thêm phần còn thiếu. Có thay đổi cơ sở dữ liệu (0019), chỉ thêm, không sửa số liệu cũ.
+
+**Mọi danh sách**
+
+- Nút **Chọn cột** chuyển từ cuối bảng lên góc trên bên phải, có ô tích cho từng cột, nút Hiện hết và nút Về như ban đầu.
+- **Tìm theo từng ô**: tìm riêng theo ghi chú, tên hàng, khách, số lô, serial, mã vận đơn, mã phiếu liên quan, nội dung chuyển khoản. Gõ nhiều ô thì dòng phải khớp đủ các ô.
+- **Dấu sao**: bấm ngôi sao ở đầu dòng hàng hóa, phiếu, sổ quỹ để nhớ dòng cần để ý, rồi lọc riêng các dòng đó. Mỗi người có dấu sao riêng.
+
+**Hàng hóa**
+
+- Thêm cột và ô lọc **Người tạo**, thêm cột **Hình ảnh** riêng. Hàng có từ trước lấy người tạo trong lịch sử thao tác, không tìm được thì để trống.
+- Nút **Nhập hàng** và **Đặt hàng nhập** ngay ở từng món. Chọn nhiều món để nhập, đặt hoặc in tem một lần.
+
+**Phiếu**
+
+- **Xuất chi tiết**: file Excel mỗi dòng là một món hàng của phiếu, theo đúng các ô lọc đang chọn. Cần quyền xuất dữ liệu.
+- Chọn nhiều phiếu để **in một lần**, mỗi phiếu một tờ, tối đa 50 phiếu.
+- **Gộp đơn**: nhiều đơn đặt hàng của cùng một khách thành một đơn, giữ đủ hàng, giá, giảm giá và tiền cọc. Đơn cũ chuyển sang Đã hủy và ghi rõ gộp vào đơn nào. Đơn đã giao một phần thì không gộp.
+- **Đổi người bán** cho nhiều hóa đơn một lần.
+- Thêm cột **Chi nhánh**.
+
+**Khách hàng**
+
+- **Đổi người phụ trách** cho nhiều khách một lần.
+
 ## 1.5.3 (chưa phát hành)
 
 - Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.

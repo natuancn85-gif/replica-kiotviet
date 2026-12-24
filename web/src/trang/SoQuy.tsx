@@ -8,12 +8,17 @@ import { Bang, BoLoc, bao, type Cot, ChonKy as Ky, O, OTim, useCho, useCo, useLe
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormQuy, HopChuyenQuy } from './FormQuy.tsx';
 import { DanhBa } from './NguoiNop.tsx';
-import { ONguoi } from './OChung.tsx';
+import { ONguoi, OSao, useTimTheoO } from './OChung.tsx';
 
 const TEN_QUY: Record<string, string> = { tien_mat: 'Tiền mặt', ngan_hang: 'Ngân hàng', vi: 'Ví điện tử', tat_ca: 'Tổng quỹ' };
 /** Loại do máy ghi mà sổ quỹ có thể có. Phí giao, tiền thu hộ ghi chung với thu nợ, trả nợ nên không có ở đây. */
 const LOAI_MAY = Object.entries(LOAI_QUY).filter(([k]) => !['thu_ho', 'phi_giao', 'khac'].includes(k));
-const LOC_TRONG = { chieu: '', loai: '', trang_thai: '', hach_toan: '', nguoi_tao: '', nhan_vien: '', doi_tuong: '', cong_no: '' };
+const LOC_TRONG = { chieu: '', loai: '', trang_thai: '', hach_toan: '', nguoi_tao: '', nhan_vien: '', doi_tuong: '', cong_no: '', sao: '' };
+const TIM_O: [string, string][] = [
+  ['tim_ma', 'Mã phiếu'],
+  ['tim_ghi_chu', 'Nội dung, ghi chú'],
+  ['tim_noi_dung_ck', 'Nội dung chuyển khoản'],
+];
 
 /** Tên loại hiện ra: phiếu lập tay lấy tên loại tự đặt, phiếu máy ghi thì thêm loại chi nếu có. */
 const tenLoai = (r: PhieuQuyXem) =>
@@ -104,8 +109,9 @@ export function SoQuy() {
   const [lan, datLan] = useState(0);
   const taiKhoan = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1').data ?? [];
   const loaiTu = useTai<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1').data ?? [];
-  const loc = { quy, tai_khoan: tk, tu: ky[0], den: ky[1], ...b, q: useCho(q) };
-  const hep = Object.values(b).some(Boolean) || !!loc.q.trim();
+  const tim = useTimTheoO(TIM_O);
+  const loc = { quy, tai_khoan: tk, tu: ky[0], den: ky[1], ...b, ...tim.loc, q: useCho(q) };
+  const hep = Object.values(b).some(Boolean) || Object.values(tim.loc).some((s) => s.trim()) || !!loc.q.trim();
   const { data, dang, cu, lai } = useTai<{ tong: Record<string, number> }>(`/api/so-quy?${thamSo({ ...loc, co: 1 })}`);
   const nap = () => (datLan((n) => n + 1), lai());
   const chon = (k: keyof typeof LOC_TRONG, ten: string, ds: [string, string][]) => (
@@ -156,6 +162,8 @@ export function SoQuy() {
       <TheSo tong={data?.tong} hep={hep} cu={cu} dang={dang} />
       <div className="co-loc">
         <BoLoc>
+          {tim.o}
+          <OSao gt={b.sao} doi={(sao) => datB({ ...b, sao })} />
           <O ten="Quỹ">
             <select value={quy} onChange={(e) => (datQuy(e.target.value), datTk(''))}>
               {Object.entries(TEN_QUY).map(([k, t]) => (
@@ -235,6 +243,7 @@ export function SoQuy() {
           loc={loc}
           lamMoi={lan}
           file="so-quy"
+          sao={{ loai: 'quy', nhan: (r) => r.ma }}
           rong="Không có phiếu nào trong kỳ"
           toanThoiGian={() => datKy(['', ''])}
           cot={COT}

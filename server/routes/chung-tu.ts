@@ -1,7 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { GiaoDat } from '../../shared/kieu.ts';
-import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import {
   banHang,
@@ -19,34 +18,18 @@ import {
   zTraHang,
   zTraNhap,
 } from '../chung-tu.ts';
+import { datSao, LOC_SAO, themSao, zDauSao } from '../dau-sao.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
-import { chiTietDichVu, QUYEN_DV } from '../dich-vu.ts';
+import { chiTietDichVu } from '../dich-vu.ts';
+import { gopDon, zGopDon } from '../gop-don.ts';
 import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
-import { Loi } from '../loi.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
-import { suaHoaDon, zSuaHoaDon } from '../sua-hoa-don.ts';
+import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don.ts';
 import { DA_VE } from '../tien-ve.ts';
 import { giauSdt, xemKhach } from '../xem-khach.ts';
+import { canLoai, canXemPhieu } from '../xem-phieu.ts';
 import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
-
-const QUYEN_LOAI: Record<string, Quyen[]> = {
-  HD: ['ban.tao', 'bao_cao.xem'],
-  TH: ['ban.tao', 'tra_hang.tao'],
-  PN: ['nhap.tao'],
-  TN: ['nhap.tao'],
-  KK: ['kho.kiem'],
-  CH: ['kho.chuyen'],
-  XH: ['kho.xuat_huy'],
-  XN: ['kho.xuat_huy'],
-  DH: ['ban.tao', 'bao_cao.xem'],
-  DN: ['nhap.tao'],
-  SX: ['kho.san_xuat'],
-  DV: QUYEN_DV,
-};
-function canLoai(x: NguCanh, loai: string) {
-  if (!QUYEN_LOAI[loai]?.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem loại phiếu này');
-}
 
 const TU = `from chung_tu c left join doi_tac d on d.id = c.doi_tac_id join nguoi_dung n on n.id = c.nguoi_tao_id left join nguoi_dung b on b.id = c.nguoi_ban_id
   join chi_nhanh cn on cn.id = c.chi_nhanh_id left join chi_nhanh den on den.id = c.chi_nhanh_den_id left join chung_tu g on g.id = c.goc_id left join nguoi_dung l on l.id = c.lap_tam_boi_id left join nguoi_dung m on m.id = c.nguoi_lam_id`;
@@ -83,6 +66,33 @@ function locThem(l: Loc, c: C, x: NguCanh) {
   }
 }
 
+/** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. Mọi từ đều phải có mặt, không cần gõ dấu. */
+const O_TIM: Record<string, string> = {
+  tim_ma: 'lower(c.ma) like all (?::text[])',
+  tim_doi_tac: 'd.ten_tim like all (?::text[])',
+  tim_hang:
+    'exists (select 1 from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = c.id and h.ten_tim like all (?::text[]))',
+  tim_lo: 'exists (select 1 from the_lo z join lo_hang o on o.id = z.lo_id where z.chung_tu_id = c.id and lower(o.so_lo) like all (?::text[]))',
+  tim_ghi_chu: 'bo_dau(c.ghi_chu) like all (?::text[])',
+  tim_ghi_chu_hang: 'exists (select 1 from chung_tu_dong y where y.chung_tu_id = c.id and bo_dau(y.ghi_chu) like all (?::text[]))',
+  tim_van_don: 'exists (select 1 from giao_hang z where z.chung_tu_id = c.id and lower(z.ma_van_don) like all (?::text[]))',
+  tim_phieu_lien_quan:
+    'lower(g.ma) like all (?::text[]) or exists (select 1 from chung_tu t where t.goc_id = c.id and lower(t.ma) like all (?::text[]))',
+};
+function locTheoO(l: Loc, c: C) {
+  for (const [o, sql] of Object.entries(O_TIM)) {
+    const q = tuTim(boDau(c.req.query(o) ?? ''));
+    if (q.length)
+      l.them(
+        sql,
+        ...sql
+          .split('?')
+          .slice(1)
+          .map(() => q),
+      );
+  }
+}
+
 function loc(c: C, x: NguCanh) {
   const loai = c.req.query('loai') ?? 'HD';
   canLoai(x, loai);
@@ -105,6 +115,8 @@ function loc(c: C, x: NguCanh) {
   if (c.req.query('kenh')) l.them('c.kenh = ?', c.req.query('kenh'));
   if (c.req.query('con_no')) l.them(`c.tong > c.da_tra + c.tru_no and c.trang_thai <> 'huy'`);
   locThem(l, c, x);
+  locTheoO(l, c);
+  if (c.req.query('sao')) l.them(LOC_SAO('phieu', 'c.id'), x.nd.id);
   const q = boDau(c.req.query('q') ?? '');
   if (q)
     l.them(
@@ -120,6 +132,7 @@ function loc(c: C, x: NguCanh) {
 
 /** Phiếu gửi ra màn hình: ngày hẹn đã đổi thành chữ trong câu lệnh. */
 type PhieuXem = Omit<BangChungTu, 'hen_ngay'> & { hen_ngay: string | null };
+const LA_KHO = ['KK', 'CH', 'XH', 'XN', 'SX'];
 /** Giá trị phiếu kho tính theo giá vốn, chỉ người có quyền mới thấy. */
 const anVon = <T extends { loai: string; gia_tri_von?: string; gt_thuc?: number; gt_tang?: number; gt_giam?: number; gt_nhan?: number }>(
   x: NguCanh,
@@ -127,7 +140,7 @@ const anVon = <T extends { loai: string; gia_tri_von?: string; gt_thuc?: number;
 ) => {
   if (co(x, 'gia_von.xem')) return r;
   const { gia_tri_von: _g, gt_thuc: _c, gt_tang: _t, gt_giam: _m, gt_nhan: _n, ...con } = r;
-  return ['KK', 'CH', 'XH', 'XN', 'SX'].includes(r.loai) ? { ...con, tong: null, tien_hang: null, con_no: null } : con;
+  return LA_KHO.includes(r.loai) ? { ...con, tong: null, tien_hang: null, con_no: null } : con;
 };
 
 const CON_NO = `(case when c.trang_thai in ('tam','huy') then 0 else c.tong - c.da_tra - c.tru_no end)`;
@@ -224,6 +237,9 @@ export function routeChungTu(app: Hono<Bien>) {
       ),
     ),
   );
+  app.post('/api/dat-hang/gop', async (c) => c.json(await gopDon(c.get('ctx'), await body(c, zGopDon))));
+  app.post('/api/hoa-don/nguoi-ban', async (c) => c.json(await doiNguoiBan(c.get('ctx'), await body(c, zDoiNguoiBan))));
+  app.put('/api/dau-sao', async (c) => c.json(await datSao(c.get('ctx'), await body(c, zDauSao))));
   app.put('/api/chung-tu/:id/ghi-chu', async (c) => c.json(await suaHoaDon(c.get('ctx'), zId.parse(c.req.param('id')), await body(c, zSuaHoaDon))));
   app.post('/api/chung-tu/:id/huy', async (c) =>
     c.json(
@@ -263,23 +279,41 @@ export function routeChungTu(app: Hono<Bien>) {
       l.ts,
     );
     const { tong_so, ...tong } = s!;
-    return c.json({ dong: dong.map((r) => anKhach(x, anVon(x, r))), tong_so, tong: anVon(x, { ...tong, loai }) });
+    return c.json({ dong: (await themSao(x.db, x, 'phieu', dong)).map((r) => anKhach(x, anVon(x, r))), tong_so, tong: anVon(x, { ...tong, loai }) });
+  });
+
+  // Xuất file chi tiết: mỗi dòng là một món hàng của phiếu, lọc y như danh sách đang xem.
+  app.get('/api/chung-tu-dong', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'du_lieu.xuat', 'Bạn không có quyền xuất dữ liệu ra file. Hãy nhờ chủ cửa hàng cấp quyền');
+    const l = loc(c, x);
+    const kho = LA_KHO.includes(c.req.query('loai') ?? 'HD');
+    const dong = await x.db.q<{ gia_tri_von: number | null }>(
+      `select y.id, c.ma, c.thoi_gian, c.trang_thai, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc, d.ma as doi_tac_ma, d.ten as doi_tac, d.sdt as doi_tac_sdt, coalesce(l.ten, n.ten) as nguoi_lap, b.ten as nguoi_ban,
+              c.ghi_chu, h.ma as ma_hang, h.ten as ten_hang, h.thuong_hieu, k.ten as nhom, y.ten_don_vi, y.so_luong, y.sl_nhan, y.ghi_chu as ghi_chu_hang,
+              ${kho ? '' : 'y.don_gia, y.giam_gia, y.giam_phan_bo, y.thanh_tien, y.tien_thue,'}
+              case when c.loai = 'KK' then round(y.ton_luc_dem / y.quy_doi, 3) end as ton_luc_dem, y.gia_tri_von,
+              (select string_agg(distinct o.so_lo, ', ') from the_lo z join lo_hang o on o.id = z.lo_id where z.dong_id = y.id) as so_lo
+       ${TU} join chung_tu_dong y on y.chung_tu_id = c.id join hang_hoa h on h.id = y.hang_hoa_id left join nhom_hang k on k.id = h.nhom_id
+       ${l.sql} order by c.thoi_gian desc, c.ma desc, y.thu_tu ${trang(c)}`,
+      l.ts,
+    );
+    const [s] = await x.db.q<{ n: number }>(`select count(*)::int as n ${TU} join chung_tu_dong y on y.chung_tu_id = c.id ${l.sql}`, l.ts);
+    const von = co(x, 'gia_von.xem');
+    return c.json({ dong: von ? dong : dong.map(({ gia_tri_von: _, ...d }) => d), tong_so: s!.n });
   });
 
   app.get('/api/chung-tu/:id', async (c) => {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
-    const [ct] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
+    const [dau] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
       `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh,
         cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, den.ten as chi_nhanh_den, g.ma as ma_goc, h.ten as huy_boi, r.ten as nhan_boi,
         ${LAP_LUC} as lap_luc, coalesce(l.ten, n.ten) as nguoi_lap, coalesce(m.ten, n.ten) as nguoi_lam, (select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia
         ${TU} left join nguoi_dung h on h.id = c.huy_boi_id left join nguoi_dung r on r.id = c.nhan_boi_id where c.id = $1`,
       [id],
     );
-    if (!ct || (ct.chi_nhanh_id !== x.cn && ct.chi_nhanh_den_id !== x.cn)) throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
-    canLoai(x, ct.loai);
-    if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn)
-      can(x, 'chung_tu.xem_het', 'Phiếu của người khác');
+    const ct = canXemPhieu(x, dau);
     const dong = await x.db.q<BangDong>(
       `select y.*, case when c.loai = 'DH' and $2 then h.thue else y.thue end as thue, h.ma, h.ten, h.loai as loai_hang, h.theo_doi,
         (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung, 'hang_hoa_id', o.hang_hoa_id, 'so_luong', s.sl) order by o.han_dung, o.so_lo) from (select z.lo_id, abs(sum(z.so_luong)) as sl from the_lo z where z.dong_id = y.id and z.chi_nhanh_id = c.chi_nhanh_id and (c.loai <> 'CH' or z.so_luong < 0) and (c.trang_thai <> 'huy' or z.thoi_gian < c.huy_luc) group by 1 having sum(z.so_luong) <> 0) s join lo_hang o on o.id = s.lo_id) as lo,

@@ -1,6 +1,7 @@
 import { Printer, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import type { Hang } from '../../../shared/kieu.ts';
 import { svgMaVach } from '../../../shared/ma-vach.ts';
 import { XemGiay } from '../anh-svg.tsx';
 import { lay, thamSo, vnd } from '../api.ts';
@@ -14,10 +15,13 @@ const KHO: Record<string, { ten: string; trang: string; cot: number; rong: numbe
   c1: { ten: 'Giấy cuộn, 1 tem một hàng (50 × 30 mm)', trang: '50mm 30mm', cot: 1, rong: 50, cao: 30, le: '0', ho: 0 },
   a4: { ten: 'Giấy A4 đề can, 65 tem (38 × 21 mm)', trang: 'A4', cot: 5, rong: 38, cao: 21.2, le: '10.7mm 5mm', ho: 2.5 },
 };
+type HangTem = Pick<HangTim, 'don_vi_id' | 'ma' | 'ten' | 'don_vi' | 'gia_ban'> & { ma_vach?: string | null };
 interface Tem {
-  h: HangTim & { ma_vach?: string | null };
+  h: HangTem;
   so: number;
 }
+/** Phần của một mặt hàng cần để in tem, khi mang nhiều hàng từ trang Hàng hóa sang. */
+export const choTem = ({ don_vi_id, ma, ten, don_vi, gia_ban, ma_vach }: Hang): HangTem => ({ don_vi_id, ma, ten, don_vi, gia_ban, ma_vach });
 interface Hien {
   ten: boolean;
   gia: boolean;
@@ -41,7 +45,8 @@ function trangTem(ds: Tem[], k: string, hien: Hien, cuaHang: string) {
 export function InTem() {
   const toi = useToi();
   const [ts] = useSearchParams();
-  const [ds, dat] = useState<Tem[]>([]);
+  const mang = (useLocation().state as { hang?: HangTem[] } | null)?.hang;
+  const [ds, dat] = useState<Tem[]>(() => (mang ?? []).map((h) => ({ h, so: 1 })));
   const [kho, datKho] = useState(() => (KHO[localStorage.getItem('sq.tem') ?? ''] ? localStorage.getItem('sq.tem')! : 'c2'));
   const [hien, datHien] = useState<Hien>({ ten: true, gia: true, cua_hang: false });
   const them = (h: HangTim) =>

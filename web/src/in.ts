@@ -217,6 +217,18 @@ export async function inChungTu(p: PhieuIn, tl: Toi['thiet_lap'], mauId?: string
   await inPhieu(mauIn(p, tl, { tk, mau: (ds.find((m) => m.id === mauId) ?? ds.find((m) => m.mac_dinh))?.cau_hinh }));
 }
 
+/** In nhiều phiếu cùng loại trong một lần bấm, mỗi phiếu bắt đầu ở một tờ mới. */
+export async function inNhieuPhieu(ds: PhieuIn[], tl: Toi['thiet_lap']) {
+  if (!ds.length) return;
+  const mau = (await lay<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).find((m) => m.loai === ds[0]!.loai && m.mac_dinh)?.cau_hinh;
+  const tk = tl.in_qr && ds[0]!.loai === 'HD' && ds.some((p) => (p.tong ?? 0) > (p.da_tra ?? 0)) ? tkNhan(await layTk()) : undefined;
+  const to = ds.map((p) => mauIn(p, tl, { mau, tk }));
+  const than = to.map((h) => `<section class="to">${/<body>([\s\S]*)<\/body>/.exec(h)![1]}</section>`).join('');
+  const kieu = '.to { display: flow-root; } .to + .to { break-before: page; }</style>';
+  // Hàm thay thế, vì tên hàng có dấu $ sẽ bị hiểu là ký hiệu thay chữ.
+  await inPhieu(to[0]!.replace('</style>', () => kieu).replace(/<body>[\s\S]*<\/body>/, () => `<body>${than}</body>`));
+}
+
 /** Chính sách an ninh của trang cấm thẻ style viết trong HTML, nên kiểu của tờ giấy được gắn bằng lệnh sau khi khung mở xong. */
 export function tachGiay(html: string) {
   const css = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
@@ -236,7 +248,10 @@ function vuaGiay(f: HTMLIFrameElement, css: string) {
   const le = Number(m[2]);
   // Đo hẹp hơn một chút: lúc in, chữ có thể rộng hơn trên màn hình nên xuống dòng sớm hơn. Thà dư một dòng giấy còn hơn bị cắt.
   f.style.width = `calc(${Number(m[1]) - 2 * le}mm - 16px)`;
-  const cao = Math.ceil((f.contentDocument!.documentElement.scrollHeight * 25.4) / 96) + 2 * le + 4;
+  const d = f.contentDocument!;
+  // In nhiều phiếu một lần thì mọi tờ dài bằng phiếu dài nhất.
+  const dai = Math.max(...[...d.querySelectorAll('.to')].map((e) => e.scrollHeight), d.querySelector('.to') ? 0 : d.documentElement.scrollHeight);
+  const cao = Math.ceil((dai * 25.4) / 96) + 2 * le + 4;
   return css.replace(DAI_TAM, `${Math.max(cao, 60)}mm`);
 }
 /**
