@@ -36,6 +36,39 @@ test('kiểm kho mà có người bán giữa chừng: hỏi từng món đếm 
   }
 });
 
+test('hai người cùng kiểm một món: người gửi sau làm đúng câu app chỉ là xong, không mất các dòng đã đếm', async ({ page }) => {
+  await vao(page);
+  const ten = rieng('Món kiểm đôi');
+  const khac = rieng('Món đếm kèm');
+  const { id } = await taoHang(page, { ten });
+  await taoHang(page, { ten: khac });
+  const h = await goi(page, 'get', `/api/hang-hoa/${id}`);
+  await page.goto('/phieu/KK/lap');
+  for (const x of [khac, ten]) {
+    await them(page, x);
+    await page.getByLabel(`Số lượng ${x}`).fill('8');
+  }
+  await goi(page, 'post', '/api/kiem-kho', {
+    khoa_lap: uuid(),
+    hoan_thanh: true,
+    dong: [{ don_vi_id: h.don_vi_id, so_luong: 7, ton_luc_dem: Number(h.ton) }],
+  });
+  const canBang = async () => {
+    await page.getByRole('button', { name: 'Cân bằng kho' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cân bằng kho' }).click();
+  };
+  await canBang();
+  await expect(page.getByRole('dialog')).toContainText(/vừa được kiểm ở phiếu KK\d+\. Hãy bỏ dòng đó, thêm lại rồi đếm lại/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Quay lại' }).click();
+  await page.getByRole('button', { name: `Bỏ ${ten}` }).click();
+  await them(page, ten);
+  await page.getByLabel(`Số lượng ${ten}`).fill('7');
+  await expect(page.getByLabel(`Số lượng ${khac}`)).toHaveValue('8');
+  await canBang();
+  await expect(page.getByText(/Đã hoàn thành KK\d+/).first()).toBeVisible();
+  expect(Number((await goi(page, 'get', `/api/hang-hoa/${id}`)).ton)).toBe(7);
+});
+
 test('tài khoản bật hai bước: gõ PIN xong vẫn phải gõ mã; đổi mật khẩu thì PIN mất', async ({ page }) => {
   await vao(page);
   const ten = `pin${randomBytes(4).toString('hex')}`;

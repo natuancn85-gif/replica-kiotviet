@@ -33,7 +33,7 @@ async function chanMocLa(t: Tx, cn: string, d: DongDem) {
   if (co || (!k && !d.dem)) return;
   throw vuong(
     k
-      ? `${d.ten} vừa được kiểm ở phiếu ${k.ma_chung_tu}. Hãy mở lại phiếu để lấy số tồn mới rồi đếm lại`
+      ? `${d.ten} vừa được kiểm ở phiếu ${k.ma_chung_tu}. Hãy bỏ dòng đó, thêm lại rồi đếm lại`
       : `${d.ten}: số tồn trên sổ của phiếu này không đúng. Hãy bỏ dòng đó, thêm lại rồi đếm lại`,
   );
 }
