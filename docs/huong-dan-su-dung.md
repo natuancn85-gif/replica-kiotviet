@@ -48,7 +48,7 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 
 **Sửa hóa đơn đã bán:** đổi số lượng thì phần giảm nhờ khuyến mại và nhờ nhóm khách tự tính lại. Mức giảm do người bán tự gõ thì giữ nguyên, nên nhớ xem lại.
 
-**Khách có hạn mức nợ:** tiền nhờ bên giao thu hộ không tính vào hạn mức. Hàng bị khách trả về thì khoản đó tính lại vào hạn mức.
+**Khách có hạn mức nợ:** tiền nhờ bên giao thu hộ không tính vào hạn mức. Hàng bị khách trả về thì khoản đó tính lại vào hạn mức. Khi bấm Đã hoàn mà vẫn giữ hóa đơn, nếu khách nợ quá hạn mức thì app hỏi người có quyền điều chỉnh công nợ; hàng về đủ thì chọn hủy luôn hóa đơn. Đơn giao để Chờ giao mãi thì tiền thu hộ mãi không tính vào hạn mức, nên thỉnh thoảng hãy mở Giao hàng xem các đơn cũ.
 
 ## Khách nhận tin Zalo và tự xem điểm
 

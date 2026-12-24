@@ -114,13 +114,19 @@ export async function luuGiao(t: Tx, hoaDon: string, g: z.infer<typeof zGiao>, t
   );
 }
 
+/** Số hóa đơn `c` còn thiếu, sau khi trừ tiền đã trả và hàng khách trả lại. */
+export const CON_THIEU = `greatest(0, c.tong - c.da_tra - coalesce((select sum(h.tong - h.da_tra) from chung_tu h where h.goc_id = c.id and h.loai = 'TH' and h.trang_thai <> 'huy'), 0))`;
 /**
- * Tiền đang nhờ bên giao thu của một khách: đơn chưa giao xong, tiền sẽ do bên giao nộp nên không tính vào hạn mức nợ.
- * Đơn bị hoàn về thì hết: không ai thu khoản đó nữa. `d` là dòng doi_tac; khách không đặt hạn mức thì khỏi cộng.
+ * Tiền bên giao đang phải thu của hóa đơn `c` với đơn giao `g`: chưa giao xong và chưa bị hoàn. Khách trả bớt hàng thì chỉ
+ * còn phần hóa đơn còn thiếu, dù ô Tiền thu hộ chưa ai sửa lại.
  */
-export const CHO_THU_HO = `case when d.no_toi_da > 0 then coalesce((select sum(g.thu_ho) from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.doi_tac_id = d.id and c.trang_thai <> 'huy' and g.trang_thai in ('cho_giao','dang_giao')), 0)::bigint else 0 end`;
+const THU_HO_DON = `case when c.trang_thai <> 'huy' and g.trang_thai in ('cho_giao','dang_giao') then least(g.thu_ho, ${CON_THIEU}) else 0 end`;
+/** Phần của mọi đơn như vậy của một khách, không tính vào hạn mức nợ. `d` là dòng doi_tac; khách không đặt hạn mức thì khỏi cộng. */
+export const CHO_THU_HO = `case when d.no_toi_da > 0 then coalesce((select sum(${THU_HO_DON}) from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.doi_tac_id = d.id and c.trang_thai <> 'huy' and g.trang_thai in ('cho_giao','dang_giao')), 0)::bigint else 0 end`;
 export const choThuHo = async (t: Tx, khach: string) =>
   (await t.q<{ n: number }>(`select ${CHO_THU_HO} as n from doi_tac d where d.id = $1`, [khach]))[0]?.n ?? 0;
+/** Từng đơn đang nhờ thu của khách $1, để biết phần nào đã nằm trong số nợ ở một thời điểm. */
+export const DON_THU_HO = `select c.id, ${THU_HO_DON} as cho from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.doi_tac_id = $1 and c.trang_thai <> 'huy' and g.trang_thai in ('cho_giao','dang_giao')`;
 
 /** Ghi thêm nợ cho khách có hạn mức. `them`: phần khách tự nợ, không kể phần nhờ thu hộ. */
 export async function soatHanMuc(t: Tx, k: Pick<BangDoiTac, 'id' | 'ten' | 'no' | 'no_toi_da'>, them: number) {

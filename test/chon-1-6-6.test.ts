@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doiSoat } from '../server/doi-soat.ts';
 import { quaHanMuc } from '../web/src/trang/gio-hang.ts';
-import { dung, homNay, khoa, kiemSo, type May, type Nguoi, taoHang, tm } from './giup.ts';
+import { dung, homNay, khoa, kiemSo, luiNgay, type May, type Nguoi, taoHang, tm } from './giup.ts';
 
 let m: May;
 let chu: Nguoi;
@@ -184,6 +184,66 @@ describe('tiền nhờ thu hộ không tính vào hạn mức nợ', () => {
     const r = await gui(1);
     expect([r.status, r.body.loi]).toEqual([200, undefined]);
     expect((await gui(1)).body.loi).toContain('nợ vượt hạn mức');
+  });
+
+  it('bán lúc mất mạng: đơn thu hộ mới lập không che khoản nợ đã hết hạn mức từ trước', async () => {
+    const k = await khach({ no_toi_da: 100_000 });
+    const cu = await ban(k, 1);
+    await luiNgay(m.db, `update so_no set thoi_gian = now() - interval '10 days' where chung_tu_id = $1`, [cu.body.id]);
+    await ban(k, 3, { giao: giao() });
+    const gui = (o: object = {}) => thuNgan.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), khach_id: k, dong: [dong(h, 1)], thanh_toan: [], mat_mang_luc: new Date().toISOString(), ...o }); // biome-ignore format: gọn
+    const r = await gui();
+    expect([r.status, r.body.loi]).toEqual([403, expect.stringContaining('nợ vượt hạn mức 100.000')]);
+    expect(await no(k)).toBe(400_000);
+    // Chính hóa đơn mất mạng nhờ thu hộ thì không thêm nợ tự chịu, và cũng không che được hóa đơn gửi sau.
+    expect((await gui({ giao: giao() })).status).toBe(200);
+    expect((await gui()).status).toBe(403);
+  });
+
+  it('khách trả bớt hàng của đơn thu hộ: phần không tính vào hạn mức chỉ còn số hóa đơn còn thiếu', async () => {
+    const k = await khach({ no_toi_da: 100_000 });
+    await ban(k, 1);
+    const x = await ban(k, 3, { giao: giao() });
+    const dongGoc = (await xem(x.body.id)).dong[0].id;
+    await chu.post('/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: x.body.id, dong: [{ dong_goc_id: dongGoc, so_luong: 2 }] });
+    expect((await chu.get(`/api/doi-tac?loai=khach&id=${k}`)).dong[0]).toMatchObject({ no: 200_000, cho_thu_ho: 100_000 });
+    expect((await ban(k, 1)).status).toBe(409);
+    // Ghi lại Tiền thu hộ cho đúng số còn thiếu thì không phải là bớt.
+    expect((await thuNgan.thu('PUT', `/api/giao-hang/${x.body.id}`, giao({ thu_ho: 100_000 }))).status).toBe(200);
+    expect((await thuNgan.thu('PUT', `/api/giao-hang/${x.body.id}`, giao({ thu_ho: 99_999 }))).status).toBe(403);
+  });
+
+  it('hàng hoàn về mà giữ hóa đơn: quá hạn mức thì cần người duyệt nợ; đang chuyển hoàn thì ghi được nhưng báo An ninh', async () => {
+    const dem = async (ma: string) =>
+      (await m.db.q<{ n: number }>(`select count(*)::int as n from su_kien where loai = 'qua_han_muc' and nang and mo_ta like $1`, [`%${ma}%`]))[0]!
+        .n;
+    const sang = (n: Nguoi, id: string, trang_thai: string, o: object = {}) => n.thu('POST', `/api/giao-hang/${id}/trang-thai`, { trang_thai, ...o });
+    const k = await khach({ no_toi_da: 100_000 });
+    const x = await thuNgan.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), khach_id: k, dong: [dong(h, 10)], thanh_toan: [], giao: giao() });
+    const r = await sang(thuNgan, x.body.id, 'da_hoan');
+    expect([r.status, r.body.loi]).toEqual([403, expect.stringContaining('nợ quá hạn mức 100.000')]);
+    expect((await xem(x.body.id)).giao.trang_thai).toBe('cho_giao');
+    expect((await sang(thuNgan, x.body.id, 'dang_hoan')).status).toBe(200);
+    expect(await dem(x.body.ma)).toBe(1);
+    expect((await sang(thuNgan, x.body.id, 'da_hoan')).status).toBe(403);
+    expect((await sang(thuNgan, x.body.id, 'da_hoan', { huy_hoa_don: true })).status).toBe(200);
+    expect(await no(k)).toBe(0);
+    // Trong hạn mức thì không hỏi, không báo. Người được duyệt nợ thì giữ hóa đơn được.
+    const y = await ban(k, 1, { giao: giao() });
+    expect((await sang(thuNgan, y.body.id, 'dang_hoan')).status).toBe(200);
+    expect((await sang(thuNgan, y.body.id, 'da_hoan')).status).toBe(200);
+    const z = await ban(k, 5, { giao: giao() });
+    expect((await sang(chu, z.body.id, 'da_hoan')).status).toBe(200);
+    expect([await dem(y.body.ma), await dem(z.body.ma)]).toEqual([0, 0]);
+  });
+
+  it.skipIf(!process.env.TEST_DATABASE_URL)('hai máy cùng lúc: một máy bớt thu hộ, một máy bán chịu thì chỉ một bên được', async () => {
+    for (let i = 0; i < 15; i++) {
+      const k = await khach({ no_toi_da: 100_000 });
+      const x = await ban(k, 2, { giao: giao() });
+      const [a, b] = await Promise.all([thuNgan.thu('PUT', `/api/giao-hang/${x.body.id}`, giao({ thu_ho: 100_000 })), ban(k, 1)]);
+      expect([a.status, b.status].filter((s) => s === 200)).toHaveLength(1);
+    }
   });
 });
 

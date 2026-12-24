@@ -6,7 +6,7 @@ import type { BangDoiTac, Tx } from './db.ts';
 import { khongBanDuoc } from './hang.ts';
 import { Loi } from './loi.ts';
 import { co, type NguCanh, tien } from './ngu-canh.ts';
-import { choThuHo } from './quay.ts';
+import { DON_THU_HO } from './quay.ts';
 import type { BangTon } from './so-cai.ts';
 
 /** Bản lưu trên máy quầy có thể cũ hơn lúc bán từng này, vì máy mất mạng từ trước. */
@@ -73,16 +73,26 @@ async function tonTungCo(t: Tx, cn: string, hang: string, luc: string) {
   return docThapPhan(r!.n, 3);
 }
 
-/** Nợ thấp nhất mà máy quầy có thể đã thấy, bỏ phần `choThu` đang nhờ bên giao thu, cộng các hóa đơn mất mạng khác của khách, để không chia nhỏ mà vượt hạn mức. */
-async function noTungCo(t: Tx, khach: string, o: HoaDonMatMang, choThu: number) {
-  const [r] = await t.q<{ no: number; mat_mang: number }>(
-    `select least(
-       coalesce((select du_cuoi from so_no where doi_tac_id = $1 and thoi_gian < $2::timestamptz - ${BAN_LUU_CU} order by stt desc limit 1), 0),
-       (select min(du_cuoi) from so_no where doi_tac_id = $1 and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}))::bigint as no,
-      coalesce((select sum(tong - da_tra) from chung_tu where doi_tac_id = $1 and id <> $3 and loai = 'HD' and mat_mang_luc is not null and trang_thai <> 'huy' and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}), 0)::bigint as mat_mang`,
-    [khach, o.luc, o.id],
+/**
+ * Nợ của khách trước hóa đơn này, tính theo hạn mức (bỏ tiền đang nhờ bên giao thu). `nay`: ngay lúc gửi lên. `tung_co`: mức thấp nhất mà máy quầy
+ * có thể đã thấy, cộng các hóa đơn mất mạng khác của khách, để không chia nhỏ mà vượt hạn mức. Mỗi thời điểm chỉ bỏ phần thu hộ của các đơn
+ * đã ghi nợ tới lúc đó: đơn thu hộ mới lập không được che khoản khách tự nợ từ trước.
+ */
+async function noTheoHanMuc(t: Tx, khach: BangDoiTac, o: HoaDonMatMang) {
+  const [r] = await t.q<{ cho: number; tung_co: number; rieng: number }>(
+    `with g as materialized (${DON_THU_HO}),
+     n as (select s.stt, s.thoi_gian, s.du_cuoi, sum(coalesce(g.cho, 0)) over (order by s.stt) as cho
+             from so_no s left join g on g.id = s.chung_tu_id and s.loai = 'ban_hang' where s.doi_tac_id = $1 and s.chung_tu_id is distinct from $3),
+     m as (select stt, thoi_gian, greatest(du_cuoi - cho, least(du_cuoi, 0)) as no from n)
+     select coalesce((select sum(cho) from g where id <> $3), 0)::bigint as cho,
+       (least(coalesce((select no from m where thoi_gian < $2::timestamptz - ${BAN_LUU_CU} order by stt desc limit 1), 0),
+              (select min(no) from m where thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}))
+        + coalesce((select sum(c.tong - c.da_tra - coalesce(g.cho, 0)) from chung_tu c left join g on g.id = c.id
+                     where c.doi_tac_id = $1 and c.id <> $3 and c.loai = 'HD' and c.mat_mang_luc is not null and c.trang_thai <> 'huy' and c.thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}), 0))::bigint as tung_co,
+       coalesce((select cho from g where id = $3), 0)::bigint as rieng`,
+    [khach.id, o.luc, o.id],
   );
-  return noHanMuc(r!.no, choThu) + r!.mat_mang;
+  return { nay: noHanMuc(khach.no, r!.cho), tungCo: r!.tung_co, them: o.conNo - r!.rieng };
 }
 
 /** Trả về các điểm cần xem lại. Có điểm mà mất mạng không giải thích được thì cần người duyệt. */
@@ -102,11 +112,11 @@ export async function soatMatMang(t: Tx, c: NguCanh, o: HoaDonMatMang): Promise<
   const duyetGia = !canDuyet.length || co(c, 'ban.giam_gia');
   const { khach } = o;
   let duyetNo = true;
-  const choThu = khach?.no_toi_da && o.conNo > 0 ? await choThuHo(t, khach.id) : 0;
-  if (khach?.no_toi_da && o.conNo > 0 && noHanMuc(khach.no, choThu) + o.conNo > khach.no_toi_da) {
+  const no = khach?.no_toi_da && o.conNo > 0 ? await noTheoHanMuc(t, khach, o) : null;
+  if (khach && no && no.them > 0 && no.nay + no.them > khach.no_toi_da) {
     const cau = `khách ${khach.ten} nợ vượt hạn mức ${tien(khach.no_toi_da)}`;
     luuY.push(cau);
-    if ((await noTungCo(t, khach.id, o, choThu)) + o.conNo > khach.no_toi_da) {
+    if (no.tungCo + no.them > khach.no_toi_da) {
       canDuyet.push(cau);
       duyetNo = co(c, 'no.dieu_chinh');
     }

@@ -17,6 +17,7 @@ export type LoaiSuKien =
   | 'doi_soat_lech'
   | 'nhat_ky_sai'
   | 'mat_mang'
+  | 'qua_han_muc'
   | 'xem_nhieu_khach'
   | 'tien_ve_gia'
   | 'tien_ve_khoa'

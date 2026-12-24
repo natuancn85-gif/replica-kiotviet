@@ -60,7 +60,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D43 ASSUMED: dò theo email, địa chỉ, mã số thuế của khách cần quyền xem đủ hồ sơ khách
 - D44: không làm: liên kết kênh bán, gửi SMS hàng loạt (cần bên ngoài); xóa nhiều hàng một lúc (khó lấy lại, xóa từng món vẫn được, ngừng bán nhiều món vẫn có)
 - D45: 24/12 chủ dự án chọn: sửa hóa đơn thì khuyến mại tính lại theo số lượng mới. Dòng nào tính lại trên số lượng cũ ra đúng số đã giảm thì coi là nhờ chương trình, còn lại là giảm tay và giữ nguyên; chương trình đã áp trên hóa đơn cũ vẫn dùng được khi không đổi khách, giống hàng tặng, bản 1.6.6
-- D46: 24/12 chủ dự án chọn: tiền nhờ thu hộ không tính vào hạn mức nợ. ASSUMED: tính cả các đơn trước đang chờ giao, đang giao; đang hoàn, đã hoàn thì tính lại vào hạn mức; bớt tiền thu hộ mà vượt hạn mức cần quyền điều chỉnh nợ
+- D46: 24/12 chủ dự án chọn: tiền nhờ thu hộ không tính vào hạn mức nợ. ASSUMED: tính cả các đơn trước đang chờ giao, đang giao; đang hoàn, đã hoàn thì tính lại vào hạn mức; bớt tiền thu hộ, hoặc ghi Đã hoàn mà giữ hóa đơn, làm vượt hạn mức thì cần quyền điều chỉnh nợ; Đang chuyển hoàn thì vẫn ghi và báo An ninh; phần không tính không quá số hóa đơn còn thiếu; hóa đơn mất mạng chỉ bỏ phần thu hộ đã nằm trong số nợ ở từng thời điểm
 - D47: 24/12 chủ dự án chọn: phiếu nhập trả tiền quá số trong quỹ thì hỏi lại. ASSUMED: gộp chi phí khác vào cùng câu hỏi; người không được xem sổ quỹ không thấy số dư
 - D48: 24/12 chủ dự án chọn: phiếu lương ghi số giờ và cách tính làm thêm, lưu cùng lúc chốt (0020); bảng lương chốt trước đó để trống
 
