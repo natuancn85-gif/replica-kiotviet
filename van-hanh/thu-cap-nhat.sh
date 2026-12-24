@@ -163,6 +163,16 @@ sleep 5
 van-hanh/cap-nhat.sh "$GOC"
 con || sai "bị ngắt giữa chừng mà app cũ không lên lại"
 
+buoc "Mất điện khi vừa dựng xong bản mới: gõ lệnh mở app thì vẫn là app cũ, sổ thật chưa bị đụng tới"
+HONG="$(sua "echo \"delete from nhom_hang where ten = 'Nhóm phải còn';\" >server/migrations/0903_mat.sql && git add server" 'ban lam mat du lieu, bi ngat')"
+echo "$GOC" >.dang-cap-nhat
+BAN_APP=cho docker compose build --quiet
+docker compose up -d --no-build
+docker compose up -d --no-build --wait --wait-timeout 180 app # đợi riêng app: hộp gac không có kiểm sức khỏe nên --wait cho cả bộ luôn báo lỗi
+[[ "$(ban)" == "$CU" && "$(sau "select count(*) from nhom_hang where ten = 'Nhóm phải còn'")" == 1 ]] || sai "app mới lên và nâng cấp sổ thật mà chưa kiểm"
+van-hanh/cap-nhat.sh "$GOC"
+con || sai "bị ngắt lúc vừa dựng xong mà chạy lại không về như cũ"
+
 buoc "6.2 Bản tốt thì lên được, dữ liệu còn nguyên"
 TOT="$(sua "sed -i.bak 's/\"version\": \"[^\"]*\"/\"version\": \"9.9.9\"/' package.json && rm package.json.bak" 'ban tot')"
 git checkout -q --detach "$GOC"

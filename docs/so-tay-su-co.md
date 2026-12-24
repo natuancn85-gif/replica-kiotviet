@@ -25,16 +25,17 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
    docker compose ps
    ```
    Dòng nào không có chữ `running` hoặc `healthy` là phần bị hỏng.
-4. Gõ:
+4. Máy bị tắt hay mất điện đúng lúc đang cập nhật thì **đừng** gõ lệnh ở điểm 5. Muốn biết chắc, gõ `ls .dang-cap-nhat`. Hiện ra đúng tên đó là lần cập nhật còn dở: gõ `van-hanh/cap-nhat.sh`, đợi chữ **XONG** là dùng được. Hiện `No such file` thì làm tiếp điểm 5.
+5. Gõ:
    ```
    docker compose up -d
    ```
    Đợi 1 phút rồi thử vào app lại.
-5. Vẫn hỏng thì gõ lệnh sau, chụp màn hình gửi người hỗ trợ:
+6. Vẫn hỏng thì gõ lệnh sau, chụp màn hình gửi người hỗ trợ:
    ```
    docker compose logs --tail 50 app csdl
    ```
-6. Vừa cập nhật xong thì hỏng: xem mục **Cập nhật hỏng**.
+7. Vừa cập nhật xong thì hỏng: xem mục **Cập nhật hỏng**.
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 

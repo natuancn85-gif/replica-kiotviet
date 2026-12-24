@@ -104,7 +104,8 @@ chay() {
   danh_dau
   trap 'quay_ve "Lệnh bị dừng giữa chừng"' INT TERM HUP
   git checkout -q --detach "$moi"
-  if ! docker compose build --quiet; then
+  # App mới mang nhãn riêng tới khi sổ đã nâng cấp và so xong: lỡ có ai mở app giữa chừng thì vẫn là app cũ, không tự nâng cấp sổ thật mà chưa kiểm.
+  if ! BAN_APP=cho docker compose build --quiet; then
     lay_cu
     git checkout -q --detach "$CU"
     rm -f "$DANG"
@@ -117,13 +118,14 @@ chay() {
   docker compose stop app || quay_ve "Không tắt được app"
   docker compose up -d --no-build --wait --wait-timeout 180 csdl || quay_ve "Cơ sở dữ liệu không lên lại"
   kiem giu || quay_ve "Không giữ được một bản sổ để so"
-  docker compose run --rm -T --no-deps app node --import tsx server/nang-cap.ts so_quay_dang_nang </dev/null || quay_ve "Bản mới không nâng cấp được sổ"
+  BAN_APP=cho docker compose run --rm -T --no-deps app node --import tsx server/nang-cap.ts so_quay_dang_nang </dev/null || quay_ve "Bản mới không nâng cấp được sổ"
   (umask 077 && touch nhat-ky-kiem-du-lieu.txt)
   # shellcheck disable=SC2086 # mỗi cột là một tham số riêng
   kiem so $khai | tee -a nhat-ky-kiem-du-lieu.txt || quay_ve "Kiểm mất dữ liệu không đạt"
   docker compose stop app || quay_ve "Không tắt được app" # phòng ai đó vừa mở app ở bước này
   kiem chot || quay_ve "Không đưa được sổ đã nâng cấp vào dùng"
   noi "Bước 4 trên 4. Mở app bằng bản mới"
+  docker tag so-quay:cho so-quay:moi || quay_ve "Không lấy được app mới"
   docker compose up -d --no-build || quay_ve "Bản mới không chạy được"
   doi_san_sang || quay_ve "Bản mới không chạy được"
   trap - INT TERM HUP
