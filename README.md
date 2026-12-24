@@ -197,6 +197,13 @@ van-hanh/cap-nhat.sh
 
 Lệnh chỉ nhận bản đã qua đủ bộ kiểm tự động trên GitHub, và tự sao lưu trước khi đổi. Bản mới không chạy được thì tự quay về bản cũ.
 
+**Kiểm mất dữ liệu, lần nào cũng chạy.** Lệnh tắt app một lát (thường dưới một phút), giữ nguyên một bản sổ, nâng cấp, rồi so từng dòng của mọi bảng và các con số: hóa đơn, tiền trong quỹ, khách nợ, nợ nhà cung cấp, tồn kho từng chi nhánh.
+
+- Đủ hết thì hiện `KẾT QUẢ: KHÔNG MẤT DỮ LIỆU` và app mở lại bằng bản mới.
+- Mất hay sai dù một dòng thì lệnh tự trả sổ về đúng như trước, mở lại bản cũ và nói rõ sai ở bảng nào.
+
+Kết quả của mọi lần cập nhật nằm trong tệp `nhat-ky-kiem-du-lieu.txt` ở thư mục Sổ Quầy. Tệp có số tiền của cửa hàng nên đừng gửi cho người lạ. Nên cập nhật lúc vắng khách.
+
 ## Tài liệu
 
 | Tài liệu | Dành cho |

@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.4 (chưa phát hành)
+
+- Mỗi lần cập nhật, máy tự kiểm có mất dữ liệu không: giữ một bản sổ trước khi đổi, nâng cấp, rồi so từng dòng của mọi bảng cùng tổng tiền hóa đơn, tiền trong quỹ, công nợ, tồn kho từng chi nhánh. Thiếu hay sai dù một dòng thì tự trả sổ về đúng như trước và chạy lại bản cũ. Kết quả từng lần ghi trong tệp `nhat-ky-kiem-du-lieu.txt`.
+
 ## 1.6.3 (chưa phát hành)
 
 - Mở lại trình duyệt khi đang có nhiều thẻ Bán hàng: mỗi thẻ về đúng giỏ của mình, không dồn giỏ về một thẻ. Nhiều thẻ mở cùng lúc thì giỏ của thẻ đã đóng chỉ về một thẻ. Giữ được giỏ riêng cho tới 60 thẻ.

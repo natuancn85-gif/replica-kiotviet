@@ -5,7 +5,7 @@ RUN CGO_ENABLED=0 GOTOOLCHAIN=local GOBIN=/tmp/age go install -trimpath filippo.
 
 FROM postgres:16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
 COPY --from=tai /tmp/age/age /tmp/age/age-keygen /usr/local/bin/
-COPY chung.sh sao-luu.sh sao-luu-nen.sh day-wal.sh lay-wal.sh lich.sh kiem-lich.sh thu-phuc-hoi.sh phuc-hoi.sh phuc-hoi-toi-luc.sh /van-hanh/
+COPY chung.sh sao-luu.sh sao-luu-nen.sh day-wal.sh lay-wal.sh lich.sh kiem-lich.sh thu-phuc-hoi.sh phuc-hoi.sh phuc-hoi-toi-luc.sh kiem-du-lieu.sh /van-hanh/
 COPY cho-sao-luu-nen.sh /docker-entrypoint-initdb.d/
 # gosu chỉ cần khi chạy bằng root; hộp này không bao giờ chạy cơ sở dữ liệu bằng root nên bỏ đi, bớt một thứ phải vá.
 RUN rm -f /usr/local/bin/gosu && mkdir -p /wal /sao-luu /ngoai && chown postgres:postgres /wal /sao-luu /ngoai

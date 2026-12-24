@@ -136,6 +136,28 @@ git checkout -q --detach "$GOC"
 if van-hanh/cap-nhat.sh "$HONG"; then sai "bản không dựng được mà báo thành công"; fi
 [[ "$(vao)" == 200 && "$(ban)" == "$CU" ]] || sai "app bị ảnh hưởng"
 
+buoc "Bản mới làm mất dữ liệu: lệnh cập nhật tự trả sổ về đúng như trước rồi mở lại bản cũ"
+sau "insert into nhom_hang (ten) values ('Nhóm phải còn')"
+con() { [[ "$(vao)" == 200 && "$(ban)" == "$CU" && "$(git rev-parse HEAD)" == "$GOC" && ! -e .dang-cap-nhat && "$(sau "select count(*) from nhom_hang where ten = 'Nhóm phải còn'")" == 1 && "$(sau "select count(*) from phien_ban_csdl where ten like '09%'")" == 0 ]]; }
+HONG="$(sua "echo \"delete from nhom_hang where ten = 'Nhóm phải còn';\" >server/migrations/0900_mat.sql && git add server" 'ban lam mat du lieu')"
+git checkout -q --detach "$GOC"
+if van-hanh/cap-nhat.sh "$HONG"; then sai "bản làm mất dữ liệu mà lệnh báo thành công"; fi
+con || sai "sổ không trở lại như trước khi cập nhật"
+grep -q 'Bảng nhom_hang: 1 dòng cũ bị mất' nhat-ky-kiem-du-lieu.txt || sai "không ghi rõ bảng nào mất dòng"
+[[ "$(sau "select count(*) from pg_database where datname like 'so_quay_hong_%'")" == 1 ]] || sai "không giữ lại sổ bị hỏng để xem"
+
+buoc "Bản mới nâng cấp dở dang thì lỗi: phần đã đổi cũng được trả về"
+HONG="$(sua "echo 'create table bang_do_dang (a int);' >server/migrations/0901_mot.sql && echo 'select khong_co_ham_nay();' >server/migrations/0902_hai.sql && git add server" 'ban nang cap do dang')"
+git checkout -q --detach "$GOC"
+if van-hanh/cap-nhat.sh "$HONG"; then sai "nâng cấp lỗi mà lệnh báo thành công"; fi
+con && [[ -z "$(sau "select to_regclass('bang_do_dang')")" ]] || sai "nâng cấp dở dang mà sổ không trở lại như trước"
+
+buoc "Lần cập nhật trước bị mất điện giữa chừng: chạy lại lệnh là app cũ lên lại"
+echo "$GOC" >.dang-cap-nhat
+docker compose stop app
+if van-hanh/cap-nhat.sh "$HONG"; then sai "lần trước dở dang mà vẫn cập nhật tiếp"; fi
+con || sai "bị ngắt giữa chừng mà app cũ không lên lại"
+
 buoc "6.2 Bản tốt thì lên được, dữ liệu còn nguyên"
 TOT="$(sua "sed -i.bak 's/\"version\": \"[^\"]*\"/\"version\": \"9.9.9\"/' package.json && rm package.json.bak" 'ban tot')"
 git checkout -q --detach "$GOC"
@@ -146,6 +168,9 @@ if NHANH=ban-moi KIEM_URL=file:///tmp/chua-xanh.json van-hanh/cap-nhat.sh; then 
 [[ "$(git rev-parse HEAD)" == "$GOC" && "$(ban)" == "$CU" ]] || sai "từ chối cập nhật mà app bị đổi"
 NHANH=ban-moi KIEM_URL=file:///tmp/da-xanh.json van-hanh/cap-nhat.sh
 [[ "$(vao)" == 200 && "$(ban)" == 9.9.9 ]] || sai "không lên được bản tốt"
+grep -q 'KẾT QUẢ: KHÔNG MẤT DỮ LIỆU' nhat-ky-kiem-du-lieu.txt || sai "không ghi kết quả kiểm mất dữ liệu"
+[[ "$(stat -c %a nhat-ky-kiem-du-lieu.txt)" == 600 ]] || sai "người khác trên máy đọc được số tiền trong kết quả kiểm"
+[[ "$(sau "select count(*) from pg_database where datname like '%ban_giu'") $(sau "select count(*) from nhom_hang where ten = 'Nhóm phải còn'")" == '0 1' ]] || sai "còn sót bản giữ, hoặc mất dữ liệu"
 grep -q HONG nhat-ky-cap-nhat.txt || sai "không ghi lần hỏng"
 
 trap - EXIT

@@ -88,6 +88,12 @@ docker tag so-quay:cu so-quay:moi
 docker compose up -d --no-build app gac
 ```
 
+Lệnh báo `CÓ DỮ LIỆU BỊ MẤT HOẶC BỊ SỬA`: sổ đã được trả về đúng như trước khi cập nhật, app chạy bản cũ, cứ bán bình thường. Gửi tệp `nhat-ky-kiem-du-lieu.txt` cho người hỗ trợ, đừng cập nhật lại cho tới khi có bản sửa.
+
+Lệnh báo "Chưa trả được sổ về như trước": app đang tắt để không ghi thêm. **Đừng gõ lệnh nào**, gọi người hỗ trợ. Quầy vẫn bán được bằng màn hình đang mở, app tự gửi hóa đơn khi có lại.
+
+Mất điện hay tắt máy giữa lúc cập nhật: mở máy, đợi Docker chạy, gõ lại `van-hanh/cap-nhat.sh`. Lệnh đưa bản cũ lên lại trước, rồi bạn gõ thêm một lần nữa để cập nhật.
+
 Đang bật chế độ thử thì **đừng** lùi về bản 1.5.3 hay cũ hơn: các bản đó không có khóa mạng nhà nên web mở ra internet trong khi còn mật khẩu 123456. Phải lùi thì tắt chế độ thử trước (`van-hanh/che-do-thu.sh tat`).
 
 ## Sao lưu hỏng

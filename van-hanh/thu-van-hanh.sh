@@ -66,8 +66,47 @@ grep -q 'bị hỏng' "$LAM/loi" || sai "không nói rõ là bản hỏng"
 [[ -z "$(find "$TMPDIR" -name 'so-quay.*')" ]] || sai "còn sót tệp chưa mã hóa ở thư mục tạm"
 [[ "$(psql -qAtX -d postgres -c "select count(*) from pg_database where datname like 'thu_phuc_hoi%'")" == 0 ]] || sai "còn sót cơ sở dữ liệu tạm"
 
+buoc "Kiểm mất dữ liệu khi cập nhật: bản mới chỉ thêm thì đạt; mất hay sửa một dòng, một cột, một đồng là báo"
+kdl() { van-hanh/kiem-du-lieu.sh "$@"; }
+# Mỗi lần thử: giữ sổ, làm điều một bản mới có thể làm, xem lệnh so nói gì, rồi trả sổ về như cũ.
+thu_doi() { # $1: 0 là phải đạt, 3 là phải báo mất; $2: câu phải có trong kết quả; $3: lệnh SQL; $4: cột khai cố ý đổi
+  local ma=0
+  kdl giu
+  sql "$3" >/dev/null
+  kdl so ${4:+"$4"} >"$LAM/kq" 2>&1 || ma=$?
+  if [[ $ma != "$1" ]] || ! grep -q "$2" "$LAM/kq"; then cat "$LAM/kq"; sai "kiểm mất dữ liệu trả mã $ma, cần $1 và câu '$2', khi: $3"; fi
+  kdl tra >/dev/null
+}
+sql "update chi_nhanh set ten = 'Kho | phụ' where ten = 'Chi nhánh Ngoại thành'" # tên lạ không được làm báo nhầm
+TRUOC="$(sql "select count(*) from the_kho") $(sql "select sum(no) from doi_tac")"
+thu_doi 0 'KHÔNG MẤT DỮ LIỆU' "select 1"
+thu_doi 0 'thêm 1 dòng mới' "alter table hang_hoa add column cot_moi text not null default 'x'; create table bang_moi (a int); insert into bang_moi values (1); insert into nhom_hang (ten) values ('Nhóm mới')"
+thu_doi 3 'Bảng nhom_hang: 1 dòng' "alter table hang_hoa disable trigger all; update hang_hoa set nhom_id = null; delete from nhom_hang where id = (select min(id::text)::uuid from nhom_hang)"
+thu_doi 3 'Bảng hang_hoa: 1 dòng' "alter table hang_hoa disable trigger all; update hang_hoa set ten = ten || ' ' where id = (select min(id::text)::uuid from hang_hoa)"
+thu_doi 3 'Khách đang nợ: LỆCH' "alter table doi_tac disable trigger all; update doi_tac set no = no + 1 where id = (select min(id::text)::uuid from doi_tac where loai = 'khach')"
+thu_doi 3 'MẤT cột hang_hoa.mo_ta' "alter table hang_hoa drop column mo_ta cascade"
+thu_doi 3 'MẤT cả bảng the_kho' "drop table the_kho cascade"
+# Khai cố ý đổi thì cho qua đúng cột đó, nhưng tiền và số dòng vẫn phải khớp.
+thu_doi 0 'cố ý đổi' "alter table hang_hoa disable trigger all; update hang_hoa set mo_ta = 'đã viết lại'" hang_hoa.mo_ta
+thu_doi 3 'Bảng hang_hoa' "alter table hang_hoa disable trigger all; update hang_hoa set mo_ta = 'x', ten = 'x'" hang_hoa.mo_ta
+thu_doi 3 'Khách đang nợ: LỆCH' "alter table doi_tac disable trigger all; update doi_tac set no = no + 1 where loai = 'khach'" doi_tac.no
+[[ "$(sql "select count(*) from the_kho") $(sql "select sum(no) from doi_tac")" == "$TRUOC" ]] || sai "trả sổ về mà không như trước"
+psql -qAtX -d postgres -c "select format('drop database %I;', datname) from pg_database where datname like 'so_quay_hong_%'" | psql -qX -d postgres
+# Đang có người mở sổ thì đợi, quá hạn thì báo chứ không chép thiếu.
+psql -qAtX -c "select pg_sleep(12)" >/dev/null &
+sleep 1
+if CHO_SO=2 kdl giu 2>"$LAM/loi"; then sai "có người đang mở sổ mà vẫn chép"; fi
+grep -q 'đang mở' "$LAM/loi" || sai "không nói rõ vì sao chưa chép được sổ"
+kdl giu
+wait
+kdl so
+kdl bo
+if kdl so 2>/dev/null; then sai "không có bản giữ mà vẫn báo đạt"; fi
+
 buoc "3.13 Phục hồi tới từng phút: bán thêm, nhớ giờ, rồi phá dữ liệu"
 van-hanh/sao-luu-nen.sh >/dev/null
+# Lệnh cập nhật chép cả sổ ra bản giữ rồi bỏ đi: phải không làm hỏng việc dựng lại tới từng phút.
+van-hanh/kiem-du-lieu.sh giu && van-hanh/kiem-du-lieu.sh bo
 sql "insert into nhom_hang (ten) values ('Trước lúc hỏng')"
 sleep 2
 LUC="$(date '+%Y-%m-%d %H:%M:%S')"
