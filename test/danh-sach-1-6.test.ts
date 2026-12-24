@@ -71,11 +71,14 @@ describe('người tạo của hàng', () => {
             `insert into nguoi_dung (ten_dang_nhap, ten, mat_khau, vai_tro) select 'n' || i, 'n' || i, '', 'chu' from generate_series(1, 2) i returning id`,
           );
         });
-      const them = (ten: string, ai?: string, viec = 'hang_hoa') =>
-        db.tx(async (t) => {
+      const them = async (ten: string, ai?: string, viec = 'hang_hoa') => {
+        await db.tx(async (t) => {
           await t.q(`insert into hang_hoa (ma, ten, ten_tim) values ($1, $1, $1)`, [ten]);
           if (ai) await t.q('insert into nhat_ky (nguoi_dung_id, viec, mo_ta) values ($1, $2, $3)', [ai, viec, `Thêm hàng ${ten}`]);
         });
+        // Cơ sở dữ liệu nhúng chỉ đếm giờ tới phần nghìn giây, nên hai món thêm liền nhau có thể trùng giờ tạo. Máy thật đếm tới phần triệu.
+        await new Promise((x) => setTimeout(x, 3));
+      };
       await them('a', n1!.id);
       await them('b', n2!.id);
       await them('c');
