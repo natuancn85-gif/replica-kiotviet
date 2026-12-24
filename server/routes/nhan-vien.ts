@@ -23,6 +23,7 @@ import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { anLuong, COT_LUONG, COT_NV, ghiMuc, kiemBangHh, O_CN, oThem, taMuc, zMuc, zNv } from '../nhan-su.ts';
 import { conUngNhieu, ghiQuy, layMa } from '../so-cai.ts';
+import { quyDaGhi } from '../thu-chi.ts';
 import { body, zId } from './chung.ts';
 
 const zThang = z
@@ -202,6 +203,16 @@ async function luongChuaTra(t: Tx, id: string) {
 /** Số đã trả của một dòng bảng lương `b`. */
 const DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
 
+/** Mỗi tài khoản đăng nhập chỉ gắn được một hồ sơ: gắn nhầm tài khoản của chi nhánh khác là chi nhánh đó hết chỗ gắn. Tài khoản đang gắn sẵn thì giữ được, không phải kiểm. */
+async function kiemTaiKhoan(t: Tx, x: NguCanh, id: string | null) {
+  if (!id) return;
+  const [tk] = await t.q(
+    `select 1 from nguoi_dung n where n.id = $1 and (n.vai_tro = 'chu' or $2 or exists (select 1 from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id and k.chi_nhanh_id = any($3::uuid[])))`,
+    [id, x.nd.vaiTro === 'chu', x.nd.chiNhanh.map((k) => k.id)],
+  );
+  if (!tk) throw new Loi(400, 'Tài khoản đăng nhập này không làm ở chi nhánh của bạn');
+}
+
 export function routeNhanVien(app: Hono<Bien>) {
   const canNguoi = async (t: Tx, x: NguCanh, id: string) => {
     const [n] = await t.q<BangNhanVien>(`select ${COT_LUONG} from nhan_vien n where n.id = $2 and ${O_CN}`, [x.cn, id]);
@@ -251,10 +262,9 @@ export function routeNhanVien(app: Hono<Bien>) {
   const luuNv = async (t: Tx, x: NguCanh, b: z.infer<typeof zNv> & { van_nghi?: boolean }, id: string | null) => {
     const cn = [...new Set([b.chi_nhanh_id, ...b.chi_nhanh])];
     if (cn.some((i) => !x.nd.chiNhanh.some((k) => k.id === i))) throw new Loi(403, 'Không gán được chi nhánh bạn không làm việc');
-    if (b.nguoi_dung_id && !(await t.q('select 1 from nguoi_dung where id = $1', [b.nguoi_dung_id])).length)
-      throw new Loi(400, 'Tài khoản đăng nhập không có');
     const cu = id ? await canNguoi(t, x, id) : null;
     const taiKhoan = b.nguoi_dung_id ?? null;
+    if (taiKhoan !== cu?.nguoi_dung_id) await kiemTaiKhoan(t, x, taiKhoan);
     if (cu && cu.nguoi_dung_id !== taiKhoan) {
       // Doanh thu của tài khoản quyết định hoa hồng của người này.
       can(x, 'luong.xem', 'Đổi tài khoản đăng nhập của nhân viên làm thay đổi hoa hồng. Cần người có quyền xem lương');
@@ -795,8 +805,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}`, than: b };
     return c.json(
       await motLan(x, async (t) => {
-        await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [b.khoa_lap]);
-        const [cu] = await t.q<{ id: string; ma: string }>('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
+        const cu = await quyDaGhi(t, x, b.khoa_lap);
         if (cu) return cu;
         const n = await canNguoi(t, x, zId.parse(c.req.param('id')));
         const p = await ghiQuy(t, {
@@ -1001,7 +1010,7 @@ export function routeNhanVien(app: Hono<Bien>) {
       await motLan(x, async (t) => {
         const k = await khoaLuong(t, x, zId.parse(c.req.param('id')), b.thang);
         if (b.khoa_lap) {
-          const [cu] = await t.q<{ id: string; ma: string }>('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
+          const cu = await quyDaGhi(t, x, b.khoa_lap);
           if (cu) return cu;
         }
         const con = k.thuc_nhan - k.da_tra;

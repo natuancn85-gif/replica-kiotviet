@@ -21,6 +21,7 @@ import {
   kiemNguoiLam,
   NHOM_NGUOI,
   NOI_NGUOI,
+  quyDaGhi,
   zChu,
   zChuyenQuy,
   zNguoi,
@@ -163,8 +164,7 @@ const zPhieu = zNguoi.extend({
   cho_quy_am: z.boolean().default(false),
 });
 async function lapPhieu(t: Tx, x: NguCanh, b: z.infer<typeof zPhieu>) {
-  await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [b.khoa_lap]);
-  const [cu] = await t.q<{ id: string; ma: string }>('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
+  const cu = await quyDaGhi(t, x, b.khoa_lap);
   if (cu) return cu;
   const nguoi = await kiemNguoi(t, x, b);
   const loai = b.loai_thu_chi_id ? await kiemLoai(t, b.loai_thu_chi_id, b.chieu) : null;

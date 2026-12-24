@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BoDem } from '../server/chan.ts';
 import { doiSoat } from '../server/doi-soat.ts';
-import { dung, HUY, homNay, khoa, kiemSo, type May, type Nguoi, taoHang, tm } from './giup.ts';
+import { dung, HUY, homNay, khoa, kiemSo, type May, MK, type Nguoi, taoHang, tm } from './giup.ts';
 
 let m: May;
 let chu: Nguoi;
@@ -242,6 +242,21 @@ describe('đối tác đã ngừng giao dịch', () => {
     const r = await ban(chu, [dong(h)], 100_000, { khach_id: k.id, giao: { doi_tac_id: g.id, nguoi_nhan: 'Người nhận', dia_chi: 'Số 1' } });
     expect([r.status, r.body.loi]).toEqual([409, `Bên giao hàng ${g.ten} đã ngừng giao dịch. Mở lại ở hồ sơ rồi làm tiếp, hoặc chọn người khác`]);
   });
+  it('đơn đang giao: không chuyển sang bên giao đã ngừng; bên đang giao mà ngừng thì vẫn sửa được địa chỉ', async () => {
+    const h = await hang();
+    const [cu, moi, k] = [await doiTac('giao_hang'), await doiTac('giao_hang'), await doiTac('khach')];
+    const giao = { doi_tac_id: cu.id, nguoi_nhan: 'Người nhận', dia_chi: 'Số 1' };
+    const { id } = (await ban(chu, [dong(h)], 100_000, { khach_id: k.id, giao })).body;
+    await ngung(cu.id);
+    await ngung(moi.id);
+    const r = await chu.thu('PUT', `/api/giao-hang/${id}`, { ...giao, thu_ho: 0, doi_tac_id: moi.id });
+    expect([r.status, r.body.loi]).toEqual([409, `Bên giao hàng ${moi.ten} đã ngừng giao dịch. Mở lại ở hồ sơ rồi làm tiếp, hoặc chọn người khác`]);
+    expect((await chu.thu('PUT', `/api/giao-hang/${id}`, { ...giao, thu_ho: 0, dia_chi: 'Số 2' })).status).toBe(200);
+    expect((await m.db.q('select doi_tac_id, dia_chi from giao_hang where chung_tu_id = $1', [id]))[0]).toEqual({
+      doi_tac_id: cu.id,
+      dia_chi: 'Số 2',
+    });
+  });
 });
 
 describe('serial, lô', () => {
@@ -377,6 +392,67 @@ describe('chấm công theo ca của chi nhánh khác', () => {
     expect((await cham(chung.id)).status).toBe(200);
     expect((await cham(chung.id, { vao: '07:30', ra: '11:00' })).status).toBe(200);
     expect((await cham(chung.id, { xoa: true })).status).toBe(200);
+  });
+});
+
+describe('hồ sơ nhân viên', () => {
+  it('chỉ gắn được tài khoản đăng nhập làm cùng chi nhánh với người sửa; tài khoản đã gắn sẵn thì giữ được; chủ gắn được mọi tài khoản', async () => {
+    const taiKhoan = async (cn: string) => {
+      const ten_dang_nhap = `tk${khoa().slice(0, 8)}`;
+      await chu.post('/api/nguoi-dung', { ten_dang_nhap, ten: 'Tài khoản thử', vai_tro: 'thu_ngan', chi_nhanh: [cn], mat_khau: MK });
+      return (await m.db.q<{ id: string }>('select id from nguoi_dung where ten_dang_nhap = $1', [ten_dang_nhap]))[0]!.id;
+    };
+    const [o, kia] = [await taiKhoan(m.a), await taiKhoan(m.b)];
+    const hoSo = { ten: ten('Người'), chi_nhanh_id: m.a };
+    const tu = await quanLy.thu('POST', '/api/nhan-vien', { ...hoSo, nguoi_dung_id: kia });
+    expect([tu.status, tu.body.loi]).toEqual([400, 'Tài khoản đăng nhập này không làm ở chi nhánh của bạn']);
+    const { id } = await quanLy.post('/api/nhan-vien', { ...hoSo, nguoi_dung_id: o });
+    // Người có tài khoản chuyển sang chi nhánh khác: sửa hồ sơ mà không đổi tài khoản thì vẫn lưu được.
+    await m.db.q('update nguoi_dung_chi_nhanh set chi_nhanh_id = $2 where nguoi_dung_id = $1', [o, m.b]);
+    await quanLy.put(`/api/nhan-vien/${id}`, { ...hoSo, ten: ten('Đổi tên'), nguoi_dung_id: o });
+    await chu.put(`/api/nhan-vien/${id}`, { ...hoSo, nguoi_dung_id: kia });
+    expect((await m.db.q('select nguoi_dung_id from nhan_vien where id = $1', [id]))[0]!.nguoi_dung_id).toBe(kia);
+  });
+});
+
+describe('gửi lại, và danh mục vừa bị xóa', () => {
+  it('phiếu thu chi: người lập gửi lại thì nhận đúng phiếu cũ, người khác dùng khóa đó thì bị từ chối', async () => {
+    const b = { khoa_lap: khoa(), chieu: 'thu', so_tien: 5000, dien_giai: 'Bài thử' };
+    const { id, ma } = await chu.post('/api/so-quy', b);
+    // Sổ nhớ câu trả lời được dọn theo ngày, sau đó phải tra ở chính phiếu.
+    const quen = () => m.db.q('delete from lenh_da_ghi where khoa = $1', [b.khoa_lap]);
+    await quen();
+    expect(await chu.post('/api/so-quy', b)).toEqual({ id, ma });
+    await quen();
+    expect(await quanLy.thu('POST', '/api/so-quy', b)).toMatchObject({ status: 409, body: { loi: 'Khóa lập phiếu đã được dùng' } });
+    expect(await m.db.q('select id from phieu_quy where khoa_lap = $1', [b.khoa_lap])).toEqual([{ id }]);
+  });
+  it('chuyển quỹ: gửi lại thì nhận lại cả hai phiếu', async () => {
+    const [tu, den] = [await nganHang(), await nganHang()];
+    await chu.post('/api/so-quy', {
+      khoa_lap: khoa(),
+      chieu: 'thu',
+      so_tien: 9000,
+      dien_giai: 'Bài thử',
+      phuong_thuc: 'chuyen_khoan',
+      tai_khoan_id: tu.id,
+    });
+    const b = { khoa_lap: khoa(), tu_id: tu.id, den_id: den.id, so_tien: 4000 };
+    const p = await chu.post('/api/so-quy/chuyen', b);
+    await m.db.q('delete from lenh_da_ghi where khoa = $1', [b.khoa_lap]);
+    expect(await chu.post('/api/so-quy/chuyen', b)).toEqual(p);
+    expect([await du(tu.id), await du(den.id)]).toEqual([5000, 4000]);
+  });
+  it('chọn mục mà người khác vừa xóa thì báo đúng chuyện đó, không báo nhầm là không xóa được', async () => {
+    const nhom = await chu.post('/api/nhom-hang', { ten: ten('Nhóm') });
+    expect((await quanLy.thu('DELETE', `/api/nhom-hang/${nhom.id}`)).status).toBe(200);
+    const r = await chu.thu('POST', '/api/hang-hoa', { ten: ten('Hàng'), don_vi: 'cái', gia_ban: 1000, nhom_id: nhom.id });
+    expect([r.status, r.body.loi]).toEqual([409, expect.stringMatching(/không còn trong danh mục, người khác vừa xóa/)]);
+    // Chiều ngược lại: xóa một mục đang có nơi dùng.
+    const loai = await chu.post('/api/loai-thu-chi', { chieu: 'thu', ten: ten('Loại') });
+    await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'thu', so_tien: 1000, dien_giai: 'Bài thử', loai_thu_chi_id: loai.id });
+    const x = await chu.thu('DELETE', `/api/loai-thu-chi/${loai.id}`);
+    expect([x.status, x.body.loi]).toEqual([409, expect.stringMatching(/Đã có dữ liệu liên quan nên không xóa được/)]);
   });
 });
 

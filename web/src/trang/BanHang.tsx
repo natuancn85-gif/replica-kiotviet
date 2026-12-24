@@ -557,7 +557,7 @@ function Quay({ kho }: { kho: string }) {
       if (e.ma !== 0) return hoiCa(e);
       if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
         throw new Error(
-          'Đang mất mạng. Sửa hóa đơn, giao hàng, dùng voucher, trả bằng điểm phải có mạng. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa',
+          'Đang mất mạng. Sửa hóa đơn, giao hàng, dùng voucher, trả bằng điểm phải có mạng. Có mạng lại thì bấm Thanh toán lần nữa, app không ghi hai lần. Muốn lập lại từ đầu thì xem danh sách Hóa đơn trước, vì hóa đơn này có thể đã vào sổ',
         );
       // Cùng khóa lập nên dù lần gửi vừa rồi đã tới máy chủ thì cũng không ghi hai lần.
       // Mở lại để sửa thì giữ đúng giá đã thu của khách, không tự lấy giá mới.

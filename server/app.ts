@@ -129,6 +129,9 @@ export function taoApp(db: Db, o: TuyChon) {
     if (e instanceof SyntaxError) return c.json({ loi: 'Dữ liệu gửi lên không đọc được' }, 400);
     const pg = e as { code?: string; constraint?: string; message?: string };
     if (pg.code === '23505') return c.json({ loi: TRUNG[pg.constraint ?? ''] ?? 'Dữ liệu bị trùng' }, 409);
+    // Cùng một mã lỗi cho hai chuyện ngược nhau: ghi kèm một mục vừa bị người khác xóa, và xóa một mục đang có nơi dùng.
+    if (pg.code === '23503' && /^insert or update/.test(pg.message ?? ''))
+      return c.json({ loi: 'Có mục vừa chọn không còn trong danh mục, người khác vừa xóa. Hãy tải lại trang rồi chọn lại' }, 409);
     if (pg.code === '23503' || pg.code === '23001') return c.json({ loi: 'Đã có dữ liệu liên quan nên không xóa được. Hãy chọn ngừng sử dụng' }, 409);
     if (pg.code === 'P0S01') return c.json({ loi: `Sổ đã khóa đến hết ngày ${pg.message}. Chủ cửa hàng mở khóa ở Thiết lập, mục Khóa sổ` }, 409);
     if (laDuLieuXau(pg.code)) {

@@ -279,3 +279,26 @@ test('mạng treo, máy chủ đã ghi mà câu trả lời không về: quá 20
   await expect(page.getByText('Giỏ hàng trống')).toBeVisible();
   expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(9);
 });
+test('sửa hóa đơn, máy chủ đã ghi mà mạng đứt: dặn xem danh sách Hóa đơn trước khi lập lại, bấm lại thì không ghi hai lần', async ({ page }) => {
+  const ten = rieng('Món sửa dở');
+  const h = await taoHang(page, { ten, gia_ban: 10_000, ton_dau: 10 });
+  const cu = await goi(page, 'post', '/api/ban-hang', {
+    khoa_lap: crypto.randomUUID(),
+    dong: [{ don_vi_id: (await goi(page, 'get', `/api/hang-hoa/${h.id}`)).don_vi_id, so_luong: 1, don_gia: 10_000 }],
+    thanh_toan: [{ phuong_thuc: 'tien_mat', so_tien: 10_000 }],
+  });
+  await page.goto(`/ban-hang?sua=${cu.id}`);
+  await expect(page.getByText(`Đang sửa ${cu.ma}`)).toBeVisible();
+  await them(page, ten);
+  await expect(tong(page)).toHaveText('20.000');
+  await page.getByLabel('Khách đưa', { exact: true }).fill('20000');
+  let lan = 0;
+  await page.route('**/api/ban-hang', async (r) => (lan++ ? r.continue() : (await r.fetch(), await r.abort('internetdisconnected'))));
+  await nutTra(page).click();
+  await expect(page.getByText(/Muốn lập lại từ đầu thì xem danh sách Hóa đơn trước, vì hóa đơn này có thể đã vào sổ/)).toBeVisible();
+  await expect(dong(page, ten)).toHaveCount(2);
+  await nutTra(page).click();
+  await expect(page.getByText(`Đã bán ${cu.ma}.01, 20.000 đ`)).toBeVisible();
+  // Hóa đơn cũ hủy, hóa đơn mới bán 2 cái: chỉ một lần.
+  expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(8);
+});

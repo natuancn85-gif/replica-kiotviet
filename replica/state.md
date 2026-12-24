@@ -75,6 +75,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D58 ASSUMED: tài khoản quỹ còn tiền vẫn cho ngừng, chỉ nhắc chuyển quỹ đi trước, vì số trong sổ có thể khác tiền thật
 - D59 ASSUMED: bấm Thanh toán lúc giá hoặc khuyến mại chưa về thì app nhớ lần bấm. Đủ số mà tiền không đổi thì tự ghi tiếp; tiền đổi thì báo để người bán xem lại; đã sửa giỏ hay mở hộp khác thì bỏ lần bấm đó
 - D60 ASSUMED: chọn bảng giá lúc mất mạng thì bán tạm theo giá lưu trên máy, có mạng lại thì tự thay bằng giá máy chủ và báo. Món đã quét từ trước thì vẫn theo D51
+- D61 ASSUMED: hồ sơ nhân viên chỉ gắn được tài khoản đăng nhập của chủ hoặc của người làm ở chi nhánh mà người đang sửa cũng làm; tài khoản đã gắn từ trước thì giữ được. Chủ gắn được mọi tài khoản
 
 ## open
 
@@ -106,4 +107,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-23 so từng trường (D24): thiếu 408, viết đủ; lần soi thứ hai trên màn thật tìm thêm và viết nốt; soát riêng luồng tiền, kho, nợ, quỹ sửa 8 lỗi trước khi phát hành
 - 2026-12-24 so lại 17 danh sách (D39): các nút khó thấy và phần làm nhiều dòng một lần còn thiếu, viết đủ, bản 1.6.0
 - 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6
-- 2026-12-24 rà lại toàn bộ mã (D49 đến D60), bản 1.6.7
+- 2026-12-24 rà lại toàn bộ mã (D49 đến D61), bản 1.6.7

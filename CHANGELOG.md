@@ -12,6 +12,7 @@ Rà lại toàn bộ mã, sửa các chỗ tính sai và các chỗ dễ mất v
 - Bấm Thanh toán lúc giá của bảng giá vừa chọn hay khuyến mại chưa về: app đợi cho đủ số. Tiền không đổi thì app tự ghi tiếp, tiền đổi thì báo số mới để người bán xem lại. Mã vừa quét chưa hiện trong giỏ thì app bảo đợi, không ghi hóa đơn thiếu món.
 - Đổi bảng giá đúng lúc mất mạng: vẫn bán được theo giá lưu trên máy, có mạng lại thì app tự lấy giá mới nhất và báo.
 - Còn sóng mà máy chủ không trả lời quá 20 giây thì coi như mất mạng: hóa đơn giữ trên máy rồi tự gửi, không ghi hai lần. Trước đây màn hình đứng mãi ở Đang ghi hóa đơn.
+- Mạng đứt lúc đang sửa hóa đơn, bán có giao hàng, dùng voucher hay điểm: app dặn bấm Thanh toán lại khi có mạng, và xem danh sách Hóa đơn trước nếu muốn lập lại từ đầu, vì hóa đơn có thể đã vào sổ.
 
 **Giá và khuyến mại ở quầy**
 
@@ -42,9 +43,10 @@ Rà lại toàn bộ mã, sửa các chỗ tính sai và các chỗ dễ mất v
 **Chặn ghi nhầm**
 
 - Tài khoản quỹ đã ngừng dùng thì không nhận khoản thu, chi mới. Hủy hay sửa phiếu cũ thì tiền vẫn về đúng tài khoản đó.
-- Khách, nhà cung cấp, bên giao đã ngừng giao dịch thì không lập phiếu mới được. Trả hàng, thu nợ, sửa phiếu cũ vẫn làm được.
-- Một phiếu trả không kê hai lần cùng một số serial. Phiếu sửa chữa chỉ chọn được thợ đang làm ở chi nhánh. Chấm công chỉ theo ca của chi nhánh mình.
+- Khách, nhà cung cấp, bên giao đã ngừng giao dịch thì không lập phiếu mới được, đơn đang giao cũng không chuyển sang bên giao đã ngừng. Trả hàng, thu nợ, sửa phiếu cũ vẫn làm được.
+- Một phiếu trả không kê hai lần cùng một số serial. Phiếu sửa chữa chỉ chọn được thợ đang làm ở chi nhánh. Chấm công chỉ theo ca của chi nhánh mình. Hồ sơ nhân viên chỉ gắn được tài khoản đăng nhập làm cùng chi nhánh với người sửa.
 - Nút Bỏ lọc ở Sổ quỹ xóa cả các ô ở phần Tìm theo từng ô.
+- Chọn một mục mà người khác vừa xóa (nhóm hàng, bảng giá, loại thu chi) thì app nói đúng chuyện đó và nhắc tải lại trang, trước đây báo nhầm là không xóa được.
 - Cơ sở dữ liệu tự chặn việc thêm, sửa, xóa dòng hàng, thành phần, khuyến mại và voucher của chứng từ đã ghi, kể cả khi mã chương trình có lỗi.
 
 ## 1.6.6 (chưa phát hành)

@@ -120,15 +120,19 @@ export const zChuyenQuy = z.object({
   nguoi_lam_id: zId.nullish(),
   cho_quy_am: z.boolean().default(false),
 });
+/** R16 cho phiếu thu chi: gửi lại cùng khóa thì nhận lại phiếu đã ghi, không ghi lần hai. Khóa của người khác thì từ chối, giống daGhi của chứng từ. */
+export async function quyDaGhi(t: Tx, x: NguCanh, khoa: string): Promise<{ id: string; ma: string } | undefined> {
+  await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [khoa]);
+  const [r] = await t.q<{ id: string; ma: string; nguoi_tao_id: string }>('select id, ma, nguoi_tao_id from phieu_quy where khoa_lap = $1', [khoa]);
+  if (!r) return undefined;
+  if (r.nguoi_tao_id !== x.nd.id) throw vuong('Khóa lập phiếu đã được dùng');
+  return { id: r.id, ma: r.ma };
+}
 const CACH: Record<string, string> = { tien_mat: 'tien_mat', ngan_hang: 'chuyen_khoan', vi: 'vi' };
 /** Hai phiếu trong một giao dịch: chi ở quỹ đi, thu ở quỹ đến. Tổng tiền của cửa hàng không đổi. */
 export async function chuyenQuy(t: Tx, x: NguCanh, b: z.infer<typeof zChuyenQuy>) {
-  await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [b.khoa_lap]);
-  const [cu] = await t.q<{ id: string; ma: string; ma_thu: string }>(
-    'select c.id, c.ma, t.ma as ma_thu from phieu_quy c join phieu_quy t on t.chuyen_tu_id = c.id where c.khoa_lap = $1',
-    [b.khoa_lap],
-  );
-  if (cu) return cu;
+  const cu = await quyDaGhi(t, x, b.khoa_lap);
+  if (cu) return { ...cu, ma_thu: (await t.q<{ ma: string }>('select ma from phieu_quy where chuyen_tu_id = $1', [cu.id]))[0]?.ma };
   if (b.tu_id === b.den_id) throw sai('Hãy chọn hai quỹ khác nhau');
   const tk = await t.q<{ id: string; loai: string; ten: string; hoat_dong: boolean }>(
     'select id, loai, ten, hoat_dong from tai_khoan_quy where id = any($1::uuid[])',

@@ -10,6 +10,7 @@ import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-c
 import { khoaNhieuDoiTac } from '../phieu-chung.ts';
 import { CHO_THU_HO } from '../quay.ts';
 import { ghiNo, ghiQuy } from '../so-cai.ts';
+import { quyDaGhi } from '../thu-chi.ts';
 import { body, type C, ghepVuaDoi, Loc, sapXep, trang, tuTim, zId, zVuaDoi } from './chung.ts';
 
 const chu = z.string().trim().max(300).default('');
@@ -62,7 +63,7 @@ const quyetToanGiao = (
     can(x, 'quy.lap');
     const d = await khoaDoiTac(t, x, id);
     if (!b.so_tien) throw new Loi(400, 'Chưa nhập số tiền');
-    const [cu] = await t.q<{ id: string; ma: string }>('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
+    const cu = await quyDaGhi(t, x, b.khoa_lap);
     if (cu) return { ...cu, no: d.no };
     if (b.chiet_khau) throw new Loi(400, 'Muốn giảm phí giao thì dùng Điều chỉnh');
     if (b.so_tien > Math.abs(d.no)) throw vuong(`Số tiền lớn hơn số cần quyết toán ${tien(Math.abs(d.no))}`);
@@ -289,7 +290,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         can(x, quyenNo(d.loai));
         if (b.chiet_khau) can(x, 'no.dieu_chinh', 'Bạn không có quyền giảm nợ cho khách. Hãy nhờ người quản lý');
         // Khóa lập gắn với phiếu quỹ, hoặc với dòng chiết khấu khi không thu tiền.
-        const [cu] = await t.q<{ id: string; ma: string }>('select id, ma from phieu_quy where khoa_lap = $1', [b.khoa_lap]);
+        const cu = await quyDaGhi(t, x, b.khoa_lap);
         if (cu) return { ...cu, no: d.no };
         if (b.chiet_khau > Math.max(d.no, 0)) throw vuong('Chiết khấu lớn hơn số nợ');
         if (b.so_tien + b.chiet_khau > d.no && !b.cho_tra_truoc)

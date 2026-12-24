@@ -6,7 +6,7 @@ import { huyMot } from '../chung-tu.ts';
 import type { BangChungTu, BangDoiTac, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
-import { khoaNhieuDoiTac } from '../phieu-chung.ts';
+import { khoaNhieuDoiTac, kiemDoiTac } from '../phieu-chung.ts';
 import { CON_THIEU, choThuHo, NV_O_DAY, soatNguoiGiao, zGiao, zGoiHang } from '../quay.ts';
 import { ghiNo } from '../so-cai.ts';
 import { body, CHO_XU_LY, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
@@ -146,14 +146,11 @@ export function routeGiaoHang(app: Hono<Bien>) {
       );
       if (!g || g.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy đơn giao này');
       if (!['cho_giao', 'dang_giao'].includes(g.trang_thai)) throw vuong(`Đơn đang ở trạng thái ${TRANG_THAI[g.trang_thai]} nên không sửa được`);
-      if (
-        b.doi_tac_id &&
-        !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'giao_hang' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length
-      )
-        throw new Loi(400, 'Bên giao hàng không thuộc chi nhánh này');
       if (!b.doi_tac_id && (b.phi || b.thu_ho)) throw new Loi(400, 'Chọn bên giao hàng để ghi phí hoặc nhờ thu hộ');
       await soatNguoiGiao(t, x.cn, b.nguoi_giao_id ?? null, id);
       await khoaNhieuDoiTac(t, [b.doi_tac_id, g.khach]);
+      // Chuyển sang bên giao khác thì bên mới phải còn giao dịch. Giữ nguyên bên cũ thì vẫn sửa được địa chỉ, phí.
+      await kiemDoiTac(t, x, b.doi_tac_id, 'giao_hang', b.doi_tac_id !== g.doi_tac_id);
       const con = await conPhaiThu(t, id);
       if (b.thu_ho > con) throw vuong(`Khách chỉ còn thiếu ${tien(con)} của hóa đơn này`);
       await t.q(
