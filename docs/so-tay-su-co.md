@@ -58,6 +58,7 @@ Dòng này hiện khi chế độ thử đang bật, chỉ mở trong mạng nh�
 2. Mỗi người đang dùng 123456 vào **Tài khoản của tôi** đổi sang mật khẩu từ 10 ký tự.
 3. Trên máy chủ chạy `van-hanh/che-do-thu.sh tat`. Còn ai để 123456 thì lệnh báo tên và chưa tắt.
 4. Vào **Thiết lập**, **An ninh** gỡ máy không còn dùng. Xem danh sách người dùng, ai được thêm lúc thử mà không còn dùng thì khóa lại.
+5. Nếu đã từng mở cho cả internet, người lạ có thể đã sửa các mục không tự trở lại khi tắt. Xem kỹ: số tài khoản ngân hàng nhận tiền, quyền của từng vai trò, quyền của từng người dùng. Chắc nhất là phục hồi bản sao lưu app tự lưu trước lúc mở, khi các số liệu nhập sau đó không cần giữ.
 
 ## Chủ không vào được app vì mất hết máy
 

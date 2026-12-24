@@ -42,7 +42,11 @@ lay_mang() {
   printf '%s' "$bon${bon:+${sau:+,}}$sau"
 }
 chay_lai() {
-  docker compose up -d --no-build --wait --wait-timeout 180 app || return 1
+  docker compose up -d --no-build --wait --wait-timeout 180 app || {
+    # Docker báo hỏng mà app vẫn có thể đã lên và đang mở.
+    if [[ "$(dang_chay)" == mo ]]; then DANG_MO=1; fi
+    return 1
+  }
   if [[ "$(doc_env CHE_DO_THU)" == mo ]]; then DANG_MO=1; else DANG_MO=0; fi
 }
 ma_tra() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" || true; }
@@ -107,7 +111,11 @@ bat() {
   # Nhà mạng cho nhiều nhà chung một địa chỉ thì khóa theo địa chỉ không ngăn được các nhà đó.
   if command -v traceroute >/dev/null 2>&1; then
     chung="$(traceroute -n -q 1 -w 2 -m 4 1.1.1.1 2>/dev/null | grep -E ' 100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.' || true)"
-    [[ -z "$chung" || "${CHAP_NHAN_MANG_CHUNG:-0}" == 1 ]] || hong "Nhà mạng đang cho nhiều nhà dùng chung một địa chỉ, nên khóa theo mạng nhà không đủ chắc. Chưa bật gì."
+    if [[ -n "$chung" && "${CHAP_NHAN_MANG_CHUNG:-0}" != 1 ]]; then
+      # Đang mở cho cả internet thì khóa về địa chỉ dùng chung vẫn hẹp hơn nhiều; đang khóa sẵn mà từ chối thì chủ bị kẹt ở ngoài. Cả hai đều làm tiếp.
+      [[ $DA_BAT == 1 ]] || hong "Nhà mạng đang cho nhiều nhà dùng chung một địa chỉ, nên khóa theo mạng nhà không đủ chắc. Chưa bật gì."
+      noi "CẢNH BÁO: nhà mạng cho nhiều nhà dùng chung một địa chỉ. Khóa xong, vài nhà cùng nhà mạng vẫn có thể mở được web. Hãy đổi mật khẩu 123456 rồi chạy van-hanh/che-do-thu.sh tat sớm."
+    fi
   fi
   mang="$(lay_mang "$WEB")" || exit 1
   dat_env DIA_CHI_WEB "$WEB"

@@ -5,7 +5,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 ## 1.5.4 (chưa phát hành)
 
 - Thêm chế độ thử, mặc định tắt. Lúc bật: đặt được mật khẩu 123456 và app không hỏi mã 6 số nào. Có hai mức: chỉ mở trong mạng nhà của chủ cửa hàng, hoặc mở cho cả internet để thử nối nhiều máy.
-- Mở cho cả internet thì ai đoán ra 123456 cũng vào được, nên app tự sao lưu trước khi mở, không cho đổi mã hai bước, không cho nối Zalo hay tạo khóa đọc tin ngân hàng, không cho thêm, sửa tài khoản chủ. Khóa về mạng nhà là đăng xuất hết và gỡ mọi máy nhận trong lúc thử.
+- Mở cho cả internet thì ai đoán ra 123456 cũng vào được, nên app tự sao lưu trước khi mở, không cho đổi mã hai bước, không cho nối Zalo hay đổi cài đặt đọc tin ngân hàng, không cho thêm, sửa tài khoản chủ. Khóa về mạng nhà là đăng xuất hết và gỡ mọi máy nhận trong lúc thử.
 - Lúc thử vẫn giữ hạn số máy của mỗi tài khoản, vẫn báo cho chủ khi có máy mới, và có dòng nhắc trên mọi màn hình.
 - Tắt chế độ thử thì phải đổi hết mật khẩu 123456 trước. Tắt xong mọi người đăng nhập lại, mã 6 số được hỏi như cũ.
 - Mạng nhà đổi địa chỉ lúc đang khóa về mạng nhà thì bấm đúp tệp Mo-Lai-Mang-Nha ở màn hình chính của máy chủ.

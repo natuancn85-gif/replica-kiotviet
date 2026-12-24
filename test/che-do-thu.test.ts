@@ -228,6 +228,7 @@ describe('mở từ mọi nơi', () => {
       ['POST', '/api/toi/zalo/bo', { mat_khau: MK }],
       ['PUT', '/api/zalo/ket-noi', { ma_ung_dung: '1234567', khoa_ung_dung: 'x'.repeat(30), ma_lam_moi: 'y'.repeat(40) }],
       ['POST', '/api/tien-ve/cau-hinh/khoa', {}],
+      ['PUT', '/api/tien-ve/cau-hinh', { kenh: 'sms', nguoi_gui: ['VCB'], khong_theo_doi: [], cho_phut: 15 }],
       ['POST', `/api/nguoi-dung/${tn!.id}/bo-ma2`, {}],
       ['POST', '/api/nguoi-dung', { ...nguoi('chu2', 'chu'), mat_khau: THU }],
       ['PUT', `/api/nguoi-dung/${tn!.id}`, nguoi('thungan', 'chu')],
@@ -236,6 +237,7 @@ describe('mở từ mọi nơi', () => {
       expect(await x.goi(cach, duong, than), `${cach} ${duong}`).toMatchObject({ ma: 403, loi: expect.stringContaining('Đang mở thử') });
     // Việc thường ngày và đổi sang 123456 thì vẫn làm được.
     expect((await x.goi('GET', '/api/toi/zalo')).ma).not.toBe(403);
+    expect((await x.goi('GET', '/api/tien-ve/cau-hinh')).ma).toBe(200);
     expect((await x.goi('POST', '/api/nguoi-dung', { ...nguoi('nvmo', 'thu_ngan'), mat_khau: THU })).ma).toBe(200);
     expect((await x.goi('POST', '/api/doi-mat-khau', { cu: MK, moi: THU })).ma).toBe(200);
     await m.db.q(`update nguoi_dung set hoat_dong = false where ten_dang_nhap = 'nvmo'`);

@@ -78,7 +78,7 @@ export const chiMangNha =
  */
 export const khoaLucMo = (app: Hono<Bien>, dang: CheDoThu | undefined) => {
   if (dang !== 'mo') return;
-  for (const d of ['/api/toi/ma2/*', '/api/toi/zalo/*', '/api/nguoi-dung/:id/bo-ma2', '/api/zalo/ket-noi', '/api/tien-ve/cau-hinh/khoa'])
+  for (const d of ['/api/toi/ma2/*', '/api/toi/zalo/*', '/api/nguoi-dung/:id/bo-ma2', '/api/zalo/ket-noi', '/api/tien-ve/cau-hinh/*'])
     app.use(d, async (c, next) => {
       if (c.req.method !== 'GET') throw new Loi(403, 'Đang mở thử cho cả internet nên chưa đổi được mục này. Hết thử thì đổi lại được');
       await next();
