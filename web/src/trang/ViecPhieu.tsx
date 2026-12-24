@@ -172,6 +172,11 @@ function DoiNguoiBan({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
 function GopDon({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
   const [khoa, datKhoa] = useState('');
   const coc = ds.reduce((a, d) => a + d.coc_con, 0);
+  // Phần không giữ nguyên được thì nói trước, để người bấm biết mà quyết.
+  const luuY = [
+    new Set(ds.map((d) => d.nguoi_ban)).size > 1 && 'Người nhận đặt lấy theo đơn sớm nhất.',
+    ds.reduce((a, d) => a + d.ghi_chu.length + d.ma.length + 2, 10) > 500 && 'Ghi chú cộng lại quá 500 chữ nên phần cuối chỉ còn ở đơn cũ.',
+  ].filter(Boolean);
   return (
     <>
       <button type="button" className="nut" disabled={ds.length < 2} onClick={() => datKhoa(khoaNgau())}>
@@ -181,7 +186,7 @@ function GopDon({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
       {khoa && (
         <XacNhan
           thuong
-          cau={`Gộp ${vnd(ds.length)} đơn ${ds.map((d) => d.ma).join(', ')} thành một đơn mới? Hàng, giá, giảm giá${coc ? `, tiền cọc ${vnd(coc)} đ` : ''} giữ nguyên. Các đơn cũ chuyển sang Đã hủy và ghi rõ đã gộp vào đâu.`}
+          cau={`Gộp ${vnd(ds.length)} đơn ${ds.map((d) => d.ma).join(', ')} thành một đơn mới? Hàng, giá, giảm giá${coc ? `, tiền cọc ${vnd(coc)} đ` : ''} giữ nguyên. Các đơn cũ chuyển sang Đã hủy và ghi rõ đã gộp vào đâu.${luuY.map((s) => ` ${s}`).join('')}`}
           nut="Gộp đơn"
           dong={() => datKhoa('')}
           lam={async () => {

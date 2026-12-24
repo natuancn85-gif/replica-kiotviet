@@ -22,3 +22,11 @@ create table danh_dau_sao (
 create index on danh_dau_sao (hang_hoa_id);
 create index on danh_dau_sao (chung_tu_id);
 create index on danh_dau_sao (phieu_quy_id);
+
+-- Đơn đặt đã gộp vào đơn nào, để khách chuyển khoản ghi mã đơn cũ thì vẫn tìm ra đơn đang còn hiệu lực.
+create table gop_don (
+  don_cu_id uuid primary key references chung_tu(id),
+  don_moi_id uuid not null references chung_tu(id),
+  check (don_cu_id <> don_moi_id)
+);
+create index on gop_don (don_moi_id);

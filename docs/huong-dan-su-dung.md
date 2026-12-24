@@ -113,7 +113,7 @@ Máy nhỏ mà bật nhiều cột quá thì phải kéo ngang bảng. File Exce
 
 - **Hàng hóa:** In tem mã, Nhập hàng, Đặt hàng nhập, Đổi nhóm, Ngừng bán.
 - **Hóa đơn và các phiếu khác:** In nhiều phiếu, mỗi phiếu ra một tờ, mỗi lần tối đa 50 phiếu. Riêng hóa đơn có thêm **Đổi người bán**.
-- **Đặt hàng:** **Gộp đơn** nhập nhiều đơn của cùng một khách thành một đơn mới. Tiền cọc của các đơn cũ chuyển hết sang đơn mới. Các đơn cũ chuyển sang Đã hủy, mở ra sẽ thấy lý do là đã gộp vào đơn nào. Việc này không có nút hoàn lại, nên xem kỹ mã đơn trước khi bấm.
+- **Đặt hàng:** **Gộp đơn** nhập nhiều đơn của cùng một khách thành một đơn mới. Tiền cọc của các đơn cũ chuyển hết sang đơn mới. Các đơn cũ chuyển sang Đã hủy, mở ra sẽ thấy lý do là đã gộp vào đơn nào. Việc này không có nút hoàn lại, nên xem kỹ mã đơn trước khi bấm. Các đơn ghi nơi giao khác nhau thì app không cho gộp. Khách chuyển khoản ghi mã đơn cũ thì app vẫn khớp vào đơn mới.
 - **Khách hàng:** **Đổi người phụ trách**.
 
 **Xuất chi tiết:** ở trang danh sách phiếu, nút **Xuất file** cho mỗi phiếu một dòng, nút **Xuất chi tiết** cho mỗi món hàng một dòng. File ra đúng theo các ô lọc đang chọn, nên chọn ngày trước khi bấm.

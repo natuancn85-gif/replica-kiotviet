@@ -54,7 +54,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D37: báo cáo bán hàng đọc thẳng theo chi nhánh và kỳ (view v_ban_hang not materialized), tắt jit ở kết nối, chỉ mục so_no(phieu_id): chỉ đổi tốc độ, số liệu giữ nguyên, bản 1.5.3 (0018)
 - D39: 24/12 chủ dự án không thấy chỗ chọn cột vì nút nằm cuối bảng -> đưa mọi nút của danh sách lên thanh trên đầu bảng, cuối bảng chỉ còn chuyển trang, bản 1.6.0 (0019)
 - D40 ASSUMED: dấu sao là của riêng từng người, chỉ đánh được dòng mình được xem. Phiếu tạm sửa hoặc hoàn thành thì thành phiếu mới nên mất dấu sao
-- D41 ASSUMED: gộp đơn đặt tạo một đơn mới, giữ nguyên từng dòng của các đơn cũ kể cả khi trùng món, vì giá từng đơn có thể khác. Ngày hẹn lấy ngày sớm nhất. Tiền cọc chuyển theo từng tài khoản và từng ca, quỹ không đổi. Đơn tạm, đơn đã giao một phần, đơn khác khách thì không gộp
+- D41 ASSUMED: gộp đơn đặt tạo một đơn mới, giữ nguyên từng dòng của các đơn cũ kể cả khi trùng món, vì giá từng đơn có thể khác. Ngày hẹn lấy ngày sớm nhất. Tiền cọc chuyển theo từng tài khoản và từng ca, quỹ không đổi. Đơn tạm, đơn đã giao một phần, đơn khác khách, đơn khác nơi giao thì không gộp. Mã đơn cũ trong nội dung chuyển khoản dẫn tới đơn mới (bảng gop_don)
 - D42 ASSUMED: đổi người bán nhiều hóa đơn cần quyền hủy chứng từ như khi sửa từng hóa đơn; hóa đơn thuộc tháng đã chốt lương hay ngày đã khóa sổ thì để nguyên và báo rõ
 - D43 ASSUMED: dò theo email, địa chỉ, mã số thuế của khách cần quyền xem đủ hồ sơ khách
 - D44: không làm: liên kết kênh bán, gửi SMS hàng loạt (cần bên ngoài); xóa nhiều hàng một lúc (khó lấy lại, xóa từng món vẫn được, ngừng bán nhiều món vẫn có)

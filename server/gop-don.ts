@@ -16,6 +16,13 @@ export const zGopDon = z.object({
 /** Mọi đơn ghi giống nhau thì giữ, khác nhau thì để trống cho người giao hàng chọn lại. */
 const chung = <T>(ds: T[]): T | null => (ds.every((d) => d === ds[0]) ? ds[0]! : null);
 
+/** Nơi giao của đơn mới. Các đơn ghi nơi giao khác nhau thì không gộp, kẻo hàng của đơn này đi nhầm tới nơi của đơn kia. */
+function noiGiao(don: BangChungTu[]): string | null {
+  const ds = don.flatMap((d) => (d.giao_dat ? [JSON.stringify(d.giao_dat)] : []));
+  if (new Set(ds).size > 1) throw vuong('Các đơn ghi nơi giao, bên giao khác nhau nên không gộp được. Giao riêng từng đơn');
+  return ds[0] ?? null;
+}
+
 async function khoaDon(t: Tx, c: NguCanh, ids: string[]): Promise<BangChungTu[]> {
   const ds: BangChungTu[] = [];
   for (const id of [...new Set(ids)].sort()) {
@@ -86,7 +93,6 @@ export function gopDon(c: NguCanh, b: z.infer<typeof zGopDon>): Promise<KetQuaLa
     const ma = await layMa(t, 'DH');
     const dau = don[0]!;
     const maCu = don.map((d) => d.ma).join(', ');
-    const giao = don.find((d) => d.giao_dat)?.giao_dat;
     const id = await chen(t, 'chung_tu', {
       khoa_lap: b.khoa_lap,
       loai: 'DH',
@@ -96,7 +102,7 @@ export function gopDon(c: NguCanh, b: z.infer<typeof zGopDon>): Promise<KetQuaLa
       doi_tac_id: dau.doi_tac_id,
       bang_gia_id: chung(don.map((d) => d.bang_gia_id)),
       kenh: chung(don.map((d) => d.kenh)) ?? '',
-      giao_dat: giao ? JSON.stringify(giao) : null,
+      giao_dat: noiGiao(don),
       nguoi_tao_id: c.nd.id,
       nguoi_lam_id: dau.nguoi_lam_id,
       nguoi_ban_id: dau.nguoi_ban_id,
@@ -131,6 +137,7 @@ export function gopDon(c: NguCanh, b: z.infer<typeof zGopDon>): Promise<KetQuaLa
         c.nd.id,
         `Đã gộp vào đơn ${ma}`,
       ]);
+      await t.q('insert into gop_don (don_cu_id, don_moi_id) values ($1, $2)', [d.id, id]);
       await nhatKy(t, c, 'dat_hang', `Gộp đơn ${d.ma} vào ${ma}`, d.id);
     }
     await nhatKy(t, c, 'dat_hang', `Lập đơn ${ma} gộp từ ${maCu}, ${tien(kq.tong)}${coc ? `, cọc ${tien(coc)}` : ''}`, id);

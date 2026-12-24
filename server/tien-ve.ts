@@ -164,7 +164,7 @@ async function chungTuTheoMa(t: Tx, noiDung: string): Promise<ChungTuCho[]> {
   return t.q<ChungTuCho>(
     `with recursive x as (
        select id from chung_tu where loai in ('HD','DH') and trang_thai <> 'tam' and (ma = any($1::text[]) or id in (select y.id from unnest($2::uuid[], $3::uuid[]) u(a, b) join chung_tu y on y.khoa_lap between u.a and u.b))
-       union select c.id from chung_tu c join x on c.thay_cho_id = x.id)
+       union select n.id from x cross join lateral (select c.id from chung_tu c where c.thay_cho_id = x.id union all select g.don_moi_id from gop_don g where g.don_cu_id = x.id) n)
      select c.id, c.ma, c.trang_thai, c.tong > c.da_tra as con_no, c.chi_nhanh_id, n.ten as chi_nhanh from chung_tu c join x using (id) join chi_nhanh n on n.id = c.chi_nhanh_id order by c.ma`,
     [m.phieu, m.quay.map((q) => `${q}-0000-0000-0000-000000000000`), m.quay.map((q) => `${q}-ffff-ffff-ffff-ffffffffffff`)],
   );

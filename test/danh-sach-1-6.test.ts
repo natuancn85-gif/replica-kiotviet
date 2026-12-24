@@ -384,6 +384,41 @@ describe('gộp đơn đặt hàng', () => {
     expect(await daVe(g.body.id)).toEqual([40_000]);
     expect(await m.db.q(`select 1 from khop_tien k join tien_ve v on v.id = k.tien_ve_id join phieu_quy p on p.id = k.phieu_id where k.go_luc is null and not p.da_huy group by v.id having sum(k.so_tien) > v.so_tien`)).toEqual([]); // biome-ignore format: gọn
   });
+  it('tiền về sau khi đã gộp, nội dung ghi mã đơn cũ: khớp vào đơn mới, gộp hai tầng cũng vậy', async () => {
+    await chu.post('/api/tai-khoan-quy', { loai: 'ngan_hang', ten: 'Tin tới trễ', so_tai_khoan: '0099887766' });
+    biMat((await chu.post('/api/tien-ve/cau-hinh/khoa')).khoa);
+    await chu.put('/api/tien-ve/cau-hinh', { kenh: 'sms', nguoi_gui: ['Vietcombank'], khong_theo_doi: [], cho_phut: 15 });
+    const tk = (await chu.get('/api/tai-khoan-quy')).find((t: D) => t.ten === 'Tin tới trễ').id;
+    const [a, k] = [await hang(), await doiTac('khach')];
+    const ck = { phuong_thuc: 'chuyen_khoan', tai_khoan_id: tk };
+    const x = await dat(k, [d(a.dv, 10)], { coc: 41_000, ...ck });
+    const y = await dat(k, [d(a.dv, 10)], { coc: 42_000, ...ck });
+    const z = await dat(k, [d(a.dv, 1)]);
+    const tang1 = await gop([x.id, y.id]);
+    const daVe = async (i: string) =>
+      Object.fromEntries((await xem(i)).quy.filter((q: D) => q.chieu === 'thu' && !q.da_huy).map((q: D) => [q.so_tien, q.da_ve]));
+    const tin = (so: string, ma: string, gio: string) =>
+      chu.post('/api/tien-ve/dan', { tin: `SD TK 0099887766 +${so}VND luc 22-12-2026 ${gio}. SD 1,234,567VND. Ref ${ma}` });
+    expect((await tin('41,000', x.ma, '11:20:30')).khop).toBe(tang1.body.ma);
+    expect(await daVe(tang1.body.id)).toEqual({ 41000: 41_000, 42000: 0 });
+    const tang2 = await gop([tang1.body.id, z.id]);
+    expect(await daVe(tang2.body.id)).toEqual({ 41000: 41_000, 42000: 0 });
+    expect((await tin('42,000', y.ma, '11:21:30')).khop).toBe(tang2.body.ma);
+    expect(await daVe(tang2.body.id)).toEqual({ 41000: 41_000, 42000: 42_000 });
+    // Đơn mới cũng hủy rồi thì mới nhắc trả lại tiền.
+    await chu.post(`/api/chung-tu/${tang2.body.id}/huy`, { ...HUY, cho_quy_am: true });
+    expect((await tin('43,000', x.ma, '11:22:30')).chua_khop).toMatch(/đã hủy/);
+  });
+  it('nơi giao: giống nhau hoặc chỉ một đơn ghi thì giữ, khác nhau thì không gộp', async () => {
+    const [a, k] = [await hang(), await doiTac('khach')];
+    const noi = (dia_chi: string) => ({ giao_dat: { nguoi_nhan: 'Người nhận', sdt: '0900000001', dia_chi } });
+    const tao = async (o: object = {}) => (await dat(k, [d(a.dv, 1)], o)).id as string;
+    const khac = await gop([await tao(noi('Ngõ Một')), await tao(noi('Ngõ Hai'))]);
+    expect([khac.status, khac.body.loi]).toEqual([409, expect.stringContaining('nơi giao')]);
+    const r = await gop([await tao(), await tao(noi('Ngõ Một')), await tao(noi('Ngõ Một'))]);
+    expect(r.status).toBe(200);
+    expect((await xem(r.body.id)).giao_dat).toMatchObject({ dia_chi: 'Ngõ Một', nguoi_nhan: 'Người nhận' });
+  });
   it('cọc tiền mặt đang ở ca thu ngân: chủ gộp thì hai ca không đổi', async () => {
     const [a, k] = [await hang(), await doiTac('khach')];
     await thuNgan.post('/api/ca', { tien_dau_ca: 50_000 });

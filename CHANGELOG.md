@@ -21,7 +21,7 @@ So lại từng danh sách với app đang dùng, viết thêm phần còn thi�
 
 - **Xuất chi tiết**: file Excel mỗi dòng là một món hàng của phiếu, theo đúng các ô lọc đang chọn. Cần quyền xuất dữ liệu.
 - Chọn nhiều phiếu để **in một lần**, mỗi phiếu một tờ, tối đa 50 phiếu.
-- **Gộp đơn**: nhiều đơn đặt hàng của cùng một khách thành một đơn, giữ đủ hàng, giá, giảm giá và tiền cọc. Đơn cũ chuyển sang Đã hủy và ghi rõ gộp vào đơn nào. Đơn đã giao một phần thì không gộp.
+- **Gộp đơn**: nhiều đơn đặt hàng của cùng một khách thành một đơn, giữ đủ hàng, giá, giảm giá và tiền cọc. Đơn cũ chuyển sang Đã hủy và ghi rõ gộp vào đơn nào. Đơn đã giao một phần, đơn khác nơi giao thì không gộp. Khách chuyển khoản ghi mã đơn cũ vẫn khớp vào đơn mới.
 - **Đổi người bán** cho nhiều hóa đơn một lần.
 - Thêm cột **Chi nhánh**.
 
