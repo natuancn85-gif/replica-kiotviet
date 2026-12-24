@@ -26,7 +26,7 @@ import {
   zNguoi,
 } from '../thu-chi.ts';
 import { xemKhach } from '../xem-khach.ts';
-import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
+import { body, type C, Loc, locNgay, sapXep, tenNguoi, trang, tuTim, zId } from './chung.ts';
 
 const zPt = z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat');
 const canMot = (x: NguCanh, ds: Quyen[]) => {
@@ -36,9 +36,11 @@ const canMot = (x: NguCanh, ds: Quyen[]) => {
 // ---------------------------------------------------------------- danh sách phiếu
 
 const TU = `from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id ${NOI_NGUOI('p')}`;
-const COT = `p.*, k.ten as tai_khoan, k.so_tai_khoan, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam, l.ten as loai_thu_chi, c.ma as ma_chung_tu, ${NHOM_NGUOI} as nhom_nguoi, ${COT_NGUOI},
+/** Tên người, tên loại, mã phiếu gốc chỉ để hiện nên tra riêng, không nối bảng (xem COT_TEN ở chung-tu.ts). */
+const COT = `p.*, k.ten as tai_khoan, k.so_tai_khoan, ${tenNguoi('p.nguoi_tao_id')} as nguoi_tao, ${tenNguoi('coalesce(p.nguoi_lam_id, p.nguoi_tao_id)')} as nguoi_lam,
+  (select l.ten from loai_thu_chi l where l.id = p.loai_thu_chi_id) as loai_thu_chi, (select c.ma from chung_tu c where c.id = p.chung_tu_id) as ma_chung_tu, ${NHOM_NGUOI} as nhom_nguoi, ${COT_NGUOI},
   (select string_agg(v.noi_dung, '; ' order by v.thoi_gian) from khop_tien e join tien_ve v on v.id = e.tien_ve_id where e.phieu_id = p.id and e.go_luc is null and v.noi_dung <> '') as noi_dung_ck
-  ${TU} join nguoi_dung n on n.id = p.nguoi_tao_id left join nguoi_dung m on m.id = p.nguoi_lam_id left join loai_thu_chi l on l.id = p.loai_thu_chi_id left join chung_tu c on c.id = p.chung_tu_id`;
+  ${TU}`;
 
 const TRANG_THAI = { con: 'not p.da_huy and p.dao_cua_id is null', da_huy: 'p.da_huy', phieu_huy: 'p.dao_cua_id is not null' };
 const zLoc = z.object({

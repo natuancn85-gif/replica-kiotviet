@@ -29,10 +29,12 @@ import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don
 import { DA_VE } from '../tien-ve.ts';
 import { giauSdt, xemKhach } from '../xem-khach.ts';
 import { canLoai, canXemPhieu } from '../xem-phieu.ts';
-import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
+import { body, type C, Loc, locNgay, sapXep, tenNguoi, trang, tuTim, zId } from './chung.ts';
 
-const TU = `from chung_tu c left join doi_tac d on d.id = c.doi_tac_id join nguoi_dung n on n.id = c.nguoi_tao_id left join nguoi_dung b on b.id = c.nguoi_ban_id
-  join chi_nhanh cn on cn.id = c.chi_nhanh_id left join chi_nhanh den on den.id = c.chi_nhanh_den_id left join chung_tu g on g.id = c.goc_id left join nguoi_dung l on l.id = c.lap_tam_boi_id left join nguoi_dung m on m.id = c.nguoi_lam_id`;
+const TU = `from chung_tu c join chi_nhanh cn on cn.id = c.chi_nhanh_id left join doi_tac d on d.id = c.doi_tac_id left join chung_tu g on g.id = c.goc_id`;
+/** Các cột chỉ để hiện tên. Tra riêng, không nối bảng: nối thêm năm bảng thì máy mất nhiều giờ xếp thứ tự nối hơn cả giờ đọc dữ liệu. */
+const COT_TEN = `${tenNguoi('c.nguoi_ban_id')} as nguoi_ban, ${tenNguoi('coalesce(c.lap_tam_boi_id, c.nguoi_tao_id)')} as nguoi_lap, (select u.ten from chi_nhanh u where u.id = c.chi_nhanh_den_id) as chi_nhanh_den`;
+const COT_TEN_THEM = `${tenNguoi('c.nguoi_tao_id')} as nguoi_tao, ${tenNguoi('coalesce(c.nguoi_lam_id, c.nguoi_tao_id)')} as nguoi_lam`;
 
 const zCo = z.enum(['co', 'khong']);
 /** Các ô lọc riêng của từng danh sách. Giá trị lạ thì báo sai, không bỏ qua. */
@@ -148,7 +150,7 @@ const LAP_LUC = 'coalesce(c.lap_tam_luc, c.tao_luc)';
 const CAP_NHAT = 'coalesce(c.sua_luc, c.tao_luc)';
 const con = (cot: string) => `(select ${cot} from chung_tu t where t.goc_id = c.id and t.trang_thai <> 'huy')`;
 /** Các ô tính thêm cho mỗi dòng danh sách. Chỉ tính cho trang đang xem. */
-const COT_CHUNG = `${LAP_LUC} as lap_luc, coalesce(l.ten, n.ten) as nguoi_lap, ${CAP_NHAT} as cap_nhat_luc, coalesce(m.ten, n.ten) as nguoi_lam, ${CON_NO} as con_no,
+const COT_CHUNG = `${LAP_LUC} as lap_luc, ${CAP_NHAT} as cap_nhat_luc, ${CON_NO} as con_no,
   g.loai as goc_loai, ${con(`string_agg(t.ma, ', ' order by t.ma)`)} as ma_tra, ${con(`json_agg(json_build_object('id', t.id, 'ma', t.ma) order by t.ma)`)} as phieu_con,
   (select count(*)::int from chung_tu_dong y where y.chung_tu_id = c.id) as so_mat_hang, (select coalesce(sum(y.so_luong), 0) from chung_tu_dong y where y.chung_tu_id = c.id) as so_luong,
   d.ma as doi_tac_ma`;
@@ -165,7 +167,7 @@ const COT_KIEM = (() => {
     round(${cong(`y.so_luong * y.quy_doi * ${von}`)})::bigint as gt_thuc,
     ${cong('greatest(y.gia_tri_von, 0)')}::bigint as gt_tang, ${cong('least(y.gia_tri_von, 0)')}::bigint as gt_giam`;
 })();
-const COT_CHUYEN = `(select r.ten from nguoi_dung r where r.id = c.nhan_boi_id) as nhan_boi,
+const COT_CHUYEN = `${tenNguoi('c.nhan_boi_id')} as nhan_boi,
   case when c.trang_thai = 'da_nhan' then (select coalesce(sum(coalesce(y.sl_nhan, y.so_luong)), 0) from chung_tu_dong y where y.chung_tu_id = c.id) end as sl_nhan,
   case when c.trang_thai = 'da_nhan' then (select coalesce(sum(k.gia_tri), 0) from the_kho k where k.chung_tu_id = c.id and k.loai = 'chuyen_den' and k.chi_nhanh_id = c.chi_nhanh_den_id)::bigint end as gt_nhan`;
 const COT_LOAI: Record<string, string[]> = {
@@ -256,7 +258,7 @@ export function routeChungTu(app: Hono<Bien>) {
     const l = loc(c, x);
     const loai = c.req.query('loai') ?? 'HD';
     const dong = await x.db.q<PhieuXem & KhachTrongDanhSach>(
-      `select c.*, null as giao_dat, c.giao_dat is not null as co_giao, c.hen_ngay::text, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
+      `select c.*, null as giao_dat, c.giao_dat is not null as co_giao, c.hen_ngay::text, d.ten as doi_tac, cn.ten as chi_nhanh, g.ma as ma_goc, ${COT_TEN}, ${COT_TEN_THEM},
               ${[COT_CHUNG, ...(COT_LOAI[loai] ?? [])].join(', ')} ${TU} ${l.sql} ${sapXep(c, SAP, 'c.thoi_gian desc, c.ma desc')} ${trang(c)}`,
       l.ts,
     );
@@ -289,7 +291,7 @@ export function routeChungTu(app: Hono<Bien>) {
     const l = loc(c, x);
     const kho = LA_KHO.includes(c.req.query('loai') ?? 'HD');
     const dong = await x.db.q<{ gia_tri_von: number | null }>(
-      `select y.id, c.ma, c.thoi_gian, c.trang_thai, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc, d.ma as doi_tac_ma, d.ten as doi_tac, d.sdt as doi_tac_sdt, coalesce(l.ten, n.ten) as nguoi_lap, b.ten as nguoi_ban,
+      `select y.id, c.ma, c.thoi_gian, c.trang_thai, cn.ten as chi_nhanh, g.ma as ma_goc, d.ma as doi_tac_ma, d.ten as doi_tac, d.sdt as doi_tac_sdt, ${COT_TEN},
               c.ghi_chu, h.ma as ma_hang, h.ten as ten_hang, h.thuong_hieu, k.ten as nhom, y.ten_don_vi, y.so_luong, y.sl_nhan, y.ghi_chu as ghi_chu_hang,
               ${kho ? '' : 'y.don_gia, y.giam_gia, y.giam_phan_bo, y.thanh_tien, y.tien_thue,'}
               case when c.loai = 'KK' then round(y.ton_luc_dem / y.quy_doi, 3) end as ton_luc_dem, y.gia_tri_von,
@@ -307,10 +309,10 @@ export function routeChungTu(app: Hono<Bien>) {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
     const [dau] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
-      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh,
-        cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, den.ten as chi_nhanh_den, g.ma as ma_goc, h.ten as huy_boi, r.ten as nhan_boi,
-        ${LAP_LUC} as lap_luc, coalesce(l.ten, n.ten) as nguoi_lap, coalesce(m.ten, n.ten) as nguoi_lam, (select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia
-        ${TU} left join nguoi_dung h on h.id = c.huy_boi_id left join nguoi_dung r on r.id = c.nhan_boi_id where c.id = $1`,
+      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, cn.ten as chi_nhanh,
+        cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, g.ma as ma_goc, ${tenNguoi('c.huy_boi_id')} as huy_boi, ${tenNguoi('c.nhan_boi_id')} as nhan_boi, ${COT_TEN}, ${COT_TEN_THEM},
+        ${LAP_LUC} as lap_luc, (select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia
+        ${TU} where c.id = $1`,
       [id],
     );
     const ct = canXemPhieu(x, dau);

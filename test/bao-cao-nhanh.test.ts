@@ -22,3 +22,29 @@ it('sổ nợ có chỉ mục theo phiếu thu nợ, trả nợ', async () => {
   const d = await m.db.q<{ indexdef: string }>(`select indexdef from pg_indexes where tablename = 'so_no'`);
   expect(d.some((x) => x.indexdef.includes('(phieu_id)'))).toBe(true);
 });
+
+it('danh sách phiếu và sổ quỹ không nối thêm bảng chỉ để hiện tên', async () => {
+  // Từ khoảng sáu bảng trở lên, máy mất nhiều giờ xếp thứ tự nối hơn cả giờ đọc dữ liệu. Tên thì tra riêng bằng tenNguoi.
+  const chu = await m.vao('chu');
+  const goc = m.db.q;
+  const cau: string[] = [];
+  m.db.q = (s, t) => {
+    cau.push(s);
+    return goc.call(m.db, s, t) as Promise<never[]>;
+  };
+  try {
+    for (const u of ['/api/chung-tu?loai=HD', '/api/chung-tu?loai=CH', '/api/chung-tu-dong?loai=HD', '/api/so-quy']) await chu.get(u);
+  } finally {
+    m.db.q = goc;
+  }
+  /** Bỏ các câu con trong ngoặc, chỉ đếm bảng nối ở câu ngoài. */
+  const soNoi = (s: string) => {
+    let truoc = '';
+    let x = s;
+    while (x !== truoc) [truoc, x] = [x, x.replace(/\([^()]*\)/g, '')];
+    return x.split(' join ').length - 1;
+  };
+  const ds = cau.filter((s) => /from (chung_tu c|phieu_quy p) (left )?join/.test(s));
+  expect(ds.length).toBeGreaterThanOrEqual(8);
+  expect(ds.filter((s) => soNoi(s) > 6)).toEqual([]);
+});

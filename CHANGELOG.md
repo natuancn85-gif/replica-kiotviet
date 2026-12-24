@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.2 (chưa phát hành)
+
+- Danh sách sổ quỹ, danh sách phiếu, chi tiết phiếu và xuất chi tiết đỡ tốn sức máy chủ hơn hẳn khi nhiều người dùng cùng lúc. Trước đây mỗi lần mở, máy mất nhiều giờ để tính cách đọc các bảng tên người, tên chi nhánh hơn là đọc dữ liệu. Nội dung hiện ra giống hệt.
+
 ## 1.6.1 (chưa phát hành)
 
 - Sửa lỗi: mở quầy bán hàng ở hai thẻ trình duyệt trên cùng một máy thì thẻ sau hiện luôn giỏ của khách bên thẻ trước, và hai giỏ ghi đè lên nhau. Bán xong ở thẻ này thì hóa đơn của khách bên thẻ kia bị báo "đã được ghi" mà không vào sổ. Nay mỗi thẻ giữ giỏ riêng. Đóng thẻ khi giỏ còn hàng thì lần mở quầy sau vẫn thấy lại giỏ đó.

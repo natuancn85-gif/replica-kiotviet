@@ -25,6 +25,10 @@ export class Loc {
 
 /** Xem trên màn hình tối đa 200 dòng một trang. Hơn nữa là xuất dữ liệu: cần quyền riêng, được ghi nhật ký (xem ghiXuat). */
 export const TRANG_MAX = 200;
+
+/** Tên người dùng theo cột mã, làm một ô của câu lệnh select. */
+export const tenNguoi = (cot: string) => `(select u.ten from nguoi_dung u where u.id = ${cot})`;
+
 export function trang(c: C) {
   const co = Math.min(Math.max(Number(c.req.query('co')) || 15, 1), 5000);
   const so = Math.max(Number(c.req.query('trang')) || 1, 1);
