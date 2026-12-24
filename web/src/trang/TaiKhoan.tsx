@@ -21,7 +21,12 @@ function MatKhau() {
   return (
     <div className="cot">
       <OMk ten="Mật khẩu đang dùng" v={cu} doi={datCu} />
-      <OMk ten="Mật khẩu mới, từ 10 ký tự" v={moi} doi={datMoi} ac="new-password" />
+      <OMk
+        ten={toi.che_do_thu ? 'Mật khẩu mới, từ 10 ký tự, hoặc 123456 trong lúc thử' : 'Mật khẩu mới, từ 10 ký tự'}
+        v={moi}
+        doi={datMoi}
+        ac="new-password"
+      />
       <OMk ten="Gõ lại mật khẩu mới" v={lai} doi={datLai} ac="new-password" />
       {lai && moi !== lai && <p className="loi">Hai lần gõ chưa giống nhau</p>}
       <p className="mo">
@@ -30,7 +35,7 @@ function MatKhau() {
       <button
         type="button"
         className="nut chinh"
-        disabled={l.dang || !cu || moi.length < 10 || moi !== lai}
+        disabled={l.dang || !cu || (moi.length < 10 && !(toi.che_do_thu && moi === '123456')) || moi !== lai}
         onClick={() =>
           l.chay(async () => {
             await gui('/api/doi-mat-khau', { cu, moi });

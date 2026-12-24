@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { SAI_TOI_DA, suKien } from '../an-ninh.ts';
+import type { CauHinh } from '../cau-hinh.ts';
+import { canTranhChu } from '../che-do-thu.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { bamMa, kiemMatKhau, maNgan, taoMatKhau } from '../mat-khau.ts';
@@ -92,7 +94,12 @@ const phanQuyen = (o: {
     o.chi_nhanh.map((k) => `${k.id} ${k.vai_tro ?? ''}`).sort(),
   ]);
 
-export function routeNguoiDung(app: Hono<Bien>) {
+export function routeNguoiDung(app: Hono<Bien>, ch: CauHinh) {
+  const suaDuoc: typeof canSua = async (...o) => {
+    const cu = await canSua(...o);
+    canTranhChu(ch.cheDoThu, cu.vai_tro);
+    return cu;
+  };
   app.get('/api/nguoi-dung/ten', async (c) => {
     const x = c.get('ctx');
     return c.json(
@@ -123,7 +130,8 @@ export function routeNguoiDung(app: Hono<Bien>) {
     if (new Set(b.chi_nhanh.map((k) => k.id)).size !== b.chi_nhanh.length) throw new Loi(400, 'Một chi nhánh bị chọn hai lần');
     if (b.chi_nhanh.some((k) => k.vai_tro === 'chu'))
       throw new Loi(400, 'Vai trò Chủ cửa hàng áp dụng cho mọi chi nhánh, hãy chọn ở ô Vai trò chung');
-    if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap);
+    canTranhChu(ch.cheDoThu, b.vai_tro);
+    if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap, !!ch.cheDoThu);
     const mk = b.mat_khau ? await taoMatKhau(b.mat_khau) : null;
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     return motLan(x, async (t) => {
@@ -155,7 +163,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
       const k = Object.keys(o);
       let nid = id;
       if (id) {
-        const cu = await canSua(t, x, id, true);
+        const cu = await suaDuoc(t, x, id, true);
         const [truoc] = await t.q<{ quyen_them: string[]; quyen_bot: string[]; gio_vao: Record<string, unknown> | null }>(
           'select quyen_them, quyen_bot, gio_vao from nguoi_dung where id = $1',
           [id],
@@ -228,7 +236,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const ma = maNgan(10);
     return c.json(
       await x.db.tx(async (t) => {
-        await canSua(t, x, id);
+        await suaDuoc(t, x, id);
         const [n] = await t.q('select ten, ten_dang_nhap, hoat_dong from nguoi_dung where id = $1', [id]);
         if (!n?.hoat_dong) throw vuong('Tài khoản đang ngừng hoạt động. Hãy bật lại trước');
         await t.q('delete from dat_lai_mk where nguoi_dung_id = $1', [id]);
@@ -250,7 +258,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const id = zId.parse(c.req.param('id'));
     if (id === x.nd.id) throw vuong('Hãy tắt xác thực hai bước của mình trong mục Tài khoản của tôi');
     await motLan(x, async (t) => {
-      await canSua(t, x, id);
+      await suaDuoc(t, x, id);
       const [n] = await t.q(`update nguoi_dung set ma2_bat = false, ma2_khoa = null, ma2_sai = 0, ma_du_phong = '{}' where id = $1 returning ten`, [
         id,
       ]);
@@ -268,7 +276,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     const id = zId.parse(c.req.param('id'));
     if (id === x.nd.id) throw vuong('Không tự xóa tài khoản của chính mình');
     await motLan(x, async (t) => {
-      await canSua(t, x, id);
+      await suaDuoc(t, x, id);
       if ((await t.q('select 1 from nhat_ky where nguoi_dung_id = $1 limit 1', [id])).length)
         throw vuong('Người này đã dùng phần mềm nên phải giữ lại để tra lịch sử. Hãy bỏ dấu Được đăng nhập');
       const [n] = await t.q('delete from nguoi_dung where id = $1 returning ten_dang_nhap', [id]);

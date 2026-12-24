@@ -38,6 +38,28 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 
+## Web báo chỉ mở được trong mạng nhà
+
+Dòng này hiện khi chế độ thử đang bật, chỉ mở trong mạng nhà, và app thấy máy bạn không ở mạng nhà.
+
+1. Trên điện thoại hay máy tính, tắt 4G và VPN, nối vào wifi nhà, rồi tải lại trang.
+2. Vẫn không được thì mạng nhà vừa đổi địa chỉ, thường là sau khi modem khởi động lại. Ra máy chủ, bấm đúp tệp **Mo-Lai-Mang-Nha** ở màn hình chính, đợi hiện chữ **XONG**, rồi tải lại trang.
+3. Không thấy tệp đó thì mở Terminal, vào thư mục Sổ Quầy và chạy `van-hanh/che-do-thu.sh mang`.
+
+## Đang mở thử cho cả internet mà thấy máy lạ
+
+1. Trên máy chủ, mở Terminal, vào thư mục Sổ Quầy và chạy `van-hanh/che-do-thu.sh bat`. Web khóa về mạng nhà ngay, mọi người bị đăng xuất, máy nhận từ lúc bắt đầu thử bị gỡ hết.
+2. Ở trong nhà, đăng nhập lại, xem **Thiết lập**, **An ninh** và danh sách người dùng. Tài khoản lạ thì bỏ dấu Được đăng nhập.
+3. Sổ bị sửa bậy thì phục hồi bản sao lưu app đã tự lưu trước lúc mở, theo mục **Phục hồi khi mất hoặc hỏng dữ liệu**.
+
+## Hết thời gian thử, trước ngày bán thật
+
+1. Đang mở cho cả internet thì chạy `van-hanh/che-do-thu.sh bat` trên máy chủ để khóa về mạng nhà trước.
+2. Mỗi người đang dùng 123456 vào **Tài khoản của tôi** đổi sang mật khẩu từ 10 ký tự.
+3. Trên máy chủ chạy `van-hanh/che-do-thu.sh tat`. Còn ai để 123456 thì lệnh báo tên và chưa tắt.
+4. Vào **Thiết lập**, **An ninh** gỡ máy không còn dùng. Xem danh sách người dùng, ai được thêm lúc thử mà không còn dùng thì khóa lại.
+5. Nếu đã từng mở cho cả internet, người lạ có thể đã sửa các mục không tự trở lại khi tắt. Xem kỹ: số tài khoản ngân hàng nhận tiền, quyền của từng vai trò, quyền của từng người dùng. Chắc nhất là phục hồi bản sao lưu app tự lưu trước lúc mở, khi các số liệu nhập sau đó không cần giữ.
+
 ## Chủ không vào được app vì mất hết máy
 
 Làm ngay tại máy chủ. Người ở nơi khác không dùng được cách này.
@@ -65,6 +87,8 @@ Lệnh cập nhật tự quay về bản cũ. Nếu nó báo "Bản cũ cũng kh
 docker tag so-quay:cu so-quay:moi
 docker compose up -d --no-build app gac
 ```
+
+Đang bật chế độ thử thì **đừng** lùi về bản 1.5.3 hay cũ hơn: các bản đó không có khóa mạng nhà nên web mở ra internet trong khi còn mật khẩu 123456. Phải lùi thì tắt chế độ thử trước (`van-hanh/che-do-thu.sh tat`).
 
 ## Sao lưu hỏng
 

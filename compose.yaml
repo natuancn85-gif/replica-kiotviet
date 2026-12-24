@@ -19,6 +19,9 @@ services:
       DATABASE_URL: postgres://so_quay:${MAT_KHAU_CSDL:?Thiếu MAT_KHAU_CSDL, hãy chạy van-hanh/cai-dat.sh}@csdl:5432/so_quay
       KHOA_MA_HOA: ${KHOA_MA_HOA:?Thiếu KHOA_MA_HOA, hãy chạy van-hanh/cai-dat.sh}
       TIN_PROXY: "1"
+      # Hai ô này do van-hanh/che-do-thu.sh ghi. Bỏ trống là tắt.
+      CHE_DO_THU: ${CHE_DO_THU:-}
+      MANG_NHA: ${MANG_NHA:-}
       CANH_BAO_URL: ${CANH_BAO_URL:-}
     depends_on:
       csdl: { condition: service_healthy }

@@ -52,6 +52,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D35 ASSUMED: người có quyền sửa nhà cung cấp, bên giao hàng thì thấy đủ số điện thoại của họ; số của khách vẫn theo quyền sửa khách
 - D36: 24/12 chủ dự án yêu cầu thêm 5 máy cho tài khoản chủ -> vai trò chủ 7 máy, vai trò khác vẫn 2 máy, bản 1.5.2
 - D37: báo cáo bán hàng đọc thẳng theo chi nhánh và kỳ (view v_ban_hang not materialized), tắt jit ở kết nối, chỉ mục so_no(phieu_id): chỉ đổi tốc độ, số liệu giữ nguyên, bản 1.5.3 (0018)
+- D38: 24/12 chủ dự án muốn lúc thử dùng mật khẩu 123456, không mã 6 số; lúc đầu chọn chỉ mở trong mạng nhà, sau đổi sang mở cả mạng ngoài để thử nối nhiều máy -> chế độ thử CHE_DO_THU hai mức (1, mo), bản 1.5.4; tắt trước ngày bán thật
 - D39: 24/12 chủ dự án không thấy chỗ chọn cột vì nút nằm cuối bảng -> đưa mọi nút của danh sách lên thanh trên đầu bảng, cuối bảng chỉ còn chuyển trang, bản 1.6.0 (0019)
 - D40 ASSUMED: dấu sao là của riêng từng người, chỉ đánh được dòng mình được xem. Phiếu tạm sửa hoặc hoàn thành thì thành phiếu mới nên mất dấu sao
 - D41 ASSUMED: gộp đơn đặt tạo một đơn mới, giữ nguyên từng dòng của các đơn cũ kể cả khi trùng món, vì giá từng đơn có thể khác. Ngày hẹn lấy ngày sớm nhất. Tiền cọc chuyển theo từng tài khoản và từng ca, quỹ không đổi. Đơn tạm, đơn đã giao một phần, đơn khác khách, đơn khác nơi giao thì không gộp. Mã đơn cũ trong nội dung chuyển khoản dẫn tới đơn mới (bảng gop_don)

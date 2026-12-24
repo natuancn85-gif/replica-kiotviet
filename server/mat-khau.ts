@@ -31,8 +31,11 @@ const PHO_BIEN =
     ' ',
   );
 const CAM = new Set(PHO_BIEN);
-/** NIST 800-63B: đủ dài, không phổ biến, không trùng tên đăng nhập. Không ép chữ hoa, ký hiệu. */
-export function kiemMatKhau(mk: string, tenDangNhap = '') {
+/** Mật khẩu chủ cửa hàng chọn cho lúc thử. Hết chế độ thử thì không vào được bằng mật khẩu này nữa. */
+export const MK_THU = '123456';
+/** NIST 800-63B: đủ dài, không phổ biến, không trùng tên đăng nhập. Không ép chữ hoa, ký hiệu. `dangThu`: nhận thêm mật khẩu thử. */
+export function kiemMatKhau(mk: string, tenDangNhap = '', dangThu = false) {
+  if (dangThu && mk === MK_THU) return;
   if (mk.length < 10) throw sai('Mật khẩu phải từ 10 ký tự. Hãy ghép vài từ dễ nhớ, ví dụ tên một món ăn và một con số');
   const gon = boDau(mk);
   if (CAM.has(gon) || CAM.has(gon.replace(/\s/g, '')) || new Set(gon).size < 4)
