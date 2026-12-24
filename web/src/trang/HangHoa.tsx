@@ -1,12 +1,14 @@
 import { Copy, FileUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { DanhMucHang, DongTong, Hang, NhomHang } from '../../../shared/kieu.ts';
 import { gio, goi, gui, soLe, THUE_SUAT, useTai, vnd } from '../api.ts';
 import { Bang, BoLoc, bao, ChonKy, type Cot, Cuon, GoiY, Hop, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormHang, type HangDayDu } from './FormHang.tsx';
+import { choTem } from './InTem.tsx';
 import { NhapFile } from './NhapFile.tsx';
+import { type BoQua, HopBoQua, ONguoi, OSao, useTimTheoO } from './OChung.tsx';
 import { DsLo } from './TrangLo.tsx';
 
 interface DongTheKho {
@@ -82,6 +84,17 @@ function TheoChiNhanh({ h, von }: { h: HangDayDu; von: boolean }) {
   );
 }
 
+/** Từ một mặt hàng mở thẳng màn lập phiếu nhập, đặt hàng nhà cung cấp, sản xuất. */
+function LapPhieuTuHang({ r }: { r: Hang }) {
+  const co = useCo();
+  const viec = r.loai === 'hang' && r.hoat_dong && co('nhap.tao') ? { PN: 'Nhập hàng', DN: 'Đặt hàng nhập' } : {};
+  return Object.entries({ ...viec, ...(r.san_xuat && co('kho.san_xuat') ? { SX: 'Sản xuất' } : {}) }).map(([loai, ten]) => (
+    <Link key={loai} className="nut" to={`/phieu/${loai}/lap?hang=${r.id}`}>
+      {ten}
+    </Link>
+  ));
+}
+
 function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: string; chep?: boolean }) => void }) {
   const co = useCo();
   const [tab, datTab] = useState('tt');
@@ -137,6 +150,8 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
               ...(h.mau_ghi_chu ? [['Mẫu ghi chú', h.mau_ghi_chu]] : []),
               ['Dự kiến hết hàng', h.con_ngay === null ? '30 ngày qua không bán' : conNgay(h.con_ngay)],
               ['Mô tả', h.mo_ta],
+              ['Người tạo', h.nguoi_tao],
+              ['Ngày tạo', gio(h.tao_luc)],
             ].map(([t, v], i) => (
               <div key={i}>
                 <span className="mo nho">{t}</span>
@@ -203,6 +218,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
           url={`/api/hang-hoa/${r.id}/the-kho`}
           loc={{}}
           file={`the-kho-${r.ma}`}
+          tenCot="the-kho"
           rong="Chưa có giao dịch nào"
           cot={[
             {
@@ -231,6 +247,9 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
         />
       )}
       {tab === 'cn' && h && <TheoChiNhanh h={h} von={von} />}
+      <div className="hang-nut" style={{ marginTop: 12 }}>
+        <LapPhieuTuHang r={r} />
+      </div>
       {co('hang.sua') && (
         <div className="hang-nut" style={{ marginTop: 12 }}>
           <button type="button" className="nut chinh" onClick={() => mo({ id: r.id })}>
@@ -243,11 +262,6 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
           <Link className="nut" to={`/in-tem?hang=${encodeURIComponent(r.ma)}`}>
             In tem
           </Link>
-          {r.san_xuat && co('kho.san_xuat') && (
-            <Link className="nut" to={`/phieu/SX/lap?hang=${r.id}`}>
-              Sản xuất
-            </Link>
-          )}
           <button
             type="button"
             className="nut"
@@ -290,15 +304,39 @@ const NHIEU: Record<string, [string, string]> = {
   tat_diem: ['Tắt tích điểm', 'Đã tắt tích điểm'],
   xoa: ['Xóa', 'Đã xóa'],
 };
+/** Mang các hàng đang chọn sang màn in tem, lập phiếu nhập, đặt hàng nhà cung cấp. */
+function ChuyenHang({ ds }: { ds: Hang[] }) {
+  const co = useCo();
+  const di = useNavigate();
+  const kho = ds.filter((h) => h.loai === 'hang' && h.hoat_dong);
+  const sang = (loai: string) => di(`/phieu/${loai}/lap`, { state: { hang: kho.slice(0, 200).map((h) => h.id) } });
+  return (
+    <>
+      <button type="button" className="nut" onClick={() => di('/in-tem', { state: { hang: ds.map(choTem) } })}>
+        In tem mã
+      </button>
+      {co('nhap.tao') && kho.length > 0 && (
+        <>
+          <button type="button" className="nut" onClick={() => sang('PN')}>
+            Nhập hàng
+          </button>
+          <button type="button" className="nut" onClick={() => sang('DN')}>
+            Đặt hàng nhập
+          </button>
+        </>
+      )}
+    </>
+  );
+}
 /** Làm một việc cho mọi hàng đang chọn. Hàng nào không làm được thì để nguyên và nói rõ vì sao. */
-function LamNhieu({ ds, nhom, xong }: { ds: Hang[]; nhom: NhomTuyChon; xong: () => void }) {
+function LamNhieu({ ds, nhom, xong, duocSua }: { ds: Hang[]; nhom: NhomTuyChon; xong: () => void; duocSua: boolean }) {
   const [viec, datViec] = useState('');
   const [nhomMoi, datNhomMoi] = useState('');
-  const [sot, datSot] = useState<{ ten: string; ly_do: string }[] | null>(null);
+  const [sot, datSot] = useState<BoQua[] | null>(null);
   const l = useLenh(true);
   const lam = () =>
     l.chay(async () => {
-      const r = await gui<{ so_hang: number; bo_qua: { ten: string; ly_do: string }[] }>('/api/hang-hoa/nhieu', {
+      const r = await gui<{ so_hang: number; bo_qua: BoQua[] }>('/api/hang-hoa/nhieu', {
         hang: ds.map((h) => h.id),
         viec,
         nhom_id: viec === 'nhom' ? nhomMoi || null : undefined,
@@ -308,20 +346,11 @@ function LamNhieu({ ds, nhom, xong }: { ds: Hang[]; nhom: NhomTuyChon; xong: () 
       if (r.bo_qua.length) datSot(r.bo_qua);
       else xong();
     });
-  if (sot)
-    return (
-      <Hop ten={`${vnd(sot.length)} hàng chưa làm được`} dong={xong}>
-        <ul>
-          {sot.map((s, i) => (
-            <li key={i}>
-              <b>{s.ten}</b>: {s.ly_do}
-            </li>
-          ))}
-        </ul>
-      </Hop>
-    );
+  if (sot) return <HopBoQua ten={`${vnd(sot.length)} hàng chưa làm được`} ds={sot} dong={xong} />;
+  if (!duocSua) return <ChuyenHang ds={ds} />;
   return (
     <>
+      <ChuyenHang ds={ds} />
       {['nhom', 'ngung', 'mo'].map((k) => (
         <button type="button" className="nut" key={k} onClick={() => datViec(k)}>
           {NHIEU[k]![0]}
@@ -395,7 +424,14 @@ const LOC0 = {
   ncc: '',
   tu: '',
   den: '',
+  nguoi_tao: '',
+  sao: '',
 };
+const TIM_O: [string, string][] = [
+  ['tim_ten', 'Mã, tên hàng'],
+  ['tim_lo', 'Số lô, serial'],
+  ['tim_ghi_chu', 'Mô tả, mẫu ghi chú'],
+];
 export default function HangHoa() {
   const co = useCo();
   const [q, datQ] = useState('');
@@ -421,27 +457,25 @@ export default function HangHoa() {
       </select>
     </O>
   );
+  const tim = useTimTheoO(TIM_O);
   const von = co('gia_von.xem');
   const cot: Cot<Hang>[] = [
     { ten: 'Mã hàng', sap: 'ma', ve: (r) => r.ma },
     {
+      ten: 'Hình ảnh',
+      ve: (r) => r.co_anh && <img className="anh-dong" src={`/api/hang-hoa/${r.id}/anh?v=${r.anh_ban}`} alt="" loading="lazy" />,
+      csv: (r) => (r.co_anh ? 'Có' : ''),
+    },
+    {
       ten: 'Tên hàng',
       sap: 'ten',
       ve: (r) => (
-        <>
-          {r.co_anh && (
-            <img
-              src={`/api/hang-hoa/${r.id}/anh?v=${r.anh_ban}`}
-              alt=""
-              loading="lazy"
-              style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, marginRight: 8, verticalAlign: 'middle' }}
-            />
-          )}
+        <div className="o-ten">
           {r.ten} {r.loai === 'combo' && <span className="the">Combo</span>}{' '}
           {r.theo_doi !== 'khong' && <span className="the">{r.theo_doi === 'lo' ? 'Lô' : 'Serial'}</span>}{' '}
           {!r.hoat_dong && <span className="the do">Ngừng bán</span>} {!r.ban_o_day && <span className="the vang">Không bán ở đây</span>}{' '}
           {!r.ban_truc_tiep && <span className="the">Không bán trực tiếp</span>}
-        </>
+        </div>
       ),
       csv: (r) => r.ten,
     },
@@ -492,6 +526,7 @@ export default function HangHoa() {
     },
     { ten: 'Dự kiến hết hàng', an: true, sap: 'con_ngay', ve: (r) => r.con_ngay !== null && conNgay(r.con_ngay), csv: (r) => r.con_ngay },
     { ten: 'Ngày tạo', sap: 'tao_luc', ve: (r) => gio(r.tao_luc) },
+    { ten: 'Người tạo', sap: 'nguoi_tao', ve: (r) => r.nguoi_tao },
     { ten: 'Mã vạch', an: true, ve: (r) => r.ma_vach },
     { ten: 'Loại hàng', an: true, ve: (r) => LOAI_HANG[r.loai] },
     { ten: 'Thương hiệu', an: true, sap: 'thuong_hieu', ve: (r) => r.thuong_hieu },
@@ -527,6 +562,8 @@ export default function HangHoa() {
       </div>
       <div className="co-loc">
         <BoLoc>
+          {tim.o}
+          <OSao gt={loc.sao} doi={(sao) => datLoc({ ...loc, sao })} />
           {chon('nhom', 'Nhóm hàng', [['', 'Tất cả'], ...(nhom ?? []).map((n) => [n.id, `${n.duong} (${n.so_hang_ca})`] as [string, string])])}
           {chon('ton', 'Tồn kho', [
             ['', 'Tất cả'],
@@ -592,6 +629,7 @@ export default function HangHoa() {
                   )}
                 </div>
               )}
+              <ONguoi ten="Người tạo" gt={loc.nguoi_tao} doi={(nguoi_tao) => datLoc({ ...loc, nguoi_tao })} />
               <ChonKy
                 ten="Thời gian tạo"
                 ky={[loc.tu, loc.den]}
@@ -603,18 +641,20 @@ export default function HangHoa() {
         </BoLoc>
         <Bang<Hang>
           url="/api/hang-hoa"
-          loc={{ ...loc, q: useCho(q) }}
+          loc={{ ...loc, ...tim.loc, q: useCho(q) }}
           cot={cot}
           lamMoi={lan}
           file="hang-hoa"
+          sao={{ loai: 'hang', nhan: (r) => r.ma }}
           rong="Chưa có hàng nào ở đây. Bấm Thêm hàng, hoặc Nhập từ Excel để đưa cả danh sách vào. Đang tìm hay lọc thì bỏ bớt điều kiện"
           chonDong={
-            co('hang.sua')
+            co('hang.sua', 'nhap.tao')
               ? {
                   nhan: (r) => r.ma,
                   lam: (ds, bo) => (
                     <LamNhieu
                       ds={ds}
+                      duocSua={co('hang.sua')}
                       nhom={(nhom ?? []).map((n) => [n.id, n.duong])}
                       xong={() => {
                         bo();

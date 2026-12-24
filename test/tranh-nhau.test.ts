@@ -130,6 +130,7 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
     'cùng nhận một phiếu': async (b) => ({ ...(await nhuNhau(b, 'POST /api/chuyen-hang/:id/nhan')), ghiMotLan: 'the_kho' }),
   },
   'POST /api/chung-tu/:id/ket-thuc': { 'cùng hoàn cọc một đơn': (b) => nhuNhau(b, 'POST /api/chung-tu/:id/ket-thuc') },
+  'POST /api/dat-hang/gop': { 'cùng gộp hai đơn': (b) => nhuNhau(b, 'POST /api/dat-hang/gop') },
   'POST /api/chung-tu/:id/huy': { 'cùng hủy một hóa đơn': (b) => nhuNhau(b, 'POST /api/chung-tu/:id/huy') },
   'POST /api/doi-tac/:id/thanh-toan': {
     'cùng thu một khoản nợ': async (b) => {

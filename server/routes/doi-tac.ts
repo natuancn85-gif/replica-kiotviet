@@ -3,10 +3,11 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
+import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, kiemPhuTrach, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
 import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { khoaNhieuDoiTac } from '../phieu-chung.ts';
 import { ghiNo, ghiQuy } from '../so-cai.ts';
 import { body, type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
@@ -85,6 +86,24 @@ const quyetToanGiao = (
     return { ...p, no: d.no + soTien };
   });
 
+/** Tìm theo từng ô. Email, mã số thuế là ô cá nhân: không được xem thì cũng không được dò. */
+const O_TIM: Record<string, string> = {
+  tim_dia_chi: `bo_dau(d.dia_chi || ' ' || d.phuong_xa || ' ' || d.khu_vuc) like all (?::text[])`,
+  tim_ghi_chu: 'bo_dau(d.ghi_chu) like all (?::text[])',
+  tim_phieu: 'exists (select 1 from chung_tu c where c.doi_tac_id = d.id and lower(c.ma) like all (?::text[]))',
+  tim_email: 'lower(d.email) like all (?::text[])',
+  tim_mst: 'lower(d.ma_so_thue) like all (?::text[])',
+};
+const CAN_XEM_DU = ['tim_dia_chi', 'tim_email', 'tim_mst'];
+function locTheoO(l: Loc, c: C, du: boolean) {
+  for (const [o, sql] of Object.entries(O_TIM)) {
+    const q = tuTim(boDau(c.req.query(o) ?? ''));
+    if (!q.length) continue;
+    if (!du && CAN_XEM_DU.includes(o)) throw new Loi(403, 'Bạn không có quyền tìm theo thông tin cá nhân của khách');
+    l.them(sql, q);
+  }
+}
+
 export function routeDoiTac(app: Hono<Bien>) {
   app.get('/api/doi-tac', async (c) => {
     const x = c.get('ctx');
@@ -98,6 +117,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     else if (q) l.them('d.ten_tim like all (?::text[])', tuTim(q));
     const dk = docDieuKien(c);
     locHoSo(l, loai, dk, du);
+    locTheoO(l, c, du);
     const id = c.req.query('id');
     if (id) l.them('d.id = ?', zId.parse(id));
     const tt = c.req.query('trang_thai') ?? 'dang_dung';
@@ -182,6 +202,32 @@ export function routeDoiTac(app: Hono<Bien>) {
       return hoiLaiZalo;
     });
     return c.json({ ok: true, hoi_lai_zalo: hoiLai });
+  });
+
+  // Giao nhiều khách cho một nhân viên phụ trách. Để trống là bỏ người phụ trách.
+  app.post('/api/doi-tac/phu-trach', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'khach.sua');
+    const b = await body(
+      c,
+      z.object({ khach: z.array(zId).min(1, 'Chưa chọn khách nào').max(1000, 'Mỗi lần đổi tối đa 1.000 khách'), phu_trach_id: zId.nullable() }),
+    );
+    return c.json(
+      await motLan(x, async (t) => {
+        await kiemPhuTrach(t, x, b.phu_trach_id);
+        const ids = [...new Set(b.khach)].sort();
+        await khoaNhieuDoiTac(t, ids);
+        const r = await t.q<{ ma: string }>(
+          `update doi_tac set phu_trach_id = $1 where id = any($2::uuid[]) and loai = 'khach' and chi_nhanh_id = $3 and phu_trach_id is distinct from $1 returning ma`,
+          [b.phu_trach_id, ids, x.cn],
+        );
+        const [n] = b.phu_trach_id ? await t.q<{ ten: string }>('select ten from nguoi_dung where id = $1', [b.phu_trach_id]) : [];
+        const ma = r.map((k) => k.ma).sort();
+        if (ma.length)
+          await nhatKy(t, x, 'doi_tac', `${n ? `Giao cho ${n.ten} phụ trách` : 'Bỏ người phụ trách của'} ${ma.length} khách: ${ma.join(', ')}`);
+        return { so_khach: ma.length };
+      }),
+    );
   });
 
   app.delete('/api/doi-tac/:id', async (c) => {

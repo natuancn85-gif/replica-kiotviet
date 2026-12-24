@@ -235,6 +235,10 @@ export function HoSo() {
         )}
       </div>
       <BoLocNv ds={data} loc={loc} doi={(o) => datLoc({ ...loc, ...o })} />
+      <div className="hang-nut">
+        <span className="mo">{ds && `${vnd(ds.length)} nhân viên`}</span>
+        <span className="day">{chon}</span>
+      </div>
       {loi && <p className="loi">{loi}</p>}
       <Cuon>
         <table className="the-dt">
@@ -281,7 +285,6 @@ export function HoSo() {
         </table>
         {ds?.length === 0 && <div className="trong-rong">Không có nhân viên nào khớp</div>}
       </Cuon>
-      <div>{chon}</div>
       {b && <FormHoSo cu={b} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
       {muc && <FormMuc n={muc} dong={() => datMuc(null)} xong={() => (datMuc(null), lai())} />}
       {xoa && (

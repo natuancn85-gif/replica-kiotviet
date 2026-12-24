@@ -53,6 +53,12 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D36: 24/12 chủ dự án yêu cầu thêm 5 máy cho tài khoản chủ -> vai trò chủ 7 máy, vai trò khác vẫn 2 máy, bản 1.5.2
 - D37: báo cáo bán hàng đọc thẳng theo chi nhánh và kỳ (view v_ban_hang not materialized), tắt jit ở kết nối, chỉ mục so_no(phieu_id): chỉ đổi tốc độ, số liệu giữ nguyên, bản 1.5.3 (0018)
 - D38: 24/12 chủ dự án muốn lúc thử dùng mật khẩu 123456, không mã 6 số; lúc đầu chọn chỉ mở trong mạng nhà, sau đổi sang mở cả mạng ngoài để thử nối nhiều máy -> chế độ thử CHE_DO_THU hai mức (1, mo), bản 1.5.4; tắt trước ngày bán thật
+- D39: 24/12 chủ dự án không thấy chỗ chọn cột vì nút nằm cuối bảng -> đưa mọi nút của danh sách lên thanh trên đầu bảng, cuối bảng chỉ còn chuyển trang, bản 1.6.0 (0019)
+- D40 ASSUMED: dấu sao là của riêng từng người, chỉ đánh được dòng mình được xem. Phiếu tạm sửa hoặc hoàn thành thì thành phiếu mới nên mất dấu sao
+- D41 ASSUMED: gộp đơn đặt tạo một đơn mới, giữ nguyên từng dòng của các đơn cũ kể cả khi trùng món, vì giá từng đơn có thể khác. Ngày hẹn lấy ngày sớm nhất. Tiền cọc chuyển theo từng tài khoản và từng ca, quỹ không đổi. Đơn tạm, đơn đã giao một phần, đơn khác khách, đơn khác nơi giao thì không gộp. Mã đơn cũ trong nội dung chuyển khoản dẫn tới đơn mới (bảng gop_don)
+- D42 ASSUMED: đổi người bán nhiều hóa đơn cần quyền hủy chứng từ như khi sửa từng hóa đơn; hóa đơn thuộc tháng đã chốt lương hay ngày đã khóa sổ thì để nguyên và báo rõ
+- D43 ASSUMED: dò theo email, địa chỉ, mã số thuế của khách cần quyền xem đủ hồ sơ khách
+- D44: không làm: liên kết kênh bán, gửi SMS hàng loạt (cần bên ngoài); xóa nhiều hàng một lúc (khó lấy lại, xóa từng món vẫn được, ngừng bán nhiều món vẫn có)
 
 ## open
 
@@ -82,3 +88,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-22 rà lại toàn bộ (D14): recon QUA 241 mục, spec QUA 67 thẻ, architect QUA, build lát 10 đến 15, 69/72 tính năng
 - 2026-12-22 test: 87 bài máy chủ trên PostgreSQL, 28 bài trình duyệt, axe 0 lỗi; bấm từng nút trên mọi trang tìm ra và sửa BUG-008; dữ liệu bản cũ nâng lên bản mới được
 - 2026-12-23 so từng trường (D24): thiếu 408, viết đủ; lần soi thứ hai trên màn thật tìm thêm và viết nốt; soát riêng luồng tiền, kho, nợ, quỹ sửa 8 lỗi trước khi phát hành
+- 2026-12-24 so lại 17 danh sách (D39): các nút khó thấy và phần làm nhiều dòng một lần còn thiếu, viết đủ, bản 1.6.0

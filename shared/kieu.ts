@@ -162,6 +162,38 @@ export interface HangCuaPhieu {
   /** Tồn ở chi nhánh nhận hàng chuyển. */
   ton_den?: string | null;
 }
+/** Một món hàng của một phiếu trong file Xuất chi tiết. Phiếu kho không có các ô tiền. */
+export interface DongXuatChiTiet {
+  id: string;
+  ma: string;
+  thoi_gian: string;
+  trang_thai: string;
+  chi_nhanh: string;
+  chi_nhanh_den: string | null;
+  ma_goc: string | null;
+  doi_tac_ma: string | null;
+  doi_tac: string | null;
+  doi_tac_sdt: string | null;
+  nguoi_lap: string;
+  nguoi_ban: string | null;
+  ghi_chu: string;
+  ma_hang: string;
+  ten_hang: string;
+  thuong_hieu: string;
+  nhom: string | null;
+  ten_don_vi: string;
+  so_luong: string;
+  sl_nhan: string | null;
+  ghi_chu_hang: string;
+  don_gia?: number;
+  giam_gia?: number;
+  giam_phan_bo?: number;
+  thanh_tien?: number;
+  tien_thue?: number;
+  ton_luc_dem: string | null;
+  gia_tri_von?: string | null;
+  so_lo: string | null;
+}
 /** Một dòng của danh mục thu khác, chi phí nhập. */
 export interface KhoanPhu {
   id: string;
@@ -198,6 +230,8 @@ export interface GiaoDat {
 /** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
 export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
 export interface PhieuTrongDanhSach extends Phieu {
+  /** Đơn đặt có ghi sẵn nơi giao; địa chỉ thì xem ở chi tiết. */
+  co_giao: boolean;
   ma_tra: string | null;
   so_mat_hang: number;
   /** Phiếu trả hàng: mã vận đơn của hóa đơn đã bán. */
@@ -610,6 +644,9 @@ export interface Hang {
   chi_nhanh_ids: string[] | null;
   chi_nhanh: string | null;
   ban_o_day: boolean;
+  /** Trống: hàng có từ trước khi app ghi người tạo. */
+  nguoi_tao: string | null;
+  sao?: boolean;
   so_anh: number;
   /** Còn phải giao cho khách, còn chờ nhà cung cấp giao, ở chi nhánh đang xem, theo đơn vị cơ bản. */
   dat_khach: string;

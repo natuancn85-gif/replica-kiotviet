@@ -154,6 +154,17 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
     return { url: `/api/chung-tu/${d.id}/ket-thuc`, body: {} };
   },
   'POST /api/chung-tu/:id/huy': async (b) => ({ url: `/api/chung-tu/${(await banNo(b)).id}/huy`, body: HUY }),
+  'POST /api/dat-hang/gop': async (b) => {
+    const dat = async () => (await b.chu.post('/api/dat-hang', { khoa_lap: khoa(), doi_tac_id: b.n.khach, dong: [dong(b)], coc: 100 })).id as string;
+    return { url: '/api/dat-hang/gop', body: { khoa_lap: khoa(), don: [await dat(), await dat()] } };
+  },
+  'POST /api/hoa-don/nguoi-ban': async (b) => {
+    const h = await ban(b);
+    const [d] = await b.m.db.q('select nguoi_ban_id from chung_tu where id = $1', [h.id]);
+    return { url: '/api/hoa-don/nguoi-ban', body: { hoa_don: [h.id], nguoi_ban_id: d!.nguoi_ban_id } };
+  },
+  'PUT /api/dau-sao': (b) => ({ url: '/api/dau-sao', body: { loai: 'hang', id: b.n.hang.id, co: true } }),
+  'POST /api/doi-tac/phu-trach': (b) => ({ url: '/api/doi-tac/phu-trach', body: { khach: [b.n.khach], phu_trach_id: null } }),
   'PUT /api/chung-tu/:id/ghi-chu': async (b) => {
     const h = await ban(b);
     const [d] = await b.m.db.q('select nguoi_ban_id from chung_tu where id = $1', [h.id]);
@@ -471,6 +482,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/hoa-hong/gia': (b) => `/api/hoa-hong/gia?hang=${b.n.hang.id}`,
   'GET /api/doi-tac': () => '/api/doi-tac?loai=khach',
   'GET /api/bang-gia/gia': (b) => `/api/bang-gia/gia?bang=${b.n.bg}&nhom=${b.n.nhom}&so_gia=${b.n.bg}&so_phep=nho&so_voi=nhap_cuoi`,
+  'GET /api/chung-tu-dong': () => '/api/chung-tu-dong?loai=HD',
   'GET /api/chung-tu/:id': async (b) => `/api/chung-tu/${(await ban(b)).id}`,
   'GET /api/so-quy/:id': async (b) =>
     `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'thu', so_tien: 1000, dien_giai: 'Xem một phiếu' })).id}`,

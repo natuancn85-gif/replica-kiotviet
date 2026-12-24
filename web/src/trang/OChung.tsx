@@ -1,8 +1,59 @@
-import { useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { TINH_THANH } from '../../../shared/tinh-thanh.ts';
 import { useTai } from '../api.ts';
-import { O, Tich, useToi } from '../ui.tsx';
+import { Hop, O, Tich, useCho, useToi } from '../ui.tsx';
+
+/** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. `loc` đưa vào tham số của danh sách, `o` đặt trong khung lọc. */
+export function useTimTheoO(ds: [string, string][]): { loc: Record<string, string>; o: ReactNode; dang: boolean } {
+  const [go, dat] = useState<Record<string, string>>({});
+  const [mo, datMo] = useState(false);
+  const so = Object.values(go).filter((s) => s.trim()).length;
+  return {
+    loc: useCho(go),
+    dang: so > 0,
+    o: (
+      <details className="loc-them" onToggle={(e) => datMo(e.currentTarget.open)}>
+        <summary>Tìm theo từng ô{so > 0 && ` (đang tìm ${so} ô)`}</summary>
+        {mo && (
+          <div>
+            {ds.map(([k, ten]) => (
+              <O key={k} ten={ten}>
+                <input type="search" maxLength={100} value={go[k] ?? ''} onChange={(e) => dat({ ...go, [k]: e.target.value })} />
+              </O>
+            ))}
+            {so > 0 && (
+              <button type="button" className="nut" onClick={() => dat({})}>
+                Xóa các ô tìm
+              </button>
+            )}
+          </div>
+        )}
+      </details>
+    ),
+  };
+}
+/** Ô lọc chỉ lấy những dòng mình đã đánh dấu sao. */
+export const OSao = ({ gt, doi }: { gt: string; doi: (v: string) => void }) => (
+  <Tich ten="Chỉ xem dòng có dấu sao" co={!!gt} doi={(v) => doi(v ? '1' : '')} />
+);
+
+export interface BoQua {
+  ten: string;
+  ly_do: string;
+}
+/** Làm một việc cho nhiều dòng: kể ra dòng nào chưa làm được và vì sao. */
+export const HopBoQua = ({ ds, ten, dong }: { ds: BoQua[]; ten: string; dong: () => void }) => (
+  <Hop ten={ten} dong={dong}>
+    <ul>
+      {ds.map((s, i) => (
+        <li key={i}>
+          <b>{s.ten}</b>: {s.ly_do}
+        </li>
+      ))}
+    </ul>
+  </Hop>
+);
 
 /** Hai ô Tỉnh, thành phố và Phường, xã. */
 export function OKhuVuc<T extends { khu_vuc: string; phuong_xa: string }>({

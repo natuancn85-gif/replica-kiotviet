@@ -11,16 +11,65 @@
 .chon-cot > div {
   position: absolute;
   z-index: 30;
-  bottom: calc(100% + 6px);
-  left: 0;
+  top: calc(100% + 6px);
+  right: 0;
   width: max-content;
-  max-width: min(520px, 86vw);
-  max-height: min(60vh, 420px);
+  max-width: min(560px, 90vw);
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+}
+.chon-cot > div > p {
+  margin: 0;
+}
+.cac-cot {
+  max-height: min(56vh, 420px);
   overflow: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 6px 14px;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+/* Màn hẹp: khung chọn cột rộng bằng bảng, tính từ thanh trên đầu, để không bị cắt mất nửa bên trái. */
+@media (max-width: 640px) {
+  .chon-cot {
+    position: static;
+  }
+  .chon-cot > div {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+  }
+}
+/* Thanh trên đầu mỗi bảng: số dòng, chọn cột, xuất file. */
+.dau-bang {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.dau-bang > .mo:first-child {
+  margin-right: auto;
+}
+.nut-sao {
+  display: inline-flex;
+  padding: 6px;
+  margin-right: 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.nut-sao.co {
+  color: var(--warning);
+}
+.nut-sao.co svg {
+  fill: currentColor;
 }
 /* Các khoản phụ tách ra từ một ô tiền trên phiếu. */
 .khoan-phu {
@@ -477,4 +526,17 @@ ul.ds-voucher b {
 }
 .luong th {
   white-space: normal;
+}
+
+.anh-dong {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+/* Bảng nhiều cột thì cuộn ngang, không ép tên hàng xuống ba bốn dòng. */
+.o-ten {
+  min-width: 160px;
 }

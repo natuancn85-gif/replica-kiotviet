@@ -6,8 +6,9 @@ import { KY, PHUONG_THUC, TRANG_THAI, useTai } from '../api.ts';
 import { Bang, BoLoc, ChonKy, O, OTim, useCho, useCo, useToi } from '../ui.tsx';
 import { ChiTietPhieu, LA_KHO, LOAI } from './ChiTietPhieu.tsx';
 import { cotPhieu, type DongDs } from './CotPhieu.tsx';
-import { ONguoi } from './OChung.tsx';
+import { ONguoi, OSao, useTimTheoO } from './OChung.tsx';
 import { TraNhanh } from './TraNhanh.tsx';
+import { TIM_PHIEU, ViecNhieuPhieu, XuatChiTiet } from './ViecPhieu.tsx';
 
 export default function DanhSachPhieu() {
   const loai = useParams().loai ?? 'HD';
@@ -126,6 +127,7 @@ function DanhSach({ loai }: { loai: string }) {
   const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '' });
   const [nhanh, datNhanh] = useState(false);
   const [lan, datLan] = useState(0);
+  const tim = useTimTheoO(TIM_PHIEU(loai));
   const doi = (o: Loc) => datLoc((x) => ({ ...x, ...o }));
   return (
     <main className="trang">
@@ -158,6 +160,7 @@ function DanhSach({ loai }: { loai: string }) {
       {loai === 'TH' && <p className="mo">Khách còn hóa đơn thì mở hóa đơn đó ở mục Hóa đơn rồi bấm Trả hàng, tiền hoàn sẽ tính đúng giá đã bán.</p>}
       <div className="co-loc">
         <BoLoc>
+          {tim.o}
           <ChonKy ky={ky} doi={datKy} />
           {loai === 'CH' && (
             <O ten="Tính ngày theo">
@@ -178,14 +181,18 @@ function DanhSach({ loai }: { loai: string }) {
             </select>
           </O>
           <LocRieng loai={loai} loc={loc} doi={doi} />
+          <OSao gt={loc.sao ?? ''} doi={(sao) => doi({ sao })} />
         </BoLoc>
         <Bang<DongDs>
           url="/api/chung-tu"
-          loc={{ loai, tu: ky[0], den: ky[1], q: useCho(q), ...loc, so_ngoai: useCho(loc.so_ngoai) }}
+          loc={{ loai, tu: ky[0], den: ky[1], q: useCho(q), ...loc, ...tim.loc, so_ngoai: useCho(loc.so_ngoai) }}
           cot={cotPhieu(loai, co('gia_von.xem'))}
           lamMoi={lan}
           file={c.ten.toLowerCase().replaceAll(' ', '-')}
           rong={c.rong}
+          sao={{ loai: 'phieu', nhan: (r) => r.ma }}
+          nutThem={(l) => co('du_lieu.xuat') && <XuatChiTiet loai={loai} loc={l} von={co('gia_von.xem')} ten={c.ten} />}
+          chonDong={{ nhan: (r) => r.ma, lam: (ds, bo) => <ViecNhieuPhieu loai={loai} ds={ds} xong={() => (bo(), datLan((n) => n + 1))} /> }}
           toanThoiGian={() => datKy(['', ''])}
           moSan={q || undefined}
           chiTiet={(r, lai) => <ChiTietPhieu id={r.id} lai={lai} />}

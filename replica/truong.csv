@@ -848,3 +848,118 @@ Màn bán hàng,o,Giảm giá dòng theo phần trăm,web/src/trang/HopBan.tsx,H
 Màn bán hàng,o,Voucher,web/src/trang/QuaKm.tsx,Mã voucher,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý > nút Nhập mã
 Màn bán hàng,xem,Toàn màn hình (F11),web/src/trang/DauQuay.tsx,Toàn màn hình,/ban-hang,nút Mở menu > nút Phím tắt
 Màn bán hàng,xem,Tiền thừa,web/src/trang/BanHang.tsx,Tiền thừa,/ban-hang,tìm hàng xo nhua thu > gõ Khách lẻ = thu truong > gợi ý
+Hàng hóa: danh sách,cot,Hình ảnh,web/src/trang/HangHoa.tsx,Hình ảnh,/hang-hoa,
+Hàng hóa: danh sách,cot,Người tạo,web/src/trang/HangHoa.tsx,Người tạo,/hang-hoa,
+Hàng hóa: danh sách,loc,Người tạo,web/src/trang/HangHoa.tsx,Người tạo,/hang-hoa,
+Hàng hóa: danh sách,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/HangHoa.tsx,"Mã, tên hàng",/hang-hoa,
+Hàng hóa: danh sách,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/HangHoa.tsx,"Số lô, serial",/hang-hoa,
+Hàng hóa: danh sách,loc,"Tìm theo từng ô: Mô tả, mẫu ghi chú",web/src/trang/HangHoa.tsx,"Mô tả, mẫu ghi chú",/hang-hoa,
+Hàng hóa: danh sách,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/hang-hoa,
+Hàng hóa: danh sách,viec,In tem nhiều hàng đã chọn,web/src/trang/HangHoa.tsx,In tem mã,/hang-hoa,tích Chọn XOTHU
+Hàng hóa: danh sách,viec,Nhập hàng từ các hàng đã chọn,web/src/trang/HangHoa.tsx,Nhập hàng,/hang-hoa,tích Chọn XOTHU
+Hàng hóa: danh sách,viec,Đặt hàng nhập từ một hàng,web/src/trang/HangHoa.tsx,Đặt hàng nhập,/hang-hoa,dòng XOTHU
+Hóa đơn,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/HD,mọi thời gian
+Hóa đơn,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/HD,mọi thời gian
+Hóa đơn,loc,"Tìm theo từng ô: Mã, tên, điện thoại khách",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại khách",/phieu/HD,mọi thời gian
+Hóa đơn,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/HD,mọi thời gian
+Hóa đơn,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/HD,mọi thời gian
+Hóa đơn,loc,Tìm theo từng ô: Mã vận đơn,web/src/trang/ViecPhieu.tsx,Mã vận đơn,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/HD,mọi thời gian
+Hóa đơn,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/HD,mọi thời gian
+Hóa đơn,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/HD,mọi thời gian
+Hóa đơn,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/HD,mọi thời gian
+Trả hàng,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/TH,mọi thời gian
+Trả hàng,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/TH,mọi thời gian
+Trả hàng,loc,"Tìm theo từng ô: Mã, tên, điện thoại khách",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại khách",/phieu/TH,mọi thời gian
+Trả hàng,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/TH,mọi thời gian
+Trả hàng,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/TH,mọi thời gian
+Trả hàng,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/TH,mọi thời gian
+Trả hàng,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/TH,mọi thời gian
+Trả hàng,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/TH,mọi thời gian
+Trả hàng,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/TH,mọi thời gian
+Trả hàng,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/TH,mọi thời gian
+Đặt hàng,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/DH,mọi thời gian
+Đặt hàng,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/DH,mọi thời gian
+Đặt hàng,loc,"Tìm theo từng ô: Mã, tên, điện thoại khách",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại khách",/phieu/DH,mọi thời gian
+Đặt hàng,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/DH,mọi thời gian
+Đặt hàng,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/DH,mọi thời gian
+Đặt hàng,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/DH,mọi thời gian
+Đặt hàng,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/DH,mọi thời gian
+Nhập hàng,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/PN,mọi thời gian
+Nhập hàng,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/PN,mọi thời gian
+Nhập hàng,loc,"Tìm theo từng ô: Mã, tên, điện thoại nhà cung cấp",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại nhà cung cấp",/phieu/PN,mọi thời gian
+Nhập hàng,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/PN,mọi thời gian
+Nhập hàng,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/PN,mọi thời gian
+Nhập hàng,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/PN,mọi thời gian
+Nhập hàng,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/PN,mọi thời gian
+Nhập hàng,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/PN,mọi thời gian
+Nhập hàng,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/PN,mọi thời gian
+Trả hàng nhập,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,"Tìm theo từng ô: Mã, tên, điện thoại nhà cung cấp",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại nhà cung cấp",/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/TN,mọi thời gian
+Trả hàng nhập,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/TN,mọi thời gian
+Trả hàng nhập,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/TN,mọi thời gian
+Trả hàng nhập,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/TN,mọi thời gian
+Đặt hàng nhập,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,"Tìm theo từng ô: Mã, tên, điện thoại nhà cung cấp",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại nhà cung cấp",/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Tìm theo từng ô: Mã phiếu liên quan,web/src/trang/ViecPhieu.tsx,Mã phiếu liên quan,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/DN,mọi thời gian
+Đặt hàng nhập,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/DN,mọi thời gian
+Đặt hàng nhập,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/DN,mọi thời gian
+Đặt hàng nhập,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/DN,mọi thời gian
+Chuyển hàng,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/CH,mọi thời gian
+Chuyển hàng,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/CH,mọi thời gian
+Chuyển hàng,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/CH,mọi thời gian
+Chuyển hàng,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/CH,mọi thời gian
+Kiểm kho,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/KK,mọi thời gian
+Kiểm kho,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/KK,mọi thời gian
+Kiểm kho,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/KK,mọi thời gian
+Kiểm kho,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/KK,mọi thời gian
+Kiểm kho,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/KK,mọi thời gian
+Kiểm kho,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/KK,mọi thời gian
+Kiểm kho,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/KK,mọi thời gian
+Xuất hủy,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/XH,mọi thời gian
+Xuất hủy,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/XH,mọi thời gian
+Xuất hủy,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/XH,mọi thời gian
+Xuất hủy,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/XH,mọi thời gian
+Xuất hủy,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/XH,mọi thời gian
+Xuất hủy,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/XH,mọi thời gian
+Xuất hủy,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/XH,mọi thời gian
+Xuất dùng nội bộ,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang/ViecPhieu.tsx,"Số lô, serial",/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Tìm theo từng ô: Ghi chú của phiếu,web/src/trang/ViecPhieu.tsx,Ghi chú của phiếu,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Tìm theo từng ô: Ghi chú của từng món,web/src/trang/ViecPhieu.tsx,Ghi chú của từng món,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,viec,Xuất file chi tiết từng dòng hàng,web/src/trang/ViecPhieu.tsx,Xuất chi tiết,/phieu/XN,mọi thời gian
+Xuất dùng nội bộ,cot,Chi nhánh,web/src/trang/CotPhieu.tsx,Chi nhánh,/phieu/XN,mọi thời gian
+Sổ quỹ,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/SoQuy.tsx,Mã phiếu,/so-quy,mọi thời gian
+Sổ quỹ,loc,"Tìm theo từng ô: Nội dung, ghi chú",web/src/trang/SoQuy.tsx,"Nội dung, ghi chú",/so-quy,mọi thời gian
+Sổ quỹ,loc,Tìm theo từng ô: Nội dung chuyển khoản,web/src/trang/SoQuy.tsx,Nội dung chuyển khoản,/so-quy,mọi thời gian
+Sổ quỹ,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/so-quy,mọi thời gian
+Khách hàng,loc,Tìm theo từng ô: Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/khach,
+Khách hàng,loc,"Tìm theo từng ô: Mã hóa đơn, mã đơn đặt",web/src/trang/DoiTac.tsx,"Mã hóa đơn, mã đơn đặt",/doi-tac/khach,
+Khách hàng,loc,"Tìm theo từng ô: Địa chỉ, khu vực",web/src/trang/DoiTac.tsx,"Địa chỉ, khu vực",/doi-tac/khach,
+Khách hàng,loc,Tìm theo từng ô: Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/khach,
+Khách hàng,loc,Tìm theo từng ô: Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/khach,
+Nhà cung cấp,loc,Tìm theo từng ô: Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Tìm theo từng ô: Mã phiếu nhập,web/src/trang/DoiTac.tsx,Mã phiếu nhập,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,"Tìm theo từng ô: Địa chỉ, khu vực",web/src/trang/DoiTac.tsx,"Địa chỉ, khu vực",/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Tìm theo từng ô: Email,web/src/trang/DoiTac.tsx,Email,/doi-tac/nha-cung-cap,
+Nhà cung cấp,loc,Tìm theo từng ô: Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-tac/nha-cung-cap,
+Khách hàng,viec,Đổi người phụ trách nhiều khách,web/src/trang/DoiTac.tsx,Đổi người phụ trách,/doi-tac/khach,tích Chọn KHTHU

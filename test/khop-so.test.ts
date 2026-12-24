@@ -381,6 +381,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/tien-ve': (x) => dem1(x.dong, x.tong.so_tien / 1000),
       'GET /api/tien-ve/canh-bao': (x) => dem1(x.dong, x.tong.so_tien / 11_000),
       'GET /api/chung-tu': (x) => dem1(x.dong, doanhThu(x.tong.tong)),
+      'GET /api/chung-tu-dong': (x) => dem1(x.dong, doanhThu(x.dong[0]?.thanh_tien)),
       'GET /api/dich-vu': (x) => dem1(x.dong, x.tong.tong / 1000),
       'GET /api/hang-hoa': (x) => dem1(x.dong, Number(x.dong[0].ten.slice(9))),
       'GET /api/giao-hang': (x) => dem1(x.dong, x.tong.phi / 1000),
