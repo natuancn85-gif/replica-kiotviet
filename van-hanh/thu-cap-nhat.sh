@@ -57,6 +57,69 @@ docker compose up -d --wait --wait-timeout 180 app
 [[ "$(sau "select count(*) from chi_nhanh where ten = 'Lập sau khi sao lưu'")" == 0 && "$(vao)" == 200 ]] || sai "phục hồi theo sổ tay không đúng"
 eval "$(grep -o 'docker compose run .*/thu-phuc-hoi.sh saoluu' docs/so-tay-su-co.md | sed 's/run --rm/run --rm -T/')"
 
+buoc "Chế độ thử: vào bằng 123456 không hỏi mã nhưng chỉ trong mạng nhà; còn 123456 thì không tắt được; tắt thì như cũ"
+# Giả làm Cloudflare: địa chỉ web của tiệm trỏ về cổng đường hầm, khách mang địa chỉ mạng ghi trong tệp mang-nha.
+WEB=https://tiem.example.vn
+mkdir -p "$LAM/gia"
+echo 198.51.100.7 >"$LAM/mang-nha"
+cat >"$LAM/gia/curl" <<GIA
+#!/usr/bin/env bash
+nha="\$(cat "$LAM/mang-nha")"
+web="$WEB"
+case " \$* " in
+  *" -6 "*) exit 7 ;;
+  *cdn-cgi/trace*) printf 'ip=%s\nwarp=off\n' "\$nha" ;;
+  *"$WEB"*) exec "$(command -v curl)" "\${@/\$web/http://127.0.0.1:13300}" -H "X-Forwarded-For: \$nha" ;;
+  *127.0.0.1:13300*) if [[ -s "$LAM/tre" ]]; then sed -i.bak 1d "$LAM/tre"; exit 28; fi; exec "$(command -v curl)" "\$@" ;;
+  *) exec "$(command -v curl)" "\$@" ;;
+esac
+GIA
+printf '#!/bin/sh\necho " 1  192.168.1.1  1 ms"\n' >"$LAM/gia/traceroute"
+# App không lên lại được, còn các lệnh docker khác vẫn chạy: dùng khi có tệp docker-hong.
+cat >"$LAM/gia/docker" <<GIA
+#!/usr/bin/env bash
+[[ -e "$LAM/docker-hong" && "\$*" == "compose up"* ]] && exit 1
+exec "$(command -v docker)" "\$@"
+GIA
+chmod +x "$LAM"/gia/*
+thu() { PATH="$LAM/gia:$PATH" van-hanh/che-do-thu.sh "$@"; }
+tu() { curl -s -o /dev/null -w '%{http_code}' -H "x-forwarded-for: $1" -H 'x-forwarded-proto: https' "${@:3}" "http://127.0.0.1:13300$2"; }
+thu bat "$WEB"
+[[ "$(tu 198.51.100.7 /)" == 200 && "$(tu 203.0.113.7 /)" == 403 && "$(tu 203.0.113.7 /api/may-nay)" == 403 && "$(tu '198.51.100.7, 203.0.113.7' /)" == 403 ]] || sai "khóa mạng nhà không đúng"
+[[ "$(goi -o /dev/null -w '%{http_code}' https://localhost:18443/)" == 403 ]] || sai "cổng HTTPS trong tiệm lách được khóa mạng nhà"
+[[ "$(stat -c %a .env)" == 600 ]] || sai "tệp .env bị nới quyền đọc"
+DOI=(-H 'x-ung-dung: 1' -H 'content-type: application/json')
+curl -s -c "$LAM/banh" -o /dev/null -H 'x-forwarded-for: 198.51.100.7' "${DOI[@]}" -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$MK\"}" http://127.0.0.1:13300/api/dang-nhap
+PHIEN="$(awk '$6 == "phien" { print $7 }' "$LAM/banh")"
+[[ "$(tu 198.51.100.7 /api/doi-mat-khau "${DOI[@]}" -b "phien=$PHIEN" -d "{\"cu\":\"$MK\",\"moi\":\"123456\"}")" == 200 ]] || sai "không đổi được sang mật khẩu thử"
+if thu tat; then sai "còn mật khẩu 123456 mà vẫn tắt được chế độ thử"; fi
+[[ "$(tu 203.0.113.7 /)" == 403 ]] || sai "từ chối tắt mà lại mở khóa mạng"
+echo 198.51.100.8 >"$LAM/mang-nha"
+touch "$LAM/docker-hong"
+if thu mang; then sai "app không lên lại mà vẫn báo đổi mạng nhà xong"; fi
+rm "$LAM/docker-hong"
+# Lần trước đã ghi địa chỉ mới vào .env nhưng app chưa theo; app lại trả lời trễ vài lần đầu.
+printf 'x\nx\nx\n' >"$LAM/tre"
+thu mang
+[[ "$(tu 198.51.100.8 /)" == 200 && "$(tu 198.51.100.7 /)" == 403 ]] || sai "mạng nhà đổi địa chỉ mà khóa không đổi theo"
+[[ "$(tu 198.51.100.8 /api/doi-mat-khau "${DOI[@]}" -b "phien=$PHIEN" -d "{\"cu\":\"123456\",\"moi\":\"$MK\"}")" == 200 ]] || sai "không đổi lại được mật khẩu dài"
+# Mở cho cả internet rồi khóa lại: máy lạ vào được bằng 123456, khóa lại là bị đuổi, chủ không bị cướp tài khoản.
+vao_la() { curl -s -c "$LAM/banh-la" -o /dev/null -w '%{http_code}' -H 'x-forwarded-for: 203.0.113.7' "${DOI[@]}" -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$1\"}" http://127.0.0.1:13300/api/dang-nhap; }
+thu mo
+[[ "$(thu xem)" == *"mở cho cả internet"* && "$(tu 203.0.113.7 /)" == 200 && "$(vao_la "$MK")" == 200 ]] || sai "không mở được cho cả internet"
+LA_PHIEN="$(awk '$6 == "phien" { print $7 }' "$LAM/banh-la")"
+[[ "$(tu 203.0.113.7 /api/toi -b "phien=$LA_PHIEN")" == 200 ]] || sai "máy ngoài mạng nhà không dùng được app"
+[[ "$(tu 203.0.113.7 /api/doi-mat-khau "${DOI[@]}" -b "phien=$LA_PHIEN" -d "{\"cu\":\"$MK\",\"moi\":\"mat-khau-cua-nguoi-la\"}")" == 403 ]] || sai "người lạ đổi được mật khẩu của chủ"
+thu bat
+[[ "$(tu 203.0.113.7 /)" == 403 && "$(tu 198.51.100.8 /api/toi -b "phien=$LA_PHIEN")" == 401 ]] || sai "khóa về mạng nhà mà chưa đuổi hết máy lạ"
+touch "$LAM/docker-hong"
+if thu tat; then sai "app không lên lại mà vẫn báo tắt xong"; fi
+rm "$LAM/docker-hong"
+[[ "$(thu xem)" == *"đang BẬT"* ]] || sai "lệnh xem báo sai lúc tắt dở dang"
+thu tat
+[[ "$(thu xem)" == *"đang TẮT"* ]] || sai "lệnh xem báo sai sau khi tắt"
+[[ "$(tu 203.0.113.7 /)" == 200 && "$(tu 198.51.100.8 /api/toi -b "phien=$PHIEN")" == 401 ]] || sai "tắt chế độ thử mà chưa trở lại như cũ"
+
 sua() { git checkout -q --detach && eval "$1" && git commit -qam "$2" && git rev-parse HEAD; }
 GOC="$(git rev-parse HEAD)"
 

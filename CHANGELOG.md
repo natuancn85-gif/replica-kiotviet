@@ -7,6 +7,15 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Sửa lỗi: mở quầy bán hàng ở hai thẻ trình duyệt trên cùng một máy thì thẻ sau hiện luôn giỏ của khách bên thẻ trước, và hai giỏ ghi đè lên nhau. Bán xong ở thẻ này thì hóa đơn của khách bên thẻ kia bị báo "đã được ghi" mà không vào sổ. Nay mỗi thẻ giữ giỏ riêng. Đóng thẻ khi giỏ còn hàng thì lần mở quầy sau vẫn thấy lại giỏ đó.
 - Hai người cùng kiểm một món, người gửi sau nay được chỉ đúng cách làm tiếp: bỏ riêng dòng đó, thêm lại rồi đếm lại. Câu cũ bảo mở lại phiếu, làm theo thì mất các dòng đã đếm mà vẫn không gửi được.
 
+## 1.5.4 (chưa phát hành)
+
+- Thêm chế độ thử, mặc định tắt. Lúc bật: đặt được mật khẩu 123456 và app không hỏi mã 6 số nào. Có hai mức: chỉ mở trong mạng nhà của chủ cửa hàng, hoặc mở cho cả internet để thử nối nhiều máy.
+- Mở cho cả internet thì ai đoán ra 123456 cũng vào được, nên app tự sao lưu trước khi mở, không cho đổi mã hai bước, không cho nối Zalo hay đổi cài đặt đọc tin ngân hàng, không cho thêm, sửa tài khoản chủ. Khóa về mạng nhà là đăng xuất hết và gỡ mọi máy nhận trong lúc thử.
+- Lúc thử vẫn giữ hạn số máy của mỗi tài khoản, vẫn báo cho chủ khi có máy mới, và có dòng nhắc trên mọi màn hình.
+- Tắt chế độ thử thì phải đổi hết mật khẩu 123456 trước. Tắt xong mọi người đăng nhập lại, mã 6 số được hỏi như cũ.
+- Mạng nhà đổi địa chỉ lúc đang khóa về mạng nhà thì bấm đúp tệp Mo-Lai-Mang-Nha ở màn hình chính của máy chủ.
+- Bài thử sao lưu không còn báo đỏ ngẫu nhiên: đợi đúng đoạn nhật ký vừa đóng rồi mới kiểm.
+
 ## 1.5.3 (24/12/2026)
 
 - Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.

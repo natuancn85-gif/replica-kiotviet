@@ -13,15 +13,12 @@ trap 'pg_ctl -D "$LAM/dl" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$LA
 buoc() { printf '\n== %s\n' "$*"; }
 sai() { echo "KHÔNG ĐẠT: $*"; exit 1; }
 sql() { psql -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
-# Đóng đoạn nhật ký đang ghi rồi đợi máy đẩy xong đúng đoạn đó. Chỉ đợi thấy một tệp bất kỳ thì có lúc trúng đoạn cũ, đoạn mới tới sau.
+# Sang đoạn nhật ký mới rồi đợi đúng đoạn vừa đóng chép xong. Thấy có tệp bất kỳ thì chưa đủ: đó có thể là đoạn cũ, đoạn mới còn đang chép.
 dong_doan() {
-  local d
-  d="$(sql "select pg_walfile_name(pg_switch_wal())")"
-  for _ in $(seq 120); do
-    [[ "$(sql "select coalesce(last_archived_wal, '') from pg_stat_archiver")" < "$d" ]] || return 0
-    sleep 0.5
-  done
-  sai "đoạn nhật ký $d đợi một phút chưa được đẩy ra"
+  local doan
+  doan="$(sql "select pg_walfile_name(pg_switch_wal())")"
+  for _ in $(seq 60); do [[ -f "$WAL/$doan" ]] && return; sleep 0.5; done
+  sai "đoạn nhật ký $doan không được chép ra"
 }
 
 buoc "Dựng máy cơ sở dữ liệu tạm, nạp dữ liệu mẫu bằng chính app"
