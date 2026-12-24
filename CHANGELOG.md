@@ -10,6 +10,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Trang Tổng quan đỡ tốn sức máy chủ hơn, nhất là khi xem dài ngày: xem cả năm nhanh gần gấp đôi. Số liệu giữ nguyên.
 - Sửa lỗi: thỉnh thoảng bấm thanh toán, thu nợ hay hủy phiếu thì báo không kết nối được máy chủ, phải bấm lại, dù mạng và app đều bình thường. Lệnh lỗi không vào sổ nên không mất và không ghi trùng. Nguyên nhân là app đóng đường nối rảnh sớm hơn Cloudflare, nay giữ lâu hơn.
 - Sửa lỗi: vài người cùng mở báo cáo nặng (Tổng quan, Cuối ngày, Phân tích kinh doanh) trên sổ lớn thì thỉnh thoảng có báo cáo báo lỗi, phải mở lại. Cơ sở dữ liệu hết bộ nhớ dùng chung vì mỗi báo cáo chia cho nhiều tiến trình đọc. Nay mỗi báo cáo một tiến trình, tốc độ không giảm.
+- Sửa lỗi: rớt mạng đúng lúc phiếu vừa vào sổ, sửa số rồi bấm lại thì màn hình báo đã xong theo số mới, trong khi sổ giữ số cũ. Nay app nói rõ phiếu nào đã ghi từ lần bấm trước để mở ra chỉnh lại. Áp dụng cho phiếu kho, thu nợ, trả nhà cung cấp, sổ quỹ, chuyển quỹ, tạm ứng, trả lương, trả hàng.
 
 ## 1.6.4 (chưa phát hành)
 

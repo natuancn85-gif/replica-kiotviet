@@ -436,14 +436,14 @@ export function routeSoQuy(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'quy.lap');
     const b = await body(c, zPhieu);
-    x.khoaLenh = { khoa: b.khoa_lap, duong: 'POST /api/so-quy' };
+    x.khoaLenh = { khoa: b.khoa_lap, duong: 'POST /api/so-quy', than: b };
     return c.json(await motLan(x, (t) => lapPhieu(t, x, b)));
   });
   app.post('/api/so-quy/chuyen', async (c) => {
     const x = c.get('ctx');
     can(x, 'quy.lap');
     const b = await body(c, zChuyenQuy);
-    x.khoaLenh = { khoa: b.khoa_lap, duong: 'POST /api/so-quy/chuyen' };
+    x.khoaLenh = { khoa: b.khoa_lap, duong: 'POST /api/so-quy/chuyen', than: b };
     return c.json(await motLan(x, (t) => chuyenQuy(t, x, b)));
   });
   app.post('/api/so-quy/:id/huy', async (c) => {

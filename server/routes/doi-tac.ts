@@ -276,7 +276,7 @@ export function routeDoiTac(app: Hono<Bien>) {
       }),
     );
     const loaiDt = (await x.db.q<{ loai: string }>('select loai from doi_tac where id = $1', [zId.parse(c.req.param('id'))]))[0]?.loai;
-    x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
+    x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}`, than: b };
     if (loaiDt === 'giao_hang') return c.json(await quyetToanGiao(x, c.req.param('id'), b));
     if (!b.so_tien && !b.chiet_khau) throw new Loi(400, 'Chưa nhập số tiền');
     return c.json(

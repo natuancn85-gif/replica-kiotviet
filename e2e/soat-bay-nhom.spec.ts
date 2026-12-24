@@ -142,6 +142,54 @@ test.describe('mã màn sau tải chậm', () => {
   });
 });
 
+test('rớt mạng lúc phiếu vừa vào sổ, sửa số rồi bấm lại: màn hình nói phiếu đã ghi theo số cũ, không báo đã xong', async ({ page }) => {
+  await vao(page);
+  /** Máy chủ ghi xong mà máy này không nhận được trả lời, đúng một lần. */
+  const rot = async (duong: string) => {
+    let con = 1;
+    await page.route(duong, async (r) => {
+      if (r.request().method() !== 'POST' || con-- <= 0) return r.fallback();
+      await r.fetch();
+      return r.abort('internetdisconnected');
+    });
+  };
+  const matMang = page.getByText(/Không kết nối được máy chủ/).first();
+  const ten = rieng('Món rớt mạng');
+  const { id } = await taoHang(page, { ten });
+  const ton = async () => Number((await goi(page, 'get', `/api/hang-hoa/${id}`)).ton);
+  const dau = await ton();
+
+  await rot('**/api/xuat-huy');
+  await page.goto('/phieu/XN/lap');
+  await them(page, ten);
+  await page.getByLabel('Loại xuất').fill('Dùng thử');
+  const xuat = page.getByRole('button', { name: 'Xuất dùng nội bộ', exact: true });
+  const chac = page.getByRole('dialog').getByRole('button', { name: 'Xuất dùng nội bộ' });
+  await xuat.click();
+  await chac.click();
+  await expect(matMang).toBeVisible();
+  if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+  await page.getByLabel(`Số lượng ${ten}`).fill('5');
+  await xuat.click();
+  await chac.click();
+  await expect(page.getByText(/Phiếu này đã được ghi từ lần bấm trước, mã XH\d+/).first()).toBeVisible();
+  await expect(page.getByText(/Đã hoàn thành/)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/phieu\/XN$/);
+  expect(await ton()).toBe(dau - 1);
+
+  await rot('**/api/so-quy');
+  await page.goto('/so-quy');
+  await page.getByRole('button', { name: 'Phiếu thu', exact: true }).click();
+  const hop = page.getByRole('dialog');
+  await hop.getByLabel('Số tiền').fill('100000');
+  await hop.getByLabel('Nội dung').fill('Bán vỏ bao');
+  await hop.getByRole('button', { name: 'Lưu phiếu' }).click();
+  await expect(matMang).toBeVisible();
+  await hop.getByLabel('Số tiền').fill('500000');
+  await hop.getByRole('button', { name: 'Lưu phiếu' }).click();
+  await expect(page.getByText(/Phiếu này đã được ghi từ lần bấm trước, mã PT\d+/).first()).toBeVisible();
+});
+
 test('tài khoản bật hai bước: gõ PIN xong vẫn phải gõ mã; đổi mật khẩu thì PIN mất', async ({ page }) => {
   await vao(page);
   const ten = `pin${randomBytes(4).toString('hex')}`;

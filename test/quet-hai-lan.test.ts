@@ -73,6 +73,29 @@ it('gửi hai lần cùng khóa ở mọi đường ghi: lần hai trả đúng 
   expect(so).toBeGreaterThan(75);
 });
 
+it('lần đầu đã vào sổ, người dùng sửa số rồi bấm lại cùng phiếu: không ghi thêm và phải nói là đã ghi (da_co)', async () => {
+  const lot: string[] = [];
+  const da: string[] = [];
+  for (const d of moiDuong(m.app)) {
+    if (CONG_KHAI[d] || !d.startsWith('POST') || CHI_DOC.includes(d) || TU_LAP.test(d) || d.includes('zalo')) continue;
+    const l = await chuanBi(b, d);
+    const goc = l.body as Record<string, any> | undefined;
+    if (!goc?.khoa_lap && !goc?.ban?.khoa_lap) continue;
+    // Mỗi lần gửi một khóa lệnh riêng, đúng như trình duyệt làm khi thân lệnh khác nhau.
+    const gui = async (than: unknown) => (await b.chu.thu(l.method, l.url, than)).body;
+    const mot = await gui(goc);
+    const truoc = await dauVan();
+    const hai = await gui({ ...goc, ghi_chu: 'Đã sửa sau khi rớt mạng', ...(goc.so_tien ? { so_tien: goc.so_tien + 1 } : {}) });
+    const doi = khac(truoc, await dauVan());
+    da.push(d);
+    if (mot.loi || mot.da_co) lot.push(`${d}: lần một ${JSON.stringify(mot)}`);
+    else if (hai.da_co !== true || hai.ma !== mot.ma) lot.push(`${d}: lần hai ${JSON.stringify(hai)}`);
+    else if (doi.length) lot.push(`${d}: ghi thêm ${doi}`);
+  }
+  expect(lot).toEqual([]);
+  expect(da.length).toBeGreaterThan(15);
+});
+
 it('hỏng ở từng câu lệnh của mọi lệnh ghi: không để lại gì, làm lại thì được', async () => {
   let dem = 0;
   let hong = Number.POSITIVE_INFINITY;

@@ -784,7 +784,7 @@ export function routeNhanVien(app: Hono<Bien>) {
         cho_quy_am: z.boolean().default(false),
       }),
     );
-    x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
+    x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}`, than: b };
     return c.json(
       await motLan(x, async (t) => {
         await t.q('select pg_advisory_xact_lock(hashtextextended($1, 0))', [b.khoa_lap]);
@@ -987,7 +987,7 @@ export function routeNhanVien(app: Hono<Bien>) {
         cho_quy_am: z.boolean().default(false),
       }),
     );
-    if (b.khoa_lap) x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}` };
+    if (b.khoa_lap) x.khoaLenh = { khoa: b.khoa_lap, duong: `POST ${c.req.path}`, than: b };
     return c.json(
       await motLan(x, async (t) => {
         const k = await khoaLuong(t, x, zId.parse(c.req.param('id')), b.thang);

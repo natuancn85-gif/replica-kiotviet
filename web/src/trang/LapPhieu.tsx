@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
 import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
-import { gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
+import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { LOAI, TEN_NGUOI } from './ChiTietPhieu.tsx';
@@ -472,8 +472,16 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
   }
   const chiPhiKhac = congKhoan(khoan, 'chi_phi_khac', b.chi_phi_khac);
   const lech = ds.reduce((a, d) => a + Number(d.sl !== null && d.sl !== d.ton / d.quyDoi), 0);
+  const luu = (hoan_thanh: boolean, ds = dsNay) =>
+    ghi(hoan_thanh, ds).catch((e) => {
+      // Phiếu đã nằm trong sổ: về danh sách để mở đúng phiếu đó, đừng giữ lại màn đang ghi số khác.
+      if (!(e instanceof DaGhi)) throw e;
+      baoLoi(e);
+      khiXong();
+      di(`/phieu/${loai}`);
+    });
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-  const luu = async (hoan_thanh: boolean, ds = dsNay) => {
+  const ghi = async (hoan_thanh: boolean, ds: typeof dsNay) => {
     if (ds.some((d) => (kiem ? d.sl === null : !d.sl))) throw new Error(kiem ? 'Còn dòng chưa nhập số đếm được' : 'Có dòng số lượng bằng 0');
     const chung = { khoa_lap: khoa, id: mo, hoan_thanh, ghi_chu: b.ghi_chu, nguoi_lam_id: b.nguoi_lam_id || null };
     const dong = ds.map((d) => ({

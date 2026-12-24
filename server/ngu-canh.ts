@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Quyen } from '../shared/quyen.ts';
 import type { Db, Tx } from './db.ts';
 import { Loi } from './loi.ts';
@@ -16,7 +17,7 @@ export interface NguCanh {
   nd: NguoiDung;
   cn: string; // chi nhánh đang làm, đã kiểm quyền
   /** Khóa chống ghi trùng do trình duyệt gửi kèm mỗi lệnh ghi. */
-  khoaLenh?: { khoa: string; duong: string };
+  khoaLenh?: { khoa: string; duong: string; than?: unknown };
   phien?: string;
   thietBi?: string | null;
   canMa2?: boolean;
@@ -25,23 +26,28 @@ export interface NguCanh {
 
 export type Bien = { Variables: { ctx: NguCanh; maYeuCau: string } };
 
-/** Một lệnh ghi là một giao dịch. Có khóa lệnh thì lần gửi lại nhận đúng kết quả lần đầu, không ghi thêm gì. */
+/**
+ * Một lệnh ghi là một giao dịch. Có khóa lệnh thì lần gửi lại nhận đúng kết quả lần đầu, không ghi thêm gì.
+ * Có `than` (thân lệnh) mà lần gửi lại khác lần đầu thì kèm `da_co`: người dùng đã sửa số sau khi lần đầu vào sổ, màn hình phải nói.
+ */
 export function motLan<T>(c: NguCanh, viec: (t: Tx) => Promise<T>): Promise<T> {
   const k = c.khoaLenh;
   if (!k) return c.db.tx(viec);
   return c.db.tx(async (t) => {
     await t.q('select pg_advisory_xact_lock(hashtextextended($1, 1))', [k.khoa]);
     const [cu] = await t.q('select nguoi_dung_id, duong, ket_qua from lenh_da_ghi where khoa = $1', [k.khoa]);
+    const dau = k.than === undefined ? null : createHash('sha256').update(JSON.stringify(k.than)).digest('hex').slice(0, 32);
     if (cu) {
       if (cu.nguoi_dung_id !== c.nd.id || cu.duong !== k.duong) throw new Loi(409, 'Khóa chống ghi trùng đã dùng cho việc khác. Hãy tải lại trang');
-      return cu.ket_qua as T;
+      const { dau_than, ...kq } = (cu.ket_qua ?? {}) as { dau_than?: string };
+      return (dau_than ? { ...kq, ...(dau && dau !== dau_than ? { da_co: true } : {}) } : cu.ket_qua) as T;
     }
     const kq = await viec(t);
     await t.q('insert into lenh_da_ghi (khoa, duong, nguoi_dung_id, ket_qua) values ($1,$2,$3,$4::jsonb)', [
       k.khoa,
       k.duong,
       c.nd.id,
-      JSON.stringify(kq ?? null),
+      JSON.stringify(dau ? { ...kq, dau_than: dau } : (kq ?? null)),
     ]);
     return kq;
   });

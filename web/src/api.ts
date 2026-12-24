@@ -15,6 +15,17 @@ export class LoiApi extends Error {
     super(cau);
   }
 }
+/** Lần bấm trước đã vào sổ mà máy chưa nhận được trả lời; lần bấm này gửi số khác. Sổ vẫn là số của lần trước. */
+export class DaGhi extends LoiApi {
+  constructor(kq: Dong) {
+    const ma = kq.ma ?? (kq.ban as { ma?: string } | undefined)?.ma;
+    super(
+      409,
+      `Phiếu này đã được ghi từ lần bấm trước${ma ? `, mã ${ma}` : ''}, theo số lúc đó. Nếu vừa sửa thì hãy mở phiếu đó để xem và chỉnh lại`,
+      kq,
+    );
+  }
+}
 
 let chiNhanh = localStorage.getItem('sq.chi_nhanh') ?? '';
 export const layChiNhanh = () => chiNhanh;
@@ -112,6 +123,9 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   if (r.status === 401 && !CONG_KHAI.has(url) && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
   if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại', kq);
   if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
+  // Lần bấm trước đã vào sổ rồi mạng mới đứt, sau đó người dùng sửa số và bấm lại: sổ giữ số cũ, đừng để màn hình báo đã ghi số mới.
+  // Bán hàng tự xử lý vì còn phải in và mở hóa đơn mới.
+  if (kq.da_co === true && !url.endsWith('/ban-hang') && /"khoa_lap":/.test(chu ?? '')) throw new DaGhi(kq);
   return kq as T;
 }
 export const lay = <T = Dong>(url: string) => goi<T>('GET', url);
