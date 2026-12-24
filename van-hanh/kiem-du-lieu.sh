@@ -74,7 +74,7 @@ bo_dem() { hoi "$1" -c "select sequencename || ' ' || coalesce(last_value, 0) fr
 con_so() {
   hoi "$1" <<'SQL'
 with q as (select coalesce(sum(case chieu when 'thu' then so_tien else -so_tien end), 0) as ton from phieu_quy)
-select x.stt || E'\t' || replace(trim(to_char(x.so, 'FM999,999,999,999,999,990.999'), '.'), ',', '.') || E'\t' || x.ten from (values
+select x.stt || E'\t' || translate(trim(to_char(x.so, 'FM999,999,999,999,999,990.9999'), '.'), ',.', '.,') || E'\t' || x.ten from (values
   (1, 'Số hóa đơn', (select count(*) from chung_tu where loai = 'HD')::numeric),
   (2, 'Tổng tiền hóa đơn', (select coalesce(sum(tong), 0) from chung_tu where loai = 'HD' and trang_thai not in ('tam', 'huy'))),
   (3, 'Số chứng từ các loại', (select count(*) from chung_tu)),
