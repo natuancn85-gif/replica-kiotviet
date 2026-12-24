@@ -253,7 +253,7 @@ describe('mở từ mọi nơi', () => {
     expect(await x.toi()).toBe(200);
     await doiCheDoThu(m.db, 'mo');
     expect(await x.toi()).toBe(200);
-    await m.db.q(`update nguoi_dung set hoat_dong = true, tao_luc = now() where ten_dang_nhap = 'nvmo'`);
+    await m.db.q(`insert into nguoi_dung (ten_dang_nhap, ten, mat_khau, vai_tro) values ('nvla', 'Người lạ', 'x', 'thu_ngan')`);
 
     await doiCheDoThu(m.db, 'nha');
     x.app = that;
@@ -266,9 +266,9 @@ describe('mở từ mọi nơi', () => {
     await doiCheDoThu(m.db, undefined);
     trongNha.app = that;
     expect(await trongNha.vao('thungan')).toMatchObject({ cho_ma_may: true });
-    expect(await m.db.q(`select 1 from su_kien where mo_ta like 'Tắt chế độ thử%nvmo%'`)).toHaveLength(1);
+    expect(await m.db.q(`select 1 from su_kien where mo_ta like 'Tắt chế độ thử%nvla%'`)).toHaveLength(1);
     expect(await cu.vao('chu')).toMatchObject({ ma: 200, ok: true });
-    await m.db.q(`update nguoi_dung set hoat_dong = false where ten_dang_nhap = 'nvmo'`);
+    await m.db.q(`delete from nguoi_dung where ten_dang_nhap = 'nvla'`);
   });
   it('đang nối Zalo gửi khách hay đọc tin ngân hàng thì báo để không mở', async () => {
     expect(await dangNoiThat(m.db)).toEqual([]);
