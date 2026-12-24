@@ -6,6 +6,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 - Sửa lỗi: lập phiếu nhập, kiểm kho, xuất hủy, chuyển hàng xong mà mạng chậm thì phiếu vừa ghi còn nằm trên màn cho tới khi danh sách tải xong. Bấm lần nữa lúc đó là ghi thành hai phiếu, vào lại Lập phiếu thì phiếu mới còn nguyên các dòng cũ. Nay ghi xong là hai nút khóa lại, và vào lại luôn ra phiếu trắng.
 - Lần cập nhật bị ngắt đúng lúc vừa dựng xong bản mới: mở app lên vẫn là bản cũ với sổ cũ, không tự nâng cấp sổ mà chưa kiểm.
+- Mở quầy nhẹ hẳn khi có nhiều bảng giá. Trước đây mỗi bảng giá là một lần tải lại cả danh sách hàng để dành bán lúc mất mạng (53 bảng giá là 54 lần). Nay tải danh sách hàng một lần, kèm một lần cho giá riêng của mọi bảng giá.
 
 ## 1.6.4 (chưa phát hành)
 

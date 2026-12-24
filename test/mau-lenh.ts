@@ -454,7 +454,7 @@ const moCa = (b: Bo) => b.m.db.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_i
 export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
-      '/api/an-ninh', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
+      '/api/an-ninh', '/api/ban-luu/gia', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
       '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/giao-hang/nguoi', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay',
       '/api/lo', '/api/loai-thu-chi', '/api/mau-in', '/api/mau-luong', '/api/may', '/api/may/xin', '/api/nguoi-dung', '/api/nguoi-dung/ten', '/api/nguoi-nop-nhan', '/api/nhan-hang',
       '/api/nhan-vien', '/api/nhan-vien-thu-chi',

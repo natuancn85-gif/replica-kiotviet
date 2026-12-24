@@ -126,8 +126,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
 
   it('danh sách luôn chia trang: không đường nào trả quá 200 dòng khi không xin thêm', async () => {
     const nhieu: string[] = [];
-    // Hai bản lưu cho lúc mất mạng cố ý lấy hết; bảng giá theo hàng có trang riêng.
-    const HET = ['GET /api/ban-luu/hang', 'GET /api/ban-luu/khach'];
+    // Ba bản lưu cho lúc mất mạng cố ý lấy hết; bảng giá theo hàng có trang riêng.
+    const HET = ['GET /api/ban-luu/gia', 'GET /api/ban-luu/hang', 'GET /api/ban-luu/khach'];
     const dem = (x: unknown): number => (Array.isArray(x) ? x.length : x && typeof x === 'object' ? Math.max(0, ...Object.values(x).map(dem)) : 0);
     for (const d of moiDuong(m.app).filter((x) => x.startsWith('GET ') && XEM[x] && !HET.includes(x))) {
       const n = dem(await b.chu.get(await XEM[d]!(b)));

@@ -123,6 +123,16 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
       ),
     );
   });
+  // Giá riêng của mọi bảng giá đang dùng, gửi một lần: máy quầy ghép vào danh mục, khỏi tải cả danh mục theo từng bảng giá.
+  app.get('/api/ban-luu/gia', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'ban.tao');
+    return c.json(
+      await x.db.q(
+        `select b.id, json_object_agg(g.don_vi_id, g.gia) as gia from bang_gia b join bang_gia_dong g on g.bang_gia_id = b.id join don_vi_tinh d on d.id = g.don_vi_id and d.hoat_dong where b.hoat_dong group by b.id`,
+      ),
+    );
+  });
   app.get('/api/ban-luu/khach', async (c) => {
     const x = c.get('ctx');
     can(x, 'ban.tao');

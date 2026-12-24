@@ -19,6 +19,7 @@ DELETE /api/vai-tro/:ma: chu
 DELETE /api/zalo/ket-noi: chu
 GET /api/an-ninh: chu
 GET /api/ban-hang/no-qua-han/:id: chu quan_ly thu_ngan
+GET /api/ban-luu/gia: chu quan_ly thu_ngan
 GET /api/ban-luu/hang: chu quan_ly thu_ngan
 GET /api/ban-luu/khach: chu quan_ly thu_ngan
 GET /api/bang-gia: chu quan_ly thu_ngan ke_toan kho

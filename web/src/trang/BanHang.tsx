@@ -7,7 +7,7 @@ import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../
 import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
-import { conDanhMuc, danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
+import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { useNganGio } from '../ngan-gio.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
@@ -120,7 +120,7 @@ function Quay({ kho }: { kho: string }) {
       const khoa = `${layChiNhanh()}|${dsBangGia}`;
       if (napCuoi.khoa === khoa && Date.now() - napCuoi.luc < 2 * 60_000 && (await conDanhMuc(layChiNhanh()))) return;
       napCuoi = { khoa, luc: Date.now() };
-      for (const u of danhMuc(dsBangGia ? dsBangGia.split(',') : [])) await lay(u).catch(() => (napCuoi.luc = 0));
+      for (const u of DANH_MUC) await lay(u).catch(() => (napCuoi.luc = 0));
     };
     void nap();
     const t = setInterval(() => void nap(), 10 * 60_000);

@@ -21,11 +21,12 @@ const NHO = new Set([
 ]);
 const DM_HANG = '/api/ban-luu/hang';
 const DM_KHACH = '/api/ban-luu/khach';
+const DM_GIA = '/api/ban-luu/gia';
 const khoa = (cn: string, url: string) => `/nho/${url === '/api/toi' ? 'chung' : cn}/${encodeURIComponent(url)}`;
 const co = () => 'caches' in window;
 
 export async function nho(cn: string, url: string, kq: unknown) {
-  if (co() && (NHO.has(url) || url.startsWith(DM_HANG) || url === DM_KHACH))
+  if (co() && (NHO.has(url) || [DM_HANG, DM_KHACH, DM_GIA].includes(url)))
     await (await caches.open(KHO)).put(khoa(cn, url), new Response(JSON.stringify(kq)));
 }
 /** Đọc mà không mở kho: mở là tạo lại kho rỗng sau khi đã xóa. */
@@ -56,7 +57,12 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   if (!co()) return undefined;
   const u = new URL(url, location.origin);
   const t = u.searchParams;
-  const dm = (bg: string | null) => doc<HangLuu[]>(cn, bg ? `${DM_HANG}?bang_gia=${bg}` : DM_HANG);
+  const dm = async (bg: string | null) => {
+    const ds = await doc<HangLuu[]>(cn, DM_HANG);
+    if (!bg) return ds;
+    const gia = (await doc<{ id: string; gia: Record<string, number> }[]>(cn, DM_GIA))?.find((b) => b.id === bg)?.gia ?? {};
+    return ds?.map((h) => ({ ...h, gia_ban: gia[h.don_vi_id] ?? h.gia_ban }));
+  };
   if (method === 'GET' && NHO.has(url)) return doc(cn, url);
   if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {
     const q = (t.get('q') ?? '').trim();
@@ -79,7 +85,7 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   }
   return undefined;
 }
-export const danhMuc = (bangGia: string[]) => [DM_HANG, DM_KHACH, ...bangGia.map((b) => `${DM_HANG}?bang_gia=${b}`)];
+export const DANH_MUC = [DM_HANG, DM_GIA, DM_KHACH];
 
 // ---------------------------------------------------------------- hàng đợi
 export interface Cho {

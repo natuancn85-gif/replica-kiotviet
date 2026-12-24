@@ -356,6 +356,27 @@ describe('tra mã ở quầy', () => {
     const luu = (await thuNgan.get('/api/ban-luu/hang')) as Record<string, any>[];
     expect(Number(luu.find((x) => x.hang_hoa_id === combo.id)!.trong_luong)).toBe(750);
   });
+  it('giá riêng gửi một lần cho mọi bảng giá: ghép vào danh mục ra đúng như hỏi theo từng bảng; bảng đã ngừng không gửi', async () => {
+    const [h, chung] = [await hang(), await hang()];
+    const bang: string[] = [];
+    for (const gia of [6_100, 7_250, 8_000]) {
+      const { id } = (await chu.post('/api/bang-gia', { ten: `Bảng ${khoa()}` })) as { id: string };
+      await chu.put(`/api/bang-gia/${id}/gia`, { don_vi_id: h.dv, gia });
+      bang.push(id);
+    }
+    await chu.put(`/api/bang-gia/${bang[2]}`, { ten: `Bảng ngừng ${khoa()}`, hoat_dong: false });
+    type Gia = { id: string; gia: Record<string, number> };
+    type Hang = { don_vi_id: string; gia_ban: number };
+    const rieng = (await thuNgan.get('/api/ban-luu/gia')) as Gia[];
+    const goc = (await thuNgan.get('/api/ban-luu/hang')) as Hang[];
+    expect(rieng.some((b) => b.id === bang[2])).toBe(false);
+    for (const id of bang.slice(0, 2)) {
+      const gia = rieng.find((b) => b.id === id)!.gia;
+      const ghep = goc.map((x) => ({ ...x, gia_ban: gia[x.don_vi_id] ?? x.gia_ban }));
+      expect(ghep).toEqual(await thuNgan.get(`/api/ban-luu/hang?bang_gia=${id}`));
+      expect(gia[chung.dv]).toBeUndefined();
+    }
+  });
 });
 
 describe('báo khách nợ quá hạn', () => {

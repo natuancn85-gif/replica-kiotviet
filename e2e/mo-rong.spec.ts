@@ -449,21 +449,49 @@ test('mạng đứt giữa lúc nhận trả lời: đọc thì tự gọi lại
   expect(dong).toHaveLength(1);
 });
 
+const danhMucDaLuu = (page: Page) =>
+  page.evaluate(async () => {
+    const co = (await (await caches.open('sq-du-lieu')).keys()).map((k) => decodeURIComponent(k.url));
+    return ['hang', 'gia', 'khach'].every((x) => co.some((u) => u.endsWith(`/api/ban-luu/${x}`)));
+  });
+
+test('nhiều bảng giá vẫn chỉ tải danh mục một lần; mất mạng thì bán đúng giá của bảng đang chọn', async ({ page, context }) => {
+  await vao(page);
+  await taoHang(page, { ten: 'Hàng có giá riêng', gia_ban: 50_000 });
+  await taoHang(page, { ten: 'Hàng theo giá chung', gia_ban: 7_000 });
+  const [h] = await goi(page, 'get', `/api/hang-hoa/tim?q=${encodeURIComponent('Hàng có giá riêng')}`);
+  for (const [ten, gia] of [
+    ['Giá đại lý xa', 41_000],
+    ['Giá thợ quen', 43_500],
+  ]) {
+    const { id } = await goi(page, 'post', '/api/bang-gia', { ten });
+    await goi(page, 'put', `/api/bang-gia/${id}/gia`, { don_vi_id: h.don_vi_id, gia });
+  }
+  const tai: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/ban-luu/')) tai.push(new URL(r.url()).pathname + new URL(r.url()).search);
+  });
+  await page.goto('/ban-hang');
+  await expect.poll(() => danhMucDaLuu(page)).toBe(true);
+  expect(tai.sort()).toEqual(['/api/ban-luu/gia', '/api/ban-luu/hang', '/api/ban-luu/khach']);
+  await context.setOffline(true);
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá thợ quen' });
+  await them(page, 'Hàng có giá riêng');
+  await them(page, 'Hàng theo giá chung');
+  await expect(page.locator('[data-tong]')).toHaveText('50.500');
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá đại lý xa' });
+  await expect(page.locator('[data-tong]')).toHaveText('48.000');
+  await context.setOffline(false);
+});
+
 test('mạng chớp một cái lúc đang tìm hàng: giá lấy lại từ máy chủ, không lấy bản lưu đã cũ', async ({ page }) => {
   await vao(page);
   await taoHang(page, { ten: 'Hàng đổi giá sỉ', gia_ban: 69_500 });
   const [h] = await goi(page, 'get', `/api/hang-hoa/tim?q=${encodeURIComponent('Hàng đổi giá sỉ')}`);
   const { id } = await goi(page, 'post', '/api/bang-gia', { ten: 'Giá sỉ mạng chớp' });
   await page.goto('/ban-hang');
-  // Quầy đã giữ bản lưu của bảng giá này, trong đó còn giá cũ.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        async (i) => (await (await caches.open('sq-du-lieu')).keys()).some((k) => decodeURIComponent(k.url).includes(`bang_gia=${i}`)),
-        id,
-      ),
-    )
-    .toBe(true);
+  // Quầy đã giữ bản lưu của danh mục và các bảng giá, trong đó còn giá cũ.
+  await expect.poll(() => danhMucDaLuu(page)).toBe(true);
   await goi(page, 'put', `/api/bang-gia/${id}/gia`, { don_vi_id: h.don_vi_id, gia: 66_000 });
   let dut = 0;
   await page.route('**/api/hang-hoa/tim?*', (r) => (dut++ ? r.fallback() : r.abort('internetdisconnected')));
