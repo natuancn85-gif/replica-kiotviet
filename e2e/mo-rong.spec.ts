@@ -178,13 +178,13 @@ test('T040 T041 khuyến mại tự giảm ở quầy, voucher, tích điểm r�
   await expect(page.getByText(/Đã lưu/)).toBeVisible();
   await page.goto('/khuyen-mai');
   await page.getByRole('button', { name: 'Thêm chương trình' }).click();
-  await page.getByLabel('Tên chương trình').fill('Giảm bình tưới');
+  await page.getByRole('textbox', { name: /^Tên chương trình/ }).fill('Giảm bình tưới');
   await page.getByLabel('Áp dụng cho').selectOption('hang');
   await page.getByRole('combobox', { name: 'Tìm hàng' }).fill('binh tuoi rieng');
   await page.locator('.goi-y [role=option]').first().click();
   await page.getByLabel('Giảm (%)').fill('10');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đang chạy')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Giảm bình tưới' }).getByText('Đang chạy')).toBeVisible();
   await page.goto('/voucher');
   await page.getByRole('button', { name: 'Tạo voucher' }).click();
   await page.getByLabel('Số lượng mã').fill('1');

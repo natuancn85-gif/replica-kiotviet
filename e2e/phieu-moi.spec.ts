@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ghi from 'write-excel-file/node';
-import { expect, taoHang, test, them, vao } from './giup.ts';
+import { expect, goi, taoHang, test, them, vao } from './giup.ts';
 
 test('kiểm kho từ Excel: dòng đúng vào phiếu, dòng lạ báo rõ, lọc hàng lệch', async ({ page }) => {
   const tep = join(mkdtempSync(join(tmpdir(), 'kiem-kho-')), 'kiem.xlsx');
@@ -39,8 +39,12 @@ test('xuất dùng nội bộ có màn riêng, không lẫn vào xuất hủy', 
   await page.getByRole('button', { name: 'Xuất dùng nội bộ' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Xuất dùng nội bộ' }).click();
   await expect(page.getByRole('gridcell', { name: 'Tổ bán hàng' })).toBeVisible();
+  // Có sẵn một phiếu xuất hủy để biết chắc danh sách đã tải xong rồi mới kết luận là không lẫn.
+  const [hang] = await goi(page, 'get', '/api/hang-hoa/tim?q=gang%20tay');
+  const xh = await goi(page, 'post', '/api/xuat-huy', { khoa_lap: crypto.randomUUID(), hoan_thanh: true, ly_do: 'Rách bao', dong: [{ don_vi_id: hang.don_vi_id, so_luong: 1 }] }); // biome-ignore format: gọn
   await page.goto('/phieu/XH');
-  await expect(page.getByText(/Chưa có phiếu xuất hủy/)).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: xh.ma })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'Tổ bán hàng' })).toHaveCount(0);
 });
 
 test('nhập hàng có thuế đầu vào và khoản chi phí riêng tên, mở lại phiếu tạm còn nguyên', async ({ page }) => {

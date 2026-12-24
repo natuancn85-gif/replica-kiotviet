@@ -271,7 +271,11 @@ test('mạng treo, máy chủ đã ghi mà câu trả lời không về: quá 20
   let lan = 0;
   await page.route('**/api/ban-hang', async (r) => (lan++ ? r.continue() : void (await r.fetch())));
   await page.keyboard.press('F9');
-  await expect(page.getByText(/Đã gửi 1 hóa đơn bán lúc mất mạng: HD\d+/)).toBeVisible({ timeout: 30_000 });
+  // Chia từng bước để bài đỏ thì biết ngay hỏng ở đâu: chưa gửi, không thôi đợi, hay không gửi lại.
+  await expect.poll(() => lan, 'bấm F9 mà không gửi hóa đơn đi').toBe(1);
+  await expect(nutTra(page), 'quá hạn mà vẫn đứng đợi máy chủ').toBeVisible({ timeout: 25_000 });
+  await expect.poll(() => lan, 'giữ hóa đơn trên máy rồi mà không tự gửi lại').toBe(2);
+  await expect(page.getByText(/Đã gửi 1 hóa đơn bán lúc mất mạng: HD\d+/)).toBeVisible();
   await expect(page.getByText('Giỏ hàng trống')).toBeVisible();
   expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(9);
 });
