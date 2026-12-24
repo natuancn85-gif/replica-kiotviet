@@ -9,6 +9,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Mở quầy nhẹ hẳn khi có nhiều bảng giá. Trước đây mỗi bảng giá là một lần tải lại cả danh sách hàng để dành bán lúc mất mạng (53 bảng giá là 54 lần). Nay tải danh sách hàng một lần, kèm một lần cho giá riêng của mọi bảng giá.
 - Trang Tổng quan đỡ tốn sức máy chủ hơn, nhất là khi xem dài ngày: xem cả năm nhanh gần gấp đôi. Số liệu giữ nguyên.
 - Sửa lỗi: thỉnh thoảng bấm thanh toán, thu nợ hay hủy phiếu thì báo không kết nối được máy chủ, phải bấm lại, dù mạng và app đều bình thường. Lệnh lỗi không vào sổ nên không mất và không ghi trùng. Nguyên nhân là app đóng đường nối rảnh sớm hơn Cloudflare, nay giữ lâu hơn.
+- Sửa lỗi: vài người cùng mở báo cáo nặng (Tổng quan, Cuối ngày, Phân tích kinh doanh) trên sổ lớn thì thỉnh thoảng có báo cáo báo lỗi, phải mở lại. Cơ sở dữ liệu hết bộ nhớ dùng chung vì mỗi báo cáo chia cho nhiều tiến trình đọc. Nay mỗi báo cáo một tiến trình, tốc độ không giảm.
 
 ## 1.6.4 (chưa phát hành)
 

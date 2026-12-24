@@ -48,7 +48,9 @@ export async function moDb(o: { url?: string; thuMuc?: string; toi?: string } = 
 function moMayChu(url: string): Db {
   pg.types.setTypeParser(20, soLon);
   // Tắt biên dịch trước truy vấn (jit): báo cáo ở cỡ cửa hàng chạy dưới 0,3 giây mà riêng việc biên dịch đã mất 0,5 giây.
-  const pool = new pg.Pool({ connectionString: url, max: 20, options: '-c jit=off' });
+  // Mỗi câu hỏi chỉ một tiến trình đọc: chia ra nhiều tiến trình thì phải mượn bộ nhớ dùng chung, mà hộp cơ sở dữ liệu chỉ có 64 MB,
+  // vài báo cáo nặng mở cùng lúc là báo lỗi. Đo ở sổ ba năm: báo cáo không chậm hơn, lúc nhiều người dùng còn nhanh hơn.
+  const pool = new pg.Pool({ connectionString: url, max: 20, options: '-c jit=off -c max_parallel_workers_per_gather=0' });
   pool.on('error', (e) => ghiMay('loi', 'mat_ket_noi_csdl', chiTietLoi(e)));
   return {
     q: async (sql, ts) => (await pool.query(sql, ts)).rows,

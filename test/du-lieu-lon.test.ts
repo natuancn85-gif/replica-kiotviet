@@ -124,6 +124,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     expect(lau).toEqual([]);
   }, 300_000);
 
+  it('báo cáo cả ba năm không mượn bộ nhớ dùng chung của máy chủ dữ liệu, nên nhiều người mở cùng lúc không bị lỗi', async () => {
+    const goc = m.db.q;
+    const cau: [string, unknown[] | undefined][] = [];
+    m.db.q = (x, t) => {
+      cau.push([x, t]);
+      return goc.call(m.db, x, t) as Promise<never[]>;
+    };
+    try {
+      for (const u of ['bao-cao/tong-quan', 'bao-cao/cuoi-ngay', 'phan-tich/kinh-doanh']) await b.chu.get(`/api/${u}?tu=${TU}&den=${homNay()}`);
+    } finally {
+      m.db.q = goc;
+    }
+    const doc = cau.filter(([x]) => /^\s*(select|with)\b/i.test(x));
+    expect(doc.length).toBeGreaterThan(5);
+    for (const [x, t] of doc) expect(JSON.stringify(await m.db.q(`explain ${x}`, t)), x).not.toContain('Gather');
+  });
+
   it('danh sách luôn chia trang: không đường nào trả quá 200 dòng khi không xin thêm', async () => {
     const nhieu: string[] = [];
     // Ba bản lưu cho lúc mất mạng cố ý lấy hết; bảng giá theo hàng có trang riêng.
