@@ -167,7 +167,8 @@ buoc "Mất điện khi vừa dựng xong bản mới: gõ lệnh mở app thì 
 HONG="$(sua "echo \"delete from nhom_hang where ten = 'Nhóm phải còn';\" >server/migrations/0903_mat.sql && git add server" 'ban lam mat du lieu, bi ngat')"
 echo "$GOC" >.dang-cap-nhat
 BAN_APP=cho docker compose build --quiet
-docker compose up -d --no-build --wait --wait-timeout 180
+docker compose up -d --no-build
+docker compose up -d --no-build --wait --wait-timeout 180 app # đợi riêng app: hộp gac không có kiểm sức khỏe nên --wait cho cả bộ luôn báo lỗi
 [[ "$(ban)" == "$CU" && "$(sau "select count(*) from nhom_hang where ten = 'Nhóm phải còn'")" == 1 ]] || sai "app mới lên và nâng cấp sổ thật mà chưa kiểm"
 van-hanh/cap-nhat.sh "$GOC"
 con || sai "bị ngắt lúc vừa dựng xong mà chạy lại không về như cũ"
