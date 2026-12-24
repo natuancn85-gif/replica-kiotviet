@@ -41,6 +41,17 @@ chay_lai() {
 ma_tra() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" || true; }
 CONG="$(doc_env CONG_DUONG_HAM)"
 TRONG="http://127.0.0.1:${CONG:-3300}/api/may-nay"
+LA=(-H 'X-Forwarded-For: 203.0.113.9')
+# Hỏi lại vài lần tới khi app trả lời rõ là cho vào (200) hay chặn (403). App vừa lên có thể trễ một hai lần.
+hoi_ky() {
+  local ma=000
+  for _ in 1 2 3 4 5 6; do
+    ma="$(ma_tra "$@")"
+    [[ "$ma" == 200 || "$ma" == 403 ]] && break
+    sleep 2
+  done
+  printf '%s' "$ma"
+}
 tat_han() {
   dat_env CHE_DO_THU ""
   dat_env MANG_NHA ""
@@ -55,18 +66,28 @@ dat_nut() {
 }
 # Lần đầu bật mà hỏng thì tắt lại. Đang bật sẵn thì để nguyên: web vẫn khóa, không mở ra internet.
 lui() {
-  [[ "$DA_BAT" == 1 ]] && hong "$1 Chế độ thử vẫn đang bật, web chưa mở ra internet. Gửi các dòng chữ ở trên cho người hỗ trợ"
+  [[ "$DA_BAT" == 1 ]] && hong "$1 Chế độ thử vẫn đang bật, web chưa mở ra internet. Đợi một phút rồi chạy lại. Vẫn vậy thì gửi các dòng chữ ở trên cho người hỗ trợ"
   tat_han
   hong "$1 Đã tắt chế độ thử, mọi thứ như cũ."
 }
-# Người ở địa chỉ khác phải bị chặn, còn máy này phải vào được. Hỏng một trong hai thì tắt ngay.
+khoa_ho() { tat_han; hong "$1 Đã tắt chế độ thử."; }
+# Người ở địa chỉ khác phải bị chặn, còn máy này phải vào được. Chỉ tắt khi app thật sự cho máy lạ vào;
+# app chưa trả lời thì chưa biết gì, đi đường lui để không vô cớ mở web và đăng xuất mọi người.
 kiem_khoa() {
+  local ma
   for _ in 1 2 3 4 5 6; do
     [[ "$(ma_tra "$1/api/may-nay")" == 200 ]] && break
     sleep 2
   done
-  [[ "$(ma_tra "$TRONG")" == 403 && "$(ma_tra -H 'X-Forwarded-For: 203.0.113.9' "$TRONG")" == 403 ]] || { tat_han; hong "Khóa mạng nhà không chặn được máy lạ. Đã tắt chế độ thử."; }
-  [[ "$(ma_tra "$1/api/may-nay")" == 200 ]] || lui "Máy trong nhà không vào được $1."
+  for ma in "$(hoi_ky "$TRONG")" "$(hoi_ky "${LA[@]}" "$TRONG")"; do
+    [[ "$ma" != 200 ]] || khoa_ho "Khóa mạng nhà không chặn được máy lạ."
+    [[ "$ma" == 403 ]] || lui "App chưa trả lời nên chưa thử được khóa mạng nhà."
+  done
+  [[ "$(hoi_ky "$1/api/may-nay")" == 200 ]] || lui "Máy trong nhà không vào được $1."
+  # Địa chỉ tự khai phải bị bỏ qua. App mà tin nó thì người lạ khai địa chỉ nhà là vào được.
+  ma="$(hoi_ky "${LA[@]}" "$1/api/may-nay")"
+  [[ "$ma" != 403 ]] || khoa_ho "App tin địa chỉ mạng do người gọi tự khai nên khóa mạng nhà không chắc."
+  [[ "$ma" == 200 ]] || lui "Chưa thử hết được khóa mạng nhà."
 }
 bat() {
   local mang chung
@@ -88,30 +109,39 @@ bat() {
 }
 lam() {
   [[ -f .env ]] || hong "Máy này chưa cài. Chạy van-hanh/cai-dat.sh trước"
-  local dang web moi
+  local dang web app rc=0
   dang="$(doc_env CHE_DO_THU)"
-  DA_BAT="$dang"
   web="$(doc_env DIA_CHI_WEB)"
+  # Lần chạy trước có thể bị ngắt sau khi ghi .env mà app chưa đổi theo, nên phải hỏi cả app đang chạy.
+  app="$(ma_tra "${LA[@]}" "$TRONG")"
+  DA_BAT=0
+  [[ "$dang" != 1 || "$app" == 200 ]] || DA_BAT=1
   case "${1:-}" in
     bat) bat "${2:-$web}" ;;
-    mang)
-      [[ "$dang" == 1 ]] || { noi "Chế độ thử đang tắt nên không có gì phải làm."; return 0; }
-      moi="$(lay_mang "$web")" || exit 1
-      if [[ "$moi" == "$(doc_env MANG_NHA)" ]]; then noi "XONG. Mạng nhà vẫn địa chỉ cũ, không phải đổi gì."; return 0; fi
-      bat "$web"
-      ;;
+    mang) if [[ "$dang" == 1 ]]; then bat "$web"; else lam tat; fi ;;
     tat)
-      [[ "$dang" == 1 ]] || { noi "Chế độ thử đang tắt sẵn."; return 0; }
-      noi "Tài khoản còn để mật khẩu 123456:"
-      docker compose exec -T app node --import tsx server/con-mat-khau-thu.ts </dev/null \
-        || hong "Hãy vào app đổi mật khẩu các tài khoản này trước, rồi chạy lại. Chế độ thử vẫn đang bật, web vẫn chỉ mở trong mạng nhà."
-      echo "  Không còn tài khoản nào."
+      if [[ "$dang" != 1 && "$app" == 200 ]]; then noi "Chế độ thử đang tắt sẵn."; return 0; fi
+      if [[ "$dang" == 1 || "$app" == 403 ]]; then
+        noi "Tài khoản còn để mật khẩu 123456:"
+        docker compose exec -T app node --import tsx server/con-mat-khau-thu.ts </dev/null || rc=$?
+        [[ "$rc" != 3 ]] || hong "Hãy vào app đổi mật khẩu các tài khoản này trước, rồi chạy lại. Chế độ thử vẫn đang bật, web vẫn chỉ mở trong mạng nhà."
+        [[ "$rc" == 0 ]] || hong "Không hỏi được app nên chưa tắt gì. Chạy van-hanh/che-do-thu.sh mang cho app lên lại rồi thử tắt lần nữa."
+        echo "  Không còn tài khoản nào."
+      fi
       tat_han
+      [[ "$(hoi_ky "${LA[@]}" "$TRONG")" == 200 ]] || hong "App chưa mở lại cho mạng ngoài. Gửi các dòng chữ ở trên cho người hỗ trợ"
       rm -f "$NUT"
-      [[ "$(ma_tra -H 'X-Forwarded-For: 203.0.113.9' "$TRONG")" == 200 ]] || hong "App chưa mở lại cho mạng ngoài. Gửi các dòng chữ ở trên cho người hỗ trợ"
       noi "XONG. Đã tắt chế độ thử: mọi người đăng nhập lại, mã 6 số được hỏi như cũ, web mở được từ mọi nơi."
       ;;
-    xem) if [[ "$dang" == 1 ]]; then noi "Chế độ thử đang BẬT."; else noi "Chế độ thử đang TẮT."; fi ;;
+    xem)
+      case "$app" in
+        403) noi "Chế độ thử đang BẬT." ;;
+        200) noi "Chế độ thử đang TẮT." ;;
+        *) noi "App chưa trả lời nên chưa biết chế độ thử đang bật hay tắt." ;;
+      esac
+      if [[ "$app" == 403 && "$dang" != 1 ]]; then noi "Lần tắt trước chưa xong. Chạy lại: van-hanh/che-do-thu.sh tat"; fi
+      if [[ "$app" == 200 && "$dang" == 1 ]]; then noi "Lần bật trước chưa xong. Chạy lại: van-hanh/che-do-thu.sh bat"; fi
+      ;;
     *) hong "Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web> | mang | tat | xem" ;;
   esac
 }

@@ -69,11 +69,18 @@ web="$WEB"
 case " \$* " in
   *" -6 "*) exit 7 ;;
   *cdn-cgi/trace*) printf 'ip=%s\nwarp=off\n' "\$nha" ;;
-  *"$WEB"*) exec "$(command -v curl)" -H "X-Forwarded-For: \$nha" "\${@/\$web/http://127.0.0.1:13300}" ;;
+  *"$WEB"*) exec "$(command -v curl)" "\${@/\$web/http://127.0.0.1:13300}" -H "X-Forwarded-For: \$nha" ;;
+  *127.0.0.1:13300*) if [[ -s "$LAM/tre" ]]; then sed -i.bak 1d "$LAM/tre"; exit 28; fi; exec "$(command -v curl)" "\$@" ;;
   *) exec "$(command -v curl)" "\$@" ;;
 esac
 GIA
 printf '#!/bin/sh\necho " 1  192.168.1.1  1 ms"\n' >"$LAM/gia/traceroute"
+# App không lên lại được, còn các lệnh docker khác vẫn chạy: dùng khi có tệp docker-hong.
+cat >"$LAM/gia/docker" <<GIA
+#!/usr/bin/env bash
+[[ -e "$LAM/docker-hong" && "\$*" == "compose up"* ]] && exit 1
+exec "$(command -v docker)" "\$@"
+GIA
 chmod +x "$LAM"/gia/*
 thu() { PATH="$LAM/gia:$PATH" van-hanh/che-do-thu.sh "$@"; }
 tu() { curl -s -o /dev/null -w '%{http_code}' -H "x-forwarded-for: $1" -H 'x-forwarded-proto: https' "${@:3}" "http://127.0.0.1:13300$2"; }
@@ -88,10 +95,20 @@ PHIEN="$(awk '$6 == "phien" { print $7 }' "$LAM/banh")"
 if thu tat; then sai "còn mật khẩu 123456 mà vẫn tắt được chế độ thử"; fi
 [[ "$(tu 203.0.113.7 /)" == 403 ]] || sai "từ chối tắt mà lại mở khóa mạng"
 echo 198.51.100.8 >"$LAM/mang-nha"
+touch "$LAM/docker-hong"
+if thu mang; then sai "app không lên lại mà vẫn báo đổi mạng nhà xong"; fi
+rm "$LAM/docker-hong"
+# Lần trước đã ghi địa chỉ mới vào .env nhưng app chưa theo; app lại trả lời trễ vài lần đầu.
+printf 'x\nx\nx\n' >"$LAM/tre"
 thu mang
 [[ "$(tu 198.51.100.8 /)" == 200 && "$(tu 198.51.100.7 /)" == 403 ]] || sai "mạng nhà đổi địa chỉ mà khóa không đổi theo"
 [[ "$(tu 198.51.100.8 /api/doi-mat-khau "${DOI[@]}" -b "phien=$PHIEN" -d "{\"cu\":\"123456\",\"moi\":\"$MK\"}")" == 200 ]] || sai "không đổi lại được mật khẩu dài"
+touch "$LAM/docker-hong"
+if thu tat; then sai "app không lên lại mà vẫn báo tắt xong"; fi
+rm "$LAM/docker-hong"
+[[ "$(thu xem)" == *"đang BẬT"* ]] || sai "lệnh xem báo sai lúc tắt dở dang"
 thu tat
+[[ "$(thu xem)" == *"đang TẮT"* ]] || sai "lệnh xem báo sai sau khi tắt"
 [[ "$(tu 203.0.113.7 /)" == 200 && "$(tu 198.51.100.8 /api/toi -b "phien=$PHIEN")" == 401 ]] || sai "tắt chế độ thử mà chưa trở lại như cũ"
 
 sua() { git checkout -q --detach && eval "$1" && git commit -qam "$2" && git rev-parse HEAD; }

@@ -9,7 +9,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 - Tắt chế độ thử thì phải đổi hết mật khẩu 123456 trước. Tắt xong mọi người đăng nhập lại, mã 6 số được hỏi như cũ.
 - Mạng nhà đổi địa chỉ thì bấm đúp tệp Mo-Lai-Mang-Nha ở màn hình chính của máy chủ.
 
-## 1.5.3 (chưa phát hành)
+## 1.5.3 (24/12/2026)
 
 - Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.
 - Sửa lỗi: hai người cùng mở một trang Thiết lập thì người lưu sau đè ô người trước vừa đổi. Nay chỉ lưu ô vừa sửa.
