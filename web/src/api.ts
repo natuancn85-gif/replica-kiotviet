@@ -124,7 +124,8 @@ export function useTai<T = Dong>(url: string | null) {
   const [t, dat] = useState<{ url?: string | null; data?: T; loi?: string; dang: boolean }>({ dang: !!url });
   const lan = useRef(0);
   const lai = useCallback(() => {
-    if (!url) return;
+    // Không còn hỏi địa chỉ nào: số đang giữ không được coi là mới nữa, hỏi lại đúng địa chỉ cũ vẫn phải đợi trả lời.
+    if (!url) return dat((x) => (x.url || x.loi || x.dang ? { data: x.data, dang: false } : x));
     const n = ++lan.current;
     dat((x) => ({ ...x, dang: true, loi: undefined }));
     lay<T>(url).then(

@@ -9,6 +9,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 ## 1.6.3 (chưa phát hành)
 
 - Mở lại trình duyệt khi đang có nhiều thẻ Bán hàng: mỗi thẻ về đúng giỏ của mình, không dồn giỏ về một thẻ. Nhiều thẻ mở cùng lúc thì giỏ của thẻ đã đóng chỉ về một thẻ. Giữ được giỏ riêng cho tới 60 thẻ.
+- Sửa lỗi: ở các ô tìm có gợi ý, gõ lại đúng chữ vừa tìm thì kết quả cũ hiện ra ngay trong lúc đợi máy chủ. Bấm nhanh là lấy số tồn, giá của lần tìm trước, nên khi kiểm kho làm đúng câu app chỉ (bỏ dòng, thêm lại) vẫn có thể bị báo món vừa được kiểm. Nay luôn đợi kết quả mới.
 
 ## 1.6.2 (chưa phát hành)
 

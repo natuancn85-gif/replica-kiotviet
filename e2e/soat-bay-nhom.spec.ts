@@ -69,6 +69,38 @@ test('hai người cùng kiểm một món: người gửi sau làm đúng câu 
   expect(Number((await goi(page, 'get', `/api/hang-hoa/${id}`)).ton)).toBe(7);
 });
 
+test('gõ lại đúng tên món vừa tìm lúc mạng chậm: đợi số mới, không bày số tồn của lần tìm trước', async ({ page }) => {
+  await vao(page);
+  const ten = rieng('Món tìm lại');
+  const { id } = await taoHang(page, { ten });
+  const h = await goi(page, 'get', `/api/hang-hoa/${id}`);
+  await page.goto('/phieu/KK/lap');
+  await them(page, ten);
+  await page.getByLabel(`Số lượng ${ten}`).fill('8');
+  await goi(page, 'post', '/api/kiem-kho', {
+    khoa_lap: uuid(),
+    hoan_thanh: true,
+    dong: [{ don_vi_id: h.don_vi_id, so_luong: 7, ton_luc_dem: Number(h.ton) }],
+  });
+  await page.route('**/api/hang-hoa/tim?*', async (r) => {
+    await new Promise((x) => setTimeout(x, 1_000));
+    await r.continue();
+  });
+  await page.getByRole('button', { name: `Bỏ ${ten}` }).click();
+  await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(ten);
+  const goiY = page.locator('.goi-y');
+  await expect(goiY).toContainText('Đang tìm');
+  // Chọn xong gõ lại ngay, nhanh hơn nhịp đợi 220 ms của ô tìm: vẫn phải hỏi lại máy chủ.
+  await goiY.getByRole('option').first().click();
+  await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(ten);
+  await expect(goiY).toContainText('Đang tìm');
+  await goiY.getByRole('option').first().click();
+  await page.getByLabel(`Số lượng ${ten}`).fill('7');
+  await page.getByRole('button', { name: 'Cân bằng kho' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cân bằng kho' }).click();
+  await expect(page.getByText(/Đã hoàn thành KK\d+/).first()).toBeVisible();
+});
+
 test('tài khoản bật hai bước: gõ PIN xong vẫn phải gõ mã; đổi mật khẩu thì PIN mất', async ({ page }) => {
   await vao(page);
   const ten = `pin${randomBytes(4).toString('hex')}`;
