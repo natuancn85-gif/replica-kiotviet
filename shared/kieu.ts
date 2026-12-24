@@ -546,6 +546,8 @@ export interface DoiTac {
   anh_ban: string;
   nhom_giam: string | null;
   nhom_bang_gia: string | null;
+  /** Tiền đang nhờ bên giao thu, không tính vào hạn mức nợ. Chỉ có ở khách được đặt hạn mức. */
+  cho_thu_ho?: number;
   tong_mua: number;
 }
 /** Người vừa là khách vừa là nhà cung cấp: hồ sơ bên kia. */

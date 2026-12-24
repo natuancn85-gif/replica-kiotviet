@@ -2,6 +2,15 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.6 (chưa phát hành)
+
+Bốn cách tính chủ cửa hàng đã chọn. Có thay đổi cơ sở dữ liệu (0020): thêm một cột trống, không sửa số liệu cũ.
+
+- **Sửa hóa đơn thì khuyến mại tính lại theo số lượng mới.** Trước đây app giữ số tiền giảm cũ và nhắc xem lại. Nay phần giảm nhờ chương trình và nhờ nhóm khách tự tính lại, kể cả khi chương trình đã hết hạn, miễn là vẫn khách đó. Mức giảm người bán tự gõ thì giữ nguyên. Mở hóa đơn cũ ra mà chưa sửa gì thì số tiền không đổi.
+- **Tiền nhờ thu hộ không tính vào hạn mức nợ.** Khách gần hết hạn mức vẫn đặt giao thu hộ được, và các đơn đang giao không chiếm hạn mức của lần mua chịu sau. Hàng bị hoàn về thì khoản đó lại tính. Bớt tiền thu hộ của đơn đang giao mà làm khách nợ quá hạn mức thì cần người có quyền điều chỉnh công nợ.
+- **Nhập hàng trả nhiều hơn tiền trong quỹ thì app hỏi lại**, giống phiếu chi, gộp cả chi phí khác vào một lần hỏi. Người nhập hàng không được xem sổ quỹ thì chỉ được báo là không đủ, không thấy quỹ còn bao nhiêu.
+- **Phiếu lương ghi số giờ làm thêm và cách tính**: một giờ thường là bao nhiêu, làm thêm mấy giờ, nhân hệ số nào, phần ngày lễ riêng. Có trên màn hình và trên bản in. Bảng lương đã chốt từ trước hiện như cũ.
+
 ## 1.6.5 (chưa phát hành)
 
 - Sửa lỗi: lập phiếu nhập, kiểm kho, xuất hủy, chuyển hàng xong mà mạng chậm thì phiếu vừa ghi còn nằm trên màn cho tới khi danh sách tải xong. Bấm lần nữa lúc đó là ghi thành hai phiếu, vào lại Lập phiếu thì phiếu mới còn nguyên các dòng cũ. Nay ghi xong là hai nút khóa lại, và vào lại luôn ra phiếu trắng.

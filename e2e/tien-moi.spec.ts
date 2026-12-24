@@ -148,7 +148,7 @@ test('cấn trừ nợ: hai bên cùng giảm, quỹ không đổi', async ({ pa
   const [k, n] = [await nguoi(page, 'khach', 'Người hai vai'), await nguoi(page, 'ncc', 'Nguồn hai vai')];
   await goi(page, 'post', `/api/doi-tac/${k.id}/cung-la`, { ncc_id: n.id });
   await goi(page, 'post', '/api/ban-hang', { khoa_lap: crypto.randomUUID(), khach_id: k.id, dong: [{ don_vi_id, so_luong: 2, don_gia: 50_000 }] });
-  await goi(page, 'post', '/api/nhap-hang', { khoa_lap: crypto.randomUUID(), hoan_thanh: true, ncc_id: n.id, dong: [{ don_vi_id, so_luong: 2, don_gia: 30_000 }] }); // biome-ignore format: gọn
+  await goi(page, 'post', '/api/nhap-hang', { cho_quy_am: true, khoa_lap: crypto.randomUUID(), hoan_thanh: true, ncc_id: n.id, dong: [{ don_vi_id, so_luong: 2, don_gia: 30_000 }] }); // biome-ignore format: gọn
   const q0 = await quy(page);
   await page.goto('/doi-tac/khach');
   await page.getByRole('searchbox').fill(k.ma);

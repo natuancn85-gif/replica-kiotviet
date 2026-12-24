@@ -1,7 +1,7 @@
 // Bảng hoa hồng, bảng lương.
 import { Plus, Printer, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { laiMotDonVi, type MucLuong } from '../../../shared/cong.ts';
+import { type CachThem, laiMotDonVi, type MucLuong } from '../../../shared/cong.ts';
 import type { GiaHoaHong, KyLuong, MaTen } from '../../../shared/kieu.ts';
 import { locTen } from '../../../shared/tinh.ts';
 import { bo, gio, goi, gui, lay, ngayVN, soLe, useTai, vnd } from '../api.ts';
@@ -302,6 +302,8 @@ interface LuongThang {
   thuong_muc: number;
   giam_tru: number;
   chi_tiet: { ten: string; so: number }[];
+  /** Bảng lương chốt trước bản 1.6.6 không có. */
+  cach_them?: CachThem | null;
   /** Người đã nghỉ cần xem lại trước khi chốt. */
   xem_lai?: string;
   thuong: number;
@@ -558,11 +560,34 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   );
 }
 
+const gioPhut = (phut: number) => [phut >= 60 && `${Math.floor(phut / 60)} giờ`, phut % 60 && `${phut % 60} phút`].filter(Boolean).join(' ');
+/** Tiền làm thêm từ đâu ra, từng bước một để nhân viên tự bấm máy tính lại được. */
+function cachLamThem(n: LuongThang): string[] {
+  const c = n.cach_them;
+  if (!c) return [];
+  const chia = {
+    gio: '',
+    cong: ` : ${soLe(c.gio_chuan)} giờ`,
+    ca: ` : ${soLe(c.gio_chuan)} giờ`,
+    thang: ` : ${soLe(c.cong_chuan)} công : ${soLe(c.gio_chuan)} giờ`,
+  }[n.loai_luong];
+  const mot = `${soLe(c.mot_gio, 2)} đ`;
+  return [
+    `Một giờ thường: ${chia ? `${vnd(n.muc_luong)} đ${chia} = ` : ''}${mot}`,
+    ...c.phut.map(
+      ({ phut, he_so_le }) =>
+        `${gioPhut(phut)} làm thêm ${he_so_le === 1 ? 'ngày thường' : `ngày lễ hệ số ${soLe(he_so_le)}`}: ${phut % 60 ? `${phut} phút : 60` : soLe(phut / 60)} × ${mot} × ${soLe(c.he_so_them)}%${he_so_le === 1 ? '' : ` × ${soLe(he_so_le)}`}`,
+    ),
+    'Cộng lại rồi làm tròn tới đồng.',
+  ];
+}
 const dongLuong = (n: LuongThang): [string, string][] => [
   ['Số công', soLe(n.cong)],
   ['Số giờ làm', soLe(n.gio)],
   [`Lương chính (${vnd(n.muc_luong)} ${LOAI_LUONG[n.loai_luong]?.[1] ?? ''})`, vnd(n.luong_chinh)],
-  ...(n.lam_them ? [['Lương làm thêm', vnd(n.lam_them)] as [string, string]] : []),
+  ...(n.lam_them
+    ? [[`Lương làm thêm${n.cach_them ? ` (${gioPhut(n.cach_them.phut.reduce((a, p) => a + p.phut, 0))})` : ''}`, vnd(n.lam_them)] as [string, string]]
+    : []),
   ...(n.hoa_hong ? [[`Hoa hồng trên doanh thu ${vnd(n.doanh_thu)}`, vnd(n.hoa_hong)] as [string, string]] : []),
   ...n.chi_tiet.map((c): [string, string] => [c.ten, vnd(c.so)]),
   ...(n.thuong_muc ? [['Thưởng doanh thu', vnd(n.thuong_muc)] as [string, string]] : []),
@@ -573,11 +598,12 @@ const dongLuong = (n: LuongThang): [string, string][] => [
 function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: () => void }) {
   const toi = useToi();
   const d = dongLuong(n);
+  const cach = n.lam_them ? cachLamThem(n) : [];
   const noUng = n.no_ung ?? 0;
   const ky = `${thang.slice(5)}/${thang.slice(0, 4)}`;
   const in1 = () =>
     void inPhieu(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu lương ${an(n.ten)}</title><style>@page{size:A5;margin:12mm}body{font:13px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:18px;text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ccc}td+td{text-align:right}.t td{font-weight:700;font-size:15px;border-top:2px solid #000}.k{display:flex;justify-content:space-around;margin-top:20px;text-align:center}</style></head><body><b>${an(toi.thiet_lap.ten_cua_hang)}</b><h1>PHIẾU LƯƠNG THÁNG ${ky}</h1><p>Nhân viên: <b>${an(n.ten)}</b> (${an(n.ma)})</p><table>${d.map(([t, v]) => `<tr><td>${an(t)}</td><td>${an(v)}</td></tr>`).join('')}<tr class="t"><td>Thực nhận</td><td>${vnd(n.thuc_nhan)} đ</td></tr></table>${n.trang_thai === 'tam_tinh' ? '<p>Số tạm tính, chưa chốt.</p>' : ''}<div class="k"><span>Người nhận</span><span>Người trả lương</span></div></body></html>`,
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu lương ${an(n.ten)}</title><style>@page{size:A5;margin:12mm}body{font:13px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:18px;text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ccc}td+td{text-align:right}.t td{font-weight:700;font-size:15px;border-top:2px solid #000}.k{display:flex;justify-content:space-around;margin-top:20px;text-align:center}</style></head><body><b>${an(toi.thiet_lap.ten_cua_hang)}</b><h1>PHIẾU LƯƠNG THÁNG ${ky}</h1><p>Nhân viên: <b>${an(n.ten)}</b> (${an(n.ma)})</p><table>${d.map(([t, v]) => `<tr><td>${an(t)}</td><td>${an(v)}</td></tr>`).join('')}<tr class="t"><td>Thực nhận</td><td>${vnd(n.thuc_nhan)} đ</td></tr></table>${cach.length ? `<p><b>Cách tính tiền làm thêm</b><br>${cach.map(an).join('<br>')}</p>` : ''}${n.trang_thai === 'tam_tinh' ? '<p>Số tạm tính, chưa chốt.</p>' : ''}<div class="k"><span>Người nhận</span><span>Người trả lương</span></div></body></html>`,
     );
   return (
     <Hop
@@ -601,6 +627,16 @@ function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: ()
           </>
         )}
       </div>
+      {cach.length > 0 && (
+        <div>
+          <b>Cách tính tiền làm thêm</b>
+          {cach.map((c) => (
+            <p key={c} className="mo" style={{ margin: 0 }}>
+              {c}
+            </p>
+          ))}
+        </div>
+      )}
       {noUng > n.tam_ung && n.trang_thai === 'tam_tinh' && <p className="mo">Tiền ứng còn {vnd(noUng - n.tam_ung)} đ sẽ trừ vào tháng sau.</p>}
       {n.trang_thai === 'tam_tinh' && <p className="mo">Số này còn thay đổi cho đến khi chốt lương.</p>}
     </Hop>

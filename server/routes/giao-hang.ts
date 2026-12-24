@@ -1,11 +1,11 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { boDau } from '../../shared/tinh.ts';
+import { boDau, noHanMuc } from '../../shared/tinh.ts';
 import { huyMot } from '../chung-tu.ts';
-import type { BangChungTu, Tx } from '../db.ts';
+import type { BangChungTu, BangDoiTac, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, co, motLan, nhatKy, tien } from '../ngu-canh.ts';
-import { NV_O_DAY, soatNguoiGiao, zGiao, zGoiHang } from '../quay.ts';
+import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { choThuHo, NV_O_DAY, soatNguoiGiao, zGiao, zGoiHang } from '../quay.ts';
 import { ghiNo } from '../so-cai.ts';
 import { body, CHO_XU_LY, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
@@ -37,6 +37,14 @@ async function conPhaiThu(t: Tx, hd: string) {
     [hd],
   );
   return r!.n;
+}
+
+/** Bớt tiền thu hộ là chuyển phần đó thành nợ khách tự chịu. Quá hạn mức thì cần người được điều chỉnh nợ, để không né hạn mức bằng cách ghi thu hộ rồi sửa lại. */
+async function soatBotThuHo(t: Tx, x: NguCanh, hd: string) {
+  if (co(x, 'no.dieu_chinh')) return;
+  const [k] = await t.q<BangDoiTac>('select d.* from doi_tac d join chung_tu c on c.doi_tac_id = d.id where c.id = $1', [hd]);
+  if (k?.no_toi_da && noHanMuc(k.no, await choThuHo(t, k.id)) > k.no_toi_da)
+    throw new Loi(403, `Bớt tiền thu hộ thì ${k.ten} nợ quá hạn mức ${tien(k.no_toi_da)}. Cần người có quyền điều chỉnh công nợ ghi giúp`);
 }
 
 /** Thời gian giao thật: không trước lúc bán, không ở tương lai. Ô trên màn chỉ tới phút nên so theo phút rồi đẩy vào đúng khoảng. */
@@ -119,6 +127,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
         'update giao_hang set doi_tac_id=$2, nguoi_nhan=$3, sdt=$4, dia_chi=$5, ma_van_don=$6, phi=$7, thu_ho=$8, hen_giao=$9, ghi_chu=$10, sua_luc=now() where chung_tu_id=$1',
         [id, b.doi_tac_id ?? null, b.nguoi_nhan, b.sdt, b.dia_chi, b.ma_van_don, b.phi, b.thu_ho, b.hen_giao ?? null, b.ghi_chu],
       );
+      if (b.thu_ho < g.thu_ho) await soatBotThuHo(t, x, id);
       const goi = GOI.filter((k) => b[k] !== undefined);
       if (goi.length)
         await t.q(`update giao_hang set ${goi.map((k, i) => `${k} = $${i + 2}`).join(', ')} where chung_tu_id = $1`, [id, ...goi.map((k) => b[k])]);

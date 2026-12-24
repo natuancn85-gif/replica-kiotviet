@@ -103,7 +103,7 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
         const dong = ds.map((d) => ({ don_vi_id: d.h.dv, so_luong: d.sl, don_gia: so(100, 50_000) }));
         const tong = dong.reduce((a, d) => a + Math.round((Math.round(d.so_luong * 1000) * d.don_gia) / 1000), 0);
         const tra = so(0, tong);
-        const x = await chu.thu('POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: k, da_tra: tra, dong });
+        const x = await chu.thu('POST', '/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: k, da_tra: tra, dong });
         if (x.status === 200) {
           const p = { id: x.body.id, loai: 'PN', ton: luong(ds, 1), no: [k, tong - tra] as [string, number], quy: -tra };
           phieu.push(p);
@@ -198,7 +198,7 @@ describe.each(HAT)('300 bước ngẫu nhiên, hạt %i', (hat) => {
       nhapMay: async () => {
         const n = so(1, 3);
         const lo = Array.from({ length: n }, () => ({ so_lo: `SK${++soKhung}`, so_luong: 1 }));
-        const x = await chu.thu('POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc[0], dong: [{ don_vi_id: may.dv, so_luong: n, don_gia: 900_000, lo }] }); // biome-ignore format: gọn
+        const x = await chu.thu('POST', '/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc[0], dong: [{ don_vi_id: may.dv, so_luong: n, don_gia: 900_000, lo }] }); // biome-ignore format: gọn
         if (x.status === 200) {
           const p = { id: x.body.id, loai: 'PN', ton: new Map([[may.id, n * 1000]]), no: [ncc[0], n * 900_000] as [string, number], quy: 0 };
           phieu.push(p);

@@ -27,7 +27,7 @@ import { OKhoanPhu } from './KhoanPhu.tsx';
 import { KiemExcel } from './KiemExcel.tsx';
 import { guiChon, guiNhap, NutLo } from './Lo.tsx';
 import { ONguoi } from './OChung.tsx';
-import { useTraBang } from './TraBang.tsx';
+import { useChi, useTraBang } from './TraBang.tsx';
 
 type DoiTacChon = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'>;
 type NguyenLieu = Required<ThanhPhan>;
@@ -472,8 +472,10 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
   }
   const chiPhiKhac = congKhoan(khoan, 'chi_phi_khac', b.chi_phi_khac);
   const lech = ds.reduce((a, d) => a + Number(d.sl !== null && d.sl !== d.ton / d.quyDoi), 0);
-  const luu = (hoan_thanh: boolean, ds = dsNay) =>
-    ghi(hoan_thanh, ds).catch((e) => {
+  /** Trả tiền nhập hàng quá số có trong quỹ thì hỏi lại, như phiếu chi. */
+  const chi = useChi<void>(() => undefined);
+  const luu = (hoan_thanh: boolean, ds = dsNay, them = {}) =>
+    ghi(hoan_thanh, ds, them).catch((e) => {
       // Phiếu đã nằm trong sổ: về danh sách để mở đúng phiếu đó, đừng giữ lại màn đang ghi số khác.
       if (!(e instanceof DaGhi)) throw e;
       baoLoi(e);
@@ -481,7 +483,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
       di(`/phieu/${loai}`);
     });
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-  const ghi = async (hoan_thanh: boolean, ds: typeof dsNay) => {
+  const ghi = async (hoan_thanh: boolean, ds: typeof dsNay, them: object) => {
     if (ds.some((d) => (kiem ? d.sl === null : !d.sl))) throw new Error(kiem ? 'Còn dòng chưa nhập số đếm được' : 'Có dòng số lượng bằng 0');
     const chung = { khoa_lap: khoa, id: mo, hoan_thanh, ghi_chu: b.ghi_chu, nguoi_lam_id: b.nguoi_lam_id || null };
     const dong = ds.map((d) => ({
@@ -510,6 +512,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
             khoan_phu: khoan,
             da_tra: b.da_tra,
             ...tra.gui,
+            ...them,
             so_ngoai: b.so_ngoai,
             dong: ds.map((d, i) => ({ ...dong[i], don_gia: d.gia, giam_gia: d.giam, thue: d.thue })),
           })
@@ -961,7 +964,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
           nut={nutXong!}
           thuong={loai !== 'XH'}
           dong={() => datHoi(false)}
-          lam={() => luu(true)}
+          lam={() => chi.ghi((them) => luu(true, dsNay, them))}
           cau={
             datNhap
               ? `Gửi đơn đặt ${ds.length} mặt hàng cho ${ncc?.ten}, tổng ${vnd(kq.tong)} đ? Đơn đặt chưa làm tăng tồn kho.`
@@ -979,6 +982,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
           }
         />
       )}
+      {chi.hoi}
       {excel && (
         <KiemExcel
           dong={() => datExcel(false)}

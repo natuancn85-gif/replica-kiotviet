@@ -166,6 +166,8 @@ export const boDau = (s: string): string =>
     .trim();
 /** Tiền nhờ bên giao thu hộ: phần khách còn thiếu của hóa đơn, sau khi trừ tiền khách đã trả trước (nợ đang âm). */
 export const tienThuHo = (conThieu: number, noTruoc: number) => Math.max(0, Math.min(conThieu, noTruoc + conThieu));
+/** Phần nợ đem so với hạn mức: bỏ tiền đang nhờ bên giao thu hộ ra. Khách đã trả bớt thì phần bỏ ra không quá số còn nợ. */
+export const noHanMuc = (no: number, choThuHo: number) => no - Math.max(0, Math.min(no, choThuHo));
 /** Những người, món có tên chứa chữ đang gõ ở ô tìm, không phân biệt dấu. */
 export const locTen = <T extends { ten: string }>(ds: T[] | undefined, q: string) => ds?.filter((n) => boDau(n.ten).includes(boDau(q)));
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { type DongKM, diemCua, giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../shared/khuyen-mai.ts';
 import {
-  beHon, buocKho, chiaTron, diemToiDa, docThapPhan, ghiThapPhan, giaMotDonVi, giamTheoSl, menhGia, nghin, phanBo, phanTramCua, THUE, thueTrong, tienTraDong, tinhHoaDon, tinhThanhToan, trungBinh, veDong,
+  beHon, buocKho, chiaTron, diemToiDa, docThapPhan, ghiThapPhan, giaMotDonVi, giamTheoSl, menhGia, nghin, noHanMuc, phanBo, phanTramCua, THUE, thueTrong, tienThuHo, tienTraDong, tinhHoaDon, tinhThanhToan, trungBinh, veDong,
 } from '../shared/tinh.ts'; // biome-ignore format: gọn
 
 describe('làm tròn', () => {
@@ -183,6 +183,12 @@ describe('khuyến mại', () => {
     expect(giamTheoHoaDon(1500, k)).toEqual({ giam: 150, ten: 'phần trăm' });
     expect(giamTheoHoaDon(2000, k)).toEqual({ giam: 200, ten: 'phần trăm' });
     expect(giamTheoHoaDon(100, [km({ pham_vi: 'hoa_don', kieu: 'tien', muc: 150 })]).giam).toBe(100);
+  });
+  it('thu hộ và hạn mức nợ', () => {
+    // Khách trả trước 50 thì bên giao chỉ thu phần còn thiếu; trả trước hết thì không thu.
+    expect([tienThuHo(200, 0), tienThuHo(200, 100), tienThuHo(200, -50), tienThuHo(200, -300)]).toEqual([200, 200, 150, 0]);
+    // Bỏ phần nhờ thu ra, nhưng không quá số đang nợ; khách đang có tiền trả trước thì giữ nguyên.
+    expect([noHanMuc(500, 200), noHanMuc(500, 0), noHanMuc(100, 200), noHanMuc(0, 200), noHanMuc(-80, 200)]).toEqual([300, 500, 0, 0, -80]);
   });
   it('voucher và điểm', () => {
     const v = (kieu: string, giam: number, giam_toi_da = 0) => ({ kieu, giam, giam_toi_da });

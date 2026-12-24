@@ -61,7 +61,7 @@ import {
   zTien,
   zTra,
 } from './phieu-chung.ts';
-import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, soatNguoiGiao, xepNhom, zGiao, zGoiHang } from './quay.ts';
+import { caCuaPhieuDao, canMoCa, huyCuaKhach, luuGiao, nguoiBan, nguoiLam, soatHanMuc, soatNguoiGiao, xepNhom, zGiao, zGoiHang } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
@@ -152,6 +152,8 @@ export const zNhap = z.object({
   chi_phi: zTien.default(0),
   chi_phi_khac: zTien.default(0),
   da_tra: zTien.default(0),
+  /** Người lập phiếu đã xem câu hỏi và vẫn chi dù quỹ theo sổ không đủ. */
+  cho_quy_am: z.boolean().default(false),
   phuong_thuc: zTra.shape.phuong_thuc.default('tien_mat'),
   tai_khoan_id: zId.nullish(),
   so_ngoai: zChu,
@@ -459,9 +461,10 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       const u = dv.get(d.don_vi_id)!;
       return { hang: u.hang_hoa_id, nhom: u.nhom_id, dv: u.id, soLuong: d.so_luong, quyDoi: u.quy_doi, donGia: d.don_gia, qua: !!d.qua_km_id };
     });
-    const kmDong = kmTheoDong(gioKm, kms);
-    const kmHd = kmTheoHoaDon(kq.tienHang, kms);
-    kiemQua(c, b.dong, duocTang('tang_hang', [...kms, ...giu], gioKm, kq.tienHang), matMang);
+    const moiKm = [...kms, ...giu];
+    const kmDong = kmTheoDong(gioKm, moiKm);
+    const kmHd = kmTheoHoaDon(kq.tienHang, moiKm);
+    kiemQua(c, b.dong, duocTang('tang_hang', moiKm, gioKm, kq.tienHang), matMang);
     const vc = await layVoucher(t, c, [b.voucher ?? '', ...b.voucher_them], {
       goc,
       khach,
@@ -469,7 +472,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       matMang,
       hang: gioKm.filter((d) => !d.qua),
     });
-    const { tang, het } = await chonVoucherTang(t, c, duocTang('tang_voucher', [...kms, ...giu], gioKm, kq.tienHang), { khach, goc });
+    const { tang, het } = await chonVoucherTang(t, c, duocTang('tang_voucher', moiKm, gioKm, kq.tienHang), { khach, goc });
     let truDiem = 0;
     if (b.diem_dung) {
       if (!tl.diem_gia) throw vuong('Cửa hàng chưa bật trả bằng điểm');
@@ -494,10 +497,10 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       b.giam_gia > Math.max(kmHd.giam, giamDonHd) + giamSan;
     if (giamThem || (lechGia.length && !matMang)) can(c, 'ban.giam_gia', 'Bạn không có quyền giảm giá hoặc sửa giá bán');
     // Người không có quyền giảm giá thì chỉ giảm được nhờ chương trình, nên giảm ít hơn mức vẫn là dùng một lượt của khách.
-    const nhoLuot = (id: string, vuot: boolean) => vuot && !co(c, 'ban.giam_gia') && kms.some((k) => k.id === id && k.so_lan_khach > 0);
+    const nhoLuot = (id: string, vuot: boolean) => vuot && !co(c, 'ban.giam_gia') && moiKm.some((k) => k.id === id && k.so_lan_khach > 0);
     const daAp = b.dong.map((d, i) =>
       d.qua_km_id
-        ? { id: d.qua_km_id, giam: d.giam_gia, ten: [...kms, ...giu].find((k) => k.id === d.qua_km_id)?.ten ?? '' }
+        ? { id: d.qua_km_id, giam: d.giam_gia, ten: moiKm.find((k) => k.id === d.qua_km_id)?.ten ?? '' }
         : d.giam_gia > 0 && (d.giam_gia === kmDong[i]!.giam || nhoLuot(kmDong[i]!.id, d.giam_gia > giamDon(d)))
           ? { ...kmDong[i]!, giam: d.giam_gia }
           : null,
@@ -522,8 +525,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     const thuHo = tienThuHo(conNo, khach?.no ?? 0);
     if (conNo > 0 && !khach) throw vuong('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
     if (conNo > 0) can(c, 'ban.no', 'Bạn không có quyền cho khách nợ');
-    if (!matMang && conNo > 0 && khach!.no_toi_da && khach!.no + conNo > khach!.no_toi_da)
-      throw vuong(`Khách ${khach!.ten} đang nợ ${tien(khach!.no)}, thêm ${tien(conNo)} là vượt hạn mức ${tien(khach!.no_toi_da)}`);
+    if (!matMang && conNo > 0) await soatHanMuc(t, khach!, conNo - (b.giao?.thu_ho ? thuHo : 0));
     if (b.giao) {
       if (b.giao.thu_ho && (!b.giao.doi_tac_id || !thuHo))
         throw sai(thuHo ? 'Chọn bên giao hàng để nhờ thu hộ' : 'Khách đã trả đủ nên không có tiền thu hộ');
@@ -977,6 +979,8 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
     if (b.hoan_thanh) {
       if (don) await giaoDon(t, don, b.dong);
       if (ncc) await ghiNo(t, { doiTac: ncc.id, loai: 'nhap_hang', soTien: kq.tong - b.da_tra, chungTu: id, ma });
+      // Người nhập hàng không được xem sổ quỹ thì câu hỏi không nói quỹ còn bao nhiêu.
+      const giauSo = !co(c, 'quy.xem') && !co(c, 'quy.lap');
       if (b.da_tra)
         await ghiQuy(t, {
           chiNhanh: c.cn,
@@ -990,6 +994,8 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
           chungTu: id,
           dienGiai: `Nhập hàng ${ma}`,
           nguoiTao: c.nd.id,
+          choQuyAm: b.cho_quy_am || !!b.chi_phi_khac, // còn khoản nữa thì hỏi một lần cho cả hai, ở dưới
+          giauSo,
         });
       if (b.chi_phi_khac)
         await ghiQuy(t, {
@@ -1002,6 +1008,9 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
           chungTu: id,
           dienGiai: `Chi phí khác khi nhập ${ma}`,
           nguoiTao: c.nd.id,
+          choQuyAm: b.cho_quy_am,
+          chiCung: b.da_tra,
+          giauSo,
         });
     }
     await nhatKy(

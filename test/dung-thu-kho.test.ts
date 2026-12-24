@@ -16,7 +16,7 @@ afterAll(async () => {
   await m.don();
 });
 const nhap = (dong: unknown[], o: Record<string, unknown> = {}) =>
-  chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong, ...o });
+  chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong, ...o });
 const tep = (dong: Record<string, unknown>[], thu = false) => chu.post('/api/hang-hoa/nhap-file', { thu, dong });
 const loi = async (cach: string, duong: string, b: unknown) => {
   const r = await chu.thu(cach, duong, b);

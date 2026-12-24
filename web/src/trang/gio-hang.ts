@@ -2,7 +2,7 @@
 
 import { chiaVoucher, type DongKM, giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../../../shared/khuyen-mai.ts';
 import type { DoiTac, GiaoDat, HangTim, KhoanPhuPhieu, PhieuGiam } from '../../../shared/kieu.ts';
-import { diemToiDa, giamTheoSl, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
+import { diemToiDa, giamTheoSl, noHanMuc, phanTram, tienDong, tinhHoaDon } from '../../../shared/tinh.ts';
 import type { Giao } from '../giao.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { Doi } from './BanThem.tsx';
@@ -43,6 +43,8 @@ export interface Khach {
   giamNhom?: number;
   bangGia?: string | null;
   noToiDa?: number;
+  /** Tiền đang nhờ bên giao thu, không tính vào hạn mức nợ. */
+  choThuHo?: number;
   diaChi?: string;
   khuVuc?: string;
   phuongXa?: string;
@@ -50,7 +52,7 @@ export interface Khach {
 export type Phieu = PhieuGiam;
 /** Dòng khách từ máy chủ; khách vừa thêm chưa có điểm và ưu đãi của nhóm. */
 export type DongKhach = Pick<DoiTac, 'id' | 'ten' | 'sdt' | 'no'> &
-  Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'dia_chi' | 'khu_vuc' | 'phuong_xa'>>;
+  Partial<Pick<DoiTac, 'diem' | 'nhom' | 'nhom_giam' | 'nhom_bang_gia' | 'no_toi_da' | 'cho_thu_ho' | 'dia_chi' | 'khu_vuc' | 'phuong_xa'>>;
 export const tuKhach = (k: DongKhach): Khach => ({
   id: k.id,
   ten: k.ten,
@@ -61,6 +63,7 @@ export const tuKhach = (k: DongKhach): Khach => ({
   giamNhom: Number(k.nhom_giam ?? 0),
   bangGia: k.nhom_bang_gia,
   noToiDa: k.no_toi_da ?? 0,
+  choThuHo: k.cho_thu_ho ?? 0,
   diaChi: k.dia_chi,
   khuVuc: k.khu_vuc,
   phuongXa: k.phuong_xa,
@@ -86,8 +89,8 @@ export interface HoaDon {
   ghiChu: string;
   bangGia: string;
   nguoiBan: string;
-  /** Hóa đơn cũ đang sửa; no là phần khách của hóa đơn đó (khach) còn thiếu, sẽ được bỏ ra khi hóa đơn cũ bị hủy. */
-  thayCho?: { id: string; ma: string; no?: number; khach?: string | null };
+  /** Hóa đơn cũ đang sửa; no là phần khách của hóa đơn đó (khach) còn thiếu, thuHo là phần trong đó đang nhờ bên giao thu; cả hai được bỏ ra khi hóa đơn cũ bị hủy. */
+  thayCho?: { id: string; ma: string; no?: number; thuHo?: number; khach?: string | null };
   don?: { id: string; ma: string; coc: number };
   giamTay?: boolean;
   /** Chia hai cách trả: người bán đã tự gõ số tiền của cách thứ hai. */
@@ -275,3 +278,11 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
 /** Nợ của khách đang chọn trước khi tính hóa đơn này. Đang sửa hóa đơn cũ thì bỏ phần nợ của hóa đơn cũ ra, nhưng chỉ khi vẫn là khách đó: đổi sang khách khác thì nợ cũ không nằm trong sổ của người mới. */
 export const noTruocHoaDon = (h: Pick<HoaDon, 'khach' | 'thayCho'>): number =>
   (h.khach?.no ?? 0) - (h.khach && h.khach.id === h.thayCho?.khach ? (h.thayCho.no ?? 0) : 0);
+
+/** Ghi thêm `them` đồng khách tự nợ thì có vượt hạn mức không. Tiền nhờ bên giao thu, ở hóa đơn này hay các đơn đang giao, không tính vào. */
+export function quaHanMuc(h: Pick<HoaDon, 'khach' | 'thayCho'>, them: number): boolean {
+  const k = h.khach;
+  if (!k?.noToiDa || them <= 0) return false;
+  const cho = (k.choThuHo ?? 0) - (k.id === h.thayCho?.khach ? (h.thayCho.thuHo ?? 0) : 0);
+  return noHanMuc(noTruocHoaDon(h), cho) + them > k.noToiDa;
+}

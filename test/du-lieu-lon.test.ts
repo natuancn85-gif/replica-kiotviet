@@ -159,7 +159,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     const dong = [{ don_vi_id: h!.id, so_luong: 1, don_gia: 5000 }];
     const lenh: Record<string, () => Promise<unknown>> = {
       'bán hàng': () => b.chu.post('/api/ban-hang', { khoa_lap: khoa(), dong, thanh_toan: tm(5000) }),
-      'nhập hàng': () => b.chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong }),
+      'nhập hàng': () => b.chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong }),
       'trả hàng': async () => {
         const l = await GHI['POST /api/tra-hang']!(b);
         return b.chu.post(l.url, l.body);

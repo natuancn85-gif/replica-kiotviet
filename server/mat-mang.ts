@@ -1,11 +1,12 @@
 // Soát hóa đơn bán lúc mất mạng khi nó được gửi lên. Hàng đã giao cho khách nên app nới luật, nhưng chỉ nới đúng phần mà mất mạng gây ra:
 // giá, tồn, nợ phải là số có thật quanh lúc bán. Khác nữa thì người có quyền duyệt mới gửi được.
-import { docThapPhan } from '../shared/tinh.ts';
+import { docThapPhan, noHanMuc } from '../shared/tinh.ts';
 import { suKien } from './an-ninh.ts';
 import type { BangDoiTac, Tx } from './db.ts';
 import { khongBanDuoc } from './hang.ts';
 import { Loi } from './loi.ts';
 import { co, type NguCanh, tien } from './ngu-canh.ts';
+import { choThuHo } from './quay.ts';
 import type { BangTon } from './so-cai.ts';
 
 /** Bản lưu trên máy quầy có thể cũ hơn lúc bán từng này, vì máy mất mạng từ trước. */
@@ -72,16 +73,16 @@ async function tonTungCo(t: Tx, cn: string, hang: string, luc: string) {
   return docThapPhan(r!.n, 3);
 }
 
-/** Nợ thấp nhất mà máy quầy có thể đã thấy, cộng các hóa đơn mất mạng khác của khách, để không chia nhỏ mà vượt hạn mức. */
-async function noTungCo(t: Tx, khach: string, o: HoaDonMatMang) {
-  const [r] = await t.q<{ n: number }>(
-    `select (least(
+/** Nợ thấp nhất mà máy quầy có thể đã thấy, bỏ phần `choThu` đang nhờ bên giao thu, cộng các hóa đơn mất mạng khác của khách, để không chia nhỏ mà vượt hạn mức. */
+async function noTungCo(t: Tx, khach: string, o: HoaDonMatMang, choThu: number) {
+  const [r] = await t.q<{ no: number; mat_mang: number }>(
+    `select least(
        coalesce((select du_cuoi from so_no where doi_tac_id = $1 and thoi_gian < $2::timestamptz - ${BAN_LUU_CU} order by stt desc limit 1), 0),
-       (select min(du_cuoi) from so_no where doi_tac_id = $1 and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}))
-      + coalesce((select sum(tong - da_tra) from chung_tu where doi_tac_id = $1 and id <> $3 and loai = 'HD' and mat_mang_luc is not null and trang_thai <> 'huy' and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}), 0))::bigint as n`,
+       (select min(du_cuoi) from so_no where doi_tac_id = $1 and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}))::bigint as no,
+      coalesce((select sum(tong - da_tra) from chung_tu where doi_tac_id = $1 and id <> $3 and loai = 'HD' and mat_mang_luc is not null and trang_thai <> 'huy' and thoi_gian >= $2::timestamptz - ${BAN_LUU_CU}), 0)::bigint as mat_mang`,
     [khach, o.luc, o.id],
   );
-  return r!.n;
+  return noHanMuc(r!.no, choThu) + r!.mat_mang;
 }
 
 /** Trả về các điểm cần xem lại. Có điểm mà mất mạng không giải thích được thì cần người duyệt. */
@@ -101,10 +102,11 @@ export async function soatMatMang(t: Tx, c: NguCanh, o: HoaDonMatMang): Promise<
   const duyetGia = !canDuyet.length || co(c, 'ban.giam_gia');
   const { khach } = o;
   let duyetNo = true;
-  if (khach?.no_toi_da && o.conNo > 0 && khach.no + o.conNo > khach.no_toi_da) {
+  const choThu = khach?.no_toi_da && o.conNo > 0 ? await choThuHo(t, khach.id) : 0;
+  if (khach?.no_toi_da && o.conNo > 0 && noHanMuc(khach.no, choThu) + o.conNo > khach.no_toi_da) {
     const cau = `khách ${khach.ten} nợ vượt hạn mức ${tien(khach.no_toi_da)}`;
     luuY.push(cau);
-    if ((await noTungCo(t, khach.id, o)) + o.conNo > khach.no_toi_da) {
+    if ((await noTungCo(t, khach.id, o, choThu)) + o.conNo > khach.no_toi_da) {
       canDuyet.push(cau);
       duyetNo = co(c, 'no.dieu_chinh');
     }

@@ -110,6 +110,17 @@ export function tinhHoaHong(ban: BanCua[], bang: BangHoaHong | null, pt: number)
   return tong > 0n ? Number(chiaTron(tong, 100_000n)) : 0;
 }
 
+/** Vì sao ra tiền làm thêm, để ghi lên phiếu lương. Lưu cùng bảng lương lúc chốt, nên sau này đổi giờ chuẩn hay ngày lễ thì phiếu cũ vẫn đúng. */
+export interface CachThem {
+  /** Tiền một giờ thường, đồng, tới 2 số lẻ. */
+  mot_gio: number;
+  /** % của giờ làm thêm so với giờ thường. */
+  he_so_them: number;
+  gio_chuan: number;
+  cong_chuan: number;
+  /** Số phút làm thêm, gom theo hệ số ngày lễ; 1 là ngày thường. */
+  phut: { phut: number; he_so_le: number }[];
+}
 export interface KetQuaLuong {
   cong: number;
   gio: number;
@@ -120,6 +131,8 @@ export interface KetQuaLuong {
   thuong_muc: number;
   giam_tru: number;
   chi_tiet: { ten: string; so: number }[];
+  /** Trống khi không có giờ làm thêm. */
+  cach_them: CachThem | null;
 }
 /** `noi_tra`: lương tháng, phụ cấp tháng, giảm trừ tháng chỉ tính ở chi nhánh trả lương, để người làm hai nơi không nhận hai lần. */
 export function tinhLuong(
@@ -162,6 +175,8 @@ export function tinhLuong(
   }[m.loai_luong]();
   /** Một giờ thường = mức lương chia cho số này (phần nghìn). */
   const chiaGio = { gio: 1000n, cong: gioK, ca: gioK, thang: (chuanK * gioK) / 1000n }[m.loai_luong];
+  const phutThem = new Map<number, number>();
+  for (const c of duoc) if (c.phut_them) phutThem.set(Number(hs(c)) / 1000, (phutThem.get(Number(hs(c)) / 1000) ?? 0) + c.phut_them);
   const lanMuon = duoc.filter((c) => c.phut_muon || c.phut_som).length;
   const phutMuon = tong((c) => c.phut_muon + c.phut_som);
   const ct: { ten: string; so: number }[] = [];
@@ -190,6 +205,15 @@ export function tinhLuong(
     thuong_muc,
     giam_tru,
     chi_tiet: ct,
+    cach_them: phutThem.size
+      ? {
+          mot_gio: Number(chiaTron(muc * 100_000n, chiaGio)) / 100,
+          he_so_them: m.he_so_them,
+          gio_chuan: o.gio_chuan,
+          cong_chuan: Number(chuanK) / 1000,
+          phut: [...phutThem].map(([he_so_le, phut]) => ({ phut, he_so_le })).sort((a, b) => a.he_so_le - b.he_so_le),
+        }
+      : null,
   };
 }
 

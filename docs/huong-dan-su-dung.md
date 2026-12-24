@@ -46,6 +46,10 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 
 **Lỡ tải lại trang:** đơn đang nhập dở vẫn còn.
 
+**Sửa hóa đơn đã bán:** đổi số lượng thì phần giảm nhờ khuyến mại và nhờ nhóm khách tự tính lại. Mức giảm do người bán tự gõ thì giữ nguyên, nên nhớ xem lại.
+
+**Khách có hạn mức nợ:** tiền nhờ bên giao thu hộ không tính vào hạn mức. Hàng bị khách trả về thì khoản đó tính lại vào hạn mức.
+
 ## Khách nhận tin Zalo và tự xem điểm
 
 Ô này chỉ hiện ở màn bán hàng khi chủ cửa hàng đã bật nhắn Zalo và khách có số điện thoại.
@@ -85,7 +89,7 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 
 ## Nhập hàng, chuyển kho, kiểm kho
 
-- **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành.
+- **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành. Trả ngay nhiều hơn tiền trong quỹ thì app hỏi lại, giống phiếu chi.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
 - **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
 
@@ -190,6 +194,7 @@ Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
 | Nhân viên đổi máy, mất máy | Gỡ máy cũ | Thiết lập, An ninh |
 | Nhân viên quên mật khẩu | Cấp mã đặt lại | Thiết lập, Người dùng |
 | Mỗi tuần | Xem báo động và máy đang đăng nhập | Thiết lập, An ninh |
+| Trả lương | Bấm **Phiếu lương** rồi in cho nhân viên. Phiếu ghi số giờ làm thêm và cách tính | Nhân viên, Bảng lương |
 | Cuối tháng | Xem sổ có lệch không, in ra | Báo cáo, Đối soát sổ sách |
 | Sau khi chốt tháng | Khóa sổ | Thiết lập, Khóa sổ |
 | Cuối quý | Lấy bảng kê thuế | Báo cáo, Thuế bán ra |

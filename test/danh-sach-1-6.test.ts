@@ -154,6 +154,7 @@ describe('tìm theo từng ô', () => {
     const ncc = await doiTac('ncc');
     const lo = `LO${ma6()}`;
     await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
       khoa_lap: khoa(),
       hoan_thanh: true,
       ncc_id: ncc,

@@ -38,7 +38,14 @@ const tim = async (q: string, them = '', n = chu) =>
 const ban = (n: Nguoi, dv: string, so_luong: number, don_gia: number, o: Record<string, unknown> = {}) =>
   n.thu('POST', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: dv, so_luong, don_gia }], thanh_toan: tm(so_luong * don_gia), ...o });
 const nhap = (dv: string, so_luong: number, don_gia: number, o: Record<string, unknown> = {}) =>
-  chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: dv, so_luong, don_gia }], ...o });
+  chu.post('/api/nhap-hang', {
+    cho_quy_am: true,
+    khoa_lap: khoa(),
+    hoan_thanh: true,
+    ncc_id: ncc,
+    dong: [{ don_vi_id: dv, so_luong, don_gia }],
+    ...o,
+  });
 
 describe('Hàng hóa: trường mới lưu và đọc lại đúng', () => {
   it('thêm đủ trường rồi mở ra thấy y như đã ghi, sửa từng phần cũng vậy', async () => {

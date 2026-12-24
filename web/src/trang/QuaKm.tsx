@@ -9,8 +9,11 @@ import { type DongGio, type DonVi, dsVoucher, gioKm, type HoaDon, khoaMoi, type 
 
 type KmQuay = KhuyenMai & { mon?: MonKm[]; dot?: { id: string; ten: string }[] };
 export interface KmCuaHoaDon {
+  /** Mọi chương trình áp được: đang chạy, cộng các chương trình đã áp trên hóa đơn cũ đang sửa. */
   kms: KmQuay[];
-  giu: KmQuay[];
+  /** Đang sửa hóa đơn cũ mà chưa biết hóa đơn đó đã được chương trình nào: chưa tính đúng tiền được. */
+  cho: '' | 'dang_tai' | 'loi';
+  taiLai: () => void;
   /** Không hỏi được máy chủ khách này có được hưởng hay không. */
   chuaHoi: string[];
 }
@@ -18,7 +21,7 @@ const KHONG: KmQuay[] = [];
 
 /** Chương trình áp được cho hóa đơn đang mở, tính lại mỗi nửa phút để khung giờ bật và tắt đúng lúc. */
 export function useKm(h: HoaDon, toiId: string): KmCuaHoaDon {
-  const { data } = useTai<KmQuay[]>('/api/khuyen-mai/dang-chay');
+  const { data, loi: loiChay, lai } = useTai<KmQuay[]>('/api/khuyen-mai/dang-chay');
   const [luc, datLuc] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => datLuc(Date.now()), 30_000);
@@ -34,12 +37,15 @@ export function useKm(h: HoaDon, toiId: string): KmCuaHoaDon {
   const nguoiBan = h.nguoiBan || toiId;
   return useMemo(() => {
     const kms = locKm(data ?? KHONG, { luc, nguoiBan, duoc: new Set(tra?.duoc) });
+    // Cùng thứ tự với máy chủ: chương trình đang chạy trước, chương trình của hóa đơn cũ sau.
+    const giu = doiKhach ? KHONG : (tra?.giu ?? KHONG).filter((g) => !kms.some((k) => k.id === g.id));
     return {
-      kms,
-      giu: doiKhach ? KHONG : (tra?.giu ?? KHONG).filter((g) => !kms.some((k) => k.id === g.id)),
+      kms: giu.length ? [...kms, ...giu] : kms,
+      taiLai: () => (loiChay && lai(), r.loi && r.lai()),
+      cho: !sua || (data && tra) ? '' : r.loi || loiChay ? 'loi' : 'dang_tai',
       chuaHoi: khach && r.loi ? (data ?? KHONG).filter((k) => k.can_khach).map((k) => k.ten) : [],
     };
-  }, [data, luc, nguoiBan, tra, doiKhach, khach, r.loi]);
+  }, [data, luc, nguoiBan, tra, doiKhach, khach, r.loi, r.lai, sua, loiChay, lai]);
 }
 
 /** Thêm vào câu báo sau khi bán: khách vừa được tặng voucher nào, đợt nào đã hết mã. */
@@ -96,8 +102,7 @@ export function GoiYKm({
   const l = useLenh(true);
   if (!h.dong.length) return null;
   const gio = gioKm(h, donVi);
-  const moiKm = [...km.kms, ...km.giu];
-  const tang = duocTang('tang_hang', moiKm, gio, tienHang);
+  const tang = duocTang('tang_hang', km.kms, gio, tienHang);
   const daLay = (id: string) => h.dong.filter((d) => d.quaKm?.id === id);
   const soLay = (id: string) => Math.round(daLay(id).reduce((a, d) => a + d.sl, 0) * 1000) / 1000;
   // Giỏ hàng vừa đổi nên quà đã lấy không còn đúng: máy chủ sẽ từ chối, phải báo trước.

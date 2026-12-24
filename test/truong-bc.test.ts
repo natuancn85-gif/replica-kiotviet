@@ -63,7 +63,7 @@ beforeAll(async () => {
   n.n2 = await dt({ loai: 'ncc', ten: 'Kho núi' });
   n.bg = (await chu.post('/api/bang-gia', { ten: 'Giá sỉ' })).id;
   await chu.put(`/api/bang-gia/${n.bg}/gia`, { don_vi_id: h.a.dv, gia: 9000 });
-  const nhap = async (o: object) => (await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ...o })).id as string;
+  const nhap = async (o: object) => (await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ...o })).id as string;
 
   // Mười ngày trước: một phiếu nhập, một hóa đơn còn nguyên, một hóa đơn và một phiếu nhập sẽ bị hủy hôm nay.
   p.nhapCu = await nhap({ ncc_id: n.n1, giam_gia: 1000, chi_phi: 500, dong: [d(h.a, 200, 6000)] });
@@ -87,7 +87,7 @@ beforeAll(async () => {
   await nhap({ ncc_id: n.n2, chi_phi: 250, giam_gia: 1000, dong: [d(h.b, 10, 31_000), d(h.a, 7, 6100)] });
   p.nhap = await nhap({ ncc_id: n.n1, dong: [{ don_vi_id: h.a.phu[0]!.id, so_luong: 1, don_gia: 70_000 }] });
   await chu.post('/api/tra-nhap', { khoa_lap: khoa(), phieu_nhap_id: p.nhapCu, dong: [{ dong_goc_id: await goc(p.nhapCu), so_luong: 3 }] });
-  await huy((await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: false, ncc_id: n.n1, dong: [d(h.b, 99, 1000)] })).id);
+  await huy((await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: false, ncc_id: n.n1, dong: [d(h.b, 99, 1000)] })).id);
   const tra = async (o: object) => (await chu.post('/api/tra-hang', { khoa_lap: khoa(), ...o })).id as string;
   p.tra = await tra({ hoa_don_id: p.lon, phi_tra: 300, dong: [{ dong_goc_id: await goc(p.lon), so_luong: 1 }] });
   p.traCu = await tra({ hoa_don_id: p.cu, dong: [{ dong_goc_id: await goc(p.cu), so_luong: 1 }] });

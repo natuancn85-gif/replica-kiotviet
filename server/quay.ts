@@ -1,8 +1,9 @@
 // Luật ở quầy: hóa đơn ghi cho ai, đã mở ca chưa, khách đủ mức mua thì vào nhóm nào.
 import { z } from 'zod';
-import type { BangChungTu, Tx } from './db.ts';
-import { Loi, sai } from './loi.ts';
-import type { NguCanh } from './ngu-canh.ts';
+import { noHanMuc } from '../shared/tinh.ts';
+import type { BangChungTu, BangDoiTac, Tx } from './db.ts';
+import { Loi, sai, vuong } from './loi.ts';
+import { type NguCanh, tien } from './ngu-canh.ts';
 import { le3, zChu, zId, zTien } from './phieu-chung.ts';
 import { ghiDiem, tinhLaiDiem } from './so-cai.ts';
 
@@ -110,6 +111,25 @@ export async function luuGiao(t: Tx, hoaDon: string, g: z.infer<typeof zGiao>, t
       ...[hoaDon, g.doi_tac_id ?? null, g.nguoi_nhan, g.sdt, g.dia_chi, g.ma_van_don, g.phi, g.thu_ho ? thuHo : 0, g.hen_giao ?? null, g.ghi_chu],
       ...[g.khu_vuc, g.phuong_xa, g.trong_luong, g.dai, g.rong, g.cao, g.khai_gia, g.dich_vu, g.nguoi_giao_id],
     ],
+  );
+}
+
+/**
+ * Tiền đang nhờ bên giao thu của một khách: đơn chưa giao xong, tiền sẽ do bên giao nộp nên không tính vào hạn mức nợ.
+ * Đơn bị hoàn về thì hết: không ai thu khoản đó nữa. `d` là dòng doi_tac; khách không đặt hạn mức thì khỏi cộng.
+ */
+export const CHO_THU_HO = `case when d.no_toi_da > 0 then coalesce((select sum(g.thu_ho) from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.doi_tac_id = d.id and c.trang_thai <> 'huy' and g.trang_thai in ('cho_giao','dang_giao')), 0)::bigint else 0 end`;
+export const choThuHo = async (t: Tx, khach: string) =>
+  (await t.q<{ n: number }>(`select ${CHO_THU_HO} as n from doi_tac d where d.id = $1`, [khach]))[0]?.n ?? 0;
+
+/** Ghi thêm nợ cho khách có hạn mức. `them`: phần khách tự nợ, không kể phần nhờ thu hộ. */
+export async function soatHanMuc(t: Tx, k: Pick<BangDoiTac, 'id' | 'ten' | 'no' | 'no_toi_da'>, them: number) {
+  if (!k.no_toi_da || them <= 0 || k.no + them <= k.no_toi_da) return;
+  const cho = await choThuHo(t, k.id);
+  const no = noHanMuc(k.no, cho);
+  if (no + them <= k.no_toi_da) return;
+  throw vuong(
+    `Khách ${k.ten} đang nợ ${tien(no)}${cho ? ` (không kể ${tien(k.no - no)} đang nhờ thu hộ)` : ''}, thêm ${tien(them)} là vượt hạn mức ${tien(k.no_toi_da)}`,
   );
 }
 

@@ -152,6 +152,7 @@ export async function napDuLieuMau(db: Db) {
       ncc_id: n1,
       chi_phi: 50000,
       da_tra: 1000000,
+      cho_quy_am: true,
       dong: [{ don_vi_id: lay('Phân Urê', false).id, so_luong: 4, don_gia: 460000 }],
     }),
   );

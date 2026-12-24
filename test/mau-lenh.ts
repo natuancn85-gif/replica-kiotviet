@@ -44,7 +44,14 @@ export interface Lenh {
 
 const dong = (b: Bo, o: object = {}) => ({ don_vi_id: b.n.hang.dv, so_luong: 1, don_gia: 1000, ...o });
 export const banMau = (b: Bo, o: object = {}) => ({ khoa_lap: khoa(), dong: [dong(b)], thanh_toan: tm(1000), ...o });
-export const nhapMau = (b: Bo, o: object = {}) => ({ khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [dong(b, { don_gia: 600 })], ...o });
+export const nhapMau = (b: Bo, o: object = {}) => ({
+  khoa_lap: khoa(),
+  cho_quy_am: true,
+  hoan_thanh: true,
+  ncc_id: b.n.ncc,
+  dong: [dong(b, { don_gia: 600 })],
+  ...o,
+});
 const ban = (b: Bo, o: object = {}) => b.chu.post('/api/ban-hang', banMau(b, o));
 const banNo = (b: Bo) => ban(b, { khach_id: b.n.khach, thanh_toan: [] });
 const nhap = (b: Bo) => b.chu.post('/api/nhap-hang', nhapMau(b));
@@ -498,7 +505,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/lo/:id/lich-su': async (b) => {
     const h = await taoHang(b.chu, `Theo lô ${so()}`, { theo_doi: 'lo' });
     const so_lo = `L${so()}`;
-    await b.chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 5, don_gia: 100, lo: [{ so_lo, so_luong: 5 }] }] }); // biome-ignore format: gọn
+    await b.chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 5, don_gia: 100, lo: [{ so_lo, so_luong: 5 }] }] }); // biome-ignore format: gọn
     const [l] = await b.m.db.q('select id from lo_hang where so_lo = $1', [so_lo]);
     return `/api/lo/${l!.id}/lich-su`;
   },
@@ -522,7 +529,7 @@ export async function bo(m: May, cn = m.a): Promise<Bo> {
   const chu = await m.vao('chu', cn);
   const kia = cn === m.a ? m.b : m.a;
   const n = await nen(chu, cn);
-  await (await m.vao('chu', kia)).post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, da_tra: 600_000, dong: [{ don_vi_id: n.hang.dv, so_luong: 1000, don_gia: 600 }] }); // biome-ignore format: gọn
+  await (await m.vao('chu', kia)).post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, da_tra: 600_000, dong: [{ don_vi_id: n.hang.dv, so_luong: 1000, don_gia: 600 }] }); // biome-ignore format: gọn
   return { m, chu, cn, kia, n };
 }
 export const chuanBi = async (b: Bo, d: string): Promise<Lenh & { method: string }> => {

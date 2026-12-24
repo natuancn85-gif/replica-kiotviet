@@ -215,6 +215,7 @@ describe('T044 đặt hàng nhập', () => {
     const dd = (await xem(don.id)).dong[0].id;
     const nhap = (sl: number, xong = true, id?: string) =>
       chu.thu('POST', '/api/nhap-hang', {
+        cho_quy_am: true,
         khoa_lap: khoa(),
         id,
         hoan_thanh: xong,

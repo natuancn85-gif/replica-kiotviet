@@ -95,7 +95,7 @@ export type HoSoVao = z.infer<typeof zHoSo>;
 
 // ---------------------------------------------------------------- đọc
 /** Dòng hồ sơ đọc bằng cotHoSo: không kèm nội dung ảnh. */
-export type DongHoSo = Omit<DoiTac, 'nhom_giam' | 'nhom_bang_gia' | 'tong_mua' | 'tao_luc'> & { tao_luc: Date };
+export type DongHoSo = Omit<DoiTac, 'nhom_giam' | 'nhom_bang_gia' | 'cho_thu_ho' | 'tong_mua' | 'tao_luc'> & { tao_luc: Date };
 const COT =
   'id loai chi_nhanh_id ma ten sdt sdt2 dia_chi khu_vuc phuong_xa email facebook ma_so_thue ten_cong_ty cccd loai_khach gioi_tinh nhom nhom_phu ghi_chu no diem no_toi_da hoat_dong tao_luc phu_trach_id nguoi_tao_id xuat_hd dia_chi_khac cung_la_id'.split(
     ' ',

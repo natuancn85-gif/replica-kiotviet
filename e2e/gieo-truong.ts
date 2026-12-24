@@ -75,6 +75,7 @@ export async function gieo(page: Page) {
   const bg = (await lay<{ id: string }[]>('/api/bang-gia'))[0]!.id;
   const dn = await gui('/api/dat-nhap', { khoa_lap: khoa(), doi_tac_id: ncc.id, dong: [dong({ don_gia: 33_000, so_luong: 5, thue: '10' })], hen_ngay: ngay(3), ghi_chu: 'Đơn thử' }); // biome-ignore format: gọn
   const pn = await gui('/api/nhap-hang', {
+    cho_quy_am: true,
     khoa_lap: khoa(),
     hoan_thanh: true,
     ncc_id: ncc.id,

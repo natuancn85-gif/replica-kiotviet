@@ -8,6 +8,7 @@ import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { khoaNhieuDoiTac } from '../phieu-chung.ts';
+import { CHO_THU_HO } from '../quay.ts';
 import { ghiNo, ghiQuy } from '../so-cai.ts';
 import { body, type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
@@ -142,7 +143,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     );
     const tsKhop = q ? [q, `${q.replace(/[\\%_]/g, '\\$&')}%`] : [];
     const dong = await x.db.q<DongHoSo & { nhom_giam: string | null; nhom_bang_gia: string | null }>(
-      `select ${cotHoSo('d')}, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
+      `select ${cotHoSo('d')}, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, ${CHO_THU_HO} as cho_thu_ho from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
       [...l.ts, ...tsKhop],
     );
     const tinh = await oTinh(

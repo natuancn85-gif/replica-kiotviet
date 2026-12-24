@@ -77,6 +77,8 @@ export const tuGiao = (g: GiaoCuaPhieu): Giao => ({
   ma_van_don: g.ma_van_don,
   ghi_chu: g.ghi_chu,
 });
+/** Số bên giao đang phải thu của đơn này: đơn chưa giao xong và chưa bị hoàn. */
+export const dangThuHo = (g: GiaoCuaPhieu | null | undefined) => (g && ['cho_giao', 'dang_giao'].includes(g.trang_thai) ? g.thu_ho : 0);
 /** Phần gửi lên máy chủ. Nháp lưu từ bản cũ chưa có đủ ô thì lấy giá trị trống. `nang`: cân nặng cộng từ giỏ hàng. */
 export function guiGiao(g: Giao, thuHo: number, nang: number) {
   const { ten: _, ...o } = { ...GIAO_TRONG, ...g };

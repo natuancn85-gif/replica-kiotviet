@@ -1,6 +1,6 @@
 // Khuyến mại và voucher lúc ghi hóa đơn: khách nào được hưởng, quà nào đúng chương trình, voucher nào dùng được, và ghi lại đã áp gì.
-import { type DongKM, dungSinhNhat, duocTang, gioVN, type KhuyenMai, locKm } from '../shared/khuyen-mai.ts';
-import { chiaTron, nghin, tienDong } from '../shared/tinh.ts';
+import { type DongKM, dungSinhNhat, duocTang, gioVN, type KhuyenMai, kmTheoDong, kmTheoHoaDon, locKm } from '../shared/khuyen-mai.ts';
+import { chiaTron, nghin, phanTram, tienDong } from '../shared/tinh.ts';
 import type { BangChungTu, BangDoiTac, BangDong, Tx } from './db.ts';
 import { CAY_NHOM } from './hang.ts';
 import { Loi, sai, vuong } from './loi.ts';
@@ -28,10 +28,10 @@ export const kmDangChay = (t: Tx, cn: string) =>
     [cn],
   );
 
-/** Quà và voucher tặng đã ghi trên hóa đơn cũ: sửa hóa đơn thì vẫn giữ được dù chương trình đã hết. */
+/** Các chương trình đã áp trên hóa đơn cũ: sửa hóa đơn thì khách vẫn được hưởng dù chương trình đã hết. */
 export const kmCuaHoaDon = (t: Tx, hoaDon: string) =>
   t.q<KmChay>(
-    `select ${COT} from khuyen_mai k where k.hinh_thuc in ('tang_hang','tang_voucher') and k.id in (select khuyen_mai_id from chung_tu_khuyen_mai where chung_tu_id = $1) order by k.tao_luc`,
+    `select ${COT} from khuyen_mai k where k.id in (select khuyen_mai_id from chung_tu_khuyen_mai where chung_tu_id = $1) order by k.tao_luc`,
     [hoaDon],
   );
 
@@ -67,7 +67,7 @@ export async function khachDuoc(t: Tx, cn: string, khach: string | null | undefi
   );
 }
 
-/** Các chương trình hóa đơn này được hưởng. `giu`: thêm quà và voucher tặng của hóa đơn cũ khi đang sửa mà chưa đổi khách. */
+/** Các chương trình hóa đơn này được hưởng. `giu`: thêm chương trình đã áp trên hóa đơn cũ khi đang sửa mà chưa đổi khách. */
 export async function kmDuocHuong(
   t: Tx,
   c: NguCanh,
@@ -77,6 +77,56 @@ export async function kmDuocHuong(
   const kms = locKm(ds, { luc: o.luc, nguoiBan: o.nguoiBan, duoc: await khachDuoc(t, c.cn, o.khach?.id, ds) });
   const giu = o.goc && o.goc.doi_tac_id === (o.khach?.id ?? null) ? await kmCuaHoaDon(t, o.goc.id) : [];
   return { kms, giu: giu.filter((g) => !kms.some((k) => k.id === g.id)) };
+}
+
+/**
+ * Mở hóa đơn cũ để sửa: phần giảm nào là do chương trình thì tính lại theo số lượng mới, phần người bán tự gõ thì giữ nguyên.
+ * Coi là do chương trình khi tính lại trên đúng các dòng cũ ra đúng số đã giảm, nên mở ra mà chưa sửa gì thì số tiền không đổi.
+ * `dong`: theo thứ tự dòng của hóa đơn. `hoa_don`: mức giảm cả hóa đơn nhờ chương trình và nhóm khách, chưa kể voucher và điểm.
+ */
+export async function giamTuTinh(t: Tx, c: NguCanh, hoaDon: string): Promise<{ dong: boolean[]; hoa_don: number }> {
+  const [g] = await t.q<BangChungTu>('select * from chung_tu where id = $1', [hoaDon]);
+  const [khach] = g!.doi_tac_id ? await t.q<BangDoiTac>('select * from doi_tac where id = $1', [g!.doi_tac_id]) : [];
+  const cu = await t.q<
+    Pick<BangDong, 'hang_hoa_id' | 'don_vi_id' | 'quy_doi' | 'don_gia' | 'so_luong' | 'giam_gia' | 'qua_km_id'> & { nhom: string | null }
+  >(
+    `select d.hang_hoa_id, d.don_vi_id, d.quy_doi, d.don_gia, d.so_luong, d.giam_gia, d.qua_km_id, h.nhom_id as nhom
+      from chung_tu_dong d join hang_hoa h on h.id = d.hang_hoa_id where d.chung_tu_id = $1 order by d.thu_tu`,
+    [hoaDon],
+  );
+  const { kms, giu } = await kmDuocHuong(t, c, { khach: khach ?? null, nguoiBan: g!.nguoi_ban_id ?? c.nd.id, luc: Date.now(), goc: g! });
+  const moiKm = [...kms, ...giu];
+  const gio = cu.map(
+    (d): DongKM => ({
+      hang: d.hang_hoa_id,
+      nhom: d.nhom,
+      dv: d.don_vi_id,
+      soLuong: Number(d.so_luong),
+      quyDoi: d.quy_doi,
+      donGia: d.don_gia,
+      qua: !!d.qua_km_id,
+      giamTay: 0,
+    }),
+  );
+  // Dòng giảm tay không lấy suất mua kèm, nên trong các món mua kèm phải bỏ ra từng dòng một rồi tính lại các dòng còn lại.
+  const monKem = new Set(moiKm.flatMap((k) => (k.hinh_thuc === 'giam_hang' ? k.bac.flatMap((b) => b.qua ?? []) : [])));
+  for (let doi = true; doi; ) {
+    doi = false;
+    let boKem = false;
+    for (const [i, k] of kmTheoDong(gio, moiKm).entries()) {
+      const d = gio[i]!;
+      if (d.qua || d.giamTay || k.giam === cu[i]!.giam_gia || (boKem && monKem.has(d.dv!))) continue;
+      d.giamTay = 1;
+      doi = true;
+      boKem ||= monKem.has(d.dv!);
+    }
+  }
+  const [nk] = khach?.nhom ? await t.q<{ giam: string }>('select giam from nhom_khach where ten = $1', [khach.nhom]) : [];
+  const giam = kmTheoHoaDon(g!.tien_hang, moiKm).giam;
+  return {
+    dong: gio.map((d) => !d.giamTay),
+    hoa_don: giam + (nk ? Math.min(phanTram(g!.tien_hang, Number(nk.giam)), g!.tien_hang - giam) : 0),
+  };
 }
 
 // ---------------------------------------------------------------- hàng tặng

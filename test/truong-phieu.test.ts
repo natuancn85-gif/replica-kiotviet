@@ -47,9 +47,17 @@ describe('phiếu tạm và người làm phiếu', () => {
     const h = await hang();
     const ncc = await doiTac('ncc');
     const dong = [{ don_vi_id: h.dv, so_luong: 2, don_gia: 5000 }];
-    const tam = await thuKho.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: false, ncc_id: ncc, dong, nguoi_lam_id: id.quanly });
+    const tam = await thuKho.post('/api/nhap-hang', {
+      cho_quy_am: true,
+      khoa_lap: khoa(),
+      hoan_thanh: false,
+      ncc_id: ncc,
+      dong,
+      nguoi_lam_id: id.quanly,
+    });
     const [t0] = await m.db.q<{ tao_luc: Date }>('select tao_luc from chung_tu where id = $1', [tam.id]);
     const p = await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
       khoa_lap: khoa(),
       id: tam.id,
       hoan_thanh: true,
@@ -66,7 +74,7 @@ describe('phiếu tạm và người làm phiếu', () => {
     const d = await dongCua('PN', p.id);
     expect(d).toMatchObject({ nguoi_lap: 'thukho', nguoi_lam: 'quanly', so_mat_hang: 1, so_ngoai: 'HD-0099', tien_hang: 10_000 });
     expect(Number(d.so_luong)).toBe(2);
-    const khac = await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong });
+    const khac = await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong });
     expect(await dongCua('PN', khac.id)).toMatchObject({ nguoi_lap: 'chu', nguoi_lam: 'chu' });
     await locDung(`loai=PN&nguoi_lam=${id.quanly}`, p.id, khac.id);
     await locDung(`loai=PN&nguoi_lam=${id.chu}`, khac.id, p.id);
@@ -202,6 +210,7 @@ describe('chuyển hàng: nhận khác số gửi', () => {
       { so_lo: 'B2', han_dung: '2031-01-01', so_luong: 5 },
     ];
     await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
       khoa_lap: khoa(),
       hoan_thanh: true,
       ncc_id: ncc,
@@ -228,7 +237,7 @@ describe('chuyển hàng: nhận khác số gửi', () => {
   it('serial: nhận thiếu thì chọn từng serial; không nhận dòng nào thì cả dòng quay về', async () => {
     const h = await hang({ theo_doi: 'serial', ton_dau: 0, gia_von_dau: 0 });
     const lo = ['S1', 'S2', 'S3'].map((so_lo) => ({ so_lo, so_luong: 1 }));
-    await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: await doiTac('ncc'), dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 1000, lo }] }); // biome-ignore format: gọn
+    await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: await doiTac('ncc'), dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 1000, lo }] }); // biome-ignore format: gọn
     const s = await m.db.q<{ id: string }>('select id from lo_hang where hang_hoa_id = $1 order by so_lo', [h.id]);
     const gui = async (i: number[]) => {
       const p = await chuyen([{ don_vi_id: h.dv, so_luong: i.length, lo: i.map((k) => ({ id: s[k]!.id, so_luong: 1 })) }]);
@@ -271,7 +280,7 @@ describe('khoản phụ', () => {
     const nhap = async (o: object) => {
       const h = await hang({ ton_dau: 0, gia_von_dau: 0 });
       const ncc = await doiTac('ncc');
-      const r = await chu.thu('POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 10_000 }], chi_phi: 700, chi_phi_khac: 300, da_tra: 1000, ...o }); // biome-ignore format: gọn
+      const r = await chu.thu('POST', '/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: h.dv, so_luong: 3, don_gia: 10_000 }], chi_phi: 700, chi_phi_khac: 300, da_tra: 1000, ...o }); // biome-ignore format: gọn
       return { r, h, no: (await chu.get(`/api/doi-tac/${ncc}/so-no`)).doi_tac.no };
     };
     const k = (ten: string, so_tien: number, loai: string) => ({ ten, so_tien, loai });
@@ -305,6 +314,7 @@ describe('đặt hàng nhập, thuế đầu vào, hàng trả', () => {
     const don = await xem(dn.id);
     expect([don.tien_thue, don.dong[0].thue, don.dong[0].tien_thue]).toEqual([8000, '8', 8000]);
     const pn = await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
       khoa_lap: khoa(),
       hoan_thanh: true,
       ncc_id: ncc,

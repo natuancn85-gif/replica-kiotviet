@@ -448,7 +448,7 @@ describe.each(HAT)('việc khó, ngẫu nhiên, hạt %i', (hat) => {
         const giam = r() < 0.3 ? so(0, 5000) : 0;
         const tong = n * gia - giam;
         quy.vi -= tong;
-        await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, giam_gia: giam, da_tra: tong, phuong_thuc: 'vi', dong: [{ don_vi_id: x0.dv, so_luong: n, don_gia: gia }] }); // biome-ignore format: gọn
+        await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, giam_gia: giam, da_tra: tong, phuong_thuc: 'vi', dong: [{ don_vi_id: x0.dv, so_luong: n, don_gia: gia }] }); // biome-ignore format: gọn
         doiKho([[x0.id, n * 1000]], 1);
         return 200;
       },

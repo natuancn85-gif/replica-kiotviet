@@ -24,7 +24,7 @@ const loi = async (n: Nguoi, method: string, u: string, b?: unknown) => {
 };
 const mang = async (n: Nguoi, u: string) => Object.values(await n.get(u)) as any[];
 const nhap = (dong: object[], o: object = {}) =>
-  chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, da_tra: 0, ncc_id: ncc, dong, ...o });
+  chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, da_tra: 0, ncc_id: ncc, dong, ...o });
 const ban = (dong: { don_vi_id: string; so_luong: number; don_gia: number; [k: string]: unknown }[], o: object = {}) => ({
   khoa_lap: khoa(),
   dong,
@@ -236,7 +236,15 @@ describe('T046 combo và T064 sản xuất', () => {
     ]);
     expect((await loi(chu, 'POST', '/api/ban-hang', ban([{ don_vi_id: cb.dv, so_luong: 11, don_gia: 5000 }])))[1]).toMatch(/TP B chỉ còn 10/);
     expect(
-      (await loi(chu, 'POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: cb.dv, so_luong: 1 }] }))[0],
+      (
+        await loi(chu, 'POST', '/api/nhap-hang', {
+          cho_quy_am: true,
+          khoa_lap: khoa(),
+          hoan_thanh: true,
+          ncc_id: ncc,
+          dong: [{ don_vi_id: cb.dv, so_luong: 1 }],
+        })
+      )[0],
     ).toBe(400);
     expect(
       (
@@ -297,7 +305,15 @@ describe('T062 lô, hạn dùng', () => {
   it('bán lấy lô gần hết hạn trước, bỏ qua lô hết hạn; trả hàng về đúng lô', async () => {
     const h = await taoHang(chu, 'Có lô', { gia_ban: 1000, theo_doi: 'lo' });
     expect(
-      (await loi(chu, 'POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: h.dv, so_luong: 5 }] }))[1],
+      (
+        await loi(chu, 'POST', '/api/nhap-hang', {
+          cho_quy_am: true,
+          khoa_lap: khoa(),
+          hoan_thanh: true,
+          ncc_id: ncc,
+          dong: [{ don_vi_id: h.dv, so_luong: 5 }],
+        })
+      )[1],
     ).toMatch(/Chưa nhập số lô/);
     const pn = await nhap([
       {
@@ -382,6 +398,7 @@ describe('T063 serial và T067 bảo hành', () => {
     expect(
       (
         await loi(chu, 'POST', '/api/nhap-hang', {
+          cho_quy_am: true,
           khoa_lap: khoa(),
           hoan_thanh: true,
           ncc_id: ncc,
@@ -393,6 +410,7 @@ describe('T063 serial và T067 bảo hành', () => {
     expect(
       (
         await loi(chu, 'POST', '/api/nhap-hang', {
+          cho_quy_am: true,
           khoa_lap: khoa(),
           hoan_thanh: true,
           ncc_id: ncc,

@@ -109,6 +109,7 @@ describe('lương', () => {
       thuong_muc: 0,
       giam_tru: 0,
       chi_tiet: [],
+      cach_them: null,
     });
     expect(tinhLuong(muc({ loai_luong: 'gio', muc_luong: 30_000 }), BA, 0, O).luong_chinh).toBe(8 * 30_000 + 24 * 30_000 + 4 * 30_000);
     expect(tinhLuong(muc({ loai_luong: 'ca', muc_luong: 200_000 }), BA, 0, O).luong_chinh).toBe(900_000); // 1 + 3 + nửa ca
@@ -161,6 +162,22 @@ describe('lương', () => {
       ['thang', 6_240_000],
     ] as const)
       expect(tinhLuong(muc({ loai_luong, muc_luong }), le, 0, O).lam_them, loai_luong).toBe(157_500);
+  });
+  it('làm thêm: ghi lại số phút, tiền một giờ và hệ số để phiếu lương nói rõ', () => {
+    const c = [cham({ phut_them: 60, ngay: '2026-01-01' }), cham({ phut_them: 30 }), cham(), cham({ phut_them: 45 })];
+    const cach = (m: Partial<MucLuong>, o = O) => tinhLuong(muc(m), c, 0, o).cach_them;
+    const phut = [{ phut: 75, he_so_le: 1 }, { phut: 60, he_so_le: 3 }]; // biome-ignore format: gọn
+    expect(cach({})).toEqual({ mot_gio: 30_000, he_so_them: 150, gio_chuan: 8, cong_chuan: 26, phut });
+    expect(cach({ loai_luong: 'gio', muc_luong: 20_000 })).toMatchObject({ mot_gio: 20_000, phut });
+    expect(cach({ loai_luong: 'thang', muc_luong: 10_000_000 })).toMatchObject({ mot_gio: 48_076.92, cong_chuan: 26 });
+    expect(cach({ loai_luong: 'thang', muc_luong: 10_000_000 }, { ...O, cong_chuan: 0 })).toMatchObject({ mot_gio: 48_076.92, cong_chuan: 26 });
+    // Nghỉ thì không tính giờ làm thêm, nghỉ phép ngày lễ không nhân hệ số.
+    const nghi = [cham({ loai: 'nghi', phut_them: 60 }), cham({ loai: 'phep', ngay: '2026-01-01', phut_them: 20 })];
+    expect(tinhLuong(muc(), nghi, 0, O).cach_them?.phut).toEqual([{ phut: 20, he_so_le: 1 }]);
+    // Tự bấm máy theo phiếu phải ra đúng số tiền.
+    const l = tinhLuong(muc(), c, 0, O);
+    const k = l.cach_them!;
+    expect(k.phut.reduce((a, p) => a + (p.phut / 60) * k.mot_gio * (k.he_so_them / 100) * p.he_so_le, 0)).toBeCloseTo(l.lam_them, 0);
   });
   it('phụ cấp, giảm trừ: theo tháng chỉ ở nơi trả lương; khoản 0 đồng không hiện', () => {
     const m = muc({

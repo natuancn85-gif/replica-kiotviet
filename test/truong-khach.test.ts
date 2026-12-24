@@ -327,7 +327,7 @@ describe('cột tính và bộ lọc', () => {
   it('nhà cung cấp: tổng mua, tổng mua trừ trả, lọc theo tổng mua, theo nhóm', async () => {
     const a = await id({ loai: 'ncc', ten: 'Nguồn lớn', nhom: 'Nguồn A' });
     const b = await id({ loai: 'ncc', ten: 'Nguồn nhỏ', nhom: 'Nguồn B' });
-    const nhap = (ncc: string, sl: number) => chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: hang.dv, so_luong: sl, don_gia: 500 }] }); // biome-ignore format: gọn
+    const nhap = (ncc: string, sl: number) => chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: hang.dv, so_luong: sl, don_gia: 500 }] }); // biome-ignore format: gọn
     const p = await nhap(a, 100);
     await nhap(b, 10);
     const goc = (await chu.get(`/api/chung-tu/${p.id}`)).dong[0].id;
@@ -525,7 +525,13 @@ describe('khách cũng là nhà cung cấp, cấn trừ nợ', () => {
     const tru = (so_tien: number, n = chu) => n.thu('POST', `/api/doi-tac/${k.id}/can-tru`, { so_tien });
     expect((await tru(1)).status, 'chưa ai nợ ai').toBe(409);
     await ban(k.id, 50, { thanh_toan: [] });
-    await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: hang.dv, so_luong: 60, don_gia: 500 }] });
+    await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
+      khoa_lap: khoa(),
+      hoan_thanh: true,
+      ncc_id: ncc,
+      dong: [{ don_vi_id: hang.dv, so_luong: 60, don_gia: 500 }],
+    });
     const truoc = await quy();
     expect((await tru(30_001)).body.loi).toContain('30.000');
     expect((await tru(1000, await m.vao('thungan'))).status).toBe(403);

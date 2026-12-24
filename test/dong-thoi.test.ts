@@ -41,8 +41,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('nhiều máy bán cùng lúc', 
         const dong = ds.slice(i % 3, (i % 3) + 3).map((x) => ({ don_vi_id: x.dv, so_luong: 1 + (i % 3), don_gia: 1000 }));
         if (i % 5 === 0)
           return [
-            (await chu.thu('POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, da_tra: dong.length * (1 + (i % 3)) * 1000, dong }))
-              .status,
+            (
+              await chu.thu('POST', '/api/nhap-hang', {
+                cho_quy_am: true,
+                khoa_lap: khoa(),
+                hoan_thanh: true,
+                da_tra: dong.length * (1 + (i % 3)) * 1000,
+                dong,
+              })
+            ).status,
           ];
         const { id } = await chu.post('/api/ban-hang', { khoa_lap: khoa(), khach_id: k.id, dong, thanh_toan: tm(500) });
         if (i % 5 === 1) return [(await chu.thu('POST', `/api/chung-tu/${id}/huy`, HUY)).status];

@@ -899,6 +899,7 @@ export function routeNhanVien(app: Hono<Bien>) {
       thuong_muc: r.thuong_muc,
       giam_tru: r.giam_tru,
       chi_tiet: JSON.stringify(r.chi_tiet),
+      cach_them: r.cach_them && JSON.stringify(r.cach_them),
       ...s,
     };
     const k = Object.keys(o);

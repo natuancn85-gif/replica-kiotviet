@@ -59,6 +59,10 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D42 ASSUMED: đổi người bán nhiều hóa đơn cần quyền hủy chứng từ như khi sửa từng hóa đơn; hóa đơn thuộc tháng đã chốt lương hay ngày đã khóa sổ thì để nguyên và báo rõ
 - D43 ASSUMED: dò theo email, địa chỉ, mã số thuế của khách cần quyền xem đủ hồ sơ khách
 - D44: không làm: liên kết kênh bán, gửi SMS hàng loạt (cần bên ngoài); xóa nhiều hàng một lúc (khó lấy lại, xóa từng món vẫn được, ngừng bán nhiều món vẫn có)
+- D45: 24/12 chủ dự án chọn: sửa hóa đơn thì khuyến mại tính lại theo số lượng mới. Dòng nào tính lại trên số lượng cũ ra đúng số đã giảm thì coi là nhờ chương trình, còn lại là giảm tay và giữ nguyên; chương trình đã áp trên hóa đơn cũ vẫn dùng được khi không đổi khách, giống hàng tặng, bản 1.6.6
+- D46: 24/12 chủ dự án chọn: tiền nhờ thu hộ không tính vào hạn mức nợ. ASSUMED: tính cả các đơn trước đang chờ giao, đang giao; đang hoàn, đã hoàn thì tính lại vào hạn mức; bớt tiền thu hộ mà vượt hạn mức cần quyền điều chỉnh nợ
+- D47: 24/12 chủ dự án chọn: phiếu nhập trả tiền quá số trong quỹ thì hỏi lại. ASSUMED: gộp chi phí khác vào cùng câu hỏi; người không được xem sổ quỹ không thấy số dư
+- D48: 24/12 chủ dự án chọn: phiếu lương ghi số giờ và cách tính làm thêm, lưu cùng lúc chốt (0020); bảng lương chốt trước đó để trống
 
 ## open
 
@@ -89,3 +93,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-22 test: 87 bài máy chủ trên PostgreSQL, 28 bài trình duyệt, axe 0 lỗi; bấm từng nút trên mọi trang tìm ra và sửa BUG-008; dữ liệu bản cũ nâng lên bản mới được
 - 2026-12-23 so từng trường (D24): thiếu 408, viết đủ; lần soi thứ hai trên màn thật tìm thêm và viết nốt; soát riêng luồng tiền, kho, nợ, quỹ sửa 8 lỗi trước khi phát hành
 - 2026-12-24 so lại 17 danh sách (D39): các nút khó thấy và phần làm nhiều dòng một lần còn thiếu, viết đủ, bản 1.6.0
+- 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6

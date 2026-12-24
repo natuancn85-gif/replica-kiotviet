@@ -131,6 +131,10 @@ export interface PhieuMoi {
   caCua?: string | null;
   /** Hỏi lại trước khi chi quá số đang có. Đặt true khi người chi đã bấm Vẫn chi. */
   choQuyAm?: boolean;
+  /** Khoản vừa chi ngay trước trong cùng phiếu, để câu hỏi nói đúng số có trước khi lập phiếu. */
+  chiCung?: number;
+  /** Người chi không được xem sổ quỹ: chỉ báo không đủ, không nói còn bao nhiêu. */
+  giauSo?: boolean;
   loaiThuChi?: string | null;
   doiTuong?: string;
   nguoiNop?: string | null;
@@ -214,7 +218,9 @@ async function hoiQuyAm(t: Tx, p: PhieuMoi, tk: string) {
     [tk, p.chiNhanh],
   );
   if (q!.so >= 0) return;
-  throw new Loi(409, `Quỹ ${q!.ten} theo sổ chỉ còn ${tien(q!.so + p.soTien)}. Chi ${tien(p.soTien)} thì quỹ sẽ âm ${tien(-q!.so)}`, {
+  const chi = p.soTien + (p.chiCung ?? 0);
+  if (p.giauSo) throw new Loi(409, `Quỹ ${q!.ten} theo sổ không đủ để chi ${tien(chi)}`, { quy_am: true });
+  throw new Loi(409, `Quỹ ${q!.ten} theo sổ chỉ còn ${tien(q!.so + chi)}. Chi ${tien(chi)} thì quỹ sẽ âm ${tien(-q!.so)}`, {
     quy_am: -q!.so,
   });
 }

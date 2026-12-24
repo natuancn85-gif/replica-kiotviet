@@ -111,7 +111,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       ['serial', 'SK1'],
     ]) {
       const h = await taoHang(chu, `Theo ${theo_doi}`, { theo_doi });
-      await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
+      await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
     }
   });
   // Một người vừa là khách vừa là nhà cung cấp, đã cấn trừ nợ hai bên.

@@ -5,7 +5,7 @@ import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
 import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
+import { dangThuHo, diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { useNganGio } from '../ngan-gio.ts';
@@ -30,6 +30,7 @@ import {
   moi,
   nangGio,
   noTruocHoaDon,
+  quaHanMuc,
   type Tra,
   themDong,
   tinh,
@@ -172,9 +173,15 @@ function Quay({ kho }: { kho: string }) {
             )?.dong.find((d) => d.id === c.doi_tac_id)
           : undefined;
         const giamCu = giamConLai({ ...c, tien_hang: c.tien_hang ?? 0 }, tl.diem_gia);
+        // Phần giảm nhờ chương trình thì để máy tính lại theo số lượng mới, phần người bán tự gõ thì giữ nguyên.
+        const tuTinh = laSua
+          ? (await lay<{ tu_tinh: { dong: boolean[]; hoa_don: number } }>(`/api/khuyen-mai/cua-khach?${thamSo({ khach: c.doi_tac_id, sua: c.id })}`))
+              .tu_tinh
+          : null;
+        const hdTuTinh = tuTinh?.hoa_don === giamCu;
         const x: HoaDon = {
           ...moi(0),
-          dong: (laSua ? c.dong : c.dong.filter((d) => !d.qua_km_id)).map((d) => ({
+          dong: (laSua ? c.dong : c.dong.filter((d) => !d.qua_km_id)).map((d, i) => ({
             k: khoaMoi(),
             hang: d.hang_hoa_id,
             dv: d.don_vi_id,
@@ -183,10 +190,10 @@ function Quay({ kho }: { kho: string }) {
             donVi: d.ten_don_vi,
             sl: Number(d.so_luong),
             gia: d.don_gia,
-            giam: d.qua_km_id ? 0 : d.giam_gia,
+            giam: d.qua_km_id || tuTinh?.dong[i] ? 0 : d.giam_gia,
             quaKm: d.qua_km_id ? { id: d.qua_km_id, ten: '' } : undefined,
             suaGia: true,
-            giamTay: laSua,
+            giamTay: laSua && !tuTinh?.dong[i],
             ghiChu: d.ghi_chu,
             theoDoi: d.theo_doi,
             quyDoi: Number(d.quy_doi),
@@ -195,8 +202,8 @@ function Quay({ kho }: { kho: string }) {
           })),
           khach: k ? tuKhach(k) : c.doi_tac_id ? { id: c.doi_tac_id, ten: c.doi_tac ?? '', sdt: c.doi_tac_sdt ?? '', no: c.doi_tac_no ?? 0 } : null,
           kenh: c.kenh || undefined,
-          giam: giamCu,
-          giamTay: laSua || giamCu > 0,
+          giam: hdTuTinh ? 0 : giamCu,
+          giamTay: hdTuTinh ? false : laSua || giamCu > 0,
           voucher: laSua ? (c.voucher_ds[0] ?? c.voucher ?? undefined) : undefined,
           voucherThem: laSua ? c.voucher_ds.slice(1) : undefined,
           thuKhac: c.khoan_phu.length ? 0 : c.phu_phi,
@@ -206,7 +213,7 @@ function Quay({ kho }: { kho: string }) {
           nguoiBan: laSua ? (c.nguoi_ban_id ?? '') : '',
           ...(laSua
             ? {
-                thayCho: { id: c.id, ma: c.ma, no: c.tong - c.da_tra, khach: c.doi_tac_id },
+                thayCho: { id: c.id, ma: c.ma, no: c.tong - c.da_tra, thuHo: dangThuHo(c.giao), khach: c.doi_tac_id },
                 tuNhap: true,
                 tra: c.quy
                   .filter((q) => q.chieu === 'thu')
@@ -269,7 +276,7 @@ function Quay({ kho }: { kho: string }) {
   // Khách đã trả trước thì bên giao chỉ thu phần còn thiếu thật.
   const truTruoc = h.giao?.thu_ho && no > 0 ? no - thuHo : 0;
   const chenh = tra0 ? kq.tong - h.doi!.ghiNo - tra0.hoan : 0;
-  const quaNo = !!h.khach?.noToiDa && no > 0 && !tra0 && noTruocHoaDon(h) + no > h.khach.noToiDa;
+  const quaNo = !tra0 && quaHanMuc(h, no - thuHo);
   const ck = h.doi
     ? h.tra[0]!.phuong_thuc === 'chuyen_khoan' && chenh > 0
       ? { tk: h.tra[0]!.tai_khoan_id, tien: chenh }
@@ -304,7 +311,8 @@ function Quay({ kho }: { kho: string }) {
   /** Vừa thu nợ xong: lấy lại số nợ của khách cho mọi hóa đơn đang mở. */
   const napKhach = async (id: string) => {
     const { dong } = await lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', trang_thai: 'tat_ca', id })}`);
-    if (dong[0]) datDs((a) => a.map((x) => (x.khach?.id === id ? { ...x, khach: { ...x.khach, no: dong[0]!.no } } : x)));
+    if (dong[0])
+      datDs((a) => a.map((x) => (x.khach?.id === id ? { ...x, khach: { ...x.khach, no: dong[0]!.no, choThuHo: dong[0]!.cho_thu_ho } } : x)));
   };
   const chonKhach = (k: DongKhach) => {
     const kh = tuKhach(k);
@@ -370,6 +378,10 @@ function Quay({ kho }: { kho: string }) {
       if (!h.dong.length) throw new Error('Chưa có hàng nào trong hóa đơn');
       if (h.dong.some((d) => !d.sl)) throw new Error('Có dòng số lượng bằng 0');
       if (kq.loi || loiTra) throw new Error(kq.loi || loiTra);
+      if (km.cho) {
+        km.taiLai();
+        throw new Error('Chưa lấy xong khuyến mại của hóa đơn cũ nên chưa tính đúng tiền. Đợi vài giây rồi bấm lại');
+      }
       for (const d of h.dong) {
         const can = Math.round(d.sl * (d.quyDoi ?? 1) * 1000) / 1000;
         if (d.theoDoi === 'serial' && tongLo(d.lo) !== can)
@@ -555,7 +567,7 @@ function Quay({ kho }: { kho: string }) {
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
   const nutTra = (
-    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length} onClick={() => void thanhToan()}>
+    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length || km.cho === 'dang_tai'} onClick={() => void thanhToan()}>
       {lenh.dang ? 'Đang ghi hóa đơn' : h.doi ? 'Đổi hàng' : 'Thanh toán'}
       {!lenh.dang && <span className="phim"> (F9)</span>}
     </button>
@@ -794,7 +806,7 @@ function Quay({ kho }: { kho: string }) {
             </button>
             {h.thayCho && h.giamTay && h.giam > 0 && (
               <span className="mo nho" style={{ gridColumn: '1 / -1' }}>
-                Giữ mức giảm {vnd(h.giam)} đ của hóa đơn cũ. Đổi số lượng thì xem lại mức này.
+                Giữ mức giảm {vnd(h.giam)} đ của hóa đơn cũ vì không khớp chương trình nào. Đổi số lượng thì xem lại mức này.
               </span>
             )}
             {kq.kmHd && (

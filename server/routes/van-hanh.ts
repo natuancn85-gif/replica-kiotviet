@@ -8,6 +8,7 @@ import { BAN_DUOC, COT_DAT, DON_MO, NANG } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { nhatKyThayDoi, PHIEN_BAN } from '../phien-ban.ts';
+import { CHO_THU_HO } from '../quay.ts';
 import { body, trang, zId } from './chung.ts';
 
 const chiChu = (x: NguCanh) => {
@@ -138,7 +139,7 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
     const x = c.get('ctx');
     can(x, 'ban.tao');
     const ds = await x.db.q<{ sdt: string }>(
-      `select d.id, d.ma, d.ten, d.sdt, d.no, d.diem, d.nhom, d.no_toi_da, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia from doi_tac d left join nhom_khach n on n.ten = d.nhom where d.loai = 'khach' and d.hoat_dong and d.chi_nhanh_id = $1 order by d.tao_luc desc limit 5000`,
+      `select d.id, d.ma, d.ten, d.sdt, d.no, d.diem, d.nhom, d.no_toi_da, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, ${CHO_THU_HO} as cho_thu_ho from doi_tac d left join nhom_khach n on n.ten = d.nhom where d.loai = 'khach' and d.hoat_dong and d.chi_nhanh_id = $1 order by d.tao_luc desc limit 5000`,
       [x.cn],
     );
     // Bản lưu nằm trên máy quầy nên luôn che số, dù người dùng có quyền xem đủ.

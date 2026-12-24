@@ -4,7 +4,7 @@ import { HINH_THUC } from '../../shared/khuyen-mai.ts';
 import { zTien } from '../chung-tu.ts';
 import type { BangDoiTac, Tx } from '../db.ts';
 import { coDu, maMoi } from '../dot-voucher.ts';
-import { khachDuoc, kmCuaHoaDon, kmDangChay } from '../khuyen-mai-ban.ts';
+import { giamTuTinh, khachDuoc, kmCuaHoaDon, kmDangChay } from '../khuyen-mai-ban.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
 import { le3 } from '../phieu-chung.ts';
@@ -157,6 +157,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     return c.json({
       duoc: [...(await khachDuoc(x.db, x.cn, khach, await kmDangChay(x.db, x.cn), sua))],
       giu: sua ? await kmCuaHoaDon(x.db, sua) : [],
+      tu_tinh: sua ? await giamTuTinh(x.db, x, sua) : null,
     });
   });
   app.get('/api/khuyen-mai', async (c) => {

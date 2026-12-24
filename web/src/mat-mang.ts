@@ -6,7 +6,7 @@ import type { Dong } from './api.ts';
 
 /** Hàng và khách trong bản lưu: chỉ có những ô cần để bán. */
 type HangLuu = Omit<HangTim, 'san_xuat' | 'gia_von' | 'lo' | 'trung_ma' | 'tong_so'>;
-type KhachLuu = Pick<DoiTac, 'id' | 'ma' | 'ten' | 'sdt' | 'no' | 'diem' | 'nhom' | 'no_toi_da' | 'nhom_giam' | 'nhom_bang_gia'>;
+type KhachLuu = Pick<DoiTac, 'id' | 'ma' | 'ten' | 'sdt' | 'no' | 'diem' | 'nhom' | 'no_toi_da' | 'nhom_giam' | 'nhom_bang_gia' | 'cho_thu_ho'>;
 
 const KHO = 'sq-du-lieu';
 const NHO = new Set([

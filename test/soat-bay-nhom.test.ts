@@ -392,6 +392,7 @@ describe('lương và báo cáo', () => {
     const dau = await lai();
     await chu.post('/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 5, don_gia: 300_000 }], thanh_toan: tm(1_500_000) });
     await chu.post('/api/nhap-hang', {
+      cho_quy_am: true,
       khoa_lap: khoa(),
       hoan_thanh: true,
       da_tra: 800_000,
