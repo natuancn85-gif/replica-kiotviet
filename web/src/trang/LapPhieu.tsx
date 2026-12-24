@@ -226,13 +226,40 @@ export function LapPhieu() {
   const [ts] = useSearchParams();
   const mot = ts.get('hang');
   // Chọn nhiều hàng ở trang Hàng hóa rồi bấm Nhập hàng thì các mã đi kèm lần chuyển trang.
-  const nhieu = (useLocation().state as { hang?: string[] } | null)?.hang;
+  const { state, key } = useLocation();
+  const nhieu = (state as { hang?: string[] } | null)?.hang;
+  // Ghi xong mà màn danh sách tải chậm thì phiếu cũ còn nằm trên màn. Vào lại Lập phiếu lúc đó phải ra phiếu trắng,
+  // còn khi phiếu chưa ghi thì bấm lại đúng mục này không được làm mất những dòng đã gõ.
+  const [daXong, datDaXong] = useState<string | null>(null);
+  const [lan, datLan] = useState(0);
+  if (daXong && daXong !== key) {
+    datDaXong(null);
+    datLan(lan + 1);
+  }
   return (
-    <Lap key={loai + ts.toString()} loai={loai} mo={ts.get('id')} chep={ts.get('chep')} dat={ts.get('dat')} hang={mot ? [mot] : (nhieu ?? [])} />
+    <Lap
+      key={loai + ts.toString() + lan}
+      daXong={!!daXong}
+      khiXong={() => datDaXong(key)}
+      loai={loai}
+      mo={ts.get('id')}
+      chep={ts.get('chep')}
+      dat={ts.get('dat')}
+      hang={mot ? [mot] : (nhieu ?? [])}
+    />
   );
 }
+interface ThamSoLap {
+  loai: string;
+  mo: string | null;
+  chep: string | null;
+  dat: string | null;
+  hang: string[];
+  daXong: boolean;
+  khiXong: () => void;
+}
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | null; chep: string | null; dat: string | null; hang: string[] }) {
+function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
   const co = useCo();
   const toi = useToi();
   const di = useNavigate();
@@ -244,7 +271,8 @@ function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | 
   const xuat = loai === 'XH' || loai === 'XN';
   const chuyen = loai === 'CH';
   const layRa = xuat || chuyen;
-  const [khoa, datKhoa] = useState<string>(() => khoaNgau());
+  // Một phiếu một khóa, giữ nguyên cả sau khi ghi: gửi lại thì máy chủ trả về đúng phiếu cũ, không ghi thêm phiếu mới.
+  const [khoa] = useState<string>(() => khoaNgau());
   const [san, datSan] = useState(!mo && !chep && !tuDon);
   const [dsNay, dat] = useState<DongPhieu[]>([]);
   const ds = dsNay;
@@ -499,7 +527,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | 
     if (!r) return;
     const xongRoi = datNhap ? `Đã gửi đơn đặt ${r.ma}, chờ giao` : chuyen ? `Đã gửi ${r.ma}, chờ bên kia bấm Nhận hàng` : `Đã hoàn thành ${r.ma}`;
     bao(hoan_thanh ? xongRoi : `Đã lưu tạm ${r.ma}`);
-    datKhoa(khoaNgau());
+    khiXong();
     di(`/phieu/${loai}`);
   };
   if (!Object.hasOwn(LOAI, loai) || !LOAI[loai]!.lap || loai === 'TH')
@@ -882,7 +910,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | 
             type="button"
             className="nut chinh"
             style={{ minHeight: 44 }}
-            disabled={thieu || thieuLo || noChuaRoAi || l.dang}
+            disabled={thieu || thieuLo || noChuaRoAi || l.dang || daXong}
             onClick={() => datHoi(true)}
           >
             {nutXong}
@@ -890,7 +918,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang }: { loai: string; mo: string | 
           <button
             type="button"
             className="nut"
-            disabled={!ds.length || l.dang || !!loi || (thieu && !(datNhap && !ncc))}
+            disabled={!ds.length || l.dang || daXong || !!loi || (thieu && !(datNhap && !ncc))}
             onClick={() => l.chay(() => luu(false))}
           >
             Lưu tạm

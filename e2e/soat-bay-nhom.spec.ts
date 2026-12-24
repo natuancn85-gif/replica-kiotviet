@@ -103,6 +103,45 @@ test('gõ lại đúng tên món vừa tìm lúc mạng chậm: đợi số mớ
   await expect(page.getByText(/Đã hoàn thành KK\d+/).first()).toBeVisible();
 });
 
+test.describe('mã màn sau tải chậm', () => {
+  // Bộ nhớ đệm của app tự lấy tệp thay trình duyệt thì bài thử không giữ chậm được.
+  test.use({ serviceWorkers: 'block' });
+  test('lập phiếu xong mà danh sách tải chậm: không ghi được lần hai, vào lại là phiếu trắng', async ({ page }) => {
+    await vao(page);
+    const ten = rieng('Món xuất một lần');
+    await taoHang(page, { ten });
+    // Vào thẳng màn lập phiếu nên mã của màn danh sách chưa tải; giữ nó lại như lúc mạng chậm.
+    let tha = () => {};
+    const doi = new Promise<void>((x) => {
+      tha = x;
+    });
+    await page.goto('/phieu/XN/lap');
+    await them(page, ten);
+    await page.route('**/assets/Phieu-*.js', async (r) => {
+      await doi;
+      await r.continue();
+    });
+    const da_gui: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/api/xuat-huy')) da_gui.push(r.url());
+    });
+    await page.getByLabel('Loại xuất').fill('Dùng thử');
+    const xuat = page.getByRole('button', { name: 'Xuất dùng nội bộ', exact: true });
+    await xuat.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Xuất dùng nội bộ' }).click();
+    await expect(page.getByText(/Đã hoàn thành XH\d+/).first()).toBeVisible();
+    await expect(xuat).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Lưu tạm' })).toBeDisabled();
+    await page.evaluate(() => {
+      history.pushState({ idx: 9, key: 'vaolai' }, '', '/phieu/XN/lap');
+      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    });
+    await expect(page.getByLabel(`Số lượng ${ten}`)).toHaveCount(0);
+    tha();
+    expect(da_gui).toHaveLength(1);
+  });
+});
+
 test('tài khoản bật hai bước: gõ PIN xong vẫn phải gõ mã; đổi mật khẩu thì PIN mất', async ({ page }) => {
   await vao(page);
   const ten = `pin${randomBytes(4).toString('hex')}`;

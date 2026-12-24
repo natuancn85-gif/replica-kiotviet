@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.5 (chưa phát hành)
+
+- Sửa lỗi: lập phiếu nhập, kiểm kho, xuất hủy, chuyển hàng xong mà mạng chậm thì phiếu vừa ghi còn nằm trên màn cho tới khi danh sách tải xong. Bấm lần nữa lúc đó là ghi thành hai phiếu, vào lại Lập phiếu thì phiếu mới còn nguyên các dòng cũ. Nay ghi xong là hai nút khóa lại, và vào lại luôn ra phiếu trắng.
+
 ## 1.6.4 (chưa phát hành)
 
 - Mỗi lần cập nhật, máy tự kiểm có mất dữ liệu không: giữ một bản sổ trước khi đổi, nâng cấp, rồi so từng dòng của mọi bảng cùng tổng tiền hóa đơn, tiền trong quỹ, công nợ, tồn kho từng chi nhánh. Thiếu hay sai dù một dòng thì tự trả sổ về đúng như trước và chạy lại bản cũ. Kết quả từng lần ghi trong tệp `nhat-ky-kiem-du-lieu.txt`.
