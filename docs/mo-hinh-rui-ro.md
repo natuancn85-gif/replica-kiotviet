@@ -12,6 +12,7 @@
 | Người | Đường tấn công | Biện pháp đang có | Rủi ro còn lại |
 |---|---|---|---|
 | Người ngoài internet | Dò mật khẩu | Khóa sau 5 lần sai, chặn địa chỉ mạng sau 20 lần, mã hai bước, báo chủ | Nhân viên đưa mật khẩu cho người khác |
+| Người ngoài internet | Đoán ra mật khẩu 123456 lúc chế độ thử đang bật | App từ chối mọi máy không ở địa chỉ mạng nhà; thiếu địa chỉ thì không bật được; tắt là 123456 hết dùng | Khách dùng nhờ wifi nhà vào được; chủ chỉ biết qua báo động máy mới |
 | Người ngoài internet | Nhập sai mật khẩu nhiều lần | Máy quen và máy lạ có số đếm lần sai riêng | Chủ chưa có máy quen nào thì phải đợi 5 phút |
 | Người có mật khẩu của nhân viên | Đăng nhập từ máy lạ | Mỗi tài khoản 2 máy đã duyệt (chủ 7 máy); máy lạ phải có mã 6 số mà chỉ chủ cửa hàng nhận; sai 5 lần thì hỏng mã, sai 15 lần một giờ thì tạm dừng | Chủ đọc mã cho người gọi điện giả làm nhân viên |
 | Người có mật khẩu và mã hai bước của chủ | Đăng nhập từ máy lạ, không cần mã duyệt | Vẫn trong hạn 7 máy; máy mới của chủ luôn có báo động an ninh trên các máy khác | Cầm được cả mật khẩu và điện thoại của chủ thì vào được |

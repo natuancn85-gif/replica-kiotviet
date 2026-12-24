@@ -6,6 +6,7 @@ import { ZodError } from 'zod';
 import { MOI_QUYEN, type Quyen } from '../shared/quyen.ts';
 import type { CauHinh } from './cau-hinh.ts';
 import { CONG_KHAI, chiHttps, DoLuong, doYeuCau, gioiHan } from './chan.ts';
+import { chiMangNha } from './che-do-thu.ts';
 import type { Db } from './db.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 import { Loi } from './loi.ts';
@@ -108,6 +109,7 @@ export function taoApp(db: Db, o: TuyChon) {
       referrerPolicy: 'same-origin',
       permissionsPolicy: { camera: ['self'], microphone: [], geolocation: [], payment: [] },
     }),
+    chiMangNha(o.cauHinh.mangNha),
     gioiHan({ phut: o.cauHinh.gioiHanPhut, tinProxy: o.cauHinh.tinProxy }),
     // Địa chỉ như /diem/../api/... bị rút gọn thành /api/... trước khi vào app. Nơi chỉ mở riêng một phần ra internet sẽ bị lách, nên từ chối luôn.
     async (c, next) => {
@@ -186,7 +188,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeQuay(app);
   routeBaoHanh(app);
   routePhanTich(app);
-  routeNguoiDung(app);
+  routeNguoiDung(app, o.cauHinh);
   routeThietLap(app);
   routeThue(app);
   routeTienVe(app, o.cauHinh);

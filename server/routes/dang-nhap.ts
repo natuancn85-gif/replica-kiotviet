@@ -19,6 +19,7 @@ import {
   khop2Buoc,
   kiemMatKhau,
   kiemPin,
+  MK_THU,
   maHoa,
   maMoi,
   maNgan,
@@ -130,7 +131,7 @@ export const batDangNhap =
       : [];
     if (!p) throw new Loi(401, 'Bạn cần đăng nhập');
     if (p.vai_tro !== 'chu' && !trongGio(p.gio_vao)) throw new Loi(401, 'Đã hết giờ được dùng phần mềm của tài khoản này');
-    const canMa2 = ch.moiTruong === 'that' && VAI_TRO_2_BUOC.includes(p.vai_tro) && !p.ma2_bat;
+    const canMa2 = ch.moiTruong === 'that' && !ch.mangNha && VAI_TRO_2_BUOC.includes(p.vai_tro) && !p.ma2_bat;
     if (canMa2 && !DUOC_KHI_CHUA_MA2.has(c.req.path)) throw new Loi(403, 'Tài khoản này phải bật xác thực hai bước trước khi làm việc');
     const xin = c.req.header('x-chi-nhanh');
     const nd = await docNguoi(db, p.nguoi_dung_id, xin);
@@ -223,6 +224,16 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     );
   };
 
+  /** Lúc thử thì không hỏi mã hai bước của ai, nhưng mã đã cài vẫn giữ để dùng lại khi hết thử. */
+  const coMa2 = (n: BangNguoiDung) => n.ma2_bat && !ch.mangNha;
+  /** Còn phải hỏi mã hai bước thì trả true. Có mã rồi thì kiểm luôn, sai là báo lỗi. */
+  const thieuMa2 = async (n: BangNguoiDung, ma: string | null | undefined, ip: string) => {
+    if (!coMa2(n)) return false;
+    if (!ma) return true;
+    await kiemMa2(n, ma, ip);
+    return false;
+  };
+
   const zVao = z.object({
     ten_dang_nhap: z.string().trim().toLowerCase().min(1, 'Chưa nhập tên đăng nhập').max(60),
     mat_khau: z.string().min(1, 'Chưa nhập mật khẩu').max(200),
@@ -263,12 +274,11 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
   const vaoBangMatKhau = async (c: Context, b: z.infer<typeof zVao>) => {
     const ip = ipCua(c);
     const { n, quen } = await soMatKhauVao(c, b, ip);
+    if (b.mat_khau === MK_THU && !ch.mangNha)
+      throw new Loi(403, 'Mật khẩu 123456 chỉ dùng được lúc thử. Hãy bấm Quên mật khẩu và xin chủ cửa hàng mã đặt lại');
     if (!n.hoat_dong) throw new Loi(403, 'Tài khoản đã ngừng hoạt động');
     if (n.vai_tro !== 'chu' && !trongGio(n.gio_vao)) throw new Loi(403, 'Ngoài giờ được dùng phần mềm của tài khoản này');
-    if (n.ma2_bat) {
-      if (!b.ma2) return c.json({ can_ma2: true });
-      await kiemMa2(n, b.ma2, ip);
-    }
+    if (await thieuMa2(n, b.ma2, ip)) return c.json({ can_ma2: true });
     const bamMoi = canBamLai(n.mat_khau) ? await taoMatKhau(b.mat_khau) : null;
     const tenM = tenMay(c.req.header('user-agent') ?? '');
     let mayMoi: string | undefined;
@@ -290,7 +300,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       );
       let kq: KetQuaMay = { duoc: true };
       if (ch.gioiHanMay) {
-        kq = await xinVao(t, ch.khoaMaHoa, { thietBi: may as string, nguoi: n.id, may: tenM, ip, ma2: n.ma2_bat });
+        kq = await xinVao(t, ch.khoaMaHoa, { thietBi: may as string, nguoi: n.id, may: tenM, ip, ma2: coMa2(n), dangThu: !!ch.mangNha });
         if (!kq.duoc) return { kq };
       } else if (!quen && tung) await suKien(t, 'may_la', `${n.ten} đăng nhập lần đầu trên máy ${tenM}`, { nguoi: n.id, ip, nang: true });
       await nhatKy(t, { nd: { id: n.id } }, 'dang_nhap', `${n.ten} đăng nhập`);
@@ -299,7 +309,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
       return { kq, xong: await capPhien(t, c, n.id, may as string, b.duy_tri) };
     };
     const { xong, kq } = await db.tx(vaoTrongTx).catch(async (e) => {
-      if (n.ma2_bat && e instanceof Loi && e.trangThai === 409) baoNgam(await db.tx((t) => baoDuMay(t, { nguoi: n.id, ten: n.ten, may: tenM, ip })));
+      if (coMa2(n) && e instanceof Loi && e.trangThai === 409) baoNgam(await db.tx((t) => baoDuMay(t, { nguoi: n.id, ten: n.ten, may: tenM, ip })));
       throw e;
     });
     giuMay(c, mayMoi);
@@ -372,10 +382,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     if (n.vai_tro !== 'chu' && !trongGio(n.gio_vao)) throw new Loi(403, 'Ngoài giờ được dùng phần mềm của tài khoản này');
     await db.q('update thiet_bi_nguoi set pin_sai = 0 where thiet_bi_id = $1 and nguoi_dung_id = $2', [may, n.id]);
     // PIN chỉ thay cho mật khẩu, không thay cho bước xác thực thứ hai.
-    if (n.ma2_bat) {
-      if (!b.ma2) return c.json({ can_ma2: true });
-      await kiemMa2(n, b.ma2, ip);
-    }
+    if (await thieuMa2(n, b.ma2, ip)) return c.json({ can_ma2: true });
     const { dau, xong } = await db.tx(async (t) => {
       await nhatKy(t, { nd: { id: n.id } }, 'dang_nhap', `${n.ten} vào nhanh bằng PIN`);
       const dau = await vaoMay(t, c, n.id, may as string);
@@ -457,7 +464,7 @@ export function routeDangNhap(app: Hono<Bien>, db: Db, ch: CauHinh) {
     );
     const ip = ipCua(c);
     if (await ipBiChan(db, ip)) throw new Loi(429, 'Có quá nhiều lần nhập sai từ mạng này. Hãy đợi 15 phút rồi thử lại');
-    kiemMatKhau(b.moi, b.ten_dang_nhap);
+    kiemMatKhau(b.moi, b.ten_dang_nhap, !!ch.mangNha);
     const bam = bamMa(b.ma.toUpperCase().replace(/[^A-Z0-9]/g, ''));
     const moi = await taoMatKhau(b.moi);
     const ok = await db.tx(async (t) => {
@@ -521,18 +528,19 @@ export function routeToi(app: Hono<Bien>, ch: CauHinh) {
       thiet_lap: await docThietLap(db),
       can_ma2: canMa2,
       ma2,
-      nen_ma2: VAI_TRO_2_BUOC.includes(nd.vaiTro) && !ma2,
+      nen_ma2: VAI_TRO_2_BUOC.includes(nd.vaiTro) && !ma2 && !ch.mangNha,
       co_pin: n?.co_pin ?? false,
       con_ma_du_phong: n?.con_ma ?? 0,
       bao_an_ninh: bao?.n ?? 0,
       chay_thu: ch.moiTruong === 'thu',
+      che_do_thu: !!ch.mangNha,
     });
   });
   app.post('/api/doi-mat-khau', async (c) => {
     const { nd, db, phien, thietBi } = c.get('ctx');
     const b = await body(c, z.object({ cu: z.string().max(200), moi: z.string().max(200) }));
     await doiMk(c, b.cu);
-    kiemMatKhau(b.moi, nd.tenDangNhap);
+    kiemMatKhau(b.moi, nd.tenDangNhap, !!ch.mangNha);
     const moi = await taoMatKhau(b.moi);
     await db.tx(async (t) => {
       await t.q('update nguoi_dung set mat_khau = $2 where id = $1', [nd.id, moi]);

@@ -38,6 +38,16 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 
+## Web báo chỉ mở được trong mạng nhà
+
+Dòng này hiện khi chế độ thử đang bật và app thấy máy bạn không ở mạng nhà.
+
+1. Trên điện thoại hay máy tính, tắt 4G và VPN, nối vào wifi nhà, rồi tải lại trang.
+2. Vẫn không được thì mạng nhà vừa đổi địa chỉ, thường là sau khi modem khởi động lại. Ra máy chủ, bấm đúp tệp **Mo-Lai-Mang-Nha** ở màn hình chính, đợi hiện chữ **XONG**, rồi tải lại trang.
+3. Không thấy tệp đó thì mở Terminal, vào thư mục Sổ Quầy và chạy `van-hanh/che-do-thu.sh mang`.
+
+Hết thời gian thử, trước ngày bán thật: mỗi người đang dùng 123456 đổi sang mật khẩu từ 10 ký tự ở **Tài khoản của tôi**, rồi trên máy chủ chạy `van-hanh/che-do-thu.sh tat`. Còn ai để 123456 thì lệnh báo tên và chưa tắt. Tắt xong, vào **Thiết lập**, **An ninh** và gỡ máy không còn dùng.
+
 ## Chủ không vào được app vì mất hết máy
 
 Làm ngay tại máy chủ. Người ở nơi khác không dùng được cách này.

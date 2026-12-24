@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { SAI_TOI_DA, suKien } from '../an-ninh.ts';
+import type { CauHinh } from '../cau-hinh.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { bamMa, kiemMatKhau, maNgan, taoMatKhau } from '../mat-khau.ts';
@@ -92,7 +93,7 @@ const phanQuyen = (o: {
     o.chi_nhanh.map((k) => `${k.id} ${k.vai_tro ?? ''}`).sort(),
   ]);
 
-export function routeNguoiDung(app: Hono<Bien>) {
+export function routeNguoiDung(app: Hono<Bien>, ch: CauHinh) {
   app.get('/api/nguoi-dung/ten', async (c) => {
     const x = c.get('ctx');
     return c.json(
@@ -123,7 +124,7 @@ export function routeNguoiDung(app: Hono<Bien>) {
     if (new Set(b.chi_nhanh.map((k) => k.id)).size !== b.chi_nhanh.length) throw new Loi(400, 'Một chi nhánh bị chọn hai lần');
     if (b.chi_nhanh.some((k) => k.vai_tro === 'chu'))
       throw new Loi(400, 'Vai trò Chủ cửa hàng áp dụng cho mọi chi nhánh, hãy chọn ở ô Vai trò chung');
-    if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap);
+    if (b.mat_khau) kiemMatKhau(b.mat_khau, b.ten_dang_nhap, !!ch.mangNha);
     const mk = b.mat_khau ? await taoMatKhau(b.mat_khau) : null;
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
     return motLan(x, async (t) => {

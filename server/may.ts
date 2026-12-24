@@ -78,7 +78,7 @@ export interface KetQuaMay {
 }
 
 /** Gọi sau khi đã đúng mật khẩu (và mã hai bước nếu có, `ma2` là đã gõ đúng mã đó), trong cùng giao dịch với việc cấp phiên. */
-export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; ip: string; ma2?: boolean }): Promise<KetQuaMay> {
+export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; ip: string; ma2?: boolean; dangThu?: boolean }): Promise<KetQuaMay> {
   const [n] = await t.q<{ ten: string; ten_dang_nhap: string; vai_tro: string }>(
     'select ten, ten_dang_nhap, vai_tro from nguoi_dung where id = $1 for update',
     [m.nguoi],
@@ -87,6 +87,16 @@ export async function xinVao(t: Tx, khoa: Buffer, m: MayNguoi & { may: string; i
   if (!n || !d) throw new Loi(401, 'Bạn cần đăng nhập');
   if (d.o_may) return { duoc: true };
   const toiDa = soMay(n.vai_tro);
+  // Chế độ thử không hỏi mã nào, nhưng số máy của mỗi tài khoản vẫn như cũ.
+  if (m.dangThu) {
+    await capCho(t, m, toiDa);
+    await suKien(t, 'may_la', `${n.ten} dùng máy mới lúc đang thử, không hỏi mã: ${m.may}. Nếu không phải người của cửa hàng thì gỡ máy này`, {
+      nguoi: m.nguoi,
+      ip: m.ip,
+      nang: true,
+    });
+    return { duoc: true };
+  }
   if (n.vai_tro === 'chu') {
     // Chưa chủ cửa hàng nào có máy thì chưa ai đọc được mã: máy đầu tiên của chủ được vào thẳng, đúng một lần.
     await t.q(`select pg_advisory_xact_lock(hashtextextended('may_dau_cua_chu', 1))`);

@@ -1,7 +1,9 @@
 // Đọc và kiểm cấu hình một lần lúc khởi động. Cấu hình thiếu hoặc yếu thì máy chủ thật không chạy.
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { BlockList } from 'node:net';
 import { join } from 'node:path';
+import { docMangNha } from './che-do-thu.ts';
 
 export interface CauHinh {
   moiTruong: 'thu' | 'that';
@@ -16,6 +18,8 @@ export interface CauHinh {
   gioiHanPhut: number;
   /** Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt, chủ cửa hàng 7 máy. Bản chạy thật luôn bật. */
   gioiHanMay: boolean;
+  /** Có giá trị là đang ở chế độ thử: chỉ nhận máy trong các mạng này, nhận mật khẩu 123456, không hỏi mã 6 số. */
+  mangNha?: BlockList;
   /** Máy chủ Zalo giả, chỉ dùng cho bản chạy thử. */
   gocZalo?: string;
   canhBaoUrl?: string;
@@ -56,6 +60,11 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
   }
   if (env.CANH_BAO_URL && !/^https:\/\//.test(env.CANH_BAO_URL)) loi.push('CANH_BAO_URL phải bắt đầu bằng https://');
   if (mt === 'that' && env.GOC_ZALO) loi.push('GOC_ZALO chỉ dùng cho bản chạy thử, hãy bỏ dòng này');
+  const thu = env.CHE_DO_THU || '';
+  const mangNha = thu === '1' ? docMangNha(env.MANG_NHA ?? '') : null;
+  if (thu && thu !== '1') loi.push('CHE_DO_THU chỉ nhận 1 (bật) hoặc bỏ trống (tắt)');
+  if (thu === '1' && !mangNha) loi.push('Bật CHE_DO_THU thì MANG_NHA phải là địa chỉ internet của mạng nhà. Hãy dùng lệnh van-hanh/che-do-thu.sh');
+  if (thu === '1' && env.TIN_PROXY !== '1') loi.push('CHE_DO_THU cần TIN_PROXY=1 để biết khách ở mạng nào');
   if (loi.length) throw new LoiCauHinh(loi.map((l) => `- ${l}`).join('\n'));
   if (!khoaMaHoa.length) khoaMaHoa = khoaMayThu(thuMuc);
   return {
@@ -69,6 +78,7 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
     tinProxy: env.TIN_PROXY === '1',
     gioiHanPhut,
     gioiHanMay: mt === 'that' || env.GIOI_HAN_MAY === '1',
+    mangNha: mangNha ?? undefined,
     gocZalo: env.GOC_ZALO || undefined,
     canhBaoUrl: env.CANH_BAO_URL || undefined,
   };

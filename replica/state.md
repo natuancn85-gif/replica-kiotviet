@@ -52,6 +52,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D35 ASSUMED: người có quyền sửa nhà cung cấp, bên giao hàng thì thấy đủ số điện thoại của họ; số của khách vẫn theo quyền sửa khách
 - D36: 24/12 chủ dự án yêu cầu thêm 5 máy cho tài khoản chủ -> vai trò chủ 7 máy, vai trò khác vẫn 2 máy, bản 1.5.2
 - D37: báo cáo bán hàng đọc thẳng theo chi nhánh và kỳ (view v_ban_hang not materialized), tắt jit ở kết nối, chỉ mục so_no(phieu_id): chỉ đổi tốc độ, số liệu giữ nguyên, bản 1.5.3 (0018)
+- D38: 24/12 chủ dự án muốn lúc thử dùng mật khẩu 123456, không mã 6 số, chọn chỉ mở trong mạng nhà -> chế độ thử CHE_DO_THU, khóa theo địa chỉ mạng ngay trong app, bản 1.5.4; tắt trước ngày bán thật
 
 ## open
 

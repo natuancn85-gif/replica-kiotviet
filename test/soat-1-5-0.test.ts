@@ -225,8 +225,9 @@ describe('quyền xem', () => {
       await chu.post('/api/xuat-huy', phieu({ ly_do: 'Vỡ' })),
       await chu.post('/api/kiem-kho', phieu({ dong: [{ don_vi_id: h.dv, so_luong: 97, ton_luc_dem: 98 }] })),
     ];
+    // Mã sinh ngẫu nhiên có thể tình cờ chứa dãy số này nên bỏ ra trước khi tìm.
     for (const u of ['CH', 'XH', 'KK'].map((l) => `/api/chung-tu?loai=${l}`).concat(ds.map((p) => `/api/chung-tu/${p.id}`)))
-      expect(JSON.stringify(await thuKho.get(u)), u).not.toContain('6543');
+      expect(JSON.stringify(await thuKho.get(u)).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ''), u).not.toContain('6543');
   });
 
   it('số điện thoại nhà cung cấp trên phiếu mua dịch vụ che như ở danh sách nhà cung cấp', async () => {

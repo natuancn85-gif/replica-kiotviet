@@ -2,6 +2,13 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.5.4 (chưa phát hành)
+
+- Thêm chế độ thử, mặc định tắt. Lúc bật: đặt được mật khẩu 123456 và app không hỏi mã 6 số nào, đổi lại web chỉ mở được trong mạng nhà của chủ cửa hàng. Hai việc chung một công tắc, không bỏ mã mà quên khóa mạng được.
+- Lúc thử vẫn giữ hạn số máy của mỗi tài khoản, vẫn báo cho chủ khi có máy mới, và có dòng nhắc trên mọi màn hình.
+- Tắt chế độ thử thì phải đổi hết mật khẩu 123456 trước. Tắt xong mọi người đăng nhập lại, mã 6 số được hỏi như cũ.
+- Mạng nhà đổi địa chỉ thì bấm đúp tệp Mo-Lai-Mang-Nha ở màn hình chính của máy chủ.
+
 ## 1.5.3 (chưa phát hành)
 
 - Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.

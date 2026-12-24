@@ -285,6 +285,7 @@ function Khung() {
       )}
       {co('quy.xem') && <BaoTienVe />}
       {toi.chay_thu && <p className="dai-bao thu">Bản chạy thử, dữ liệu mẫu. Đừng ghi sổ thật ở đây.</p>}
+      {toi.che_do_thu && <p className="dai-bao thu">Chế độ thử: không hỏi mã 6 số, chỉ mở trong mạng nhà. Tắt trước ngày bán thật.</p>}
       <ChanLoi duong={pathname}>
         <Suspense fallback={<p className="trong-rong">Đang mở</p>}>
           <Outlet />

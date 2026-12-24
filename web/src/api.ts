@@ -161,6 +161,8 @@ export interface Toi {
   con_ma_du_phong: number;
   bao_an_ninh: number;
   chay_thu: boolean;
+  /** Đang nhận mật khẩu 123456 và không hỏi mã 6 số, chỉ mở trong mạng nhà. */
+  che_do_thu: boolean;
 }
 
 export const vnd = (n: number | string | null | undefined) =>

@@ -6,6 +6,7 @@ import { khoiTao, taoApp } from './app.ts';
 import { datGocZalo } from './bot-zalo.ts';
 import { type CauHinh, docCauHinh, LoiCauHinh } from './cau-hinh.ts';
 import { DoLuong } from './chan.ts';
+import { doiCheDoThu } from './che-do-thu.ts';
 import { moDb } from './db.ts';
 import { doiSoatHangNgay, donDep } from './doi-soat.ts';
 import { napDuLieuMau } from './du-lieu-mau.ts';
@@ -26,6 +27,7 @@ try {
 }
 const db = await moDb({ url: ch.url, thuMuc: ch.thuMuc });
 await khoiTao(db);
+await doiCheDoThu(db, !!ch.mangNha);
 if (!(await db.q('select 1 from nguoi_dung limit 1')).length) {
   // Chỉ bản chạy thử mới tự nạp dữ liệu mẫu. Máy chủ thật không bao giờ tự nạp.
   if (ch.moiTruong === 'thu') await napDuLieuMau(db);
