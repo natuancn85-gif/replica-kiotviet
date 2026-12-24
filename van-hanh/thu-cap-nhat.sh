@@ -152,10 +152,15 @@ git checkout -q --detach "$GOC"
 if van-hanh/cap-nhat.sh "$HONG"; then sai "nâng cấp lỗi mà lệnh báo thành công"; fi
 con && [[ -z "$(sau "select to_regclass('bang_do_dang')")" ]] || sai "nâng cấp dở dang mà sổ không trở lại như trước"
 
-buoc "Lần cập nhật trước bị mất điện giữa chừng: chạy lại lệnh là app cũ lên lại"
+buoc "Mất điện giữa lúc nâng cấp: app mở lên cũng không ghi được vào sổ sắp bỏ, chạy lại lệnh là như cũ"
 echo "$GOC" >.dang-cap-nhat
+git checkout -q --detach "$HONG"
 docker compose stop app
-if van-hanh/cap-nhat.sh "$HONG"; then sai "lần trước dở dang mà vẫn cập nhật tiếp"; fi
+docker compose run --rm -T --no-deps --entrypoint /van-hanh/kiem-du-lieu.sh saoluu giu </dev/null
+docker compose up -d --no-build app
+sleep 5
+[[ "$(goi -o /dev/null -w '%{http_code}' "$API/san-sang")" != 200 ]] || sai "đang nâng cấp dở mà app vẫn nhận đơn"
+van-hanh/cap-nhat.sh "$GOC"
 con || sai "bị ngắt giữa chừng mà app cũ không lên lại"
 
 buoc "6.2 Bản tốt thì lên được, dữ liệu còn nguyên"

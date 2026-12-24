@@ -1,28 +1,66 @@
 #!/usr/bin/env bash
-# Kiểm mất dữ liệu quanh một lần cập nhật: giữ nguyên một bản sổ trước khi đổi, rồi so từng dòng, từng con số với sổ sau khi đổi.
-# Chỉ đúng khi app đang tắt, vì lúc đó không ai ghi thêm. van-hanh/cap-nhat.sh gọi lệnh này, bình thường không phải tự gõ.
-#   kiem-du-lieu.sh giu          chép sổ đang có thành bản giữ
-#   kiem-du-lieu.sh so [cột...]  so bản giữ với sổ đang có; "bang.cot" là cột bản mới khai là cố ý đổi. Mất hay sai thì thoát với mã 3
-#   kiem-du-lieu.sh tra          đưa bản giữ về làm sổ chính, sổ đang có đổi tên để người hỗ trợ xem
-#   kiem-du-lieu.sh bo           xóa bản giữ khi không cần nữa
+# Nâng cấp sổ mà không mất dữ liệu: sổ thật được cất nguyên, bản mới chỉ đổi trên một bản chép, so từng dòng xong mới dùng bản chép đó.
+# Từ "giu" tới "chot" hoặc "tra", cơ sở dữ liệu mang tên thật không tồn tại, nên app nào lỡ mở lên cũng không ghi được đơn nào vào sổ sắp bỏ.
+# van-hanh/cap-nhat.sh gọi lệnh này, bình thường không phải tự gõ.
+#   kiem-du-lieu.sh giu          cất sổ thật thành <tên>_ban_giu, chép ra <tên>_dang_nang để nâng cấp
+#   kiem-du-lieu.sh so [cột...]  so hai bản; "bang.cot" là cột bản mới khai là cố ý đổi. Mất hay sai thì thoát với mã 3
+#   kiem-du-lieu.sh chot         lấy bản đã nâng cấp làm sổ thật
+#   kiem-du-lieu.sh tra          lấy bản đã cất làm sổ thật; bản nâng cấp hỏng đổi tên để người hỗ trợ xem
+#   kiem-du-lieu.sh bo           xóa bản đã cất, khi sổ thật đã có
 # shellcheck source=van-hanh/chung.sh
 . "$(dirname "$0")/chung.sh"
 CSDL="${PGDATABASE:?Thiếu PGDATABASE}"
 GIU="${CSDL}_ban_giu"
+MOI="${CSDL}_dang_nang"
 export PGDATABASE=postgres
 hoi() { psql -qAtX -v ON_ERROR_STOP=1 -d "$@"; }
-co_giu() { [[ "$(hoi postgres -c "select 1 from pg_database where datname = '$GIU'")" == 1 ]]; }
+co() { [[ "$(hoi postgres -c "select count(*) from pg_database where datname = '$1'")" == 1 ]]; }
+du_hai() { if ! co "$GIU" || ! co "$MOI"; then hong "Không có đủ bản đã cất và bản đã nâng cấp để $1"; fi; }
+xoa() { hoi postgres -c "drop database if exists \"$1\" with (force)" 2>/dev/null; }
 
 giu() {
   local dau=$SECONDS
-  hoi postgres -c "drop database if exists \"$GIU\"" 2>/dev/null || hong "Bản giữ của lần trước đang có người mở nên chưa bỏ được"
-  # Chép thẳng tệp của sổ nên nhanh và đúng từng byte, nhưng phải không ai đang mở sổ. Đúng lúc đang sao lưu thì đợi.
-  until hoi postgres -c "create database \"$GIU\" template \"$CSDL\" strategy file_copy" 2>"$TAM/loi"; do
-    grep -q 'being accessed' "$TAM/loi" || { cat "$TAM/loi" >&2; hong "Không giữ được bản sổ trước khi cập nhật"; }
+  co "$CSDL" || hong "Không thấy sổ $CSDL. Lần cập nhật trước còn dở, chạy van-hanh/cap-nhat.sh"
+  xoa "$GIU"
+  xoa "$MOI"
+  # Đổi tên chỉ được khi không ai đang mở sổ. Đúng lúc đang sao lưu thì đợi.
+  until hoi postgres -c "alter database \"$CSDL\" rename to \"$GIU\"" 2>"$TAM/loi"; do
+    grep -q 'being accessed' "$TAM/loi" || { cat "$TAM/loi" >&2; hong "Không cất được sổ trước khi cập nhật"; }
     ((SECONDS - dau < ${CHO_SO:-90})) || hong "Đợi $((SECONDS - dau)) giây mà sổ vẫn có chương trình khác đang mở"
     sleep 1
   done
+  # Chép thẳng tệp của sổ: nhanh và đúng từng byte.
+  hoi postgres -c "create database \"$MOI\" template \"$GIU\" strategy file_copy" || hong "Không chép được sổ, có thể ổ đĩa sắp đầy"
 }
+# Đổi tên trong một giao dịch: mất điện lúc nào cũng chỉ có hoặc như trước, hoặc xong hẳn.
+doi_ten() {
+  hoi postgres -1 <<SQL
+select count(pg_terminate_backend(pid)) from pg_stat_activity where datname in ('$GIU', '$MOI') \g /dev/null
+$1
+SQL
+}
+chot() {
+  du_hai "dùng"
+  doi_ten "alter database \"$MOI\" rename to \"$CSDL\";"
+}
+tra() {
+  local hu
+  if co "$CSDL"; then echo "Sổ đang ở đúng chỗ, không phải trả"; return 0; fi
+  co "$GIU" || hong "Không thấy bản sổ đã cất"
+  hu="${CSDL}_hong_$(date "+%Y%m%d_%H%M%S")_$$"
+  if co "$MOI"; then
+    # Chỉ giữ sổ hỏng của lần gần nhất, để ổ đĩa không đầy dần.
+    hoi postgres -c "select format('drop database %I;', datname) from pg_database where datname like '${CSDL}\_hong\_%'" >"$TAM/hong-cu.sql"
+    hoi postgres -f "$TAM/hong-cu.sql"
+    doi_ten "alter database \"$MOI\" rename to \"$hu\"; alter database \"$GIU\" rename to \"$CSDL\";"
+    echo "Đã trả sổ về đúng như trước khi cập nhật. Sổ bị hỏng còn giữ ở cơ sở dữ liệu tên $hu"
+  else
+    doi_ten "alter database \"$GIU\" rename to \"$CSDL\";"
+    echo "Đã trả sổ về đúng như trước khi cập nhật."
+  fi
+  ghi "tra_so | tot"
+}
+bo() { co "$CSDL" || hong "Chưa có sổ thật nên không xóa bản đã cất"; xoa "$GIU"; }
 
 # Mọi cột của mọi bảng, dạng bang.cot.
 cot() {
@@ -31,6 +69,7 @@ cot() {
 }
 # Mỗi dòng của mỗi bảng thành "tên bảng, dấu của nội dung". Câu lệnh luôn dựng theo cột của bản giữ, nên cột bản mới thêm vào không bị coi là khác.
 dau_dong() { hoi "$1" -f "$TAM/dau.sql" | LC_ALL=C sort; }
+bo_dem() { hoi "$1" -c "select sequencename || ' ' || coalesce(last_value, 0) from pg_sequences where schemaname = 'public'"; }
 # Mỗi dòng: khóa, số, tên, cách nhau bằng dấu tab. Những con số chủ cửa hàng nhìn hằng ngày. Bản mới thêm dòng vào sổ mà làm lệch tiền thì so từng dòng không thấy, chỗ này thấy.
 con_so() {
   hoi "$1" <<'SQL'
@@ -54,9 +93,9 @@ SQL
 
 so() {
   local khai=" $* " c b n ten truoc sau loi=0 tong bang
-  co_giu || hong "Không có bản giữ để so"
+  du_hai "so"
   cot "$GIU" >"$TAM/cot-cu"
-  cot "$CSDL" >"$TAM/cot-moi"
+  cot "$MOI" >"$TAM/cot-moi"
   [[ -s "$TAM/cot-cu" ]] || hong "Bản giữ không có bảng nào"
   echo "KIỂM MẤT DỮ LIỆU $(date '+%H:%M %d/%m/%Y')"
   LC_ALL=C comm -23 "$TAM/cot-cu" "$TAM/cot-moi" >"$TAM/cot-mat"
@@ -79,13 +118,23 @@ select format('select %L || md5(row(%s)::text) from public.%I;', c.relname || ' 
  group by c.relname order by c.relname;
 SQL
   dau_dong "$GIU" >"$TAM/dong-cu"
-  dau_dong "$CSDL" >"$TAM/dong-moi"
+  dau_dong "$MOI" >"$TAM/dong-moi"
   while read -r n b; do
     loi=1
     echo "  Bảng $b: $n dòng cũ bị mất hoặc bị sửa (trước có $(grep -c "^$b " "$TAM/dong-cu") dòng, sau có $(grep -c "^$b " "$TAM/dong-moi" || true) dòng)"
   done < <(LC_ALL=C comm -23 "$TAM/dong-cu" "$TAM/dong-moi" | cut -d' ' -f1 | uniq -c)
   con_so "$GIU" >"$TAM/so-cu"
-  con_so "$CSDL" >"$TAM/so-moi" || { : >"$TAM/so-moi"; }
+  con_so "$MOI" >"$TAM/so-moi" || { : >"$TAM/so-moi"; }
+  # Bộ đếm số thứ tự lùi lại thì dòng ghi sau này trùng số với dòng cũ.
+  bo_dem "$GIU" >"$TAM/dem-cu"
+  bo_dem "$MOI" >"$TAM/dem-moi"
+  while read -r b n; do
+    c="$(awk -v b="$b" '$1 == b { print $2 }' "$TAM/dem-moi")"
+    [[ -n "$c" ]] && ((c >= n)) && continue
+    [[ -z "$c" ]] && grep -qx "${b%%.*}" "$TAM/bang-mat" && continue
+    loi=1
+    echo "  Bộ đếm số thứ tự $b bị lùi: trước $n, sau ${c:-không còn}"
+  done <"$TAM/dem-cu"
   while IFS=$'\t' read -r c truoc ten; do
     sau="$(awk -F'\t' -v k="$c" '$1 == k { print $2 }' "$TAM/so-moi")"
     if [[ "$truoc" == "$sau" ]]; then echo "  $ten: $truoc, không đổi"
@@ -103,24 +152,12 @@ SQL
   echo "KẾT QUẢ: KHÔNG MẤT DỮ LIỆU. $tong dòng của $bang bảng còn nguyên, thêm $(($(wc -l <"$TAM/dong-moi") - tong)) dòng mới."
 }
 
-tra() {
-  local hu
-  co_giu || hong "Không có bản giữ để trả lại"
-  hu="${CSDL}_hong_$(date "+%Y%m%d_%H%M%S")_$$"
-  hoi postgres -1 -v csdl="$CSDL" -v giu="$GIU" -v hu="$hu" <<'SQL'
-select count(pg_terminate_backend(pid)) from pg_stat_activity where datname in (:'csdl', :'giu') \g /dev/null
-alter database :"csdl" rename to :"hu";
-alter database :"giu" rename to :"csdl";
-SQL
-  ghi "tra_ban_giu | tot | so bi hong con giu o: $hu"
-  echo "Đã trả sổ về đúng như trước khi cập nhật. Sổ bị hỏng còn giữ ở cơ sở dữ liệu tên $hu"
-}
-
 tam
 case "${1:-}" in
   giu) giu ;;
   so) shift; so "$@" ;;
+  chot) chot ;;
   tra) tra ;;
-  bo) hoi postgres -c "drop database if exists \"$GIU\"" 2>/dev/null ;;
-  *) hong "Cách dùng: kiem-du-lieu.sh giu | so | tra | bo" ;;
+  bo) bo ;;
+  *) hong "Cách dùng: kiem-du-lieu.sh giu | so | chot | tra | bo" ;;
 esac

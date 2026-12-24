@@ -72,7 +72,7 @@ kdl() { van-hanh/kiem-du-lieu.sh "$@"; }
 thu_doi() { # $1: 0 là phải đạt, 3 là phải báo mất; $2: câu phải có trong kết quả; $3: lệnh SQL; $4: cột khai cố ý đổi
   local ma=0
   kdl giu
-  sql "$3" >/dev/null
+  PGDATABASE=so_quay_dang_nang sql "$3" >/dev/null
   kdl so ${4:+"$4"} >"$LAM/kq" 2>&1 || ma=$?
   if [[ $ma != "$1" ]] || ! grep -q "$2" "$LAM/kq"; then cat "$LAM/kq"; sai "kiểm mất dữ liệu trả mã $ma, cần $1 và câu '$2', khi: $3"; fi
   kdl tra >/dev/null
@@ -91,22 +91,33 @@ thu_doi 0 'cố ý đổi' "alter table hang_hoa disable trigger all; update han
 thu_doi 3 'Bảng hang_hoa' "alter table hang_hoa disable trigger all; update hang_hoa set mo_ta = 'x', ten = 'x'" hang_hoa.mo_ta
 thu_doi 3 'Khách đang nợ: LỆCH' "alter table doi_tac disable trigger all; update doi_tac set no = no + 1 where loai = 'khach'" doi_tac.no
 [[ "$(sql "select count(*) from the_kho") $(sql "select sum(no) from doi_tac")" == "$TRUOC" ]] || sai "trả sổ về mà không như trước"
-psql -qAtX -d postgres -c "select format('drop database %I;', datname) from pg_database where datname like 'so_quay_hong_%'" | psql -qX -d postgres
+csdl() { psql -qAtX -d postgres -c "select string_agg(regexp_replace(datname, '_hong_.*', '_hong'), ' ' order by datname) from pg_database where datname like 'so_quay%'"; }
+[[ "$(csdl)" == 'so_quay so_quay_hong' ]] || sai "phải còn đúng sổ thật và một sổ hỏng gần nhất, đang có: $(csdl)"
+# Bộ đếm số thứ tự lùi lại thì dòng sau này trùng số.
+thu_doi 3 'Bộ đếm số thứ tự' "select setval(pg_get_serial_sequence('nhat_ky', 'stt'), 1)"
 # Đang có người mở sổ thì đợi, quá hạn thì báo chứ không chép thiếu.
 psql -qAtX -c "select pg_sleep(12)" >/dev/null &
 sleep 1
 if CHO_SO=2 kdl giu 2>"$LAM/loi"; then sai "có người đang mở sổ mà vẫn chép"; fi
 grep -q 'đang mở' "$LAM/loi" || sai "không nói rõ vì sao chưa chép được sổ"
-kdl giu
 wait
+[[ "$(csdl)" == 'so_quay so_quay_hong' ]] || sai "chưa cất được sổ mà đã đổi tên"
+kdl giu
+# Giữa lúc nâng cấp thì không app nào mở được sổ để ghi, và không bỏ được bản đã cất.
+if sql "select 1" 2>/dev/null; then sai "đang nâng cấp mà app vẫn mở được sổ"; fi
+if kdl bo 2>/dev/null || kdl giu 2>/dev/null; then sai "đang nâng cấp dở mà đụng được vào bản đã cất"; fi
 kdl so
+kdl chot
+grep -q 'không phải trả' <<<"$(kdl tra)" || sai "sổ mới đã dùng mà lệnh trả vẫn đổi"
 kdl bo
-if kdl so 2>/dev/null; then sai "không có bản giữ mà vẫn báo đạt"; fi
+[[ "$(csdl)" == 'so_quay so_quay_hong' ]] || sai "còn sót bản đã cất: $(csdl)"
+if kdl so 2>/dev/null || kdl chot 2>/dev/null; then sai "không có bản đã cất mà vẫn báo đạt"; fi
+psql -qAtX -d postgres -c "select format('drop database %I;', datname) from pg_database where datname like 'so_quay_hong_%'" | psql -qX -d postgres
 
 buoc "3.13 Phục hồi tới từng phút: bán thêm, nhớ giờ, rồi phá dữ liệu"
 van-hanh/sao-luu-nen.sh >/dev/null
 # Lệnh cập nhật chép cả sổ ra bản giữ rồi bỏ đi: phải không làm hỏng việc dựng lại tới từng phút.
-van-hanh/kiem-du-lieu.sh giu && van-hanh/kiem-du-lieu.sh bo
+van-hanh/kiem-du-lieu.sh giu && van-hanh/kiem-du-lieu.sh chot && van-hanh/kiem-du-lieu.sh bo
 sql "insert into nhom_hang (ten) values ('Trước lúc hỏng')"
 sleep 2
 LUC="$(date '+%Y-%m-%d %H:%M:%S')"
