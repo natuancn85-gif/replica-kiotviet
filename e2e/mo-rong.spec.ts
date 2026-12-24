@@ -1,4 +1,4 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { batIn, chonKhach, daIn, expect, goi, mayMoi, taoHang, test, them, vao } from './giup.ts';
 
 test('T033 nhập hàng từ Excel: tải mẫu, báo dòng lỗi, ghi khi file đúng, xuất ra', async ({ page }) => {
@@ -479,4 +479,50 @@ test('mạng chớp một cái lúc đang tìm hàng: giá lấy lại từ máy
   await page.route('**/api/hang-hoa/don-vi', (r) => (lan++ < 2 ? r.abort('internetdisconnected') : r.fallback()));
   await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá sỉ mạng chớp' });
   await expect(page.locator('[data-tong]')).toHaveText('66.000');
+});
+
+test('mở quầy ở hai thẻ thì mỗi thẻ một giỏ riêng, đóng thẻ còn dở thì giỏ không mất', async ({ page }) => {
+  await vao(page);
+  const ma = `HT${Date.now()}`;
+  await taoHang(page, { ma: `${ma}A`, ten: `Khách một ${ma}`, gia_ban: 10_000 });
+  await taoHang(page, { ma: `${ma}B`, ten: `Khách hai ${ma}`, gia_ban: 20_000 });
+  const them = async (p: Page, m: string) => {
+    await p.getByRole('combobox', { name: /^Tìm hàng/ }).fill(m);
+    await p.locator('.goi-y [role=option]').first().click();
+  };
+  const ban = async (p: Page) => {
+    await p.keyboard.press('F9');
+    await expect(p.getByText(/Đã bán HD\d+/).first()).toBeVisible();
+  };
+  await page.goto('/ban-hang');
+  await them(page, `${ma}A`);
+  await expect(page.locator('.dong')).toHaveCount(1);
+
+  const hai = await page.context().newPage();
+  await hai.goto('/ban-hang');
+  await expect(hai.getByText('Giỏ hàng trống')).toBeVisible();
+  await them(hai, `${ma}B`);
+  await expect(hai.locator('[data-tong]')).toHaveText('20.000');
+  // Tải lại từng thẻ vẫn về đúng giỏ của thẻ đó.
+  await page.reload();
+  await expect(page.locator('[data-tong]')).toHaveText('10.000');
+  await hai.reload();
+  await expect(hai.locator('[data-tong]')).toHaveText('20.000');
+  await ban(hai);
+  await ban(page);
+  for (const [m, tong] of [
+    [`${ma}A`, 10_000],
+    [`${ma}B`, 20_000],
+  ] as const) {
+    const r = await goi<{ dong: { tong: number }[] }>(page, 'get', `/api/chung-tu?loai=HD&q=${m}`);
+    expect(r.dong.map((x) => Number(x.tong))).toEqual([tong]);
+  }
+
+  // Thẻ hai đóng lúc giỏ còn hàng: thẻ một mở lại quầy thì nhận giỏ đó.
+  await them(hai, `${ma}B`);
+  await expect(hai.locator('[data-tong]')).toHaveText('20.000');
+  await hai.close();
+  await page.reload();
+  await expect(page.locator('[data-tong]')).toHaveText('20.000');
+  await page.getByRole('button', { name: `Xóa Khách hai ${ma}` }).click();
 });

@@ -8,6 +8,7 @@ import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, 
 import { diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, danhMuc, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
+import { useNganGio } from '../ngan-gio.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
@@ -46,12 +47,16 @@ import { veHangBan } from './VeHangBan.tsx';
 /** Lần gần nhất tải bản lưu danh mục để bán lúc mất mạng. */
 let napCuoi = { khoa: '', luc: 0 };
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 export default function BanHang() {
+  const kho = useNganGio(`sq.nhap.${useToi().id}.${layChiNhanh()}`);
+  return kho && <Quay key={kho} kho={kho} />;
+}
+
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
+function Quay({ kho }: { kho: string }) {
   const toi = useToi();
   const co = useCo();
   const tl = toi.thiet_lap;
-  const kho = `sq.nhap.${toi.id}.${layChiNhanh()}`;
   const [ds, datDs] = useState<HoaDon[]>(() => {
     try {
       const x = JSON.parse(localStorage.getItem(kho) ?? '[]') as HoaDon[];

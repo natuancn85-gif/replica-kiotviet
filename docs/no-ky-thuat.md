@@ -18,7 +18,7 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 | `server/routes/hang-hoa.ts` | `chuO` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `server/routes/nguoi-dung.ts` | `luuNguoi` | Luật nghiệp vụ nằm trong một giao dịch | Tách bước kiểm ra hàm riêng khi thêm luật mới vào hàm này |
 | `web/src/in.ts` | `mauIn` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/BanHang.tsx` | `BanHang` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
+| `web/src/trang/BanHang.tsx` | `Quay` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/BanHang.tsx` | `napDonVi` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/BanHang.tsx` | `thanhToan` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/ChiTietPhieu.tsx` | `ChiTietPhieu` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |

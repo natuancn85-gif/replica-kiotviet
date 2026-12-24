@@ -2,7 +2,11 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.5.3 (chưa phát hành)
+## 1.5.5 (chưa phát hành)
+
+- Sửa lỗi: mở quầy bán hàng ở hai thẻ trình duyệt trên cùng một máy thì thẻ sau hiện luôn giỏ của khách bên thẻ trước, và hai giỏ ghi đè lên nhau. Bán xong ở thẻ này thì hóa đơn của khách bên thẻ kia bị báo "đã được ghi" mà không vào sổ. Nay mỗi thẻ giữ giỏ riêng. Đóng thẻ khi giỏ còn hàng thì lần mở quầy sau vẫn thấy lại giỏ đó.
+
+## 1.5.3 (24/12/2026)
 
 - Sửa lỗi: đang làm ở chi nhánh thứ hai mà bấm Thêm nhân viên thì hồ sơ mặc định thuộc chi nhánh đầu, thêm xong không thấy trong danh sách. Nay mặc định là chi nhánh đang làm.
 - Sửa lỗi: hai người cùng mở một trang Thiết lập thì người lưu sau đè ô người trước vừa đổi. Nay chỉ lưu ô vừa sửa.
