@@ -13,6 +13,16 @@ trap 'pg_ctl -D "$LAM/dl" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$LA
 buoc() { printf '\n== %s\n' "$*"; }
 sai() { echo "KHÔNG ĐẠT: $*"; exit 1; }
 sql() { psql -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
+# Đóng đoạn nhật ký đang ghi rồi đợi máy đẩy xong đúng đoạn đó. Chỉ đợi thấy một tệp bất kỳ thì có lúc trúng đoạn cũ, đoạn mới tới sau.
+dong_doan() {
+  local d
+  d="$(sql "select pg_walfile_name(pg_switch_wal())")"
+  for _ in $(seq 120); do
+    [[ "$(sql "select coalesce(last_archived_wal, '') from pg_stat_archiver")" < "$d" ]] || return 0
+    sleep 0.5
+  done
+  sai "đoạn nhật ký $d đợi một phút chưa được đẩy ra"
+}
 
 buoc "Dựng máy cơ sở dữ liệu tạm, nạp dữ liệu mẫu bằng chính app"
 initdb -D "$LAM/dl" -U chu_may --auth=trust -E UTF8 --locale=C.UTF-8 >/dev/null
@@ -66,9 +76,7 @@ sleep 2
 LUC="$(date '+%Y-%m-%d %H:%M:%S')"
 sleep 2
 sql "delete from nhom_hang where ten = 'Trước lúc hỏng'; insert into nhom_hang (ten) values ('Sau lúc hỏng')"
-sql "select pg_switch_wal()" >/dev/null
-for _ in $(seq 60); do [[ -n "$(ls "$WAL")" ]] && break; sleep 0.5; done
-sleep 1
+dong_doan
 # Đoạn đầu cất theo kiểu cũ chưa nén: máy cập nhật từ bản trước vẫn phải phục hồi được.
 CU="$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*' | sort | head -1)"
 mkdir -p "$THU_MUC/wal"
@@ -78,8 +86,7 @@ sleep 2
 LUC2="$(date '+%Y-%m-%d %H:%M:%S')"
 sleep 2
 sql "insert into nhom_hang (ten) values ('Sau cùng')"
-sql "select pg_switch_wal()" >/dev/null # tách riêng: gộp một lệnh thì lần ghi này rơi sang đoạn sau, chưa cất
-for _ in $(seq 60); do [[ -n "$(find "$WAL" -type f -name '[0-9A-F]*' ! -name '*.*')" ]] && break; sleep 0.5; done
+dong_doan # tách riêng: gộp một lệnh thì lần ghi này rơi sang đoạn sau, chưa cất
 van-hanh/day-wal.sh
 NHE="$(find "$THU_MUC/wal" -name '*.gz.age' -printf '%s\n' | sort -n | head -1)"
 ((NHE < 1048576)) || sai "đoạn nhật ký gần trống mà nén xong vẫn nặng $NHE byte"
