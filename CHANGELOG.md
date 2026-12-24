@@ -2,6 +2,10 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.3 (chưa phát hành)
+
+- Mở lại trình duyệt khi đang có nhiều thẻ Bán hàng: mỗi thẻ về đúng giỏ của mình, không dồn giỏ về một thẻ. Nhiều thẻ mở cùng lúc thì giỏ của thẻ đã đóng chỉ về một thẻ. Giữ được giỏ riêng cho tới 60 thẻ.
+
 ## 1.6.2 (chưa phát hành)
 
 - Danh sách sổ quỹ, danh sách phiếu, chi tiết phiếu và xuất chi tiết đỡ tốn sức máy chủ hơn hẳn khi nhiều người dùng cùng lúc. Trước đây mỗi lần mở, máy mất nhiều giờ để tính cách đọc các bảng tên người, tên chi nhánh hơn là đọc dữ liệu. Nội dung hiện ra giống hệt.

@@ -2,7 +2,7 @@
 // cùng một khóa lập phiếu: bán xong ở thẻ này, thẻ kia bấm Thanh toán chỉ nhận câu "đã được ghi" và hóa đơn của khách kia mất.
 import { useEffect, useState } from 'react';
 
-const SO_NGAN = 20;
+const SO_NGAN = 60;
 const NHO = 'sq.ngan';
 /** Ngăn thẻ này đang giữ, giữ cho tới khi đóng thẻ, nên ra vào quầy nhiều lần vẫn đúng giỏ cũ. */
 const dangGiu = new Map<string, Promise<string>>();
@@ -27,17 +27,34 @@ const doc = (khoa: string): { dong: unknown[] }[] => {
   }
 };
 
+const ngu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const conHang = (khoa: string) => doc(khoa).filter((h) => h.dong?.length);
+
 /** Thẻ đã đóng mà còn giỏ dở dang thì thẻ này nhận về, không để mất. */
-async function nhanGioBoLai(ngan: string, cacNgan: string[]) {
-  for (const k of cacNgan) {
-    if (k === ngan || localStorage.getItem(k) === null) continue;
-    await navigator.locks.request(k, { ifAvailable: true }, (l) => {
-      if (!l) return;
-      const them = doc(k).filter((h) => h.dong?.length);
-      if (them.length) localStorage.setItem(ngan, JSON.stringify([...doc(ngan).filter((h) => h.dong?.length), ...them]));
-      localStorage.removeItem(k);
-    });
-  }
+async function nhanGioBoLai(ngan: string, cacNgan: string[], goc: string) {
+  const khac = cacNgan.filter((k) => k !== ngan);
+  const coGioBoLai = async () => {
+    const { held = [] } = await navigator.locks.query();
+    return khac.some((k) => conHang(k).length && !held.some((l) => l.name === k));
+  };
+  if (!(await coGioBoLai())) return;
+  // Mở lại trình duyệt thì các thẻ cũ lên lệch nhau một chút: đợi thẻ có giỏ đó kịp giữ ngăn của nó rồi hãy coi là bỏ lại.
+  await ngu(1500);
+  // Từng thẻ nhận một, và đợi trình duyệt báo thay đổi sang thẻ khác rồi mới nhường, kẻo hai thẻ cùng chép một giỏ.
+  await navigator.locks.request(`${goc}.nhan`, async () => {
+    let coNhan = false;
+    for (const k of khac) {
+      if (localStorage.getItem(k) === null) continue;
+      await navigator.locks.request(k, { ifAvailable: true }, (l) => {
+        if (!l) return;
+        const them = conHang(k);
+        if (them.length) localStorage.setItem(ngan, JSON.stringify([...conHang(ngan), ...them]));
+        localStorage.removeItem(k);
+        coNhan = true;
+      });
+    }
+    if (coNhan) await ngu(300);
+  });
 }
 
 async function chonNgan(goc: string) {
@@ -48,7 +65,7 @@ async function chonNgan(goc: string) {
   for (const k of cacNgan) if (!ngan && (await giu(k))) ngan = k;
   if (!ngan) return `${goc}.${crypto.randomUUID()}`;
   sessionStorage.setItem(NHO, ngan);
-  await nhanGioBoLai(ngan, cacNgan);
+  await nhanGioBoLai(ngan, cacNgan, goc);
   return ngan;
 }
 

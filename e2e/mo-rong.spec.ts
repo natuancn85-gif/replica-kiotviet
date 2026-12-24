@@ -526,3 +526,47 @@ test('mở quầy ở hai thẻ thì mỗi thẻ một giỏ riêng, đóng th�
   await expect(page.locator('[data-tong]')).toHaveText('20.000');
   await page.getByRole('button', { name: `Xóa Khách hai ${ma}` }).click();
 });
+
+test('mở lại trình duyệt: hai thẻ quầy lên lệch nhau vẫn về đúng giỏ của mình; nhiều thẻ mở cùng lúc thì giỏ bỏ lại chỉ về một thẻ', async ({
+  page,
+}) => {
+  await vao(page);
+  const ma = `HL${Date.now()}`;
+  await taoHang(page, { ma: `${ma}A`, ten: `Khách một ${ma}`, gia_ban: 10_000 });
+  await taoHang(page, { ma: `${ma}B`, ten: `Khách hai ${ma}`, gia_ban: 20_000 });
+  const hai = await page.context().newPage();
+  for (const [p, m, tong] of [
+    [page, `${ma}A`, '10.000'],
+    [hai, `${ma}B`, '20.000'],
+  ] as const) {
+    await p.goto('/ban-hang');
+    await p.getByRole('combobox', { name: /^Tìm hàng/ }).fill(m);
+    await p.locator('.goi-y [role=option]').first().click();
+    await expect(p.locator('[data-tong]')).toHaveText(tong);
+  }
+  // Cả hai thẻ tắt rồi lên lại, thẻ hai chậm hơn: thẻ một không được lấy mất giỏ của thẻ hai.
+  await page.goto('about:blank');
+  await hai.goto('about:blank');
+  await page.goto('/ban-hang');
+  await hai.goto('/ban-hang');
+  await expect(page.locator('[data-tong]')).toHaveText('10.000');
+  await expect(hai.locator('[data-tong]')).toHaveText('20.000');
+  await expect(page.locator('.dong')).toHaveCount(1);
+
+  // Cả hai đóng hẳn khi giỏ còn hàng, rồi tám thẻ mới cùng mở: mỗi giỏ về đúng một thẻ.
+  const ctx = page.context();
+  const tam = await Promise.all(Array.from({ length: 8 }, () => ctx.newPage()));
+  await hai.close();
+  await page.goto('about:blank');
+  await Promise.all(tam.map((p) => p.goto('/ban-hang')));
+  for (const p of tam) await expect(p.getByRole('combobox', { name: /^Tìm hàng/ })).toBeVisible({ timeout: 15_000 });
+  const gio = await tam[0]!.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('sq.nhap.'))
+      .flatMap((k) => JSON.parse(localStorage.getItem(k) ?? '[]') as { khoa_lap?: string; dong?: unknown[] }[])
+      .filter((h) => h.dong?.length)
+      .map((h) => JSON.stringify(h.dong)),
+  );
+  expect(gio.filter((g) => g.includes(ma)).length).toBe(2);
+  expect(new Set(gio).size).toBe(gio.length);
+});
