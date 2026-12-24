@@ -107,6 +107,10 @@ describe('máy chủ chạy như thật', () => {
       expect(d).toMatchObject({ luc: expect.any(String), muc: expect.stringMatching(/^(tin|canh_bao|loi)$/), viec: expect.any(String) });
     expect(dong.find((d) => d.ma === x)).toMatchObject({ viec: 'yeu_cau', duong: 'GET /api/may-nay', trang_thai: 200 });
   });
+  it('giữ đường nối rảnh lâu hơn cloudflared và cổng HTTPS, để lệnh ghi không rơi vào đường app vừa đóng', async () => {
+    const giay = Number((await fetch(`${goc}/api/song`)).headers.get('keep-alive')?.match(/timeout=(\d+)/)?.[1]);
+    expect(giay).toBeGreaterThan(120);
+  });
   it('6.9 nhận SIGTERM thì tự tắt gọn trong 5 giây với mã 0', async () => {
     const m2 = await bat(); // Máy riêng, để bài khác vẫn còn máy mà gọi.
     m2.p.kill('SIGTERM');

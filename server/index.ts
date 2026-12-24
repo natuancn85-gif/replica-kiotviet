@@ -57,6 +57,9 @@ const may = serve({ fetch: app.fetch, port: ch.cong, hostname: ch.nghe }, () => 
   ghiMay('tin', 'khoi_dong', { ban: PHIEN_BAN, moi_truong: ch.moiTruong, cong: ch.cong });
   console.log(`App đã chạy. Mở trình duyệt vào địa chỉ: http://localhost:${ch.cong}`);
 }) as Server;
+// Giữ đường nối rảnh lâu hơn cloudflared (90 giây) và cổng HTTPS (120 giây). Mặc định của Node là 5 giây: app vừa đóng đúng lúc
+// bên kia gửi lệnh ghi vào thì người bán nhận lỗi 502, vì lệnh ghi không được tự gửi lại như lệnh đọc.
+may.keepAliveTimeout = 150_000;
 
 // Việc nền. Lỗi ở đây chỉ ghi nhật ký, không làm máy chủ dừng.
 const nen = (ten: string, viec: () => Promise<unknown>) => () =>
