@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Chế độ thử: nhận mật khẩu 123456, không hỏi mã 6 số, và app chỉ mở được trong mạng nhà. Chạy trên máy chủ, máy chủ phải nối cùng mạng nhà.
-# Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web>   bật
+# Chế độ thử: nhận mật khẩu 123456, không hỏi mã 6 số. Chạy trên máy chủ, máy chủ phải nối cùng mạng nhà.
+# Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web>   bật, chỉ mở trong mạng nhà. Đang mở cho cả internet thì khóa về mạng nhà và đuổi hết máy lạ
+#            van-hanh/che-do-thu.sh mo https://<địa chỉ web>    bật, mở cho cả internet: ai gõ đúng 123456 cũng vào được
 #            van-hanh/che-do-thu.sh mang                         mạng nhà đổi địa chỉ, lấy lại địa chỉ mới
 #            van-hanh/che-do-thu.sh tat                          tắt, mọi thứ trở lại như cũ
 #            van-hanh/che-do-thu.sh xem                          đang bật hay tắt
@@ -9,7 +10,12 @@ set -euo pipefail
 command -v docker >/dev/null 2>&1 || export PATH="$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
 cd "$(dirname "$0")/.."
 noi() { printf '\n%s\n' "$*"; }
-hong() { printf '\nLỖI: %s\n' "$*" >&2; exit 1; }
+DANG_MO=0
+hong() {
+  printf '\nLỖI: %s\n' "$*" >&2
+  if [[ $DANG_MO == 1 ]]; then echo "Web VẪN ĐANG MỞ cho cả internet." >&2; fi
+  exit 1
+}
 doc_env() { sed -n "s/^$1=//p" .env | tail -1; }
 # Ghi một ô vào .env, giữ nguyên các ô khác. Tệp có mật khẩu nên bản tạm cũng chỉ chủ máy đọc được.
 dat_env() {
@@ -37,6 +43,7 @@ lay_mang() {
 }
 chay_lai() {
   docker compose up -d --no-build --wait --wait-timeout 180 app || return 1
+  if [[ "$(doc_env CHE_DO_THU)" == mo ]]; then DANG_MO=1; else DANG_MO=0; fi
 }
 ma_tra() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" || true; }
 CONG="$(doc_env CONG_DUONG_HAM)"
@@ -64,9 +71,9 @@ dat_nut() {
   if printf '#!/bin/bash\n%q mang\nread -r -p "Nhấn Enter để đóng cửa sổ này" _\n' "$PWD/van-hanh/che-do-thu.sh" >"$NUT" && chmod 755 "$NUT"; then return 0; fi
   noi "Chưa đặt được tệp Mo-Lai-Mang-Nha ở màn hình chính. Khi mạng nhà đổi địa chỉ thì chạy: van-hanh/che-do-thu.sh mang"
 }
-# Lần đầu bật mà hỏng thì tắt lại. Đang bật sẵn thì để nguyên: web vẫn khóa, không mở ra internet.
+# Lần đầu bật mà hỏng thì tắt lại. Đang bật sẵn thì để nguyên, không vô cớ đăng xuất mọi người.
 lui() {
-  [[ "$DA_BAT" == 1 ]] && hong "$1 Chế độ thử vẫn đang bật, web chưa mở ra internet. Đợi một phút rồi chạy lại. Vẫn vậy thì gửi các dòng chữ ở trên cho người hỗ trợ"
+  [[ "$DA_BAT" == 1 ]] && hong "$1 Chế độ thử vẫn đang bật. Đợi một phút rồi chạy lại. Vẫn vậy thì gửi các dòng chữ ở trên cho người hỗ trợ"
   tat_han
   hong "$1 Đã tắt chế độ thử, mọi thứ như cũ."
 }
@@ -89,10 +96,14 @@ kiem_khoa() {
   [[ "$ma" != 403 ]] || khoa_ho "App tin địa chỉ mạng do người gọi tự khai nên khóa mạng nhà không chắc."
   [[ "$ma" == 200 ]] || lui "Chưa thử hết được khóa mạng nhà."
 }
+doc_web() {
+  WEB="${1%/}"
+  [[ "$WEB" =~ ^https://[A-Za-z0-9.-]+$ ]] || hong "Cách dùng: van-hanh/che-do-thu.sh bat (hoặc mo) https://<địa chỉ web của cửa hàng>"
+}
+hoi_app() { docker compose exec -T app node --import tsx "server/$1.ts" </dev/null; }
 bat() {
   local mang chung
-  WEB="${1%/}"
-  [[ "$WEB" =~ ^https://[A-Za-z0-9.-]+$ ]] || hong "Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web của cửa hàng>"
+  doc_web "$1"
   # Nhà mạng cho nhiều nhà chung một địa chỉ thì khóa theo địa chỉ không ngăn được các nhà đó.
   if command -v traceroute >/dev/null 2>&1; then
     chung="$(traceroute -n -q 1 -w 2 -m 4 1.1.1.1 2>/dev/null | grep -E ' 100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.' || true)"
@@ -107,42 +118,72 @@ bat() {
   dat_nut
   noi "XONG. Chế độ thử đang bật: chỉ máy trong mạng nhà mở được $WEB, không hỏi mã 6 số."
 }
+mo() {
+  local rc=0
+  doc_web "$1"
+  hoi_app truoc-khi-mo || rc=$?
+  [[ "$rc" != 3 ]] || hong "App đang nối các dịch vụ thật ở trên. Ngắt chúng trong Thiết lập rồi chạy lại. Chưa đổi gì."
+  [[ "$rc" == 0 ]] || hong "Không hỏi được app nên chưa đổi gì. Xem app có đang chạy không rồi chạy lại."
+  noi "Sao lưu trước khi mở"
+  docker compose exec -T saoluu /van-hanh/sao-luu.sh truoc-khi-mo </dev/null || hong "Sao lưu không được nên chưa mở."
+  dat_env DIA_CHI_WEB "$WEB"
+  dat_env MANG_NHA ""
+  dat_env CHE_DO_THU mo
+  chay_lai || lui "App không chạy được ở chế độ thử."
+  [[ "$(hoi_ky "${LA[@]}" "$TRONG")" == 200 && "$(hoi_ky "$WEB/api/may-nay")" == 200 ]] || lui "Chưa vào được $WEB."
+  rm -f "$NUT"
+  noi "XONG. Chế độ thử đang MỞ CHO CẢ INTERNET: ai gõ đúng 123456 cũng vào được $WEB. Khóa lại ngay: van-hanh/che-do-thu.sh bat"
+}
+# Chế độ của app đang chạy: 1, mo, trống là tắt; app không chạy thì ra chữ hong.
+dang_chay() { docker compose exec -T app printenv CHE_DO_THU </dev/null 2>/dev/null || printf hong; }
+ten_che_do() {
+  case "$1" in
+    1) echo "đang BẬT, chỉ mở trong mạng nhà" ;;
+    mo) echo "đang BẬT, mở cho cả internet" ;;
+    *) echo "đang TẮT" ;;
+  esac
+}
 lam() {
   [[ -f .env ]] || hong "Máy này chưa cài. Chạy van-hanh/cai-dat.sh trước"
   local dang web app rc=0
   dang="$(doc_env CHE_DO_THU)"
   web="$(doc_env DIA_CHI_WEB)"
   # Lần chạy trước có thể bị ngắt sau khi ghi .env mà app chưa đổi theo, nên phải hỏi cả app đang chạy.
-  app="$(ma_tra "${LA[@]}" "$TRONG")"
+  app="$(dang_chay)"
   DA_BAT=0
-  [[ "$dang" != 1 || "$app" == 200 ]] || DA_BAT=1
+  if [[ "$app" == 1 || "$app" == mo || ("$app" == hong && -n "$dang") ]]; then DA_BAT=1; fi
+  if [[ "$app" == mo ]]; then DANG_MO=1; fi
   case "${1:-}" in
     bat) bat "${2:-$web}" ;;
-    mang) if [[ "$dang" == 1 ]]; then bat "$web"; else lam tat; fi ;;
+    mo) mo "${2:-$web}" ;;
+    mang)
+      case "$dang" in
+        1) bat "$web" ;;
+        mo) noi "Web đang mở cho cả internet nên mạng nhà đổi địa chỉ cũng không sao." ;;
+        *) lam tat ;;
+      esac
+      ;;
     tat)
-      if [[ "$dang" != 1 && "$app" == 200 ]]; then noi "Chế độ thử đang tắt sẵn."; return 0; fi
-      if [[ "$dang" == 1 || "$app" == 403 ]]; then
+      if [[ -z "$dang$app" ]]; then noi "Chế độ thử đang tắt sẵn."; return 0; fi
+      if [[ -n "$app" && ("$app" != hong || -n "$dang") ]]; then
         noi "Tài khoản còn để mật khẩu 123456:"
-        docker compose exec -T app node --import tsx server/con-mat-khau-thu.ts </dev/null || rc=$?
+        hoi_app con-mat-khau-thu || rc=$?
+        [[ "$rc" != 3 || "$app" != mo ]] || hong "Chưa tắt gì. Khóa web về mạng nhà trước: van-hanh/che-do-thu.sh bat. Rồi vào app đổi mật khẩu các tài khoản này và chạy lại lệnh tat."
         [[ "$rc" != 3 ]] || hong "Hãy vào app đổi mật khẩu các tài khoản này trước, rồi chạy lại. Chế độ thử vẫn đang bật, web vẫn chỉ mở trong mạng nhà."
-        [[ "$rc" == 0 ]] || hong "Không hỏi được app nên chưa tắt gì. Chạy van-hanh/che-do-thu.sh mang cho app lên lại rồi thử tắt lần nữa."
+        [[ "$rc" == 0 ]] || hong "Không hỏi được app nên chưa tắt gì. Đợi một phút rồi chạy: van-hanh/che-do-thu.sh ${dang/1/bat}, xong thử tắt lần nữa."
         echo "  Không còn tài khoản nào."
       fi
       tat_han
-      [[ "$(hoi_ky "${LA[@]}" "$TRONG")" == 200 ]] || hong "App chưa mở lại cho mạng ngoài. Gửi các dòng chữ ở trên cho người hỗ trợ"
+      [[ -z "$(dang_chay)" && "$(hoi_ky "${LA[@]}" "$TRONG")" == 200 ]] || hong "App chưa trở lại như cũ. Gửi các dòng chữ ở trên cho người hỗ trợ"
       rm -f "$NUT"
       noi "XONG. Đã tắt chế độ thử: mọi người đăng nhập lại, mã 6 số được hỏi như cũ, web mở được từ mọi nơi."
       ;;
     xem)
-      case "$app" in
-        403) noi "Chế độ thử đang BẬT." ;;
-        200) noi "Chế độ thử đang TẮT." ;;
-        *) noi "App chưa trả lời nên chưa biết chế độ thử đang bật hay tắt." ;;
-      esac
-      if [[ "$app" == 403 && "$dang" != 1 ]]; then noi "Lần tắt trước chưa xong. Chạy lại: van-hanh/che-do-thu.sh tat"; fi
-      if [[ "$app" == 200 && "$dang" == 1 ]]; then noi "Lần bật trước chưa xong. Chạy lại: van-hanh/che-do-thu.sh bat"; fi
+      if [[ "$app" == hong ]]; then noi "App không chạy nên chưa biết. Lần cuối chế độ thử $(ten_che_do "$dang")."
+      else noi "Chế độ thử $(ten_che_do "$app")."; fi
+      if [[ "$app" != hong && "$app" != "$dang" ]]; then noi "Lần đổi trước chưa xong. Chạy lại lệnh đó: bat, mo hoặc tat."; fi
       ;;
-    *) hong "Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web> | mang | tat | xem" ;;
+    *) hong "Cách dùng: van-hanh/che-do-thu.sh bat https://<địa chỉ web> | mo https://<địa chỉ web> | mang | tat | xem" ;;
   esac
 }
 lam "$@"

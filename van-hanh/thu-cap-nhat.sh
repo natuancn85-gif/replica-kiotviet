@@ -103,6 +103,15 @@ printf 'x\nx\nx\n' >"$LAM/tre"
 thu mang
 [[ "$(tu 198.51.100.8 /)" == 200 && "$(tu 198.51.100.7 /)" == 403 ]] || sai "mạng nhà đổi địa chỉ mà khóa không đổi theo"
 [[ "$(tu 198.51.100.8 /api/doi-mat-khau "${DOI[@]}" -b "phien=$PHIEN" -d "{\"cu\":\"123456\",\"moi\":\"$MK\"}")" == 200 ]] || sai "không đổi lại được mật khẩu dài"
+# Mở cho cả internet rồi khóa lại: máy lạ vào được bằng 123456, khóa lại là bị đuổi, chủ không bị cướp tài khoản.
+vao_la() { curl -s -c "$LAM/banh-la" -o /dev/null -w '%{http_code}' -H 'x-forwarded-for: 203.0.113.7' "${DOI[@]}" -d "{\"ten_dang_nhap\":\"chu\",\"mat_khau\":\"$1\"}" http://127.0.0.1:13300/api/dang-nhap; }
+thu mo
+[[ "$(thu xem)" == *"mở cho cả internet"* && "$(tu 203.0.113.7 /)" == 200 && "$(vao_la "$MK")" == 200 ]] || sai "không mở được cho cả internet"
+LA_PHIEN="$(awk '$6 == "phien" { print $7 }' "$LAM/banh-la")"
+[[ "$(tu 203.0.113.7 /api/toi -b "phien=$LA_PHIEN")" == 200 ]] || sai "máy ngoài mạng nhà không dùng được app"
+[[ "$(tu 203.0.113.7 /api/doi-mat-khau "${DOI[@]}" -b "phien=$LA_PHIEN" -d "{\"cu\":\"$MK\",\"moi\":\"mat-khau-cua-nguoi-la\"}")" == 403 ]] || sai "người lạ đổi được mật khẩu của chủ"
+thu bat
+[[ "$(tu 203.0.113.7 /)" == 403 && "$(tu 198.51.100.8 /api/toi -b "phien=$LA_PHIEN")" == 401 ]] || sai "khóa về mạng nhà mà chưa đuổi hết máy lạ"
 touch "$LAM/docker-hong"
 if thu tat; then sai "app không lên lại mà vẫn báo tắt xong"; fi
 rm "$LAM/docker-hong"

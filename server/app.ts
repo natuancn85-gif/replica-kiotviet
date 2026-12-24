@@ -6,7 +6,7 @@ import { ZodError } from 'zod';
 import { MOI_QUYEN, type Quyen } from '../shared/quyen.ts';
 import type { CauHinh } from './cau-hinh.ts';
 import { CONG_KHAI, chiHttps, DoLuong, doYeuCau, gioiHan } from './chan.ts';
-import { chiMangNha } from './che-do-thu.ts';
+import { chiMangNha, khoaLucMo } from './che-do-thu.ts';
 import type { Db } from './db.ts';
 import { chiTietLoi, ghiMay } from './ghi-may.ts';
 import { Loi } from './loi.ts';
@@ -166,6 +166,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeDangNhap(app, db, o.cauHinh);
   routeNhanTien(app, db, o.cauHinh);
   app.use('/api/*', batDangNhap(db, o.cauHinh), ghiXuat);
+  khoaLucMo(app, o.cauHinh.cheDoThu);
   routeToi(app, o.cauHinh);
   routeMay(app, o.cauHinh);
   routeHangHoa(app);

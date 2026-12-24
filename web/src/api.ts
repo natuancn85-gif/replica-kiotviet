@@ -162,7 +162,7 @@ export interface Toi {
   bao_an_ninh: number;
   chay_thu: boolean;
   /** Đang nhận mật khẩu 123456 và không hỏi mã 6 số, chỉ mở trong mạng nhà. */
-  che_do_thu: boolean;
+  che_do_thu: 'nha' | 'mo' | null;
 }
 
 export const vnd = (n: number | string | null | undefined) =>

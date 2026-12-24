@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { BlockList } from 'node:net';
 import { join } from 'node:path';
-import { docMangNha } from './che-do-thu.ts';
+import { type CheDoThu, docMangNha } from './che-do-thu.ts';
 
 export interface CauHinh {
   moiTruong: 'thu' | 'that';
@@ -18,7 +18,9 @@ export interface CauHinh {
   gioiHanPhut: number;
   /** Mỗi tài khoản chỉ vào được trên 2 máy đã duyệt, chủ cửa hàng 7 máy. Bản chạy thật luôn bật. */
   gioiHanMay: boolean;
-  /** Có giá trị là đang ở chế độ thử: chỉ nhận máy trong các mạng này, nhận mật khẩu 123456, không hỏi mã 6 số. */
+  /** Đang ở chế độ thử: nhận mật khẩu 123456, không hỏi mã 6 số. `nha`: chỉ mở trong mạng nhà. `mo`: mở từ mọi nơi. */
+  cheDoThu?: CheDoThu;
+  /** Có đúng khi `cheDoThu` là `nha`: chỉ nhận máy trong các mạng này. */
   mangNha?: BlockList;
   /** Máy chủ Zalo giả, chỉ dùng cho bản chạy thử. */
   gocZalo?: string;
@@ -62,9 +64,9 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
   if (mt === 'that' && env.GOC_ZALO) loi.push('GOC_ZALO chỉ dùng cho bản chạy thử, hãy bỏ dòng này');
   const thu = env.CHE_DO_THU || '';
   const mangNha = thu === '1' ? docMangNha(env.MANG_NHA ?? '') : null;
-  if (thu && thu !== '1') loi.push('CHE_DO_THU chỉ nhận 1 (bật) hoặc bỏ trống (tắt)');
+  if (!['', '1', 'mo'].includes(thu)) loi.push('CHE_DO_THU chỉ nhận 1 (chỉ mở trong mạng nhà), mo (mở từ mọi nơi) hoặc bỏ trống (tắt)');
   if (thu === '1' && !mangNha) loi.push('Bật CHE_DO_THU thì MANG_NHA phải là địa chỉ internet của mạng nhà. Hãy dùng lệnh van-hanh/che-do-thu.sh');
-  if (thu === '1' && env.TIN_PROXY !== '1') loi.push('CHE_DO_THU cần TIN_PROXY=1 để biết khách ở mạng nào');
+  if (thu && env.TIN_PROXY !== '1') loi.push('CHE_DO_THU cần TIN_PROXY=1 để biết khách ở mạng nào');
   if (loi.length) throw new LoiCauHinh(loi.map((l) => `- ${l}`).join('\n'));
   if (!khoaMaHoa.length) khoaMaHoa = khoaMayThu(thuMuc);
   return {
@@ -78,6 +80,7 @@ export function docCauHinh(env: Record<string, string | undefined> = process.env
     tinProxy: env.TIN_PROXY === '1',
     gioiHanPhut,
     gioiHanMay: mt === 'that' || env.GIOI_HAN_MAY === '1',
+    cheDoThu: thu === '1' ? 'nha' : thu === 'mo' ? 'mo' : undefined,
     mangNha: mangNha ?? undefined,
     gocZalo: env.GOC_ZALO || undefined,
     canhBaoUrl: env.CANH_BAO_URL || undefined,

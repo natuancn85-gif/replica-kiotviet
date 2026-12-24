@@ -1,8 +1,8 @@
-// Chế độ thử: nhận mật khẩu 123456 và không hỏi mã 6 số, đổi lại chỉ máy trong mạng nhà vào được. Mặc định là tắt.
+// Chế độ thử: nhận mật khẩu 123456 và không hỏi mã 6 số, chỉ mở trong mạng nhà hoặc mở từ mọi nơi. Mặc định là tắt.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { taoApp } from '../server/app.ts';
 import { type CauHinh, docCauHinh } from '../server/cau-hinh.ts';
-import { conMatKhauThu, docMangNha, doiCheDoThu } from '../server/che-do-thu.ts';
+import { conMatKhauThu, dangNoiThat, docMangNha, doiCheDoThu } from '../server/che-do-thu.ts';
 import { ma2Buoc, taoMatKhau } from '../server/mat-khau.ts';
 import { biMat, CAU_HINH, cookie, dung, type May, MK } from './giup.ts';
 
@@ -12,11 +12,13 @@ const THU = '123456';
 let m: May;
 let thu: ReturnType<typeof taoApp>;
 let that: ReturnType<typeof taoApp>;
+let mo: ReturnType<typeof taoApp>;
 const cauHinh = (o: Partial<CauHinh> = {}): CauHinh => ({ ...CAU_HINH, moiTruong: 'that', tinProxy: true, gioiHanMay: true, ...o });
 beforeAll(async () => {
   m = await dung();
-  thu = taoApp(m.db, { cauHinh: cauHinh({ mangNha: docMangNha(NHA)! }) });
+  thu = taoApp(m.db, { cauHinh: cauHinh({ cheDoThu: 'nha', mangNha: docMangNha(NHA)! }) });
   that = taoApp(m.db, { cauHinh: cauHinh() });
+  mo = taoApp(m.db, { cauHinh: cauHinh({ cheDoThu: 'mo' }) });
 });
 afterAll(() => m.don());
 beforeEach(async () => {
@@ -106,8 +108,15 @@ describe('khóa mạng nhà', () => {
     };
     for (const o of [{}, { CHE_DO_THU: '' }, { CHE_DO_THU: '', MANG_NHA: NHA }]) expect(docCauHinh({ ...env, ...o }).mangNha).toBeUndefined();
     expect(docCauHinh({ ...env, CHE_DO_THU: '1', MANG_NHA: NHA }).mangNha?.check(NHA)).toBe(true);
+    expect(docCauHinh({ ...env, CHE_DO_THU: '1', MANG_NHA: NHA }).cheDoThu).toBe('nha');
+    // Mở từ mọi nơi phải ghi hẳn chữ mo; địa chỉ nhà còn sót lại thì không dùng tới.
+    for (const o of [{}, { MANG_NHA: NHA }]) {
+      const ch = docCauHinh({ ...env, CHE_DO_THU: 'mo', ...o });
+      expect([ch.cheDoThu, ch.mangNha]).toEqual(['mo', undefined]);
+    }
     for (const o of [
       { CHE_DO_THU: '1' },
+      { CHE_DO_THU: 'mo', TIN_PROXY: '0' },
       { CHE_DO_THU: '1', MANG_NHA: '192.168.1.1' },
       { CHE_DO_THU: '1', MANG_NHA: NHA, TIN_PROXY: '0' },
       { CHE_DO_THU: 'co', MANG_NHA: NHA },
@@ -121,7 +130,7 @@ describe('đăng nhập lúc thử', () => {
     const chu = new Khach();
     expect(await chu.vao('chu')).toMatchObject({ ma: 200, ok: true });
     // Chủ chưa cài mã hai bước cũng làm việc được.
-    expect(await chu.goi('GET', '/api/toi')).toMatchObject({ ma: 200, che_do_thu: true, can_ma2: false, nen_ma2: false });
+    expect(await chu.goi('GET', '/api/toi')).toMatchObject({ ma: 200, che_do_thu: 'nha', can_ma2: false, nen_ma2: false });
     expect((await chu.goi('POST', '/api/doi-mat-khau', { cu: MK, moi: '1234567' })).ma).toBe(400);
     expect((await chu.goi('POST', '/api/doi-mat-khau', { cu: MK, moi: THU })).ma).toBe(200);
     await m.db.q(`update nguoi_dung set ma2_bat = true where vai_tro = 'chu'`);
@@ -163,8 +172,8 @@ describe('đăng nhập lúc thử', () => {
 describe('tắt chế độ thử', () => {
   it('123456 không vào được nữa, phiên và PIN lúc thử bị bỏ, mã hai bước đã cài được hỏi lại', async () => {
     const chu = new Khach();
-    await doiCheDoThu(m.db, true);
-    await doiCheDoThu(m.db, true);
+    await doiCheDoThu(m.db, 'nha');
+    await doiCheDoThu(m.db, 'nha');
     expect(await m.db.q(`select 1 from su_kien where mo_ta like 'Bật chế độ thử%'`)).toHaveLength(1);
     await chu.vao('chu');
     const { khoa } = await chu.goi('POST', '/api/toi/ma2/bat-dau', { mat_khau: MK });
@@ -177,7 +186,7 @@ describe('tắt chế độ thử', () => {
     await tn.goi('POST', '/api/doi-mat-khau', { cu: MK, moi: THU });
     expect(await conMatKhauThu(m.db)).toMatchObject([{ ten_dang_nhap: 'thungan' }]);
 
-    await doiCheDoThu(m.db, false);
+    await doiCheDoThu(m.db, undefined);
     for (const x of [chu, tn]) {
       x.app = that;
       expect(await x.toi()).toBe(401);
@@ -190,7 +199,82 @@ describe('tắt chế độ thử', () => {
     // Máy lạ của nhân viên lại phải có mã chủ đọc.
     expect(await new Khach(that).vao('thungan2')).toMatchObject({ cho_ma_may: true });
     // Khởi động lại lần nữa thì không đuổi ai.
-    await doiCheDoThu(m.db, false);
+    await doiCheDoThu(m.db, undefined);
     expect(await chu.toi()).toBe(200);
+  });
+});
+
+describe('mở từ mọi nơi', () => {
+  const la = () => new Khach(mo, LA);
+  it('máy ở mạng khác vào bằng 123456, không hỏi mã; hạn số máy và báo động máy mới vẫn giữ', async () => {
+    await m.db.q(`update nguoi_dung set ma2_bat = true, mat_khau = $1 where vai_tro = 'chu'`, [await taoMatKhau(THU)]);
+    const x = la();
+    expect(await x.vao('chu', THU)).toMatchObject({ ma: 200, ok: true });
+    expect(await x.goi('GET', '/api/toi')).toMatchObject({ ma: 200, che_do_thu: 'mo', can_ma2: false });
+    for (const ma of [200, 200, 200, 200, 200, 200, 409]) expect((await la().vao('chu', THU)).ma).toBe(ma);
+    expect(await m.db.q(`select 1 from su_kien where nang and mo_ta like '%dùng máy mới lúc đang thử%'`)).toHaveLength(7);
+  });
+  it('người lạ vào quyền chủ không khóa được chủ ở ngoài, không để lại đường vào', async () => {
+    const x = la();
+    await x.vao('chu');
+    const nguoi = (ten: string, vai_tro: string) => ({ ten_dang_nhap: ten, ten, vai_tro, chi_nhanh: [{ id: m.a, vai_tro: null }], hoat_dong: true });
+    const [chu] = await m.db.q(`select id from nguoi_dung where ten_dang_nhap = 'chu'`);
+    const [tn] = await m.db.q(`select id from nguoi_dung where ten_dang_nhap = 'thungan'`);
+    for (const [cach, duong, than] of [
+      ['POST', '/api/doi-mat-khau', { cu: MK, moi: 'mat-khau-cua-nguoi-la' }],
+      ['POST', '/api/toi/ma2/bat-dau', { mat_khau: MK }],
+      ['POST', '/api/toi/ma2/tat', { mat_khau: MK }],
+      ['POST', '/api/toi/zalo', { mat_khau: MK, khoa_bot: '123456789:abcdefghijklmnop' }],
+      ['POST', '/api/toi/zalo/bo', { mat_khau: MK }],
+      ['PUT', '/api/zalo/ket-noi', { ma_ung_dung: '1234567', khoa_ung_dung: 'x'.repeat(30), ma_lam_moi: 'y'.repeat(40) }],
+      ['POST', '/api/tien-ve/cau-hinh/khoa', {}],
+      ['POST', `/api/nguoi-dung/${tn!.id}/bo-ma2`, {}],
+      ['POST', '/api/nguoi-dung', { ...nguoi('chu2', 'chu'), mat_khau: THU }],
+      ['PUT', `/api/nguoi-dung/${tn!.id}`, nguoi('thungan', 'chu')],
+      ['PUT', `/api/nguoi-dung/${chu!.id}`, nguoi('doiten', 'chu')],
+    ] as const)
+      expect(await x.goi(cach, duong, than), `${cach} ${duong}`).toMatchObject({ ma: 403, loi: expect.stringContaining('Đang mở thử') });
+    // Việc thường ngày và đổi sang 123456 thì vẫn làm được.
+    expect((await x.goi('GET', '/api/toi/zalo')).ma).not.toBe(403);
+    expect((await x.goi('POST', '/api/nguoi-dung', { ...nguoi('nvmo', 'thu_ngan'), mat_khau: THU })).ma).toBe(200);
+    expect((await x.goi('POST', '/api/doi-mat-khau', { cu: MK, moi: THU })).ma).toBe(200);
+    await m.db.q(`update nguoi_dung set hoat_dong = false where ten_dang_nhap = 'nvmo'`);
+  });
+  it('khóa về mạng nhà thì đăng xuất hết và gỡ máy nhận lúc mở, giữ máy có từ trước; tắt thì nêu tên tài khoản thêm lúc thử', async () => {
+    const cu = new Khach(that);
+    expect((await cu.vao('chu')).ma).toBe(200);
+    await m.db.q(`update thiet_bi_nguoi set duyet_luc = now() - interval '1 day'`);
+    await doiCheDoThu(m.db, 'nha');
+    await doiCheDoThu(m.db, 'mo');
+    const x = la();
+    await x.vao('chu');
+    expect(await x.toi()).toBe(200);
+    await doiCheDoThu(m.db, 'mo');
+    expect(await x.toi()).toBe(200);
+    await m.db.q(`update nguoi_dung set hoat_dong = true, tao_luc = now() where ten_dang_nhap = 'nvmo'`);
+
+    await doiCheDoThu(m.db, 'nha');
+    x.app = that;
+    expect(await x.toi()).toBe(401);
+    expect(await m.db.q('select 1 from thiet_bi_nguoi where o_may is not null')).toHaveLength(1);
+    // Máy vào lại lúc đã khóa về mạng nhà cũng phải xin mã khi hết thử.
+    await x.vao('thungan');
+    const trongNha = new Khach();
+    expect((await trongNha.vao('thungan')).ma).toBe(200);
+    await doiCheDoThu(m.db, undefined);
+    trongNha.app = that;
+    expect(await trongNha.vao('thungan')).toMatchObject({ cho_ma_may: true });
+    expect(await m.db.q(`select 1 from su_kien where mo_ta like 'Tắt chế độ thử%nvmo%'`)).toHaveLength(1);
+    expect(await cu.vao('chu')).toMatchObject({ ma: 200, ok: true });
+    await m.db.q(`update nguoi_dung set hoat_dong = false where ten_dang_nhap = 'nvmo'`);
+  });
+  it('đang nối Zalo gửi khách hay đọc tin ngân hàng thì báo để không mở', async () => {
+    expect(await dangNoiThat(m.db)).toEqual([]);
+    await m.db.q(`update cau_hinh_tien_ve set khoa = 'x', nguoi_gui = '{VCB}', kenh = 'sms'`);
+    expect(await dangNoiThat(m.db)).toEqual(['đọc tin ngân hàng']);
+    await m.db.q(`update cau_hinh_tien_ve set kenh = 'tat', khoa = ''`);
+    await m.db.q(`update zalo_ket_noi set ma_lam_moi = 'x'`);
+    expect(await dangNoiThat(m.db)).toEqual(['Zalo gửi khách']);
+    await m.db.q(`update zalo_ket_noi set ma_lam_moi = ''`);
   });
 });

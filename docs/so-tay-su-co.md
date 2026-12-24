@@ -40,13 +40,24 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 ## Web báo chỉ mở được trong mạng nhà
 
-Dòng này hiện khi chế độ thử đang bật và app thấy máy bạn không ở mạng nhà.
+Dòng này hiện khi chế độ thử đang bật, chỉ mở trong mạng nhà, và app thấy máy bạn không ở mạng nhà.
 
 1. Trên điện thoại hay máy tính, tắt 4G và VPN, nối vào wifi nhà, rồi tải lại trang.
 2. Vẫn không được thì mạng nhà vừa đổi địa chỉ, thường là sau khi modem khởi động lại. Ra máy chủ, bấm đúp tệp **Mo-Lai-Mang-Nha** ở màn hình chính, đợi hiện chữ **XONG**, rồi tải lại trang.
 3. Không thấy tệp đó thì mở Terminal, vào thư mục Sổ Quầy và chạy `van-hanh/che-do-thu.sh mang`.
 
-Hết thời gian thử, trước ngày bán thật: mỗi người đang dùng 123456 đổi sang mật khẩu từ 10 ký tự ở **Tài khoản của tôi**, rồi trên máy chủ chạy `van-hanh/che-do-thu.sh tat`. Còn ai để 123456 thì lệnh báo tên và chưa tắt. Tắt xong, vào **Thiết lập**, **An ninh** và gỡ máy không còn dùng. Xem luôn danh sách nhân viên, ai được thêm lúc thử mà không còn dùng thì khóa lại.
+## Đang mở thử cho cả internet mà thấy máy lạ
+
+1. Trên máy chủ, mở Terminal, vào thư mục Sổ Quầy và chạy `van-hanh/che-do-thu.sh bat`. Web khóa về mạng nhà ngay, mọi người bị đăng xuất, máy nhận từ lúc bắt đầu thử bị gỡ hết.
+2. Ở trong nhà, đăng nhập lại, xem **Thiết lập**, **An ninh** và danh sách người dùng. Tài khoản lạ thì bỏ dấu Được đăng nhập.
+3. Sổ bị sửa bậy thì phục hồi bản sao lưu app đã tự lưu trước lúc mở, theo mục **Phục hồi khi mất hoặc hỏng dữ liệu**.
+
+## Hết thời gian thử, trước ngày bán thật
+
+1. Đang mở cho cả internet thì chạy `van-hanh/che-do-thu.sh bat` trên máy chủ để khóa về mạng nhà trước.
+2. Mỗi người đang dùng 123456 vào **Tài khoản của tôi** đổi sang mật khẩu từ 10 ký tự.
+3. Trên máy chủ chạy `van-hanh/che-do-thu.sh tat`. Còn ai để 123456 thì lệnh báo tên và chưa tắt.
+4. Vào **Thiết lập**, **An ninh** gỡ máy không còn dùng. Xem danh sách người dùng, ai được thêm lúc thử mà không còn dùng thì khóa lại.
 
 ## Chủ không vào được app vì mất hết máy
 

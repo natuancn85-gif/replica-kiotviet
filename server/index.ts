@@ -27,7 +27,7 @@ try {
 }
 const db = await moDb({ url: ch.url, thuMuc: ch.thuMuc });
 await khoiTao(db);
-await doiCheDoThu(db, !!ch.mangNha);
+await doiCheDoThu(db, ch.cheDoThu);
 if (!(await db.q('select 1 from nguoi_dung limit 1')).length) {
   // Chỉ bản chạy thử mới tự nạp dữ liệu mẫu. Máy chủ thật không bao giờ tự nạp.
   if (ch.moiTruong === 'thu') await napDuLieuMau(db);
