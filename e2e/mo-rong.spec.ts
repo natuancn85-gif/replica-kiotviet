@@ -481,6 +481,14 @@ test('nhiều bảng giá vẫn chỉ tải danh mục một lần; mất mạng
   await expect(page.locator('[data-tong]')).toHaveText('50.500');
   await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá đại lý xa' });
   await expect(page.locator('[data-tong]')).toHaveText('48.000');
+  // Chưa có bản lưu giá riêng thì không lặng lẽ bán theo giá chung: đổi bảng giá bị báo, tổng giữ nguyên.
+  await page.evaluate(async () => {
+    const kho = await caches.open('sq-du-lieu');
+    for (const k of await kho.keys()) if (decodeURIComponent(k.url).endsWith('/api/ban-luu/gia')) await kho.delete(k);
+  });
+  await page.getByRole('combobox', { name: 'Bảng giá' }).selectOption({ label: 'Giá thợ quen' });
+  await expect(page.getByText(/Không kết nối được máy chủ|mất mạng/i).first()).toBeVisible();
+  await expect(page.locator('[data-tong]')).toHaveText('48.000');
   await context.setOffline(false);
 });
 

@@ -60,8 +60,9 @@ export async function traLoiKhiMatMang(cn: string, method: string, url: string, 
   const dm = async (bg: string | null) => {
     const ds = await doc<HangLuu[]>(cn, DM_HANG);
     if (!bg) return ds;
-    const gia = (await doc<{ id: string; gia: Record<string, number> }[]>(cn, DM_GIA))?.find((b) => b.id === bg)?.gia ?? {};
-    return ds?.map((h) => ({ ...h, gia_ban: gia[h.don_vi_id] ?? h.gia_ban }));
+    // Chưa có bản lưu của bảng giá này thì coi như chưa có danh mục, đừng lặng lẽ bán theo giá chung.
+    const gia = (await doc<{ id: string; gia: Record<string, number> }[]>(cn, DM_GIA))?.find((b) => b.id === bg)?.gia;
+    return gia && ds?.map((h) => ({ ...h, gia_ban: gia[h.don_vi_id] ?? h.gia_ban }));
   };
   if (method === 'GET' && NHO.has(url)) return doc(cn, url);
   if (method === 'GET' && u.pathname === '/api/hang-hoa/tim') {

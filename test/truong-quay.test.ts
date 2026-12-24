@@ -364,12 +364,14 @@ describe('tra mã ở quầy', () => {
       await chu.put(`/api/bang-gia/${id}/gia`, { don_vi_id: h.dv, gia });
       bang.push(id);
     }
+    const trong = (await chu.post('/api/bang-gia', { ten: `Bảng ${khoa()}` })) as { id: string };
     await chu.put(`/api/bang-gia/${bang[2]}`, { ten: `Bảng ngừng ${khoa()}`, hoat_dong: false });
     type Gia = { id: string; gia: Record<string, number> };
     type Hang = { don_vi_id: string; gia_ban: number };
     const rieng = (await thuNgan.get('/api/ban-luu/gia')) as Gia[];
     const goc = (await thuNgan.get('/api/ban-luu/hang')) as Hang[];
     expect(rieng.some((b) => b.id === bang[2])).toBe(false);
+    expect(rieng.find((b) => b.id === trong.id)!.gia).toEqual({});
     for (const id of bang.slice(0, 2)) {
       const gia = rieng.find((b) => b.id === id)!.gia;
       const ghep = goc.map((x) => ({ ...x, gia_ban: gia[x.don_vi_id] ?? x.gia_ban }));
