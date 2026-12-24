@@ -527,6 +527,8 @@ test('mở quầy ở hai thẻ thì mỗi thẻ một giỏ riêng, đóng th�
     await p.locator('.goi-y [role=option]').first().click();
   };
   const ban = async (p: Page) => {
+    // Con trỏ vào ô tìm là lúc quầy bắt đầu nhận phím tắt; bài thử bấm nhanh hơn người, vài phần nghìn giây sau khi giỏ hiện.
+    await expect(p.getByRole('combobox', { name: /^Tìm hàng/ })).toBeFocused();
     await p.keyboard.press('F9');
     await expect(p.getByText(/Đã bán HD\d+/).first()).toBeVisible();
   };
