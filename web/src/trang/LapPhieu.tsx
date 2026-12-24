@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import type { DoiTac, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
 import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
 import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
+import { useGiuTrang } from '../giu-trang.tsx';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { LOAI, TEN_NGUOI } from './ChiTietPhieu.tsx';
@@ -420,13 +421,14 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
     const von = soLieu(d)?.gia_von;
     return n === null || von === undefined ? null : giaTriVon(n, d.quyDoi, von);
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ quan tâm phiếu trống hay không, không cần gắn lại mỗi lần thêm dòng
-  useEffect(() => {
-    if (!ds.length) return;
-    const f = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', f);
-    return () => window.removeEventListener('beforeunload', f);
-  }, [ds.length > 0]);
+  // Phiếu tạm mở ra mà chưa sửa gì thì rời đi không mất gì, nên không hỏi.
+  const dangGo = JSON.stringify([ds, b, ncc?.id]);
+  const lucMo = useRef('');
+  if (san && !lucMo.current) lucMo.current = dangGo;
+  const giu = useGiuTrang(
+    san && !daXong && ds.length > 0 && (!mo || dangGo !== lucMo.current),
+    'Phiếu này chưa được ghi. Rời trang thì những gì vừa nhập sẽ mất. Muốn để làm tiếp sau thì bấm Quay lại, rồi bấm Lưu tạm.',
+  );
 
   const vuaDem = (dv: string) => kiem && datGan((x) => [dv, ...x.filter((k) => k !== dv)].slice(0, 10));
   const them = (h: HangVao & Pick<HangTim, 'trung_ma' | 'lo' | 'gia_von'>) => {
@@ -983,6 +985,7 @@ function Lap({ loai, mo, chep, dat: tuDon, hang, daXong, khiXong }: ThamSoLap) {
         />
       )}
       {chi.hoi}
+      {giu}
       {excel && (
         <KiemExcel
           dong={() => datExcel(false)}

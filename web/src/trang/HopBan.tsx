@@ -8,7 +8,7 @@ import { GIAO_TRONG, type Giao, guiGiaoDat } from '../giao.ts';
 import { Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
 import { type KhoanChon, tinhKhoan } from './dong-phieu.ts';
-import { type DongGio, type DonVi, type Khach, quaConDat } from './gio-hang.ts';
+import { type DongGio, type DonVi, giamDongTay, type Khach, quaConDat } from './gio-hang.ts';
 import { OKhoanPhu } from './KhoanPhu.tsx';
 import { OKhuVuc } from './OChung.tsx';
 import { OGoiHang } from './OGiao.tsx';
@@ -19,7 +19,7 @@ export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) =>
   const [trang, datTrang] = useState(1);
   const [nhom, datNhom] = useState('');
   const { data: ds } = useTai<MaTen[]>('/api/nhom-hang');
-  const { data, loi } = useTai<(HangTim & { tong_so: number; anh_ban: number })[]>(
+  const { data, loi, cu } = useTai<(HangTim & { tong_so: number; anh_ban: number })[]>(
     `/api/hang-hoa/tim?${thamSo({ ban: 1, co: 24, trang, nhom, bang_gia: bangGia })}`,
   );
   const cuoi = Math.max(1, Math.ceil((data?.[0]?.tong_so ?? 0) / 24));
@@ -45,9 +45,10 @@ export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) =>
         </span>
       </div>
       {loi && <p className="loi">{loi}</p>}
-      <div className="o-hang">
+      {/* Vừa đổi bảng giá mà mạng chậm thì giá trên lưới còn là giá của bảng trước: chờ giá mới rồi mới cho bấm. */}
+      <div className={`o-hang ${cu ? 'so-cu' : ''}`}>
         {data?.map((r) => (
-          <button type="button" key={r.don_vi_id} onClick={() => chon(r)}>
+          <button type="button" key={r.don_vi_id} disabled={cu} onClick={() => chon(r)}>
             {r.co_anh && (
               <img
                 src={`/api/hang-hoa/${r.hang_hoa_id}/anh?v=${r.anh_ban}`}
@@ -120,36 +121,39 @@ export function HopGiam({
   );
 }
 
-export function HopGia({ d, dong, luu }: { d: DongGio; dong: () => void; luu: (gia: number, giam: number) => void }) {
-  const [gia, datGia] = useState(d.gia);
-  const [giam, datGiam] = useState(d.giam);
-  const [pt, datPt] = useState(0);
+/** Người bán giảm theo cách nào thì nhớ đúng cách đó: phần trăm và giá bán đi theo số lượng, số tiền cả dòng thì đứng yên. */
+export type GiamDong = Pick<DongGio, 'gia' | 'giam' | 'giamPt' | 'giaBan'>;
+export function HopGia({ d, dong, luu }: { d: DongGio; dong: () => void; luu: (o: GiamDong) => void }) {
+  const [o, dat] = useState<GiamDong>({ gia: d.gia, giam: d.giam, giamPt: d.giamPt, giaBan: d.giaBan });
+  const { gia } = o;
   const tong = tienDong(d.sl, gia);
-  const ban = d.sl ? giaMotDonVi(tong - giam, d.sl) : gia;
+  const giam = giamDongTay({ ...o, sl: d.sl });
+  const ban = Math.min(gia, o.giaBan ?? (d.sl ? giaMotDonVi(tong - giam, d.sl) : gia));
   const ok = giam <= tong;
+  const xong = () => ok && luu({ ...o, giam });
   return (
     <Hop
       ten={d.ten}
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={!ok} onClick={() => luu(gia, giam)}>
+        <button type="button" className="nut chinh" disabled={!ok} onClick={xong}>
           Áp dụng
         </button>
       }
     >
       <O ten="Đơn giá">
-        <OSo gt={gia} toiDa={1e10} doi={datGia} xong={() => ok && luu(gia, giam)} />
+        <OSo gt={gia} toiDa={1e10} doi={(n) => dat({ ...o, gia: n })} xong={xong} />
       </O>
       <div className="luoi2">
         <O ten="Giảm cả dòng (đồng)">
-          <OSo gt={giam} toiDa={tong} doi={(n) => (datGiam(n), datPt(0))} xong={() => ok && luu(gia, giam)} />
+          <OSo gt={giam} toiDa={tong} doi={(n) => dat({ gia, giam: n })} xong={xong} />
         </O>
         <O ten="Hoặc giảm (%)">
-          <OSo gt={pt} le={2} toiDa={100} doi={(n) => (datPt(n), datGiam(phanTram(tong, n)))} xong={() => ok && luu(gia, giam)} />
+          <OSo gt={o.giamPt ?? 0} le={2} toiDa={100} doi={(n) => dat({ gia, giam: 0, ...(n ? { giamPt: n } : {}) })} xong={xong} />
         </O>
       </div>
       <O ten="Hoặc gõ thẳng giá bán sau giảm">
-        <OSo gt={ban} toiDa={gia} doi={(n) => (datGiam(tong - tienDong(d.sl, n)), datPt(0))} xong={() => ok && luu(gia, giam)} />
+        <OSo gt={ban} toiDa={gia} doi={(n) => dat({ gia, giam: 0, giaBan: n })} xong={xong} />
       </O>
       <div className="cap">
         <span>
@@ -159,6 +163,9 @@ export function HopGia({ d, dong, luu }: { d: DongGio; dong: () => void; luu: (g
         <span>Thành tiền</span>
         <b>{vnd(tong - giam)}</b>
       </div>
+      <p className="mo nho" style={{ margin: 0 }}>
+        Giảm theo phần trăm hoặc gõ giá bán thì đổi số lượng, tiền giảm tự tính lại. Giảm cả dòng thì giữ đúng số tiền đã gõ.
+      </p>
       {!ok && <p className="loi">Giảm giá lớn hơn thành tiền</p>}
     </Hop>
   );

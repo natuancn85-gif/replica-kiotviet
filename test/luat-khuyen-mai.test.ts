@@ -151,5 +151,9 @@ describe('phép tính khuyến mại', () => {
       true,
       true,
     ]);
+    // Chương trình cả ngày: máy quầy mở từ hôm trước vẫn giữ danh sách cũ, nên ngày phải so ở đây.
+    const caNgay = { tu_ngay: '2026-12-25', den_ngay: '2026-12-26' };
+    expect(['24T23:59', '25T00:00', '26T23:59', '27T00:00'].map((s) => l(caNgay, `2026-12-${s}`))).toEqual([false, true, true, false]);
+    expect([l({ tu_ngay: '2026-12-25' }, '2026-12-24T09:00'), l({ den_ngay: '2026-12-25' }, '2026-12-26T09:00')]).toEqual([false, false]);
   });
 });

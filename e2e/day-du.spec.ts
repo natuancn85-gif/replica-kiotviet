@@ -2,6 +2,9 @@
 import type { Page } from '@playwright/test';
 import { batIn, chonKhach, daIn, expect, goi, test, them, vao } from './giup.ts';
 
+// Lệnh gửi máy chủ đi qua phần chạy nền của app thì thỉnh thoảng lọt khỏi chỗ giả lập mạng của bài thử.
+test.use({ serviceWorkers: 'block' });
+
 const tim = async (page: Page, ten: string) => {
   await page.getByRole('combobox', { name: /Tìm hàng/ }).fill(ten);
   await page.locator('.goi-y [role=option]').first().click();

@@ -5,7 +5,7 @@ import { khoiTao, taoApp } from '../server/app.ts';
 import { type Db, moDb, nangCap, type Tx, tachLenh } from '../server/db.ts';
 import { doiSoat } from '../server/doi-soat.ts';
 import { taoMatKhau } from '../server/mat-khau.ts';
-import { CAU_HINH, cookie, dung, HUY, khoa, kiemSo, type May, MK, tuMay } from './giup.ts';
+import { CAU_HINH, cookie, dung, HUY, homNay, khoa, kiemSo, type May, MK, tm, tuMay } from './giup.ts';
 import { type Bo, bo, chuanBi, GHI, XEM } from './mau-lenh.ts';
 
 const THU_MUC = new URL('../server/migrations/', import.meta.url);
@@ -23,6 +23,17 @@ describe('lược đồ', () => {
       const l = await chuanBi(b, d);
       await b.chu.thu(l.method, l.url, l.body);
     }
+    // Một hóa đơn có cả khuyến mại lẫn voucher: 2 món 10.000 đ, giảm 10% rồi trừ voucher 1.000 đ.
+    await b.chu.post('/api/khuyen-mai', {
+      ten: 'Giảm 10%',
+      pham_vi: 'hang',
+      hang_hoa_id: b.n.hang.id,
+      muc: 10,
+      tu_ngay: homNay(),
+      den_ngay: homNay(),
+    });
+    await b.chu.post('/api/voucher', { so_luong: 1, giam: 1000, den_ngay: homNay(), ma: 'THUSO' });
+    await b.chu.post('/api/ban-hang', { khoa_lap: khoa(), khach_id: null, giam_gia: 1000, voucher: 'THUSO', dong: [{ don_vi_id: b.n.hang.dv, so_luong: 2, don_gia: 10_000, giam_gia: 2000 }], thanh_toan: tm(17_000) }); // biome-ignore format: gọn
   });
   afterAll(() => m.don());
 
@@ -96,7 +107,27 @@ describe('lược đồ', () => {
     expect(r.map((x) => x.cot).filter((c) => !DUOC_AM[c])).toEqual([]);
   });
 
-  const SO = ['chung_tu', 'chung_tu_dong', 'the_kho', 'the_lo', 'so_no', 'so_diem', 'phieu_quy', 'nhat_ky', 'tien_ve', 'khop_tien'];
+  const SO = ['chung_tu', 'chung_tu_dong', 'chung_tu_tp', 'chung_tu_khuyen_mai', 'chung_tu_voucher', 'gop_don', 'the_kho', 'the_lo', 'so_no', 'so_diem', 'phieu_quy', 'nhat_ky', 'tien_ve', 'khop_tien']; // biome-ignore format: gọn
+  /** Bảng nối tới sổ mà vẫn sửa, xóa được, và vì sao. */
+  const KHONG_LA_SO: Record<string, string> = {
+    canh_bao_da_xem: 'mỗi người tự đánh dấu cảnh báo đã xem',
+    danh_dau_sao: 'dấu sao mỗi người tự đánh',
+    giao_hang: 'trạng thái giao đổi theo đường đi, mỗi lần đổi có nhật ký; tiền giao nằm ở sổ nợ và sổ quỹ',
+    hoa_don_dien_tu: 'số hóa đơn điện tử gõ nhầm thì sửa được, có nhật ký',
+    sua_chua: 'phiếu sửa chữa còn làm dở; tiền thu nằm ở sổ quỹ',
+    tin_zalo: 'hàng chờ gửi tin cho khách',
+    voucher: 'còn dùng được hay không; lần dùng nào giảm bao nhiêu nằm ở chung_tu_voucher',
+  };
+  it('3.18 bảng nào nối tới sổ thì cũng phải là sổ, nếu không thì ghi rõ vì sao', async () => {
+    const r = await m.db.q<{ bang: string }>(
+      `select distinct conrelid::regclass::text as bang from pg_constraint where contype = 'f' and confrelid = any (select x::regclass from unnest($1::text[]) x) order by 1`,
+      [SO],
+    );
+    const bang = r.map((x) => x.bang);
+    expect(bang.filter((x) => !SO.includes(x) && !KHONG_LA_SO[x])).toEqual([]);
+    // Bảng miễn mà không còn nối tới sổ, hoặc đã thành sổ, thì bỏ khỏi danh sách miễn.
+    expect(Object.keys(KHONG_LA_SO).filter((x) => !bang.includes(x) || SO.includes(x))).toEqual([]);
+  });
   /** Cột của chứng từ đã chốt được đổi sau đó, và vì sao. */
   const DOI_DUOC: Record<string, string> = {
     'chung_tu.trang_thai': 'hủy, nhận hàng, đơn đặt giao dần',
@@ -134,7 +165,13 @@ describe('lược đồ', () => {
   /** Một giá trị chắc chắn khác giá trị đang có của cột. */
   const khac = (c: string, k: string) => KIEU.find(([r]) => r.test(k))![1](c);
   it.each(SO)('3.18 sổ %s: cơ sở dữ liệu tự chặn sửa từng cột, xóa, xóa sạch', async (bang) => {
-    const dk = bang === 'chung_tu' ? `where trang_thai = 'hoan_thanh'` : bang === 'chung_tu_dong' ? `where chung_tu_id in (select id from chung_tu where trang_thai = 'hoan_thanh')` : ''; // biome-ignore format: gọn
+    const xong = `select id from chung_tu where trang_thai = 'hoan_thanh'`;
+    const DK: Record<string, string> = {
+      chung_tu: `where trang_thai = 'hoan_thanh'`,
+      chung_tu_dong: `where chung_tu_id in (${xong})`,
+      chung_tu_tp: `where dong_id in (select id from chung_tu_dong where chung_tu_id in (${xong}))`,
+    };
+    const dk = DK[bang] ?? '';
     const khoa1 = (await m.db.q<{ k: string }>(`select a.attname as k from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0] where i.indrelid = $1::regclass and i.indisprimary`, [bang]))[0]!.k; // biome-ignore format: gọn
     const [d] = await m.db.q(`select * from ${bang} ${dk} limit 1`);
     expect(d, 'phải có dòng thật để thử').toBeTruthy();
@@ -152,7 +189,7 @@ describe('lược đồ', () => {
       await chan(`update ${bang} set ${c} = ${moi} where ${khoa1} = $1`);
       thu++;
     }
-    expect(thu).toBeGreaterThan(3);
+    expect(thu).toBeGreaterThanOrEqual(Math.min(4, cot.length));
   });
   it('2.4 hóa đơn đã chốt không đưa về tạm, đã hủy không mở lại, kể cả khi sửa thẳng trong cơ sở dữ liệu', async () => {
     const [h] = await m.db.q(`select id from chung_tu where loai = 'HD' and trang_thai = 'hoan_thanh' limit 1`);
@@ -191,6 +228,22 @@ describe('lược đồ', () => {
       const truoc = await dem();
       await expect(m.db.tx(viec)).rejects.toMatchObject({ code: 'P0S03' });
       expect(await dem()).toEqual(truoc);
+    });
+    it('chứng từ đã ghi thì không thêm được dòng hàng, thành phần, khuyến mại, voucher, kể cả dòng 0 đồng; phiếu tạm thì vẫn sửa, xóa được', async () => {
+      const tp = (t: Tx, dong: string) => t.q('insert into chung_tu_tp (dong_id, hang_hoa_id, so_luong, gia_tri) values ($1, $2, 1, 0)', [dong, b.n.hang.id]); // biome-ignore format: gọn
+      for (const tt of ['hoan_thanh', 'huy']) {
+        const [d] = await m.db.q(`select d.id, d.chung_tu_id as ct from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id where c.trang_thai = $1 limit 1`, [tt]); // biome-ignore format: gọn
+        await expect(dongHang(m.db, d!.ct as string, 0), tt).rejects.toMatchObject({ code: 'P0S02' });
+        await expect(tp(m.db, d!.id as string), tt).rejects.toMatchObject({ code: 'P0S02' });
+        for (const [bang, sang] of [['chung_tu_khuyen_mai', 'khuyen_mai'], ['chung_tu_voucher', 'voucher']]) // biome-ignore format: gọn
+          await expect(m.db.q(`insert into ${bang} (chung_tu_id, ${sang}_id, giam) select $1, id, 0 from ${sang} limit 1`, [d!.ct]), `${bang} ${tt}`).rejects.toMatchObject({ code: 'P0S02' }); // biome-ignore format: gọn
+      }
+      const id = await m.db.tx((t) => chung(t, { trang_thai: 'tam', tien_hang: 0, tong: 0, da_tra: 0 }));
+      await dongHang(m.db, id, 0);
+      const [d] = await m.db.q('select id from chung_tu_dong where chung_tu_id = $1', [id]);
+      await tp(m.db, d!.id as string);
+      await m.db.q('delete from chung_tu where id = $1', [id]);
+      expect(await m.db.q('select 1 from chung_tu_tp where dong_id = $1', [d!.id])).toEqual([]);
     });
     it('ghi đúng thì nhận', async () => {
       await m.db.tx(async (t) => {

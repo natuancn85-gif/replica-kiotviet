@@ -126,6 +126,9 @@ export function mauIn(
         : '';
   const goi = p.giao ?? p.giao_dat;
   const noiGiao = p.giao ?? (p.giao_dat && diaChiDu(p.giao_dat) ? p.giao_dat : null);
+  const thieu = p.loai !== 'HD' || p.trang_thai === 'huy' ? 0 : o.tamTinh ? tong - tru_coc : tong - da_tra;
+  // In lại hóa đơn cũ mà khách đã trả bớt nợ: mã QR không đòi quá số khách còn nợ, và dòng Còn nợ nói rõ là số lúc mua.
+  const conDoi = o.tamTinh || p.doi_tac_no == null ? thieu : Math.min(thieu, Math.max(0, p.doi_tac_no));
   const cong = !tien
     ? ''
     : `<table class="cong">
@@ -134,7 +137,7 @@ export function mauIn(
     ${thuThem.length ? thuThem.map((k) => hang(an(k.ten), vnd(k.so_tien))).join('') : phuPhi}
     ${hang(p.loai === 'HD' ? 'Khách phải trả' : 'Tổng cộng', vnd(p.tong), true)}
     ${p.tru_coc ? hang('Đã trừ tiền cọc', vnd(p.tru_coc)) : ''}
-    ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (khach_dua + tru_coc > da_tra ? hang('Tiền thừa', vnd(khach_dua + tru_coc - da_tra)) : '') + (tong > da_tra ? hang('Còn nợ', vnd(tong - da_tra)) : '') : ''}
+    ${p.loai === 'HD' && !o.tamTinh ? hang('Khách đưa', vnd(p.khach_dua)) + (khach_dua + tru_coc > da_tra ? hang('Tiền thừa', vnd(khach_dua + tru_coc - da_tra)) : '') + (tong > da_tra ? hang(conDoi < thieu ? 'Còn nợ lúc mua' : 'Còn nợ', vnd(tong - da_tra)) : '') : ''}
     ${p.tru_no ? hang('Trừ vào nợ', vnd(p.tru_no)) : ''}
     ${p.loai === 'DH' ? hang('Đã đặt cọc', vnd(p.da_tra)) : !['HD', 'DN', 'BG'].includes(p.loai) ? hang('Đã thanh toán', vnd(p.da_tra)) : ''}
     ${co('no') && p.doi_tac_no ? hang('Tổng nợ hiện tại', vnd(p.doi_tac_no)) : ''}${co('diem') && p.doi_tac_diem ? hang('Điểm tích lũy', vnd(p.doi_tac_diem)) : ''}
@@ -152,7 +155,6 @@ export function mauIn(
       : `<br><span class="nho">${d.theo_doi === 'serial' ? 'Serial' : 'Lô'}: ${d.lo.map((l, _, ds) => `${an(l.so_lo)}${l.han_dung ? ` hạn ${ngay(l.han_dung)}` : ''}${ds.length > 1 && d.theo_doi !== 'serial' ? ` (${soLe(l.so_luong)})` : ''}`).join(', ')}</span>`;
   const ghi = (d: DongIn) =>
     `${d.qua_km_id ? '<br><span class="nho">Hàng tặng</span>' : ''}${d.thanh_phan ? `<br><span class="nho">${p.loai === 'SX' ? 'Dùng' : 'Gồm'}: ${d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${an(x.ten)}`).join(', ')}</span>` : ''}${lo(d)}${co('bao_hanh') && p.loai === 'HD' && d.bao_hanh ? `<br><span class="nho">Bảo hành ${d.bao_hanh} tháng</span>` : ''}${co('ghi_chu') && d.ghi_chu ? `<br><i class="nho">${an(d.ghi_chu)}</i>` : ''}`;
-  const thieu = p.loai !== 'HD' || p.trang_thai === 'huy' ? 0 : o.tamTinh ? tong - tru_coc : tong - da_tra;
   // Giấy to thì kẻ cột, giấy cuộn thì xếp hai tầng.
   const bang = to
     ? `<table class="h ke"><tr><th>STT</th>${co('ma_hang') ? '<th>Mã hàng</th>' : ''}<th>Tên hàng</th><th>ĐVT</th>${p.loai === 'KK' ? '<th class="p">Trên sổ</th>' : ''}<th class="p">SL</th>${tien && co('don_gia') ? '<th class="p">Đơn giá</th>' : ''}${tien && co('giam_gia') ? '<th class="p">Giảm</th>' : ''}${tien ? '<th class="p">Thành tiền</th>' : ''}</tr>
@@ -181,7 +183,7 @@ export function mauIn(
         : ''
     }
     ${bang}${cong}${p.khuyen_mai ? `<p>Khuyến mại: ${an(p.khuyen_mai)}</p>` : ''}${co('ghi_chu') && p.ghi_chu ? `<p>Ghi chú: ${an(p.ghi_chu)}</p>` : ''}
-    ${tl.in_qr && o.tk && thieu > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, thieu, `Thanh toan ${o.maQr ?? p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(thieu)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
+    ${tl.in_qr && o.tk && conDoi > 0 ? `<div class="g"><div class="qr">${qrChuyen(o.tk, conDoi, `Thanh toan ${o.maQr ?? p.ma}`)}</div><p class="nho">Quét mã để chuyển ${vnd(conDoi)} đ<br>${an(o.tk.so_tai_khoan)} ${an(o.tk.chu_tai_khoan || o.tk.ten)}</p></div>` : ''}
     ${co('chu_ky') ? `<div class="ky"><span>${ncc ? 'Người giao' : 'Khách hàng'}<br><i class="nho">Ký, ghi rõ họ tên</i></span><span>Người lập phiếu<br><i class="nho">Ký, ghi rõ họ tên</i></span></div>` : ''}
     ${m.cuoi || p.loai === 'HD' ? `<p class="g cach">${nhieuDong(m.cuoi || tl.loi_cam_on)}</p>` : ''}${co('ma_vach') && !o.tamTinh && /^[\x21-\x7e]+$/.test(p.ma) ? `<div class="mv">${svgMaVach(p.ma)}</div>` : ''}
   </body></html>`;

@@ -58,6 +58,10 @@ export const test = goc.extend<{ sach: void }>({
       page.on('pageerror', (e) => loi.push(e.message));
       page.on('console', (m) => m.type() === 'error' && !/status of (40[01349]|502)|ERR_INTERNET_DISCONNECTED/.test(m.text()) && loi.push(m.text()));
       page.on('response', (r) => r.status() >= 500 && !r.headers()['x-gia-lap'] && loi.push(`${r.status()} ${r.url()}`));
+      // Trình duyệt không màn hình không in ra gì, nhưng lệnh in vẫn dừng trang một nhịp: bài thử bấm đúng lúc đó là cú bấm bị bỏ rơi.
+      await page.addInitScript(() => {
+        if (window.top !== window) window.print = () => undefined;
+      });
       const chot = DO_PHU ? await doPhu(page) : undefined;
       await dung();
       await chot?.();

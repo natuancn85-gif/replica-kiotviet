@@ -58,6 +58,12 @@ const kiemTong = (h: HangLo, sl: bigint, ds: { so_luong: number }[]) => {
     throw sai(`${h.ten_hang}: số lượng theo ${goiTen(h)} chưa bằng số lượng của dòng (${so(sl)})`);
 };
 
+/** Lô người dùng chỉ rõ: đủ số lượng của dòng, mỗi lô kê một lần. Kê hai lần thì xét từng lần đều thấy còn đủ, cộng lại mới biết là quá. */
+const kiemChon = (h: HangLo, sl: bigint, ds: LoXuat[]) => {
+  kiemTong(h, sl, ds);
+  if (new Set(ds.map((d) => d.id)).size !== ds.length) throw sai(`${h.ten_hang}: có ${goiTen(h)} bị chọn hai lần`);
+};
+
 /**
  * Lấy hàng ra khỏi lô. Không chọn lô thì tự lấy lô gần hết hạn trước.
  * ban: không tự lấy lô đã hết hạn. ban_mem: bán lúc mất mạng, hàng đã giao nên luôn nhận. xuat: xuất hủy, trả nhập, kiểm kho, lấy cả lô hết hạn.
@@ -65,7 +71,7 @@ const kiemTong = (h: HangLo, sl: bigint, ds: { so_luong: number }[]) => {
 export async function xuatLo(t: Tx, o: Cho, h: HangLo, sl: bigint, chon: LoXuat[] | null | undefined, cach: 'ban' | 'ban_mem' | 'xuat') {
   if (h.theo_doi === 'khong' || sl <= 0n) return;
   if (chon?.length) {
-    kiemTong(h, sl, chon);
+    kiemChon(h, sl, chon);
     const cua = new Set(
       (
         await t.q<{ id: string }>('select id from lo_hang where hang_hoa_id = $1 and id = any($2::uuid[])', [h.hang_hoa_id, chon.map((c) => c.id)])
@@ -147,7 +153,7 @@ export async function traLo(t: Tx, o: Cho, h: HangLo, goc: string, sl: bigint, c
   const lo = await loCuaDong(t, goc, h.hang_hoa_id, dau);
   const con = new Map(lo.map((l) => [l.lo_id, docThapPhan(l.con, 3)]));
   if (chon?.length) {
-    kiemTong(h, sl, chon);
+    kiemChon(h, sl, chon);
     for (const c of chon) {
       if ((con.get(c.id) ?? 0n) < nghin(c.so_luong)) throw sai(`${h.ten_hang}: ${goiTen(h)} đã chọn không có trong phiếu gốc hoặc đã trả rồi`);
       await congLo(t, o, c.id, dau === -1 ? nghin(c.so_luong) : -nghin(c.so_luong));

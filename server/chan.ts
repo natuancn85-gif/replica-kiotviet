@@ -1,16 +1,22 @@
 // Giới hạn tần suất, đo thời gian phản hồi, mã yêu cầu. Đếm trong bộ nhớ vì app chạy một tiến trình.
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { matchedRoutes } from 'hono/route';
 import { ghiMay } from './ghi-may.ts';
 import { bamMa, maNgan } from './mat-khau.ts';
 import type { Bien } from './ngu-canh.ts';
 
 export class BoDem {
   private o = new Map<string, { so: number; den: number }>();
+  private donLuc = 0;
   constructor(private phut = 60_000) {}
   /** Trả về số giây phải chờ, 0 là được qua. */
   them(khoa: string, toiDa: number, nay = Date.now()): number {
-    if (this.o.size > 50_000) for (const [k, v] of this.o) if (v.den <= nay) this.o.delete(k);
+    // Dọn khóa hết hạn phải duyệt cả bảng, nên nhiều khóa tới mấy cũng chỉ dọn mỗi giây một lần.
+    if (this.o.size > 50_000 && nay >= this.donLuc) {
+      this.donLuc = nay + 1000;
+      for (const [k, v] of this.o) if (v.den <= nay) this.o.delete(k);
+    }
     const x = this.o.get(khoa);
     if (!x || x.den <= nay) {
       this.o.set(khoa, { so: 1, den: nay + this.phut });
@@ -130,6 +136,14 @@ export class DoLuong {
     ].filter(Boolean);
   }
 }
+/**
+ * Tên lệnh như đã khai trong app, ví dụ GET /api/chung-tu/:id. Mọi địa chỉ app không có thì gộp chung một dòng.
+ * Lớp chặn chung khai bằng dấu *, nên chỉ khớp lớp chặn nghĩa là app không có lệnh này.
+ */
+const tenLenh = (c: Context) => {
+  const r = matchedRoutes(c).find((x) => !x.path.includes('*'));
+  return r && c.res.status !== 404 ? `${c.req.method} ${r.path}` : 'không có';
+};
 export function doYeuCau(d: DoLuong): MiddlewareHandler<Bien> {
   return async (c, next) => {
     const ma = maNgan(10);
@@ -140,7 +154,7 @@ export function doYeuCau(d: DoLuong): MiddlewareHandler<Bien> {
     if (!c.req.path.startsWith('/api/')) return;
     const ms = performance.now() - dau;
     const duong = `${c.req.method} ${c.req.path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id')}`;
-    d.ghi(c.res.status === 404 ? 'không có' : duong, ms, c.res.status >= 500);
+    d.ghi(tenLenh(c), ms, c.res.status >= 500);
     ghiMay(c.res.status >= 500 ? 'loi' : 'tin', 'yeu_cau', { ma, duong, trang_thai: c.res.status, ms: Math.round(ms), nguoi: c.get('ctx')?.nd.id });
   };
 }

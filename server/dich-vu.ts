@@ -38,7 +38,7 @@ async function ghiDichVu(t: Tx, x: NguCanh, b: z.infer<typeof zDichVu>) {
   if (cu) return cu;
   const conNo = b.tong - b.da_tra;
   if (conNo < 0) throw sai('Số tiền thanh toán lớn hơn số cần thanh toán');
-  const ncc = b.doi_tuong === 'ncc' ? await kiemDoiTac(t, x, b.nguoi_id, 'ncc') : null;
+  const ncc = b.doi_tuong === 'ncc' ? await kiemDoiTac(t, x, b.nguoi_id, 'ncc', true) : null;
   if (conNo > 0 && !ncc) throw sai('Chưa trả đủ thì phải chọn nhà cung cấp để ghi nợ');
   if (b.doi_tuong === 'khac' && b.nguoi_id && !co(x, 'quy.lap')) throw new Loi(403, 'Bạn không có quyền dùng danh bạ người nộp, nhận. Hãy gõ tên');
   const nguoi = ncc ? { ten: ncc.ten, nguoiNop: null } : await kiemNguoi(t, x, b);

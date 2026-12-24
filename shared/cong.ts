@@ -49,7 +49,8 @@ export function tinhCong(
   const r = ra ? gan(ra, cuoi) : cuoi;
   const muon = v - dau;
   const som = cuoi - r;
-  const them = r - cuoi;
+  // Vào sau giờ hết ca thì làm thêm tính từ lúc vào, không tính quãng chưa có mặt.
+  const them = r - Math.max(cuoi, v);
   return {
     cong,
     phut_lam: Math.max(0, Math.min(r, cuoi) - Math.max(v, dau)),

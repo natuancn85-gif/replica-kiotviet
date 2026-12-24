@@ -5,6 +5,11 @@ import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
 import { body, Loc, locNgay, zId } from './chung.ts';
 
+/** Bảng kê từng hóa đơn hiện và xuất tối đa chừng này dòng. Quá thì phải nói ra, không để người nộp thuế tưởng là đã đủ. */
+const TRAN = 20_000;
+/** Đọc dư một dòng để biết còn nữa hay không. */
+const DOC_DU = TRAN + 1;
+
 export function routeThue(app: Hono<Bien>) {
   /** Mỗi dòng: một chứng từ, một thuế suất. Hủy thì trừ lại ở ngày hủy, giống báo cáo bán hàng nên tổng luôn khớp doanh thu. */
   app.get('/api/thue/bang-ke', async (c) => {
@@ -18,7 +23,7 @@ export function routeThue(app: Hono<Bien>) {
     const dong = await x.db.q(
       `select c.id, c.ma, c.loai, c.trang_thai, v.luc, v.luc = c.huy_luc as la_huy, v.thue as thue_suat, d.ten as khach, d.ma_so_thue, e.ky_hieu, e.so, e.ngay::text as ngay_hd, ${TIEN}
          from v_ban_hang v join chung_tu c on c.id = v.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id left join hoa_don_dien_tu e on e.chung_tu_id = c.id
-         ${l.sql} group by c.id, v.luc, v.thue, d.id, e.chung_tu_id order by v.luc, c.ma, v.thue limit 20000`,
+         ${l.sql} group by c.id, v.luc, v.thue, d.id, e.chung_tu_id order by v.luc, c.ma, v.thue limit ${DOC_DU}`,
       l.ts,
     );
     const theo = await x.db.q(`select v.thue as thue_suat, ${TIEN} from v_ban_hang v ${l.sql} group by 1 order by 1`, l.ts);
@@ -26,18 +31,19 @@ export function routeThue(app: Hono<Bien>) {
       `select coalesce(sum(v.doanh_thu), 0)::bigint as tong, coalesce(sum(v.tien_thue), 0)::bigint as thue, coalesce(sum(v.doanh_thu) - sum(v.tien_thue), 0)::bigint as chua_thue from v_ban_hang v ${l.sql}`,
       l.ts,
     );
-    return c.json({ dong, theo_thue_suat: theo, tong: t });
+    return c.json({ dong: dong.slice(0, TRAN), con_nua: dong.length > TRAN, theo_thue_suat: theo, tong: t });
   });
 
-  /** Hóa đơn điện tử đã phát hành mà sau đó khách trả hàng hoặc hóa đơn bị hủy: phải lập hóa đơn điều chỉnh, ghi kèm số hóa đơn gốc. */
+  /** Hóa đơn điện tử đã phát hành mà sau đó khách trả hàng hoặc hóa đơn bị hủy: phải lập hóa đơn điều chỉnh, ghi kèm số hóa đơn gốc.
+   * Phiếu trả đã lập hóa đơn điều chỉnh rồi lại bị hủy cũng vậy: hóa đơn điều chỉnh đó đang trừ thuế của một lần trả không còn nữa. */
   app.get('/api/thue/dieu-chinh', async (c) => {
     const x = c.get('ctx');
     can(x, 'bao_cao.xem');
     return c.json(
       await x.db.q(
-        `select t.id, t.ma, t.loai, case when t.loai = 'TH' then t.thoi_gian else t.huy_luc end as thoi_gian, h.ma as ma_goc, e.ky_hieu as ky_hieu_goc, e.so as so_goc, e.ngay::text as ngay_goc, d.ten as khach, t.tien_hang as tong, t.tien_thue as thue, m.ky_hieu, m.so, m.ngay::text as ngay_hd
+        `select t.id, t.ma, t.loai, t.trang_thai, case when t.trang_thai = 'huy' then t.huy_luc else t.thoi_gian end as thoi_gian, h.ma as ma_goc, e.ky_hieu as ky_hieu_goc, e.so as so_goc, e.ngay::text as ngay_goc, d.ten as khach, t.tien_hang as tong, t.tien_thue as thue, m.ky_hieu, m.so, m.ngay::text as ngay_hd
           from chung_tu t join chung_tu h on h.id = case when t.loai = 'TH' then t.goc_id else t.id end join hoa_don_dien_tu e on e.chung_tu_id = h.id left join hoa_don_dien_tu m on m.chung_tu_id = t.id and t.loai = 'TH' left join doi_tac d on d.id = t.doi_tac_id
-         where t.chi_nhanh_id = $1 and ((t.loai = 'TH' and t.trang_thai = 'hoan_thanh') or (t.loai = 'HD' and t.trang_thai = 'huy')) order by 4 desc limit 1000`,
+         where t.chi_nhanh_id = $1 and ((t.loai = 'TH' and (t.trang_thai = 'hoan_thanh' or m.so is not null)) or (t.loai = 'HD' and t.trang_thai = 'huy')) order by 5 desc limit 1000`,
         [x.cn],
       ),
     );

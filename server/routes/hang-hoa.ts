@@ -9,7 +9,7 @@ import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
-import { body, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
+import { body, ghepVuaDoi, Loc, locNgay, sapXep, trang, tuTim, zId, zVuaDoi } from './chung.ts';
 
 const chu = z.string().trim().max(300).default('');
 const maVach = z
@@ -105,6 +105,26 @@ export const zHang = z.object({
     .default([]),
 });
 type Hang = z.infer<typeof zHang>;
+
+/** Món hàng đang ghi trong sổ, đúng dạng biểu mẫu gửi lên. Không kèm giá riêng ở các bảng giá: không gửi thì giá riêng giữ nguyên. */
+async function hangDangGhi(t: Tx, id: string): Promise<Partial<Hang>> {
+  const [h] = await t.q<Partial<Hang>>(
+    `select h.ma, h.ten, h.loai, h.nhom_id, h.thuong_hieu, h.vi_tri, h.mo_ta, h.ton_min::float8 as ton_min, h.ton_max::float8 as ton_max, h.theo_doi, h.san_xuat,
+       h.bao_hanh, h.bao_tri, h.thue, h.anh, h.anh_phu, h.trong_luong::float8 as trong_luong, h.ban_truc_tiep, h.tich_diem, h.mau_ghi_chu, h.thuoc_tinh, h.chi_nhanh_ids,
+       h.cung_loai, d.ten as don_vi, d.gia_ban, d.ma_vach, d.ban_truc_tiep as goc_truc_tiep
+     from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc where h.id = $1`,
+    [id],
+  );
+  return {
+    ...h,
+    gia_bang: undefined,
+    don_vi_phu: await t.q(
+      'select id, ten, quy_doi::float8 as quy_doi, gia_ban, ma_vach, ban_truc_tiep from don_vi_tinh where hang_hoa_id = $1 and not la_goc and hoat_dong order by quy_doi',
+      [id],
+    ),
+    thanh_phan: await t.q('select thanh_phan_id as hang_hoa_id, so_luong::float8 as so_luong from thanh_phan where hang_hoa_id = $1', [id]),
+  };
+}
 
 /** Đặt giá riêng của một đơn vị ở các bảng giá. Chỉ ghi chỗ khác giá đang có, nên người không được sửa giá vẫn sửa được phần khác của hàng. */
 async function ghiGiaBang(t: Tx, c: NguCanh, ten: string, donVi: string, gia: z.infer<typeof zGiaBang>) {
@@ -924,13 +944,13 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.sua');
     const id = zId.parse(c.req.param('id'));
-    const b = await body(c, zHang);
+    const gui = await body(c, zHang.extend({ vua_doi: zVuaDoi }));
     await motLan(x, async (t) => {
-      const [cu] = await t.q(
-        'select h.*, d.gia_ban from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc where h.id = $1 for update of h',
-        [id],
-      );
+      // Khóa trước rồi mới đọc, để giá đọc được là giá người sửa trước vừa ghi xong.
+      await t.q('select 1 from hang_hoa where id = $1 for update', [id]);
+      const [cu] = await t.q('select h.*, d.gia_ban from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc where h.id = $1', [id]);
       if (!cu) throw new Loi(404, 'Không thấy hàng này');
+      const b = ghepVuaDoi(gui, await hangDangGhi(t, id));
       if (cu.loai !== b.loai) await soatDangDung(t, id);
       if (
         cu.theo_doi !== b.theo_doi &&

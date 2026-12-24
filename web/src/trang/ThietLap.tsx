@@ -421,6 +421,11 @@ function TaiKhoan() {
             </p>
           )}
           {b.id && <Tich ten="Đang dùng" co={b.hoat_dong} doi={(v) => dat({ ...b, hoat_dong: v })} />}
+          {b.id && !b.hoat_dong && (
+            <p className="mo" style={{ margin: 0 }}>
+              Ngừng rồi thì không thu, không chi, không chuyển quỹ qua tài khoản này được nữa. Trong sổ còn tiền thì hãy chuyển quỹ đi trước.
+            </p>
+          )}
         </Hop>
       )}
       {xoa && (

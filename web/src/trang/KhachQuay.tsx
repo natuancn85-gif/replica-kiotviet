@@ -8,8 +8,8 @@ import { DongYZalo } from './Zalo.tsx';
 
 /** Khách còn khoản nợ cũ hơn số ngày đặt trong Thiết lập. Chỉ báo, không chặn bán. */
 function NoQuaHan({ id }: { id: string }) {
-  const { data } = useTai<{ ngay: number; tien?: number }>(`/api/ban-hang/no-qua-han/${id}`);
-  if (!data?.ngay) return null;
+  const { data, cu } = useTai<{ ngay: number; tien?: number }>(`/api/ban-hang/no-qua-han/${id}`);
+  if (cu || !data?.ngay) return null;
   return (
     <p className="the vang" role="status" style={{ whiteSpace: 'normal', margin: 0 }}>
       Khách nợ quá hạn, lâu nhất đã {data.ngay} ngày{data.tien !== undefined && `. Phần quá hạn ${vnd(data.tien)} đ`}

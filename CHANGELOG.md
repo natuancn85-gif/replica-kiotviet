@@ -2,6 +2,51 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.6.7 (chưa phát hành)
+
+Rà lại toàn bộ mã, sửa các chỗ tính sai và các chỗ dễ mất việc đang làm. Có thay đổi cơ sở dữ liệu (0021): chỉ thêm chốt chặn, không sửa số liệu cũ.
+
+**Quầy bán hàng khi mạng chậm**
+
+- Bấm Thanh toán rồi quét luôn hàng của khách sau thì món đó không còn bị mất: app mở hóa đơn kế tiếp và đưa món vào đó. Hóa đơn đang ghi thì khóa lại cho tới khi ghi xong. Ghi không được thì app nói rõ hóa đơn nào.
+- Bấm Thanh toán lúc giá của bảng giá vừa chọn hay khuyến mại chưa về: app đợi cho đủ số. Tiền không đổi thì app tự ghi tiếp, tiền đổi thì báo số mới để người bán xem lại. Mã vừa quét chưa hiện trong giỏ thì app bảo đợi, không ghi hóa đơn thiếu món.
+- Đổi bảng giá đúng lúc mất mạng: vẫn bán được theo giá lưu trên máy, có mạng lại thì app tự lấy giá mới nhất và báo.
+- Còn sóng mà máy chủ không trả lời quá 20 giây thì coi như mất mạng: hóa đơn giữ trên máy rồi tự gửi, không ghi hai lần. Trước đây màn hình đứng mãi ở Đang ghi hóa đơn.
+
+**Giá và khuyến mại ở quầy**
+
+- Quầy mở qua nửa đêm: chương trình hết hạn hôm qua không còn trừ tiền của hóa đơn hôm nay, chương trình bắt đầu hôm nay thì có ngay.
+- Bỏ khách ra khỏi hóa đơn thì giá quay về bảng giá trước khi chọn khách. Trước đây giá riêng của nhóm khách vẫn nằm lại cho khách lẻ.
+- Đổi qua lại các bảng giá thật nhanh: giá trong giỏ luôn là giá của bảng đang chọn.
+- Giảm theo phần trăm hoặc gõ thẳng giá bán thì đổi số lượng, đơn giá là tiền giảm tự tính lại. Gõ số tiền giảm của cả dòng thì giữ đúng số đã gõ.
+- Cửa hàng đổi giá lúc món đang nằm trong giỏ: dòng đó hiện nút "Giá bán nay là" để bấm lấy giá mới. Người không có quyền sửa giá được báo rõ hàng nào đổi giá.
+- Không tải được danh sách khuyến mại thì app báo và có nút Tải lại.
+- Đang bán nửa cân mà bấm nút Bớt thì giữ nửa cân, không nhảy lên một cân.
+
+**Không mất việc đang làm**
+
+- Đang lập phiếu dở mà bấm sang trang khác, đổi chi nhánh hay đăng xuất thì app hỏi trước.
+- Hai người cùng sửa một món hàng hoặc một khách: app chỉ ghi ô mỗi người vừa đổi, nên người lưu sau không đè giá bán, hạn mức nợ người trước vừa sửa.
+- Còn hóa đơn bán lúc mất mạng chưa gửi thì chưa cho đăng xuất, ở màn nào cũng vậy. Lúc kết ca app nhắc trước. Hóa đơn chờ gửi nằm ở chi nhánh khác cũng được nhắc.
+
+**Tính đúng hơn**
+
+- Chấm công vào sau giờ hết ca: làm thêm tính từ lúc vào, không tính quãng chưa có mặt.
+- Hóa đơn bán lúc mất mạng xét khuyến mại, voucher, ngày sinh của khách theo lúc bán, không theo lúc gửi lên.
+- Phiếu trả nhà cung cấp ghi kèm phần thuế của hàng trả lại. Tiền không đổi.
+- In lại hóa đơn cũ mà khách đã trả bớt nợ: mã QR chỉ đòi đúng số khách còn nợ, dòng Còn nợ ghi rõ là số lúc mua.
+- Báo cáo cuối ngày đang lọc theo bảng giá thì không đặt cạnh quỹ đầu kỳ và tồn quỹ của cả ngày.
+- Bảng kê thuế quá 20.000 dòng thì báo rõ là mới hiện một phần. Phiếu trả đã lập hóa đơn điều chỉnh rồi bị hủy vẫn nằm trong danh sách phải lập lại.
+- Đối soát hằng ngày xem thêm ba mục: điểm của khách, số lượng đã trả, tiền hàng đã trả.
+
+**Chặn ghi nhầm**
+
+- Tài khoản quỹ đã ngừng dùng thì không nhận khoản thu, chi mới. Hủy hay sửa phiếu cũ thì tiền vẫn về đúng tài khoản đó.
+- Khách, nhà cung cấp, bên giao đã ngừng giao dịch thì không lập phiếu mới được. Trả hàng, thu nợ, sửa phiếu cũ vẫn làm được.
+- Một phiếu trả không kê hai lần cùng một số serial. Phiếu sửa chữa chỉ chọn được thợ đang làm ở chi nhánh. Chấm công chỉ theo ca của chi nhánh mình.
+- Nút Bỏ lọc ở Sổ quỹ xóa cả các ô ở phần Tìm theo từng ô.
+- Cơ sở dữ liệu tự chặn việc thêm, sửa, xóa dòng hàng, thành phần, khuyến mại và voucher của chứng từ đã ghi, kể cả khi mã chương trình có lỗi.
+
 ## 1.6.6 (chưa phát hành)
 
 Bốn cách tính chủ cửa hàng đã chọn. Có thay đổi cơ sở dữ liệu (0020): thêm một cột trống, không sửa số liệu cũ.

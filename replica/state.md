@@ -63,6 +63,18 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D46: 24/12 chủ dự án chọn: tiền nhờ thu hộ không tính vào hạn mức nợ. ASSUMED: tính cả các đơn trước đang chờ giao, đang giao; đang hoàn, đã hoàn thì tính lại vào hạn mức; bớt tiền thu hộ, hoặc ghi Đã hoàn mà giữ hóa đơn, làm vượt hạn mức thì cần quyền điều chỉnh nợ; Đang chuyển hoàn thì vẫn ghi và báo An ninh; phần không tính không quá số hóa đơn còn thiếu; hóa đơn mất mạng chỉ bỏ phần thu hộ đã nằm trong số nợ ở từng thời điểm
 - D47: 24/12 chủ dự án chọn: phiếu nhập trả tiền quá số trong quỹ thì hỏi lại. ASSUMED: gộp chi phí khác vào cùng câu hỏi; người không được xem sổ quỹ không thấy số dư
 - D48: 24/12 chủ dự án chọn: phiếu lương ghi số giờ và cách tính làm thêm, lưu cùng lúc chốt (0020); bảng lương chốt trước đó để trống
+- D49 ASSUMED: hóa đơn bán lúc mất mạng xét khuyến mại, voucher, ngày sinh theo giờ bán ở quầy; voucher hết hạn trước lúc bán thì không nhận, giống lúc có mạng, bản 1.6.7
+- D50 ASSUMED: đối tác, tài khoản quỹ đã ngừng thì không nhận phiếu mới. Vẫn nhận: trả hàng, đổi hàng, thu nợ, sửa phiếu cũ, giao đơn đặt đã có, hóa đơn mất mạng, phiếu đảo
+- D51 ASSUMED: cửa hàng đổi giá lúc món đang trong giỏ thì app chỉ báo, người bán bấm mới lấy giá mới, vì giá cũ có thể đã nói với khách. Người không có quyền sửa giá thì phải lấy giá mới mới ghi được
+- D52 ASSUMED: bỏ khách hoặc đổi sang khách không có bảng giá riêng thì quay về bảng giá trước khi chọn khách. Người bán tự chọn bảng giá thì giữ bảng đó
+- D53 ASSUMED: giảm tay theo phần trăm và giá bán gõ thẳng đi theo số lượng; số tiền giảm của cả dòng thì đứng yên
+- D54 ASSUMED: chấm công vào sau giờ hết ca thì làm thêm tính từ lúc vào
+- D55 ASSUMED: biểu mẫu sửa hàng, sửa đối tác gửi tên các ô vừa đổi, máy chủ chỉ ghi các ô đó. Danh sách đơn vị phụ và danh sách thành phần mỗi thứ tính là một ô
+- D56 ASSUMED: lệnh bán 20 giây không có trả lời thì coi như mất mạng, giữ trên máy và gửi lại với cùng khóa; tra hàng, tra giá 15 giây; việc khác 120 giây
+- D57 ASSUMED: thuế trên phiếu trả nhà cung cấp tính theo tiền hàng trả, lần trả cuối lấy phần còn lại nên các lần cộng lại đúng bằng thuế phiếu nhập
+- D58 ASSUMED: tài khoản quỹ còn tiền vẫn cho ngừng, chỉ nhắc chuyển quỹ đi trước, vì số trong sổ có thể khác tiền thật
+- D59 ASSUMED: bấm Thanh toán lúc giá hoặc khuyến mại chưa về thì app nhớ lần bấm. Đủ số mà tiền không đổi thì tự ghi tiếp; tiền đổi thì báo để người bán xem lại; đã sửa giỏ hay mở hộp khác thì bỏ lần bấm đó
+- D60 ASSUMED: chọn bảng giá lúc mất mạng thì bán tạm theo giá lưu trên máy, có mạng lại thì tự thay bằng giá máy chủ và báo. Món đã quét từ trước thì vẫn theo D51
 
 ## open
 
@@ -94,3 +106,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-23 so từng trường (D24): thiếu 408, viết đủ; lần soi thứ hai trên màn thật tìm thêm và viết nốt; soát riêng luồng tiền, kho, nợ, quỹ sửa 8 lỗi trước khi phát hành
 - 2026-12-24 so lại 17 danh sách (D39): các nút khó thấy và phần làm nhiều dòng một lần còn thiếu, viết đủ, bản 1.6.0
 - 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6
+- 2026-12-24 rà lại toàn bộ mã (D49 đến D60), bản 1.6.7

@@ -69,7 +69,7 @@ it('mã số trên đường dẫn và tham số xem bị phá', async () => {
   const nguon = readdirSync('server/routes').map((f) => readFileSync(`server/routes/${f}`, 'utf8')).join(''); // biome-ignore format: gọn
   const TS = [...new Set([...nguon.matchAll(/req\.query\('(\w+)'\)/g)].map((x) => x[1]!))];
   expect(TS.length).toBeGreaterThan(15);
-  const V = ['', '-1', '1e99', 'NaN', "'; drop table chung_tu; --", '%00', '%F0%28', 'x'.repeat(3000), '2026-02-31', 'a:b:c', '__proto__:desc', ',,,', '{}']; // biome-ignore format: gọn
+  const V = ['', '-1', '1e99', '1e999', 'Infinity', 'NaN', "'; drop table chung_tu; --", '%00', '%F0%28', 'x'.repeat(3000), '2026-02-31', 'a:b:c', '__proto__:desc', ',,,', '{}']; // biome-ignore format: gọn
   const lot: string[] = [];
   // Tham số nào đường này thật sự đọc thì thử đủ mọi giá trị; tham số nó không đụng tới thì hai giá trị là đủ.
   const doc = new Set<string>();

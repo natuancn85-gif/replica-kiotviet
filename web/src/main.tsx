@@ -15,13 +15,13 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi, useTai } from './api.ts';
-import { xoaNho } from './mat-mang.ts';
+import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
 import BanHang from './trang/BanHang.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';
 import { DangNhap } from './trang/DangNhap.tsx';
 import { MaMayMoi } from './trang/May.tsx';
 import { BatBuocHaiBuoc, TaiKhoanCuaToi } from './trang/TaiKhoan.tsx';
-import { baoLoi, KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
+import { KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
 
 // Màn bán hàng nằm trong gói đầu để mất mạng vẫn mở được; các màn còn lại chỉ tải khi mở.
 const tre = <M, K extends keyof M>(nap: () => Promise<M>, ten: K) => lazy(async () => ({ default: (await nap())[ten] as ComponentType }));
@@ -233,7 +233,7 @@ function Khung() {
         </nav>
         <span className="day" />
         {toi.chi_nhanh.length > 1 && (
-          <select aria-label="Chi nhánh đang làm" value={layChiNhanh()} onChange={(e) => (doiChiNhanh(e.target.value), location.reload())}>
+          <select aria-label="Chi nhánh đang làm" value={layChiNhanh()} onChange={(e) => sangChiNhanh(e.target.value)}>
             {toi.chi_nhanh.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.ten}
@@ -253,14 +253,7 @@ function Khung() {
               <button type="button" onClick={() => (datMo(null), datMk(true))}>
                 Tài khoản của tôi
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void gui('/api/dang-xuat')
-                    .then(xoaNho)
-                    .then(() => location.assign('/dang-nhap'), baoLoi)
-                }
-              >
+              <button type="button" onClick={() => dangXuat(toi.id)}>
                 Đăng xuất
               </button>
             </div>

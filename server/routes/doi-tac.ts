@@ -10,7 +10,7 @@ import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-c
 import { khoaNhieuDoiTac } from '../phieu-chung.ts';
 import { CHO_THU_HO } from '../quay.ts';
 import { ghiNo, ghiQuy } from '../so-cai.ts';
-import { body, type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
+import { body, type C, ghepVuaDoi, Loc, sapXep, trang, tuTim, zId, zVuaDoi } from './chung.ts';
 
 const chu = z.string().trim().max(300).default('');
 const zPt = z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat');
@@ -185,11 +185,13 @@ export function routeDoiTac(app: Hono<Bien>) {
 
   app.put('/api/doi-tac/:id', async (c) => {
     const x = c.get('ctx');
-    const b = await body(c, zHoSo.extend({ hoat_dong: z.boolean().default(true) }));
-    can(x, quyenSua(b.loai));
+    const gui = await body(c, zHoSo.extend({ hoat_dong: z.boolean().default(true), vua_doi: zVuaDoi }));
+    can(x, quyenSua(gui.loai));
     const hoiLai = await motLan(x, async (t) => {
       const cu = await khoaDoiTac(t, x, zId.parse(c.req.param('id')));
-      if (cu.loai !== b.loai) throw new Loi(400, 'Sai loại đối tác');
+      if (cu.loai !== gui.loai) throw new Loi(400, 'Sai loại đối tác');
+      const { ma: maCu, ten, sdt, dia_chi, email, ma_so_thue, nhom, ghi_chu, no_toi_da, hoat_dong } = cu;
+      const b = ghepVuaDoi(gui, { ma: maCu, ten, sdt, dia_chi, email, ma_so_thue, nhom, ghi_chu, no_toi_da, hoat_dong });
       if (!b.hoat_dong && cu.no !== 0) throw vuong('Còn công nợ nên chưa ngừng được');
       if (b.no_toi_da !== cu.no_toi_da && cu.loai === 'khach')
         can(x, 'no.dieu_chinh', 'Bạn không có quyền đổi hạn mức nợ của khách. Hãy nhờ người quản lý');

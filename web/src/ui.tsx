@@ -321,6 +321,7 @@ export function GoiY<T>({
   them: nutThem,
   tuXoa = true,
   nhanh,
+  dangTra,
   id,
 }: {
   goiY: string;
@@ -331,6 +332,7 @@ export function GoiY<T>({
   them?: (q: string) => void;
   tuXoa?: boolean;
   /** Tra ngay khi Enter mà gợi ý chưa về (máy quét gõ rất nhanh). */ nhanh?: boolean;
+  /** Đếm số mã đã quét mà chưa có trả lời, để nơi dùng biết giỏ hàng còn thiếu món. */ dangTra?: React.RefObject<number>;
   id?: string;
 }) {
   const ma = useId();
@@ -348,6 +350,25 @@ export function GoiY<T>({
     datMo(false);
     datI(0);
   };
+  const traMa = async (chu: string) => {
+    datQ('');
+    datMo(false);
+    if (dangTra) dangTra.current++;
+    try {
+      const r = await lay<(T & { trung_ma?: boolean })[]>(url(chu));
+      // Mã đọc thiếu số có thể khớp nhiều hàng: chỉ tự thêm khi chắc chắn.
+      const chac = r[0]?.trung_ma || r.length === 1 ? r[0] : undefined;
+      // Trong lúc tra, máy quét có thể đang gõ mã kế tiếp: không được xóa hay đè lên ô.
+      if (chac) chon(chac);
+      else if (!r.length) baoLoi(new Error(`Không thấy hàng "${chu}"`));
+      else datQ((x) => x || chu), datMo(true);
+    } catch (x) {
+      baoLoi(x);
+      datQ((y) => y || chu);
+    } finally {
+      if (dangTra) dangTra.current--;
+    }
+  };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
     <div className="tim" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && datMo(false)}>
@@ -364,29 +385,14 @@ export function GoiY<T>({
         aria-controls={`${ma}ds`}
         onChange={(e) => (datQ(e.target.value), datMo(true), datI(0))}
         onFocus={() => datMo(true)}
-        onKeyDown={async (e) => {
+        onKeyDown={(e) => {
           if (e.key === 'ArrowDown') e.preventDefault(), datI((x) => Math.min(x + 1, ds.length - 1));
           else if (e.key === 'ArrowUp') e.preventDefault(), datI((x) => Math.max(x - 1, 0));
           else if (e.key === 'Escape' && mo && q) e.preventDefault(), e.stopPropagation(), datMo(false);
           else if (e.key === 'Enter' && q.trim()) {
             e.preventDefault();
-            if (moi && ds[i]) return lay1(ds[i]);
-            if (!nhanh) return;
-            const chu = q.trim();
-            datQ('');
-            datMo(false);
-            try {
-              const r = await lay<(T & { trung_ma?: boolean })[]>(url(chu));
-              // Mã đọc thiếu số có thể khớp nhiều hàng: chỉ tự thêm khi chắc chắn.
-              const chac = r[0]?.trung_ma || r.length === 1 ? r[0] : undefined;
-              // Trong lúc tra, máy quét có thể đang gõ mã kế tiếp: không được xóa hay đè lên ô.
-              if (chac) chon(chac);
-              else if (!r.length) baoLoi(new Error(`Không thấy hàng "${chu}"`));
-              else datQ((x) => x || chu), datMo(true);
-            } catch (x) {
-              baoLoi(x);
-              datQ((y) => y || chu);
-            }
+            if (moi && ds[i]) lay1(ds[i]);
+            else if (nhanh) void traMa(q.trim());
           }
         }}
       />
@@ -839,6 +845,11 @@ export function Tab({ ds, dang, doi }: { ds: [string, string][]; dang: string; d
   );
 }
 
+/** Việc `lam` sẽ bỏ trang đang xem. Trang đó còn thay đổi chưa lưu thì giữ lại để hỏi (useGiuTrang), người dùng đồng ý mới làm. */
+export async function xinRoi(lam: () => unknown) {
+  if (dispatchEvent(new CustomEvent('roi-trang', { cancelable: true, detail: lam }))) await lam();
+}
+
 /** Khung trang nhiều mục con: danh sách mục bên trái, nội dung bên phải. */
 export function MucCon({ goc, ds, dang, children }: { goc: string; ds: [string, [string, string][]][]; dang: string; children: ReactNode }) {
   const di = useNavigate();
@@ -857,7 +868,7 @@ export function MucCon({ goc, ds, dang, children }: { goc: string; ds: [string, 
         ))}
       </nav>
       <div className="muc-chon">
-        <select aria-label="Chọn mục" value={dang} onChange={(e) => di(`${goc}/${e.target.value}`)}>
+        <select aria-label="Chọn mục" value={dang} onChange={(e) => void xinRoi(() => di(`${goc}/${e.target.value}`))}>
           {ds.map(([nhom, muc]) => (
             <optgroup key={nhom} label={nhom}>
               {muc.map(([k, t]) => (

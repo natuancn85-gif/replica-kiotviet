@@ -690,6 +690,16 @@ export function routeNhanVien(app: Hono<Bien>) {
     if (k!.khoa) throw vuong('Sổ của ngày này đã khóa nên không sửa chấm công được');
     if (k!.sau) throw vuong('Chưa đến ngày này nên chưa chấm công được');
     if (await daChot(t, x, n.id, b.ngay)) throw vuong(`Lương tháng này của ${n.ten} đã chốt. Bỏ chốt rồi mới sửa công`);
+    // Ca riêng của chi nhánh khác thì không chấm ở đây. Đã xếp lịch hoặc đã chấm từ lúc còn là ca chung thì vẫn chấm, sửa được.
+    const [ca] = b.ca_id
+      ? await t.q<CaTruc>(
+          `select a.* from ca_truc a where a.id = $1 and (a.chi_nhanh_id is null or a.chi_nhanh_id = $2
+             or exists (select 1 from lich_lam l where l.ca_id = a.id and l.chi_nhanh_id = $2 and l.nhan_vien_id = $3 and l.ngay = $4)
+             or exists (select 1 from cham_cong k where k.ca_id = a.id and k.chi_nhanh_id = $2 and k.nhan_vien_id = $3 and k.ngay = $4))`,
+          [b.ca_id, x.cn, n.id, b.ngay],
+        )
+      : [];
+    if (b.ca_id && !ca) throw new Loi(404, 'Không thấy ca này');
     await t.q('delete from cham_cong where chi_nhanh_id = $1 and nhan_vien_id = $2 and ngay = $3 and ca_id is not distinct from $4::uuid', [
       x.cn,
       n.id,
@@ -697,8 +707,6 @@ export function routeNhanVien(app: Hono<Bien>) {
       b.ca_id ?? null,
     ]);
     if (b.xoa || (!b.ca_id && b.loai === 'lam' && b.cong === 0)) return { ten: n.ten, bo: '' };
-    const [ca] = b.ca_id ? await t.q<CaTruc>('select * from ca_truc where id = $1', [b.ca_id]) : [];
-    if (b.ca_id && !ca) throw new Loi(404, 'Không thấy ca này');
     const r = tinhCong(b.loai, ca ?? null, b.vao, b.ra, await docThietLap(t));
     const cong = b.loai === 'nghi' ? 0 : (b.cong ?? r.cong);
     const bo = await boChamTrung(t, x, n, b, cong);

@@ -155,7 +155,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     if (sua && !(await x.db.q('select 1 from chung_tu where id = $1 and chi_nhanh_id = $2', [sua, x.cn])).length)
       throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
     return c.json({
-      duoc: [...(await khachDuoc(x.db, x.cn, khach, await kmDangChay(x.db, x.cn), sua))],
+      duoc: [...(await khachDuoc(x.db, x.cn, khach, await kmDangChay(x.db, x.cn), { bo: sua }))],
       giu: sua ? await kmCuaHoaDon(x.db, sua) : [],
       tu_tinh: sua ? await giamTuTinh(x.db, x, sua) : null,
     });

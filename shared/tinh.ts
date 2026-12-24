@@ -198,6 +198,9 @@ export const tienTraDong = (d: { thu: number; daTra: number; mua: number | strin
   if (nghin(sl) <= 0n) return 0;
   return nghin(sl) === nghin(d.con) ? con : Math.min(Number(chiaTron(BigInt(d.thu) * nghin(sl), nghin(d.mua))), con);
 };
+/** Thuế của phần hàng trả lại: trả hết phần còn lại (`het`) thì lấy đúng số thuế còn lại, trả một phần thì không vượt số đó. Các lần trả cộng lại đúng bằng thuế của dòng gốc. */
+export const thueTraDong = (d: { thue: number; daThue: number; ma: string }, tienTra: number, het: boolean): number =>
+  het ? d.thue - d.daThue : Math.min(thueTrong(tienTra, d.ma), d.thue - d.daThue);
 /** Phần giảm giá đi theo `sl` trong tổng `goc` của một dòng đơn đặt, bỏ phần lẻ để không giảm lố. */
 export const giamTheoSl = (giam: number, sl: number | string, goc: number | string): number =>
   nghin(goc) > 0n ? Number((BigInt(giam) * nghin(sl)) / nghin(goc)) : 0;

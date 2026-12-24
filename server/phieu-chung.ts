@@ -122,16 +122,28 @@ export async function chen(t: Tx, bang: 'chung_tu' | 'chung_tu_dong', o: Record<
   return r!.id;
 }
 
-export async function kiemDoiTac(t: Tx, c: NguCanh, id: string | null | undefined, loai: 'khach' | 'ncc' | 'giao_hang') {
+/** `moi`: phiếu bán, đặt, nhập lập mới thì không nhận người đã ngừng giao dịch. Trả hàng, thu nợ, sửa phiếu cũ vẫn làm được với người đó. */
+export async function kiemDoiTac(t: Tx, c: NguCanh, id: string | null | undefined, loai: 'khach' | 'ncc' | 'giao_hang', moi = false) {
   if (!id) return null;
   const [r] = await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [id]);
-  if (!r || r.loai !== loai || r.chi_nhanh_id !== c.cn)
-    throw sai(`${{ khach: 'Khách', ncc: 'Nhà cung cấp', giao_hang: 'Bên giao hàng' }[loai]} không thuộc chi nhánh này`);
+  const goi = { khach: 'Khách', ncc: 'Nhà cung cấp', giao_hang: 'Bên giao hàng' }[loai];
+  if (!r || r.loai !== loai || r.chi_nhanh_id !== c.cn) throw sai(`${goi} không thuộc chi nhánh này`);
+  if (moi && !r.hoat_dong) throw vuong(`${goi} ${r.ten} đã ngừng giao dịch. Mở lại ở hồ sơ rồi làm tiếp, hoặc chọn người khác`);
   return r;
 }
 
 export async function khoaNhieuDoiTac(t: Tx, ids: (string | null | undefined)[]) {
   await t.q('select 1 from doi_tac where id = any($1::uuid[]) order by id for update', [ids.filter(Boolean)]);
+}
+
+/** Thuế đã ghi ở các phiếu trả trước của hóa đơn, phiếu nhập gốc, theo từng dòng gốc. Lần trả cuối lấy đúng phần thuế còn lại. */
+export async function thueDaTra(t: Tx, goc: string | undefined): Promise<Map<string, number>> {
+  const r = await t.q<{ id: string; n: number }>(
+    `select d.dong_goc_id as id, sum(d.tien_thue)::bigint as n from chung_tu_dong d join chung_tu c on c.id = d.chung_tu_id
+      where c.goc_id = $1 and c.loai in ('TH','TN') and c.trang_thai <> 'huy' group by 1`,
+    [goc ?? null],
+  );
+  return new Map(r.map((x) => [x.id, x.n]));
 }
 
 export async function khoaChungTu(t: Tx, c: NguCanh, id: string, loai?: string) {

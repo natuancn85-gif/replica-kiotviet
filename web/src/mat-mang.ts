@@ -113,6 +113,15 @@ export const boCho = (k: string, khoa: string) =>
     docCho(k).filter((x) => x.khoa !== khoa),
   );
 
+/** Hóa đơn bán lúc mất mạng của người này còn nằm trên máy: mỗi chi nhánh còn bao nhiêu. */
+export const choTheoCN = (toi: string): [string, number][] =>
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith(`sq.cho.${toi}.`))
+    .map((k): [string, number] => [k.slice(`sq.cho.${toi}.`.length), docCho(k).length])
+    .filter(([, so]) => so > 0);
+/** Cộng mọi chi nhánh. `tru`: không đếm chi nhánh này. */
+export const demCho = (toi: string, tru?: string) => choTheoCN(toi).reduce((a, [cn, so]) => (cn === tru ? a : a + so), 0);
+
 /** Hóa đơn còn nằm lại của người bán khác trên cùng máy, cùng chi nhánh: máy chủ đòi người có quyền duyệt, hoặc người bán không còn vào được máy này. */
 export interface ChoDuyet extends Cho {
   kho: string;
@@ -139,7 +148,8 @@ export async function guiCho(k: string, gui: (b: Dong) => Promise<{ ma: string }
         boCho(k, c.khoa);
       } catch (e) {
         const ma = (e as { ma?: number }).ma ?? 0;
-        if (!ma || ma === 401 || ma >= 500) break;
+        // 429: máy chủ bảo gửi chậm lại, không phải chê hóa đơn này. Đợi lượt sau gửi tiếp.
+        if (!ma || ma === 401 || ma === 429 || ma >= 500) break;
         ghiCho(
           k,
           docCho(k).map((x) => (x.khoa === c.khoa ? { ...x, loi: (e as Error).message } : x)),

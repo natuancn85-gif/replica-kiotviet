@@ -6,6 +6,8 @@ import { docBang, moMan, type Truong, thayTruong, yen } from './mo-man.ts';
 
 // Một bước hỏng thì báo ngay bước đó, không chờ hết giờ của cả bài.
 test.use({ actionTimeout: 6000 });
+// Lệnh gửi máy chủ đi qua phần chạy nền của app thì thỉnh thoảng lọt khỏi chỗ giả lập mạng của bài thử.
+test.use({ serviceWorkers: 'block' });
 
 const BANG = docBang();
 const NOI = 'số 9 đường Thử';

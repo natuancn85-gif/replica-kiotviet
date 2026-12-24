@@ -5,6 +5,7 @@ import { zTien } from '../chung-tu.ts';
 import type { BangQuy, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { nguoiLam } from '../quay.ts';
 import { daoQuy, ghiQuy, layMa } from '../so-cai.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
@@ -26,6 +27,7 @@ interface PhieuSua {
   doi_tac_id: string | null;
   phi: number;
   phieu_id: string | null;
+  ky_thuat_id: string | null;
   trang_thai: string;
 }
 
@@ -105,7 +107,8 @@ export function routeBaoHanh(app: Hono<Bien>) {
     hen_tra: z.iso.date().nullish(),
     phi: zTien.default(0),
   });
-  const kiem = async (t: Tx, x: NguCanh, b: z.infer<typeof zSc>) => {
+  const kiem = async (t: Tx, x: NguCanh, b: z.infer<typeof zSc>, cu?: PhieuSua) => {
+    await nguoiLam(t, x, b.ky_thuat_id, cu?.ky_thuat_id, 'thợ sửa');
     if (b.doi_tac_id && !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'khach' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length)
       throw new Loi(400, 'Khách không thuộc chi nhánh này');
     if (
@@ -157,7 +160,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
     await motLan(x, async (t) => {
       const s = await khoa(t, x, c.req.param('id'));
       if (['da_tra', 'huy'].includes(s.trang_thai)) throw vuong(`Phiếu ${s.ma} đã kết thúc nên không sửa được`);
-      await kiem(t, x, b);
+      await kiem(t, x, b, s);
       const o = cot(b);
       await t.q(
         `update sua_chua set ${Object.keys(o)

@@ -42,3 +42,7 @@
 ### BUG-010: Chín lỗi thấp còn lại của đợt soát bảy nhóm
 - Mức độ: S3
 - Trạng thái: đã sửa ở bản 1.0.2 (xem `CHANGELOG.md`); bài thử thường trực `test/soat-lan-hai.test.ts`, `e2e/soat-lan-hai.spec.ts`
+
+### BUG-011: Đợt rà toàn bộ mã ngày 24/12
+- Mức độ: S1
+- Trạng thái: đã sửa ở bản 1.6.7 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-1-6-7.test.ts`, `test/ra-soat-web.test.ts`, `e2e/mang-cham.spec.ts`, `e2e/quay-mo-lau.spec.ts`, `e2e/dang-lam-do.spec.ts`

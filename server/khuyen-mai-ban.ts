@@ -20,12 +20,15 @@ const COT = `k.id, k.ten, k.pham_vi, k.nhom_id, array${CAY_K} as nhom_ids, k.han
   to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, k.nguoi_ban_ids, k.sinh_nhat, k.so_lan_khach, k.nhom_khach,
   (k.sinh_nhat <> '' or k.so_lan_khach > 0 or cardinality(k.nhom_khach) > 0) as can_khach`;
 
-/** Chương trình đang trong hạn ở chi nhánh. Giờ, thứ, khách, người bán lọc sau bằng locKm. Khung giờ qua đêm của ngày cuối còn chạy sang sáng hôm sau. */
-export const kmDangChay = (t: Tx, cn: string) =>
+/**
+ * Chương trình trong hạn ở chi nhánh vào lúc `luc`. Hóa đơn bán lúc mất mạng thì lấy giờ bán, không lấy giờ gửi lên.
+ * Giờ, thứ, khách, người bán lọc sau bằng locKm. Khung giờ qua đêm của ngày cuối còn chạy sang sáng hôm sau.
+ */
+export const kmDangChay = (t: Tx, cn: string, luc = Date.now()) =>
   t.q<KmChay>(
     `select ${COT} from khuyen_mai k where k.hoat_dong and (k.chi_nhanh_id is null or k.chi_nhanh_id = $1)
-      and ${NAY} between k.tu_ngay and k.den_ngay + case when k.gio_tu > k.gio_den then 1 else 0 end order by k.tao_luc`,
-    [cn],
+      and $2::date between k.tu_ngay and k.den_ngay + case when k.gio_tu > k.gio_den then 1 else 0 end order by k.tao_luc`,
+    [cn, gioVN(luc).ngay],
   );
 
 /** Các chương trình đã áp trên hóa đơn cũ: sửa hóa đơn thì khách vẫn được hưởng dù chương trình đã hết. */
@@ -35,8 +38,17 @@ export const kmCuaHoaDon = (t: Tx, hoaDon: string) =>
     [hoaDon],
   );
 
-/** Trong các chương trình chỉ dành cho một số khách, khách này được hưởng chương trình nào. `bo`: hóa đơn đang sửa, không tính là một lần đã dùng. */
-export async function khachDuoc(t: Tx, cn: string, khach: string | null | undefined, kms: KmChay[], bo?: string | null): Promise<Set<string>> {
+/**
+ * Trong các chương trình chỉ dành cho một số khách, khách này được hưởng chương trình nào.
+ * `bo`: hóa đơn đang sửa, không tính là một lần đã dùng. `luc`: lúc bán, để xét ngày sinh nhật.
+ */
+export async function khachDuoc(
+  t: Tx,
+  cn: string,
+  khach: string | null | undefined,
+  kms: KmChay[],
+  { bo = null, luc = Date.now() }: { bo?: string | null; luc?: number } = {},
+): Promise<Set<string>> {
   const can = kms.filter((k) => k.can_khach);
   if (!khach || !can.length) return new Set();
   const [d] = await t.q<{ nhom: string; nhom_phu: string[]; sinh: string | null }>(
@@ -49,11 +61,11 @@ export async function khachDuoc(t: Tx, cn: string, khach: string | null | undefi
       await t.q<{ id: string; n: number }>(
         `select m.khuyen_mai_id as id, count(*)::int as n from chung_tu_khuyen_mai m join chung_tu c on c.id = m.chung_tu_id
           where c.doi_tac_id = $1 and c.trang_thai <> 'huy' and m.khuyen_mai_id = any($2::uuid[]) and c.id is distinct from $3::uuid group by 1`,
-        [khach, can.map((k) => k.id), bo ?? null],
+        [khach, can.map((k) => k.id), bo],
       )
     ).map((r) => [r.id, r.n]),
   );
-  const { ngay } = gioVN(Date.now());
+  const { ngay } = gioVN(luc);
   const nhom = [d.nhom, ...d.nhom_phu];
   return new Set(
     can
@@ -73,8 +85,8 @@ export async function kmDuocHuong(
   c: NguCanh,
   o: { khach: BangDoiTac | null; nguoiBan: string; luc: number; goc: BangChungTu | null },
 ): Promise<{ kms: KmChay[]; giu: KmChay[] }> {
-  const ds = await kmDangChay(t, c.cn);
-  const kms = locKm(ds, { luc: o.luc, nguoiBan: o.nguoiBan, duoc: await khachDuoc(t, c.cn, o.khach?.id, ds) });
+  const ds = await kmDangChay(t, c.cn, o.luc);
+  const kms = locKm(ds, { luc: o.luc, nguoiBan: o.nguoiBan, duoc: await khachDuoc(t, c.cn, o.khach?.id, ds, { luc: o.luc }) });
   const giu = o.goc && o.goc.doi_tac_id === (o.khach?.id ?? null) ? await kmCuaHoaDon(t, o.goc.id) : [];
   return { kms, giu: giu.filter((g) => !kms.some((k) => k.id === g.id)) };
 }
@@ -173,6 +185,8 @@ export interface VoucherDung {
   so_lan: number;
   chung_tu_id: string | null;
   hoat_dong: boolean;
+  tu_ngay: string | null;
+  den_ngay: string;
   het_han: boolean;
   chua_toi: boolean;
   phat_hanh_luc: Date | null;
@@ -187,7 +201,7 @@ export interface VoucherDung {
   nhom_khach: string[];
   chi_nhanh_ids: string[] | null;
 }
-export const COT_VOUCHER = `v.id, v.ma, v.kieu, v.giam, v.giam_toi_da, v.don_tu, v.so_lan, v.chung_tu_id, v.hoat_dong, v.den_ngay < ${NAY} as het_han, coalesce(v.tu_ngay > ${NAY}, false) as chua_toi, v.phat_hanh_luc,
+export const COT_VOUCHER = `v.id, v.ma, v.kieu, v.giam, v.giam_toi_da, v.don_tu, v.so_lan, v.chung_tu_id, v.hoat_dong, v.tu_ngay::text, v.den_ngay::text, v.den_ngay < ${NAY} as het_han, coalesce(v.tu_ngay > ${NAY}, false) as chua_toi, v.phat_hanh_luc,
   v.tang_cho_id, v.dot_id, coalesce(o.ten, '') as dot_ten, coalesce(o.hoat_dong, true) as dot_chay, coalesce(o.hieu_luc_ngay, 0) as hieu_luc_ngay, coalesce(o.gop, false) as gop, coalesce(o.nhom_ids, '{}') as nhom_ids,
   coalesce(o.hang_ids, '{}') as hang_ids, coalesce(o.nhom_khach, '{}') as nhom_khach, o.chi_nhanh_ids`;
 
@@ -272,13 +286,13 @@ async function kiemVoucher(
   t: Tx,
   c: NguCanh,
   v: VoucherDung,
-  o: { giuCu: boolean; khach: BangDoiTac | null; tienHang: number; matMang: boolean; hang: { hang: string; nhom: string | null }[] },
+  o: { giuCu: boolean; khach: BangDoiTac | null; tienHang: number; hang: { hang: string; nhom: string | null }[] },
 ) {
   const daDung = async () =>
     (await t.q<{ n: number }>(`select count(*)::int as n from chung_tu where voucher_id = $1 and trang_thai <> 'huy'`, [v.id]))[0]!.n;
   if (v.chung_tu_id || (v.so_lan !== 1 && v.so_lan && (await daDung()) >= v.so_lan))
     throw vuong(`Voucher ${v.ma} đã dùng ${v.so_lan === 1 ? 'rồi' : 'hết lượt'}`);
-  if (v.het_han && !o.matMang && !o.giuCu) throw vuong(`Voucher ${v.ma} đã hết hạn`);
+  if (v.het_han && !o.giuCu) throw vuong(`Voucher ${v.ma} đã hết hạn`);
   if (o.tienHang < v.don_tu) throw vuong(`Voucher ${v.ma} chỉ dùng cho hóa đơn từ ${tien(v.don_tu)}`);
   const cau = o.giuCu ? '' : vuongDot(v, c.cn, nhomCua(o.khach));
   if (cau) throw vuong(cau);
@@ -289,12 +303,12 @@ async function kiemVoucher(
     throw vuong(`Voucher ${v.ma} chỉ dùng khi trong hóa đơn có hàng được chọn của đợt ${v.dot_ten}`);
 }
 
-/** Khóa và kiểm các voucher khách đưa. Khóa theo thứ tự id để hai máy cùng quét hai mã không chờ nhau. */
+/** Khóa và kiểm các voucher khách đưa. Khóa theo thứ tự id để hai máy cùng quét hai mã không chờ nhau. `ngayBan`: ngày bán lúc mất mạng, hạn dùng so với ngày đó. */
 export async function layVoucher(
   t: Tx,
   c: NguCanh,
   dsMa: string[],
-  o: { goc: BangChungTu | null; khach: BangDoiTac | null; tienHang: number; matMang: boolean; hang: { hang: string; nhom: string | null }[] },
+  o: { goc: BangChungTu | null; khach: BangDoiTac | null; tienHang: number; ngayBan?: string; hang: { hang: string; nhom: string | null }[] },
 ): Promise<VoucherDung[]> {
   const ma = [...new Set(dsMa.map((m) => m.trim().toLowerCase()).filter(Boolean))];
   if (!ma.length) return [];
@@ -302,6 +316,7 @@ export async function layVoucher(
     `select ${COT_VOUCHER} from voucher v left join dot_voucher o on o.id = v.dot_id where lower(v.ma) = any($1) order by v.id for update of v`,
     [ma],
   );
+  if (o.ngayBan) for (const v of r) Object.assign(v, { het_han: v.den_ngay < o.ngayBan, chua_toi: !!v.tu_ngay && v.tu_ngay > o.ngayBan });
   // Sửa hóa đơn thì khách vẫn giữ voucher đã đưa lúc mua, dù nay mã đã ngừng hoặc hết hạn.
   const cu = o.goc
     ? new Set([

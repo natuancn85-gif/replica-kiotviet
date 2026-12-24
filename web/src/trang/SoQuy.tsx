@@ -233,7 +233,7 @@ export function SoQuy() {
           <ONguoi ten="Người tạo" gt={b.nguoi_tao} doi={(nguoi_tao) => datB({ ...b, nguoi_tao })} />
           <ONguoi ten="Nhân viên thu chi" gt={b.nhan_vien} doi={(nhan_vien) => datB({ ...b, nhan_vien })} />
           {hep && (
-            <button type="button" className="nut" onClick={() => (datB(LOC_TRONG), datQ(''))}>
+            <button type="button" className="nut" onClick={() => (datB(LOC_TRONG), datQ(''), tim.xoa())}>
               Bỏ lọc
             </button>
           )}

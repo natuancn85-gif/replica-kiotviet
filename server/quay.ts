@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { noHanMuc } from '../shared/tinh.ts';
 import type { BangChungTu, BangDoiTac, Tx } from './db.ts';
 import { Loi, sai, vuong } from './loi.ts';
-import { type NguCanh, tien } from './ngu-canh.ts';
+import { co, type NguCanh, tien } from './ngu-canh.ts';
 import { le3, zChu, zId, zTien } from './phieu-chung.ts';
 import { ghiDiem, tinhLaiDiem } from './so-cai.ts';
 
@@ -30,9 +30,9 @@ export async function nguoiBan(t: Tx, c: NguCanh, id: string | null | undefined,
 }
 
 /** Người nhập, đặt, trả, xuất, kiểm: chỉ để ghi nhận, không tính doanh số. Trống là người lập. Phiếu tạm giữ được người đã chọn dù nay đã nghỉ. */
-export async function nguoiLam(t: Tx, c: NguCanh, id: string | null | undefined, cu?: string | null) {
+export async function nguoiLam(t: Tx, c: NguCanh, id: string | null | undefined, cu?: string | null, o = 'người làm phiếu') {
   if (!id || id === c.nd.id || id === cu) return id || null;
-  const n = await timNguoi(t, c, id, 'người làm phiếu');
+  const n = await timNguoi(t, c, id, o);
   if (!n.dang_lam) throw sai(`${n.ten} không còn làm ở chi nhánh này. Hãy chọn người khác`);
   return id;
 }
@@ -51,6 +51,34 @@ export async function caCuaPhieuDao(t: Tx, hoaDon: string) {
   );
   return p?.ca ?? null;
 }
+
+/**
+ * Bán khác giá của cửa hàng thì cần quyền sửa giá. Với người không có quyền, giá lệch thường là vì chủ vừa đổi giá trong lúc giỏ hàng đang mở,
+ * nên nói rõ hàng nào, giá nay là bao nhiêu, và báo để màn bán hàng hỏi lại giá.
+ */
+export function soatGia(c: NguCanh, lech: { ten: string; gia: number }[]) {
+  if (!lech.length || co(c, 'ban.giam_gia')) return;
+  const [d] = lech;
+  throw new Loi(
+    403,
+    `Giá trên hóa đơn khác giá của cửa hàng: ${d!.ten} nay là ${tien(d!.gia)}${lech.length > 1 ? ` và ${lech.length - 1} hàng khác` : ''}. Hãy lấy lại giá mới, hoặc nhờ người có quyền sửa giá bán giúp`,
+    { gia_doi: true },
+  );
+}
+
+/** Sửa hóa đơn: tiền giữ ở tài khoản cũ thì vẫn ghi được vào đó, dù nay tài khoản đã ngừng hoặc chi nhánh không còn dùng. */
+export const tkDaThu = async (t: Tx, hoaDon?: string) =>
+  new Set(
+    hoaDon
+      ? (await t.q<{ tk: string }>('select distinct tai_khoan_id as tk from phieu_quy where chung_tu_id = $1 and dao_cua_id is null', [hoaDon])).map(
+          (r) => r.tk,
+        )
+      : [],
+  );
+
+/** Bên giao của các hóa đơn, để khóa cùng lượt với khách. */
+export const benGiao = async (t: Tx, hoaDon?: string) =>
+  hoaDon ? (await t.q<{ id: string | null }>('select doi_tac_id as id from giao_hang where chung_tu_id = $1', [hoaDon]))[0]?.id : null;
 
 const mot = (x: number) => Math.abs(x * 10 - Math.round(x * 10)) < 1e-6;
 const zDai = z.number().min(0).max(10_000, 'Kích thước tối đa 10.000 cm').refine(mot, 'Kích thước tối đa 1 số lẻ');

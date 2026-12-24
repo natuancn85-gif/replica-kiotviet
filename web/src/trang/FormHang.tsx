@@ -2,7 +2,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DanhMucHang, Hang, MaTen, NhomHang, ThanhPhan, ThuocTinh } from '../../../shared/kieu.ts';
-import { gui, lay, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
+import { gui, lay, oVuaDoi, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi } from '../ui.tsx';
 
 interface DvPhu {
@@ -74,7 +74,9 @@ const TRONG = {
   gia_bang: {} as GiaBang,
 };
 const DV_MOI: DvPhu = { ten: '', quy_doi: 0, gia_ban: 0, ma_vach: '', ban_truc_tiep: true, gia_bang: {} };
-const guiGia = (g: GiaBang) => Object.entries(g).map(([bang_gia_id, gia]) => ({ bang_gia_id, gia }));
+/** Chỉ gửi bảng giá vừa đổi, để không đè giá người khác vừa đặt ở bảng khác. */
+const guiGia = (g: GiaBang, lucMo: GiaBang = {}) =>
+  Object.entries(g).flatMap(([bang_gia_id, gia]) => (gia === (lucMo[bang_gia_id] ?? null) ? [] : [{ bang_gia_id, gia }]));
 
 /** Hàng đã ghi gì trong phần Thêm thông tin thì lúc sửa mở sẵn phần đó. */
 const coThem = (h: HangDayDu) =>
@@ -121,6 +123,8 @@ export function FormHang({
   xong: (id: string) => void;
 }) {
   const [b, dat] = useState({ ...TRONG, ten: tenSan });
+  /** Số liệu lúc biểu mẫu vừa mở. */
+  const lucMo = useRef(b);
   const [san, datSan] = useState(!id);
   const nhom = useTai<NhomHang[]>('/api/nhom-hang');
   const bangGia = useTai<MaTen[]>('/api/bang-gia').data ?? [];
@@ -141,7 +145,7 @@ export function FormHang({
     lay<HangDayDu>(`/api/hang-hoa/${id}`).then(
       (h) => {
         const gia = (dv: string) => Object.fromEntries(h.gia_bang.filter((g) => g.don_vi_id === dv).map((g) => [g.bang_gia_id, g.gia]));
-        dat({
+        const mo: typeof b = {
           ma: chep ? '' : h.ma,
           ten: h.ten,
           loai: h.loai,
@@ -189,7 +193,10 @@ export function FormHang({
             so_luong: Number(t.so_luong),
             gia_von: t.gia_von === undefined ? undefined : Number(t.gia_von),
           })),
-        });
+        };
+        // Sao chép thì mọi giá riêng đều phải ghi cho hàng mới, nên không có gì để so.
+        if (!chep) lucMo.current = mo;
+        dat(mo);
         datThem(coThem(h));
         datSan(true);
       },
@@ -213,15 +220,20 @@ export function FormHang({
   const luu = (tiep: boolean) =>
     l.chay(async () => {
       const coTp = combo || b.san_xuat;
+      const cu = lucMo.current;
       const gt = {
         ...b,
+        vua_doi: moi ? undefined : oVuaDoi(cu, b),
         nhom_id: b.nhom_id || null,
         ton_dau: b.loai === 'hang' && b.theo_doi === 'khong' ? b.ton_dau : 0,
         cung_loai: chep && !cungLoai ? null : b.cung_loai,
         thanh_phan: coTp ? b.thanh_phan.map(({ hang_hoa_id, so_luong }) => ({ hang_hoa_id, so_luong })) : [],
         // Người không được sửa giá thì không gửi, máy chủ giữ nguyên giá đang có.
-        gia_bang: suaGia ? guiGia(b.gia_bang) : undefined,
-        don_vi_phu: b.don_vi_phu.map((d) => ({ ...d, gia_bang: suaGia ? guiGia(d.gia_bang) : undefined })),
+        gia_bang: suaGia ? guiGia(b.gia_bang, cu.gia_bang) : undefined,
+        don_vi_phu: b.don_vi_phu.map((d) => ({
+          ...d,
+          gia_bang: suaGia ? guiGia(d.gia_bang, cu.don_vi_phu.find((x) => x.id && x.id === d.id)?.gia_bang) : undefined,
+        })),
       };
       const r = moi ? await gui<{ id: string }>('/api/hang-hoa', gt) : await sua<{ id: string }>(`/api/hang-hoa/${id}`, gt);
       bao(moi ? `Đã thêm ${b.ten}` : 'Đã lưu');

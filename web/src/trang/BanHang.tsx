@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
-import { gui, type LoiApi, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { dangThuHo, diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
@@ -14,18 +14,31 @@ import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import type { MonVao } from './ban-excel.ts';
 import { HopCa } from './Ca.tsx';
-import { DauQuay, HopCho, HopPhim, type ViecMenu } from './DauQuay.tsx';
+import { DauQuay, HopCho, HopPhim, tenTab, type ViecMenu } from './DauQuay.tsx';
 import { tuDanhMuc } from './dong-phieu.ts';
 import { FormDoiTac } from './FormDoiTac.tsx';
 import { FormQuy } from './FormQuy.tsx';
 import {
+  apGia,
+  boGia,
+  botSl,
+  chonBangGia,
+  congSl,
   type DongGio,
   type DongKhach,
   type DonVi,
+  dangChoGia,
+  dauHoaDon,
+  dayGia,
+  doiKhach,
   dongMoi,
   dsVoucher,
   giamConLai,
+  giamDongTay,
+  giaVuaDoi,
   type HoaDon,
+  hoiLaiGia,
+  KHONG_GIAM,
   khoaMoi,
   moi,
   nangGio,
@@ -45,6 +58,9 @@ import { BanExcel, ThemNhanh } from './ThemVaoGio.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
 import { veHangBan } from './VeHangBan.tsx';
 
+/** Máy chủ trả lời sau khi ghi hóa đơn. `choGui`: mất mạng, hóa đơn còn nằm trên máy này. */
+type Xong = { id?: string; ma: string; da_co?: boolean; choGui?: boolean } & Parameters<typeof cauTang>[0];
+
 /** Lần gần nhất tải bản lưu danh mục để bán lúc mất mạng. */
 let napCuoi = { khoa: '', luc: 0 };
 
@@ -58,7 +74,7 @@ function Quay({ kho }: { kho: string }) {
   const toi = useToi();
   const co = useCo();
   const tl = toi.thiet_lap;
-  const [ds, datDs] = useState<HoaDon[]>(() => {
+  const [ds, veDs] = useState<HoaDon[]>(() => {
     try {
       const x = JSON.parse(localStorage.getItem(kho) ?? '[]') as HoaDon[];
       if (x.length) return x;
@@ -67,12 +83,35 @@ function Quay({ kho }: { kho: string }) {
     }
     return [moi(1)];
   });
-  const [dang, datDang] = useState(ds[0]!.khoa);
-  const h = ds.find((x) => x.khoa === dang) ?? ds[0]!;
-  const doi = (f: (x: HoaDon) => HoaDon, khoa = h.khoa) => datDs((a) => a.map((x) => (x.khoa === khoa ? f(x) : x)));
+  // Các hóa đơn đang mở, đúng tới lúc này. Mạng chậm thì người bán đã quét tiếp trong lúc chờ máy chủ, nên việc nào chờ xong mới làm
+  // cũng phải sửa trên danh sách này, không trên `ds` của lần vẽ lúc bấm nút: làm vậy là xóa mất món vừa quét.
+  const moiNhat = useRef(ds);
+  const datDs = (f: (a: HoaDon[]) => HoaDon[]) => {
+    moiNhat.current = f(moiNhat.current);
+    veDs(moiNhat.current);
+  };
+  const [dang, veDang] = useState(ds[0]!.khoa);
+  const dangMo = useRef(dang);
+  const datDang = (khoa: string) => {
+    dangMo.current = khoa;
+    veDang(khoa);
+  };
+  const h = ds.find((x) => x.khoa === dang) ?? ds.at(-1)!;
+  /** Hóa đơn đang gửi lên máy chủ, trống là không có. Trong lúc đó không sửa được nó nữa: số đã gửi đi rồi. */
+  const [dangGhi, veDangGhi] = useState('');
+  const khoaGhi = useRef('');
+  const datGhi = (khoa: string) => {
+    khoaGhi.current = khoa;
+    veDangGhi(khoa);
+  };
+  const doi = (f: (x: HoaDon) => HoaDon, khoa = h.khoa) => {
+    if (khoa !== khoaGhi.current) datDs((a) => a.map((x) => (x.khoa === khoa ? f(x) : x)));
+  };
   useEffect(() => localStorage.setItem(kho, JSON.stringify(ds)), [ds, kho]);
 
   const oTim = useRef<HTMLInputElement>(null);
+  /** Số mã vừa quét mà máy chủ chưa trả lời. */
+  const dangTraMa = useRef(0);
   const oKhach = useRef<HTMLInputElement>(null);
   const [luoi, datLuoi] = useState(() => localStorage.getItem('sq.luoi') === '1');
   const [tuIn, datTuIn] = useState(() => (localStorage.getItem('sq.tu_in') ?? (toi.thiet_lap.in_tu_dong ? '1' : '0')) === '1');
@@ -134,22 +173,48 @@ function Quay({ kho }: { kho: string }) {
     return () => clearInterval(t);
   }, [mang, cho.length]);
 
-  // Đơn vị, giá, tồn hiện hành của hàng trong giỏ.
-  const [donVi, datDonVi] = useState<DonVi[]>([]);
+  // Đơn vị, giá, tồn hiện hành của hàng trong giỏ. `cua`: đã tra cho hóa đơn nào, bảng giá nào, những hàng nào.
+  // `luu`: số của bản lưu trên máy vì lúc tra thì mất mạng, có thể cũ hơn giá trong giỏ.
+  const [traGia, datTraGia] = useState<{ cua: string; donVi: DonVi[]; luu: boolean }>({ cua: '', donVi: [], luu: false });
+  const { cua, donVi, luu } = traGia;
   const hangTrongGio = [...new Set(h.dong.map((d) => d.hang))].sort().join();
-  const napDonVi = async (bg = h.bangGia, khoa = h.khoa, apGia = false) => {
-    if (!hangTrongGio) return datDonVi([]);
-    try {
-      const r = await gui<DonVi[]>('/api/hang-hoa/don-vi', { hang: hangTrongGio.split(','), bang_gia_id: bg || null });
-      datDonVi(r);
-      if (apGia)
-        doi((x) => ({ ...x, dong: x.dong.map((d) => (d.suaGia ? d : { ...d, gia: r.find((v) => v.don_vi_id === d.dv)?.gia_ban ?? d.gia })) }), khoa);
-    } catch (e) {
-      baoLoi(e);
-    }
+  const canTra = `${h.khoa}|${h.bangGia}|${hangTrongGio}`;
+  const lanTra = useRef(0);
+  const napDonVi = async () => {
+    const lan = ++lanTra.current;
+    if (!hangTrongGio) return datTraGia({ cua: '', donVi: [], luu: false });
+    const { khoa, bangGia: bg } = h;
+    const dangCho = dangChoGia(h);
+    const hang = hangTrongGio.split(',');
+    const r = await gui<DonVi[]>('/api/hang-hoa/don-vi', { hang, bang_gia_id: bg || null }).catch((e: Error) => {
+      if (lan !== lanTra.current) return;
+      // Đang bán bằng giá của bản lưu mà hỏi lại chưa được: để vậy, lát nữa hỏi tiếp. Người bán không vừa bấm gì nên khỏi báo.
+      if (!dangCho && dungBanLuu) return datTraGia((x) => ({ ...x }));
+      doi((x) => boGia(x, bg), khoa);
+      baoLoi(dangCho ? new Error(`Chưa lấy được giá của bảng giá vừa chọn nên vẫn để bảng giá trước. ${e.message}`) : e);
+    });
+    // Trong lúc chờ đã thêm hàng, đổi bảng giá hay sang hóa đơn khác: lượt gửi sau mới là số của màn đang mở.
+    if (!r || lan !== lanTra.current) return;
+    const tuBanLuu = laBanLuu(r);
+    datTraGia({ cua: canTra, donVi: r, luu: tuBanLuu });
+    const giaCu = dayGia(moiNhat.current, khoa);
+    doi((x) => apGia(x, bg, r, new Set(hang), tuBanLuu), khoa);
+    // Người bán có thể đã đọc số tiền theo giá cũ cho khách rồi.
+    if (h.choGia?.luu && !tuBanLuu && dayGia(moiNhat.current, khoa) !== giaCu)
+      bao('Đã có mạng lại. Giá trong giỏ vừa đổi theo giá mới nhất, hãy xem lại tổng tiền');
   };
+  const dungBanLuu = luu || !!h.choGia?.luu;
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tra lại giá khi giỏ, bảng giá hoặc hóa đơn đổi; napDonVi tạo mới mỗi lần vẽ
-  useEffect(() => void napDonVi(), [hangTrongGio, h.bangGia, h.khoa]);
+  useEffect(() => {
+    if (dangChoGia(h) || cua !== canTra) void napDonVi();
+  }, [canTra, h.choGia]);
+  // Mất mạng lúc hỏi giá nên đang dùng bản lưu: cứ hai giây hỏi lại một lần, tới khi máy chủ trả lời.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hẹn lại sau mỗi câu trả lời, khi giỏ đổi và khi có mạng lại; napDonVi tạo mới mỗi lần vẽ
+  useEffect(() => {
+    if (!dungBanLuu || !navigator.onLine) return;
+    const t = setTimeout(() => void napDonVi(), 2000);
+    return () => clearTimeout(t);
+  }, [traGia, h.choGia, canTra, mang]);
 
   // Mở hóa đơn cũ để sửa hoặc sao chép: /ban-hang?sua=id | ?chep=id
   const [ts, datTs] = useSearchParams();
@@ -181,6 +246,8 @@ function Quay({ kho }: { kho: string }) {
         const hdTuTinh = tuTinh?.hoa_don === giamCu;
         const x: HoaDon = {
           ...moi(0),
+          // Hóa đơn cũ tính theo bảng giá của nhóm khách thì bỏ khách cũng quay về giá chung.
+          bangGiaTruoc: k?.nhom_bang_gia && k.nhom_bang_gia === c.bang_gia_id ? '' : undefined,
           dong: (laSua ? c.dong : c.dong.filter((d) => !d.qua_km_id)).map((d, i) => ({
             k: khoaMoi(),
             hang: d.hang_hoa_id,
@@ -284,8 +351,22 @@ function Quay({ kho }: { kho: string }) {
     : (tra.filter((t) => t.phuong_thuc === 'chuyen_khoan' && t.so_tien > 0).map((t) => ({ tk: t.tai_khoan_id, tien: t.so_tien }))[0] ?? null);
   const tkQr = ck ? tkNhan(taiKhoan, ck.tk) : undefined;
 
+  /** Hóa đơn đang hiện trên màn, tới đúng lúc này. */
+  const hienTai = () => moiNhat.current.find((x) => x.khoa === dangMo.current) ?? moiNhat.current.at(-1)!;
+  /** Mở thêm một hóa đơn trống và chuyển sang nó. */
+  const moTab = () => {
+    const x = moi(Math.max(0, ...moiNhat.current.map((y) => y.so)) + 1);
+    datDs((a) => [...a, x]);
+    datDang(x.khoa);
+    return x.khoa;
+  };
+  /** Hóa đơn nhận món vừa quét. Hóa đơn đang gửi đi hoặc vừa ghi xong thì món đó là của khách sau: đưa vào hóa đơn kế tiếp. */
+  const noiNhan = () => {
+    const nhanDuoc = (khoa: string) => khoa !== khoaGhi.current && moiNhat.current.some((x) => x.khoa === khoa);
+    return [h.khoa, hienTai().khoa].find(nhanDuoc) ?? moTab();
+  };
   const themHang = (r: HangTim) => {
-    doi((x) => {
+    const them = (x: HoaDon): HoaDon => {
       // Quét đúng số serial hoặc số lô thì ghi luôn vào dòng hàng.
       if (r.lo) {
         const i = x.dong.findIndex((d) => d.dv === r.don_vi_id && !d.quaKm && (d.lo?.length || r.theo_doi === 'serial'));
@@ -299,7 +380,11 @@ function Quay({ kho }: { kho: string }) {
         return { ...x, dong: [...x.dong, { ...dongMoi(r), lo }] };
       }
       return { ...x, dong: themDong(x.dong, r) };
-    });
+    };
+    // Tra theo một bảng giá, lúc về thì hóa đơn đã sang bảng khác: thêm vào rồi hỏi lại giá.
+    doi((x) => (x.bangGia === h.bangGia ? them(x) : hoiLaiGia(them(x))), noiNhan());
+    // Giá món này vừa đổi so với dòng đang có trong giỏ: hỏi lại giá để hiện ra cho người bán thấy.
+    if (h.dong.some((d) => giaVuaDoi(d, [r]) !== null)) void napDonVi();
     oTim.current?.focus();
   };
   const themNhieu = (ds: MonVao[]) => {
@@ -314,28 +399,23 @@ function Quay({ kho }: { kho: string }) {
     if (dong[0])
       datDs((a) => a.map((x) => (x.khach?.id === id ? { ...x, khach: { ...x.khach, no: dong[0]!.no, choThuHo: dong[0]!.cho_thu_ho } } : x)));
   };
-  const chonKhach = (k: DongKhach) => {
-    const kh = tuKhach(k);
-    doi((x) => ({ ...x, khach: kh, diem: 0, ...(kh.bangGia ? { bangGia: kh.bangGia } : {}) }));
-    if (kh.bangGia && kh.bangGia !== h.bangGia) void napDonVi(kh.bangGia, h.khoa, true);
-  };
+  const chonKhach = (k: DongKhach) => doi((x) => doiKhach(x, tuKhach(k)));
   const suaDong = (k: string, o: Partial<DongGio>) => doi((x) => ({ ...x, dong: x.dong.map((d) => (d.k === k ? { ...d, ...o } : d)) }));
   const themTab = () => {
-    const x = moi(Math.max(0, ...ds.map((y) => y.so)) + 1);
-    datDs([...ds, x]);
-    datDang(x.khoa);
+    moTab();
     setTimeout(() => oTim.current?.focus());
   };
   const dongTab = (khoa: string) => {
-    const con = ds.filter((x) => x.khoa !== khoa);
-    const sau = con.length ? con : [moi(1)];
-    datDs(sau);
-    if (khoa === h.khoa) datDang(sau[sau.length - 1]!.khoa);
+    datDs((a) => {
+      const con = a.filter((x) => x.khoa !== khoa);
+      return con.length ? con : [moi(1)];
+    });
+    if (khoa === dangMo.current) datDang(moiNhat.current.at(-1)!.khoa);
   };
 
   // Đơn đặt chỉ giữ phần giảm tay; khuyến mại tính lúc giao.
   const dongDat = h.dong.filter((d) => !d.quaKm);
-  const datGoc = dongDat.reduce((a, d) => a + tienDong(d.sl, d.gia) - d.giam, 0);
+  const datGoc = dongDat.reduce((a, d) => a + tienDong(d.sl, d.gia) - giamDongTay(d), 0);
   const datGiam = h.giamPt !== null ? phanTram(datGoc, h.giamPt) : h.giam;
   const phieuTam = () => ({
     loai: 'HD',
@@ -371,6 +451,27 @@ function Quay({ kho }: { kho: string }) {
     })),
   });
 
+  /** Tiền trên màn chưa phải số cuối vì máy chủ chưa trả lời xong: đang đợi gì. Ghi lúc này là ghi sai giá hoặc mất phần giảm của khách. */
+  const doiSo = dangChoGia(h)
+    ? 'Đang lấy giá theo bảng giá vừa chọn, đợi một chút'
+    : km.cho === 'dang_tai'
+      ? 'Đang xem hóa đơn này được khuyến mại gì, đợi một chút'
+      : '';
+  /** Lần bấm Thanh toán lúc còn đang đợi số. Đợi xong mà tiền không đổi thì ghi tiếp, người bán khỏi phải canh để bấm lại. */
+  const [bamSom, datBamSom] = useState<{ dau: string; tong: number } | null>(null);
+  // Không khai danh sách phụ thuộc: mọi lần vẽ đều xem lại, vì số có thể về từ nhiều nơi.
+  useEffect(() => {
+    if (!bamSom || lenh.dang) return;
+    const conNguyen = dauHoaDon(h) === bamSom.dau;
+    if (conNguyen && doiSo) return;
+    datBamSom(null);
+    // Trong lúc đợi đã sửa hóa đơn, sang hóa đơn khác hay mở hộp khác thì lần bấm đó không còn giá trị.
+    if (!conNguyen || document.querySelector('dialog[open]')) return;
+    if (km.cho || km.chuaTai || km.chuaHoi.length)
+      return baoLoi(new Error('Chưa hỏi được khuyến mại nên chưa ghi hóa đơn. Xem dòng báo dưới giỏ hàng rồi bấm Thanh toán lại'));
+    if (kq.tong !== bamSom.tong) return bao(`Khách phải trả vừa đổi từ ${vnd(bamSom.tong)} đ thành ${vnd(kq.tong)} đ. Xem lại rồi bấm Thanh toán`);
+    void thanhToan();
+  });
   const thanhToan = (daHoi = false) =>
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
     lenh.chay(async () => {
@@ -378,6 +479,8 @@ function Quay({ kho }: { kho: string }) {
       if (!h.dong.length) throw new Error('Chưa có hàng nào trong hóa đơn');
       if (h.dong.some((d) => !d.sl)) throw new Error('Có dòng số lượng bằng 0');
       if (kq.loi || loiTra) throw new Error(kq.loi || loiTra);
+      if (dangTraMa.current) throw new Error('Đang tra mã vừa quét. Đợi món đó hiện trong giỏ rồi bấm lại');
+      if (doiSo) return (bao(doiSo), datBamSom({ dau: dauHoaDon(h), tong: kq.tong }));
       if (km.cho) {
         km.taiLai();
         throw new Error('Chưa lấy xong khuyến mại của hóa đơn cũ nên chưa tính đúng tiền. Đợi vài giây rồi bấm lại');
@@ -389,82 +492,105 @@ function Quay({ kho }: { kho: string }) {
         if (d.lo?.length && tongLo(d.lo) !== can)
           throw new Error(`${d.ten}: số lượng theo lô là ${soLe(tongLo(d.lo))}, dòng hàng là ${soLe(can)}. Hãy chọn lại lô`);
       }
+      if (!h.doi && no > 0 && !h.khach) throw new Error('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
       if (tl.xac_nhan_ban && !daHoi) return datHop('xn');
-      if (h.doi) return doiHang();
-      if (no > 0 && !h.khach) throw new Error('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn khách hàng');
-      const than = {
-        khoa_lap: h.khoa,
-        khach_id: h.khach?.id ?? null,
-        nguoi_ban_id: h.nguoiBan || null,
-        bang_gia_id: h.bangGia || null,
-        giam_gia: kq.giam,
-        thu_khac: kq.thuKhac,
-        khoan_phu: kq.khoan,
-        ghi_chu: h.ghiChu,
-        thay_cho_id: h.thayCho?.id ?? null,
-        don_dat_id: h.don?.id ?? null,
-        voucher: maVoucher[0] ?? null,
-        voucher_them: maVoucher.slice(1),
-        kenh: h.kenh ?? '',
-        diem_dung: kq.diem,
-        giao: h.giao ? guiGiao(h.giao, thuHo, nang) : null,
-        thanh_toan: tra.filter((t) => t.so_tien > 0).map((t) => roTaiKhoan(taiKhoan, t)),
-        dong: h.dong.map((d, i) => ({
-          don_vi_id: d.dv,
-          dong_dat_id: d.dongDat?.id ?? null,
-          so_luong: d.sl,
-          don_gia: d.gia,
-          giam_gia: kq.giamDong[i],
-          ghi_chu: d.ghiChu,
-          qua_km_id: d.quaKm?.id ?? null,
-          lo: guiChon(d.lo),
-        })),
-      };
-      const luc = new Date().toISOString();
-      type Xong = { id?: string; ma: string; da_co?: boolean; choGui?: boolean } & Parameters<typeof cauTang>[0];
-      const r = await gui<Xong>('/api/ban-hang', than).catch((e: LoiApi): Xong => {
-        if (e.ma !== 0) return hoiCa(e);
-        if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
-          throw new Error(
-            'Đang mất mạng. Sửa hóa đơn, giao hàng, dùng voucher, trả bằng điểm phải có mạng. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa',
-          );
-        // Cùng khóa lập nên dù lần gửi vừa rồi đã tới máy chủ thì cũng không ghi hai lần.
-        themCho(khoCho, { khoa: h.khoa, body: { ...than, mat_mang_luc: luc }, hd: { ...h, khoan: kq.chonKhoan }, tong: kq.tong, luc });
-        return { ma: 'chờ gửi', choGui: true };
-      });
-      const ban = {
-        ...phieuTam(),
-        ma: 'Chờ gửi lên máy chủ',
-        thoi_gian: luc,
-        khach_dua: tt.khachDua,
-        da_tra: tt.daTra,
-        nguoi_ban: nguoi?.find((n) => n.id === h.nguoiBan)?.ten ?? toi.ten,
-      };
-      if (r.da_co) baoLoi(new Error(`Hóa đơn này đã được ghi từ lần bấm trước, mã ${r.ma}. Nếu bạn vừa sửa giỏ hàng, hãy mở ${r.ma} để chỉnh lại`));
-      else if (r.choGui)
-        bao(`Đang mất mạng. Đã giữ hóa đơn ${vnd(kq.tong)} đ trên máy, có mạng sẽ tự gửi${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}`);
-      else
-        bao(
-          `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : ''}${thuHo ? `. Bên giao thu hộ ${vnd(thuHo)} đ` : ''}${truTruoc ? `. Trừ vào tiền khách trả trước ${vnd(truTruoc)} đ` : ''}${no && !thuHo && !truTruoc ? `. Còn nợ ${vnd(no)} đ` : ''}${cauTang(r)}`,
-        );
-      await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
+      await khoaLai(h.doi ? doiHang : ghiBan);
     });
-  const xongPhieu = async (viecIn: () => Promise<unknown>) => {
-    if (ds.length === 1) {
-      const x = moi(1);
-      datDs([x]);
-      datDang(x.khoa);
-    } else dongTab(h.khoa);
-    datNapLuoi((n) => n + 1);
+  /**
+   * Khóa hóa đơn trong lúc gửi đi, vì số đã gửi thì sửa trên màn cũng không vào sổ. Đưa con trỏ về ô tìm để quét được ngay hàng của khách sau.
+   */
+  const khoaLai = async (viec: () => Promise<void>) => {
+    const dangO = document.activeElement as HTMLElement | null;
+    datGhi(h.khoa);
     oTim.current?.focus();
+    try {
+      await viec();
+    } catch (e) {
+      // Người bán đã sang khách sau: nói rõ hóa đơn nào chưa ghi được, giữ nguyên màn đang bán.
+      if (hienTai().khoa !== h.khoa) throw new Error(`${tenTab(h)} chưa ghi được: ${(e as Error).message}`);
+      setTimeout(() => document.activeElement === oTim.current && !oTim.current?.value && dangO?.focus());
+      throw e;
+    } finally {
+      datGhi('');
+    }
+  };
+  const baoXong = (r: Xong) => {
+    const thua = tt.thua ? `. Tiền thừa ${vnd(tt.thua)} đ` : '';
+    if (r.da_co)
+      return baoLoi(new Error(`Hóa đơn này đã được ghi từ lần bấm trước, mã ${r.ma}. Nếu bạn vừa sửa giỏ hàng, hãy mở ${r.ma} để chỉnh lại`));
+    if (r.choGui) return bao(`Đang mất mạng. Đã giữ hóa đơn ${vnd(kq.tong)} đ trên máy, có mạng sẽ tự gửi${thua}`);
+    bao(
+      `Đã bán ${r.ma}, ${vnd(kq.tong)} đ${thua}${thuHo ? `. Bên giao thu hộ ${vnd(thuHo)} đ` : ''}${truTruoc ? `. Trừ vào tiền khách trả trước ${vnd(truTruoc)} đ` : ''}${no && !thuHo && !truTruoc ? `. Còn nợ ${vnd(no)} đ` : ''}${cauTang(r)}`,
+    );
+  };
+  const ghiBan = async () => {
+    const than = {
+      khoa_lap: h.khoa,
+      khach_id: h.khach?.id ?? null,
+      nguoi_ban_id: h.nguoiBan || null,
+      bang_gia_id: h.bangGia || null,
+      giam_gia: kq.giam,
+      thu_khac: kq.thuKhac,
+      khoan_phu: kq.khoan,
+      ghi_chu: h.ghiChu,
+      thay_cho_id: h.thayCho?.id ?? null,
+      don_dat_id: h.don?.id ?? null,
+      voucher: maVoucher[0] ?? null,
+      voucher_them: maVoucher.slice(1),
+      kenh: h.kenh ?? '',
+      diem_dung: kq.diem,
+      giao: h.giao ? guiGiao(h.giao, thuHo, nang) : null,
+      thanh_toan: tra.filter((t) => t.so_tien > 0).map((t) => roTaiKhoan(taiKhoan, t)),
+      dong: h.dong.map((d, i) => ({
+        don_vi_id: d.dv,
+        dong_dat_id: d.dongDat?.id ?? null,
+        so_luong: d.sl,
+        don_gia: d.gia,
+        giam_gia: kq.giamDong[i],
+        ghi_chu: d.ghiChu,
+        qua_km_id: d.quaKm?.id ?? null,
+        lo: guiChon(d.lo),
+      })),
+    };
+    const luc = new Date().toISOString();
+    const r = await gui<Xong>('/api/ban-hang', than).catch((e: LoiApi): Xong => {
+      if (e.ma !== 0) return hoiCa(e);
+      if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
+        throw new Error(
+          'Đang mất mạng. Sửa hóa đơn, giao hàng, dùng voucher, trả bằng điểm phải có mạng. Hóa đơn vẫn còn trên máy, có mạng lại thì bấm Thanh toán lần nữa',
+        );
+      // Cùng khóa lập nên dù lần gửi vừa rồi đã tới máy chủ thì cũng không ghi hai lần.
+      // Mở lại để sửa thì giữ đúng giá đã thu của khách, không tự lấy giá mới.
+      const hd = { ...h, khoan: kq.chonKhoan, choGia: undefined };
+      themCho(khoCho, { khoa: h.khoa, body: { ...than, mat_mang_luc: luc }, hd, tong: kq.tong, luc });
+      return { ma: 'chờ gửi', choGui: true };
+    });
+    const ban = {
+      ...phieuTam(),
+      ma: 'Chờ gửi lên máy chủ',
+      thoi_gian: luc,
+      khach_dua: tt.khachDua,
+      da_tra: tt.daTra,
+      nguoi_ban: nguoi?.find((n) => n.id === h.nguoiBan)?.ten ?? toi.ten,
+    };
+    baoXong(r);
+    await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
+  };
+  const xongPhieu = async (viecIn: () => Promise<unknown>) => {
+    // Đang gõ dở ở hóa đơn của khách sau thì đừng giật con trỏ đi.
+    const dangXem = hienTai().khoa === h.khoa;
+    dongTab(h.khoa);
+    datNapLuoi((n) => n + 1);
+    if (dangXem) oTim.current?.focus();
     if (!tuIn) return;
     await viecIn().catch(baoLoi);
     // In xong mà người bán đã sang ô khác của hóa đơn mới thì để yên, đừng giật con trỏ về.
     if (!document.activeElement?.matches('input, select, textarea')) oTim.current?.focus();
   };
-  /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. */
+  /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. Bị từ chối vì giá thì hỏi lại giá, để dòng nào đổi giá hiện ra ngay. */
   const hoiCa = (e: LoiApi): never => {
     if (e.kem?.can_mo_ca) datHop('ca');
+    if (e.kem?.gia_doi) void napDonVi();
     throw e;
   };
   const doiHang = async () => {
@@ -523,13 +649,16 @@ function Quay({ kho }: { kho: string }) {
       F1: themTab,
       F2: () => (datTuIn(!tuIn), localStorage.setItem('sq.tu_in', tuIn ? '0' : '1'), bao(tuIn ? 'Đã tắt in tự động' : 'Đã bật in tự động')),
       F3: () => oTim.current?.focus(),
-      F4: () => (h.don || h.doi ? undefined : h.khach ? doi((x) => ({ ...x, khach: null })) : undefined, setTimeout(() => oKhach.current?.focus())),
+      F4: () => (!h.don && !h.doi && h.khach && doi((x) => doiKhach(x, null)), setTimeout(() => oKhach.current?.focus())),
       F6: () => co('ban.giam_gia') && datHop('giam'),
       F8: () => document.getElementById('khach-dua')?.focus(),
       F9: () => void thanhToan(),
       F11: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
     };
-    if (viec[e.key]) e.preventDefault(), viec[e.key]!();
+    if (!viec[e.key]) return;
+    e.preventDefault();
+    // Hóa đơn trên màn đang gửi đi thì các phím sửa hóa đơn chưa dùng được.
+    if (dangGhi !== h.khoa || !['F4', 'F6', 'F8'].includes(e.key)) viec[e.key]!();
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => phim.current(e);
@@ -567,9 +696,17 @@ function Quay({ kho }: { kho: string }) {
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
   const nutTra = (
-    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length || km.cho === 'dang_tai'} onClick={() => void thanhToan()}>
-      {lenh.dang ? 'Đang ghi hóa đơn' : h.doi ? 'Đổi hàng' : 'Thanh toán'}
-      {!lenh.dang && <span className="phim"> (F9)</span>}
+    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length || !!doiSo} onClick={() => void thanhToan()}>
+      {lenh.dang ? (
+        'Đang ghi hóa đơn'
+      ) : dangChoGia(h) ? (
+        'Đang lấy giá mới'
+      ) : (
+        <>
+          {h.doi ? 'Đổi hàng' : 'Thanh toán'}
+          <span className="phim"> (F9)</span>
+        </>
+      )}
     </button>
   );
 
@@ -584,11 +721,13 @@ function Quay({ kho }: { kho: string }) {
             url={(q) => `/api/hang-hoa/tim?${thamSo({ ban: 1, q, bang_gia: h.bangGia, co: 12 })}`}
             ve={veHangBan}
             chon={themHang}
+            dangTra={dangTraMa}
             them={co('hang.sua') ? (q) => (datTenHang(q), datHop('nhanh')) : undefined}
           />
         }
         ds={ds}
         dang={h.khoa}
+        dangGhi={dangGhi}
         chon={datDang}
         dong={(x) => (x.dong.length ? datHop({ loai: 'dong', khoa: x.khoa }) : dongTab(x.khoa))}
         them={themTab}
@@ -600,7 +739,7 @@ function Quay({ kho }: { kho: string }) {
 
       <main className="san">
         <div className={`gio ${luoi ? 'co-luoi' : ''}`}>
-          <section className="khoi ds-dong" aria-label="Giỏ hàng">
+          <section className="khoi ds-dong" aria-label="Giỏ hàng" inert={dangGhi === h.khoa}>
             {h.doi && <KhoiDoi d={h.doi} doi={(d) => doi((x) => ({ ...x, doi: d }))} />}
             {!h.dong.length && (
               <div className="trong-rong">
@@ -614,6 +753,8 @@ function Quay({ kho }: { kho: string }) {
               const dv = donVi.filter((x) => x.hang_hoa_id === d.hang);
               const u = dv.find((x) => x.don_vi_id === d.dv);
               const con = u ? Number(u.ton) / Number(u.quy_doi) : null;
+              // Lúc mất mạng thì giá tra được lấy từ bản lưu trên máy, có thể cũ hơn giá trong giỏ, nên không so.
+              const giaNay = mang && !luu && !h.choGia && cua === canTra ? giaVuaDoi(d, donVi) : null;
               return (
                 <div className="dong" key={d.k}>
                   <span className="stt mo">{i + 1}</span>
@@ -634,6 +775,11 @@ function Quay({ kho }: { kho: string }) {
                         <span className="the xanh">{[d.quaKm && 'Hàng tặng', kq.tenKm[i]].filter(Boolean).join(': ')}</span>
                       )}
                     </div>
+                    {giaNay !== null && (
+                      <button type="button" className="nut nho" onClick={() => suaDong(d.k, { gia: giaNay })}>
+                        Giá bán nay là {vnd(giaNay)}. Bấm để lấy giá này
+                      </button>
+                    )}
                     {d.theoDoi && (
                       <NutLo
                         h={{ id: d.hang, ten: d.ten, theo_doi: d.theoDoi }}
@@ -653,7 +799,15 @@ function Quay({ kho }: { kho: string }) {
                     value={d.dv}
                     onChange={(e) => {
                       const x = dv.find((y) => y.don_vi_id === e.target.value)!;
-                      suaDong(d.k, { dv: x.don_vi_id, donVi: x.don_vi, gia: x.gia_ban, giam: 0, suaGia: false, quyDoi: Number(x.quy_doi), lo: null });
+                      suaDong(d.k, {
+                        ...KHONG_GIAM,
+                        dv: x.don_vi_id,
+                        donVi: x.don_vi,
+                        gia: x.gia_ban,
+                        suaGia: false,
+                        quyDoi: Number(x.quy_doi),
+                        lo: null,
+                      });
                     }}
                   >
                     {dv.length ? (
@@ -669,7 +823,7 @@ function Quay({ kho }: { kho: string }) {
                     )}
                   </select>
                   <div className="sl">
-                    <button type="button" aria-label={`Bớt ${d.ten}`} onClick={() => suaDong(d.k, { sl: Math.max(1, d.sl - 1) })}>
+                    <button type="button" aria-label={`Bớt ${d.ten}`} onClick={() => suaDong(d.k, { sl: botSl(d.sl) })}>
                       −
                     </button>
                     <OSo
@@ -680,11 +834,11 @@ function Quay({ kho }: { kho: string }) {
                       aria-label={`Số lượng ${d.ten}`}
                       xong={() => oTim.current?.focus()}
                       onKeyDown={(e) => {
-                        if (e.key === 'ArrowUp') e.preventDefault(), e.currentTarget.blur(), suaDong(d.k, { sl: d.sl + 1 });
-                        if (e.key === 'ArrowDown') e.preventDefault(), e.currentTarget.blur(), suaDong(d.k, { sl: Math.max(1, d.sl - 1) });
+                        if (e.key === 'ArrowUp') e.preventDefault(), e.currentTarget.blur(), suaDong(d.k, { sl: congSl(d.sl, 1) });
+                        if (e.key === 'ArrowDown') e.preventDefault(), e.currentTarget.blur(), suaDong(d.k, { sl: botSl(d.sl) });
                       }}
                     />
-                    <button type="button" aria-label={`Thêm ${d.ten}`} onClick={() => suaDong(d.k, { sl: d.sl + 1 })}>
+                    <button type="button" aria-label={`Thêm ${d.ten}`} onClick={() => suaDong(d.k, { sl: congSl(d.sl, 1) })}>
                       +
                     </button>
                   </div>
@@ -743,12 +897,12 @@ function Quay({ kho }: { kho: string }) {
           </div>
         </div>
 
-        <aside className="khoi tra-tien" aria-label="Thanh toán">
+        <aside className="khoi tra-tien" aria-label="Thanh toán" inert={dangGhi === h.khoa}>
           <KhachQuay
             h={h}
             o={oKhach}
             chon={(k) => (chonKhach(k), oTim.current?.focus())}
-            bo={() => doi((x) => ({ ...x, khach: null, diem: 0, giao: x.giao && { ...x.giao, thu_ho: false } }))}
+            bo={() => doi((x) => doiKhach(x, null))}
             them={(ten) => (datTenKhach(ten), datHop('khach'))}
             thuNo={() => datHop('thu_no')}
           />
@@ -766,10 +920,7 @@ function Quay({ kho }: { kho: string }) {
               </select>
             </O>
             <O ten="Bảng giá">
-              <select
-                value={h.bangGia}
-                onChange={(e) => (doi((x) => ({ ...x, bangGia: e.target.value })), void napDonVi(e.target.value, h.khoa, true))}
-              >
+              <select value={h.bangGia} onChange={(e) => doi((x) => chonBangGia(x, e.target.value))}>
                 <option value="">Giá chung</option>
                 {bangGia?.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -1035,7 +1186,7 @@ function Quay({ kho }: { kho: string }) {
             <button
               type="button"
               className="nut"
-              disabled={!h.dong.length}
+              disabled={!h.dong.length || dangChoGia(h)}
               onClick={() => (h.khach ? (void napDonVi(), datHop('dat')) : baoLoi(new Error('Đặt hàng thì phải chọn khách trước')))}
             >
               <ClipboardList size={16} />
@@ -1045,13 +1196,18 @@ function Quay({ kho }: { kho: string }) {
           <button
             type="button"
             className="nut"
-            disabled={!h.dong.length}
+            disabled={!h.dong.length || dangChoGia(h)}
             onClick={() => void inPhieu(mauIn(phieuTam(), tl, { tamTinh: true, tk: tkNhan(taiKhoan), maQr: maQuay(h.khoa) }))}
           >
             <Printer size={16} />
             In tạm tính
           </button>
-          <button type="button" className="nut" disabled={!h.dong.length} onClick={() => void inChungTu(baoGiaTu(phieuTam()), tl).catch(baoLoi)}>
+          <button
+            type="button"
+            className="nut"
+            disabled={!h.dong.length || dangChoGia(h)}
+            onClick={() => void inChungTu(baoGiaTu(phieuTam()), tl).catch(baoLoi)}
+          >
             <Printer size={16} />
             In báo giá
           </button>
@@ -1150,7 +1306,7 @@ function Quay({ kho }: { kho: string }) {
               giam_gia: datGiam,
               ghi_chu: h.ghiChu,
               ...o,
-              dong: dongDat.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: d.giam, ghi_chu: d.ghiChu })),
+              dong: dongDat.map((d) => ({ don_vi_id: d.dv, so_luong: d.sl, don_gia: d.gia, giam_gia: giamDongTay(d), ghi_chu: d.ghiChu })),
             });
             bao(`Đã lập đơn đặt hàng ${r.ma}${o.coc ? `, nhận cọc ${vnd(o.coc)} đ` : ''}`);
             datHop(null);
@@ -1184,22 +1340,23 @@ function Quay({ kho }: { kho: string }) {
           loai="khach"
           tenSan={tenKhach}
           dong={() => datHop(null)}
-          xong={(k) => (
-            datHop(null),
-            chonKhach(k),
-            k.nhom &&
-              void lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: k.ma, co: 20 })}`).then(
-                (r) => r.dong.filter((d) => d.id === k.id).forEach(chonKhach),
-                baoLoi,
-              )
-          )}
+          xong={(k) => {
+            datHop(null);
+            chonKhach(k);
+            if (!k.nhom) return;
+            // Nhóm quyết định bảng giá và mức giảm. Trong lúc hỏi mà đã đổi sang khách khác thì thôi.
+            lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: k.ma, co: 20 })}`).then((r) => {
+              const du = r.dong.find((d) => d.id === k.id);
+              if (du) doi((x) => (x.khach?.id === k.id ? doiKhach(x, tuKhach(du)) : x));
+            }, baoLoi);
+          }}
         />
       )}
       {dongDang && typeof hop === 'object' && hop!.loai === 'gia' && (
         <HopGia
           d={dongDang}
           dong={() => datHop(null)}
-          luu={(gia, giam) => (suaDong(dongDang.k, { gia, giam, suaGia: true, giamTay: true }), datHop(null))}
+          luu={(o) => (suaDong(dongDang.k, { ...KHONG_GIAM, ...o, suaGia: true, giamTay: true }), datHop(null))}
         />
       )}
       {dongDang && typeof hop === 'object' && hop!.loai === 'ghi' && (
@@ -1212,7 +1369,16 @@ function Quay({ kho }: { kho: string }) {
               ...x,
               dong: [
                 ...x.dong,
-                { ...dongDang, k: khoaMoi(), sl: 1, giam: 0, ghiChu: dongDang.mau ?? '', lo: null, dongDat: undefined, quaKm: undefined },
+                {
+                  ...dongDang,
+                  ...KHONG_GIAM,
+                  k: khoaMoi(),
+                  sl: 1,
+                  ghiChu: dongDang.mau ?? '',
+                  lo: null,
+                  dongDat: undefined,
+                  quaKm: undefined,
+                },
               ],
             })),
             datHop(null)

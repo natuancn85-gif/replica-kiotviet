@@ -34,9 +34,17 @@ Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **L�
 4. Gõ tiền khách đưa. App tự tính tiền thối.
 5. Nhấn **F9** để thanh toán. Hóa đơn tự in nếu đã bật.
 
+**Khách sau đã tới mà hóa đơn trước còn đang ghi:** cứ quét tiếp. App tự mở hóa đơn mới và đưa món vào đó.
+
+**Giảm giá một dòng:** bấm vào giá của dòng đó. Giảm theo phần trăm hoặc gõ thẳng giá bán thì đổi số lượng, tiền giảm tự tính lại. Gõ số tiền giảm của cả dòng thì app giữ đúng số đó.
+
+**Bấm Thanh toán mà app báo "đợi một chút":** app đang lấy giá hoặc khuyến mại, không cần bấm lại. Tiền không đổi thì app tự ghi hóa đơn. Tiền đổi thì app báo số mới, xem lại rồi bấm Thanh toán.
+
+**Dòng hàng hiện nút "Giá bán nay là":** cửa hàng vừa đổi giá trong lúc món đang nằm trong giỏ. Bấm nút đó để lấy giá mới. Đã nói giá cũ với khách thì nhờ người có quyền sửa giá bán giúp.
+
 **Trả bằng nhiều cách:** thêm cách trả ở phần thanh toán, gõ số tiền từng cách. Phần thiếu tự ghi vào nợ của khách.
 
-**Mất mạng:** cứ bán như thường. Hóa đơn báo "chờ gửi" và tự gửi khi có mạng. Đừng xóa dữ liệu trình duyệt lúc còn hóa đơn chờ gửi.
+**Mất mạng:** cứ bán như thường. Hóa đơn báo "chờ gửi" và tự gửi khi có mạng. Đừng xóa dữ liệu trình duyệt lúc còn hóa đơn chờ gửi. Còn hóa đơn chờ gửi thì app chưa cho đăng xuất. Nút màu vàng ghi "chờ gửi ở chi nhánh khác" thì chọn chi nhánh đó ở thanh trên cùng, máy tự gửi.
 
 Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho hoặc quá hạn mức nợ thì app giữ lại chờ duyệt. Người quản lý làm như sau, trên đúng máy đó:
 
@@ -65,7 +73,7 @@ Khách muốn xem điểm ngay: mở **Khách hàng**, bấm tên khách, chọn
 ## Đầu ca và cuối ca
 
 1. Đầu ca, bấm mở ca và đếm tiền lẻ trong két, gõ số đếm được.
-2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính thừa hay thiếu bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch, rồi ghi lý do. Kết xong app hiện tóm tắt ca vừa kết.
+2. Cuối ca, bấm đóng ca, đếm tiền thật rồi gõ vào. App tự tính thừa hay thiếu bao nhiêu và ghi lại. Cứ gõ đúng số đếm được, kể cả khi lệch, rồi ghi lý do. Kết xong app hiện tóm tắt ca vừa kết. Máy còn hóa đơn bán lúc mất mạng chưa gửi thì app nhắc trước khi kết: hãy đợi có mạng cho gửi xong, vì tiền của các hóa đơn đó chưa có trong số app tính.
 
 Chủ hủy hoặc sửa hóa đơn tiền mặt của thu ngân khi thu ngân chưa kết ca thì **Tiền mặt phải có** của thu ngân tự đổi theo. Vì vậy tiền trả lại khách phải lấy từ két của thu ngân đó. Thu ngân đã kết ca rồi thì người hủy lấy tiền từ két của mình.
 
@@ -92,6 +100,8 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 - **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành. Trả ngay nhiều hơn tiền trong quỹ thì app hỏi lại, giống phiếu chi.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
 - **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
+
+**Đang lập phiếu dở** mà bấm sang trang khác, đổi chi nhánh hay đăng xuất thì app hỏi trước. Bấm **Quay lại** để làm tiếp. Bấm **Rời trang, không lưu** thì phần chưa ghi sẽ mất.
 
 ## Thu nợ, trả nợ
 

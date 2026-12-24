@@ -163,7 +163,12 @@ test('T015 T022 nhập hàng: lưu tạm, mở lại, hoàn thành, nợ nhà cu
   await page.getByLabel('Trả ngay').fill('200000');
   await page.getByRole('button', { name: 'Nhập hàng', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Nhập hàng' }).click();
-  await expect(page.getByText(/Đã hoàn thành PN\d+/)).toBeVisible();
+  // Chạy riêng tệp này thì quỹ mẫu chưa đủ tiền, app hỏi lại trước khi trả.
+  const vanChi = page.getByRole('button', { name: 'Vẫn chi' });
+  const xong = page.getByText(/Đã hoàn thành PN\d+/);
+  await expect(vanChi.or(xong)).toBeVisible();
+  if (await vanChi.isVisible()) await vanChi.click();
+  await expect(xong).toBeVisible();
   await page.goto('/doi-tac/nha-cung-cap');
   await expect(page.getByRole('row', { name: /Kho vật tư e2e/ })).toContainText('1.000.000');
 });

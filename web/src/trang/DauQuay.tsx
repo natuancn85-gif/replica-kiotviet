@@ -19,9 +19,10 @@ import {
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { doiChiNhanh, gio, gui, layChiNhanh, vnd } from '../api.ts';
-import { boCho, type Cho, type ChoDuyet, xoaNho } from '../mat-mang.ts';
-import { baoLoi, Hop, useCo, useLenh, useToi } from '../ui.tsx';
+import { gio, layChiNhanh, vnd } from '../api.ts';
+import { dangXuat, sangChiNhanh } from '../giu-trang.tsx';
+import { boCho, type Cho, type ChoDuyet, choTheoCN, demCho } from '../mat-mang.ts';
+import { Hop, useCo, useLenh, useToi } from '../ui.tsx';
 import { ChoDuyetGui } from './BanThem.tsx';
 import type { HoaDon } from './gio-hang.ts';
 
@@ -34,6 +35,7 @@ export function DauQuay({
   tim,
   ds,
   dang,
+  dangGhi,
   chon,
   dong,
   them,
@@ -45,6 +47,8 @@ export function DauQuay({
   tim: ReactNode;
   ds: HoaDon[];
   dang: string;
+  /** Hóa đơn đang gửi lên máy chủ thì chưa đóng được. */
+  dangGhi: string;
   chon: (khoa: string) => void;
   dong: (x: HoaDon) => void;
   them: () => void;
@@ -56,6 +60,8 @@ export function DauQuay({
 }) {
   const toi = useToi();
   const co = useCo();
+  // Hóa đơn chờ gửi chỉ gửi được khi đang đứng ở đúng chi nhánh đã bán, nên phải nhắc cả phần của chi nhánh khác.
+  const noiKhac = demCho(toi.id, layChiNhanh());
   const [menu, datMenu] = useState(false);
   const nut = (v: ViecMenu, Hinh: typeof Menu, ten: string) => (
     <button type="button" onClick={() => mo(v)}>
@@ -72,7 +78,7 @@ export function DauQuay({
             <button type="button" aria-pressed={x.khoa === dang} onClick={() => chon(x.khoa)}>
               {tenTab(x)}
             </button>
-            <button type="button" aria-label={`Đóng hóa đơn ${x.so}`} onClick={() => dong(x)}>
+            <button type="button" aria-label={`Đóng hóa đơn ${x.so}`} disabled={x.khoa === dangGhi} onClick={() => dong(x)}>
               <X size={14} />
             </button>
           </div>
@@ -82,16 +88,17 @@ export function DauQuay({
         </button>
       </div>
       <span className="day" />
-      {(!mang || cho + duyet > 0) && (
+      {(!mang || cho + duyet + noiKhac > 0) && (
         <button type="button" className="nut" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }} onClick={() => mo('cho')}>
           <WifiOff size={16} />
           {mang ? '' : 'Mất mạng. '}
           {cho > 0 && `${cho} chờ gửi`}
           {duyet > 0 && ` ${duyet} chờ duyệt`}
+          {noiKhac > 0 && ` ${noiKhac} chờ gửi ở chi nhánh khác`}
         </button>
       )}
       {toi.chi_nhanh.length > 1 && (
-        <select aria-label="Chi nhánh" value={layChiNhanh()} onChange={(e) => (doiChiNhanh(e.target.value), location.reload())}>
+        <select aria-label="Chi nhánh" value={layChiNhanh()} onChange={(e) => sangChiNhanh(e.target.value)}>
           {toi.chi_nhanh.map((c) => (
             <option key={c.id} value={c.id}>
               {c.ten}
@@ -129,16 +136,7 @@ export function DauQuay({
             {co('quy.lap') && nut('phieu_thu', ReceiptText, 'Lập phiếu thu')}
             {nut('ca', Wallet, 'Ca làm việc')}
             {nut('phim', Keyboard, 'Phím tắt')}
-            <button
-              type="button"
-              onClick={() =>
-                cho
-                  ? baoLoi(new Error('Còn hóa đơn chưa gửi lên máy chủ. Hãy đợi có mạng rồi mới đăng xuất'))
-                  : void gui('/api/dang-xuat')
-                      .then(xoaNho)
-                      .then(() => location.assign('/dang-nhap'), baoLoi)
-              }
-            >
+            <button type="button" onClick={() => dangXuat(toi.id)}>
               <LogOut size={16} />
               Đăng xuất
             </button>
@@ -198,6 +196,8 @@ export function HopCho({
   moLai: (hd: HoaDon) => void;
   dong: () => void;
 }) {
+  const toi = useToi();
+  const noiKhac = choTheoCN(toi.id).filter(([cn]) => cn !== layChiNhanh());
   const l = useLenh();
   return (
     <Hop
@@ -228,7 +228,13 @@ export function HopCho({
           </button>
         </div>
       ))}
-      {!cho.length && !duyet.length && <p>Không có hóa đơn nào chờ gửi.</p>}
+      {noiKhac.map(([cn, so]) => (
+        <p key={cn} className="loi" role="alert">
+          Còn {so} hóa đơn bán ở {toi.chi_nhanh.find((c) => c.id === cn)?.ten ?? 'chi nhánh khác'} chưa gửi. Hãy chọn chi nhánh đó ở thanh trên cùng,
+          máy sẽ tự gửi.
+        </p>
+      ))}
+      {!cho.length && !duyet.length && !noiKhac.length && <p>Không có hóa đơn nào chờ gửi.</p>}
       <ChoDuyetGui ds={duyet} nguoi={nguoi} />
     </Hop>
   );

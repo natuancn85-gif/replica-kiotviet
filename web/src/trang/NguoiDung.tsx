@@ -1,9 +1,9 @@
 import { Copy, Pencil, Plus } from 'lucide-react';
-import { useContext, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useContext, useState } from 'react';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
+import { useGiuTrang } from '../giu-trang.tsx';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -452,45 +452,6 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
   );
 }
 
-/** Còn thay đổi chưa lưu mà bấm sang trang khác, đóng thẻ thì hỏi trước. Trả về hộp hỏi. */
-function useGiuTrang(ban: boolean) {
-  const di = useNavigate();
-  const [den, datDen] = useState('');
-  useEffect(() => {
-    if (!ban) return;
-    const dong = (e: BeforeUnloadEvent) => e.preventDefault();
-    // Bắt ở document trước khi React Router đổi trang. Màn hẹp thì sang mục khác bằng ô chọn mục.
-    const bam = (e: Event) => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
-      const o = e.type === 'change' ? (e.target as Element).closest<HTMLSelectElement>('.muc-chon select') : null;
-      const sang = o ? `/thiet-lap/${o.value}` : e.type === 'click' && a && !a.target ? a.pathname + a.search : '';
-      if (!sang || sang === location.pathname) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (o) o.value = location.pathname.split('/').at(-1)!;
-      datDen(sang);
-    };
-    window.addEventListener('beforeunload', dong);
-    document.addEventListener('click', bam, true);
-    document.addEventListener('change', bam, true);
-    return () => {
-      window.removeEventListener('beforeunload', dong);
-      document.removeEventListener('click', bam, true);
-      document.removeEventListener('change', bam, true);
-    };
-  }, [ban]);
-  return (
-    den && (
-      <XacNhan
-        cau="Quyền vừa đánh dấu chưa được lưu. Rời trang này thì các thay đổi đó mất."
-        nut="Rời trang, không lưu"
-        dong={() => datDen('')}
-        lam={async () => void di(den)}
-      />
-    )
-  );
-}
-
 export function VaiTro() {
   const toi = useToi();
   const { data, loi, lai } = useTai<VaiTroDong[]>('/api/vai-tro');
@@ -501,7 +462,7 @@ export function VaiTro() {
   const q = (v: VaiTroDong) => doi[v.ma] ?? v.quyen;
   const lech = (v: VaiTroDong) => MOI_QUYEN.filter((k) => q(v).includes(k) !== v.quyen.includes(k)).length;
   const sua2 = data?.filter((v) => lech(v)) ?? [];
-  const giu = useGiuTrang(sua2.length > 0);
+  const giu = useGiuTrang(sua2.length > 0, 'Quyền vừa đánh dấu chưa được lưu. Rời trang này thì các thay đổi đó mất.');
   if (loi) return <p className="loi">{loi}</p>;
   const khoa = toi.vai_tro !== 'chu';
   const san = ['chu', 'quan_ly', 'thu_ngan', 'kho', 'ke_toan'];

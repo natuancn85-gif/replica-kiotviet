@@ -185,7 +185,7 @@ export async function phatHanhDot(t: Tx, x: NguCanh, b: z.infer<typeof zPhatHanh
   if (tong && !co(x, 'ban.tao')) can(x, 'quy.lap');
   if (!tong && !b.khach_id) throw vuong('Tặng voucher thì phải chọn khách');
   if (tong && b.phuong_thuc === 'tien_mat' && (await docThietLap(t)).bat_ca) await canMoCa(t, x);
-  const khach = await kiemDoiTac(t, x, b.khach_id, 'khach');
+  const khach = await kiemDoiTac(t, x, b.khach_id, 'khach', true);
   const d = await khoaDot(t, b.dot_id);
   if (!d.hoat_dong) throw vuong(`Đợt voucher ${d.ten} đã ngừng`);
   if (d.het_han) throw vuong(`Đợt voucher ${d.ten} đã hết hạn`);

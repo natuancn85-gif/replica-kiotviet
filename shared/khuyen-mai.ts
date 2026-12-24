@@ -199,7 +199,7 @@ export function gioVN(luc: Date | number) {
 export const luiNgay = (ngay: string, n: number) => new Date(Date.parse(`${ngay}T00:00:00Z`) - n * 86400_000).toISOString().slice(0, 10);
 const quaDem = (k: Pick<KhuyenMai, 'gio_tu' | 'gio_den'>) => !!k.gio_tu && !!k.gio_den && k.gio_tu > k.gio_den;
 
-/** Đúng tháng, ngày, thứ và giờ chạy chưa. Khung giờ qua nửa đêm thì phần sau 0 giờ vẫn thuộc ngày hôm trước. */
+/** Đúng khoảng ngày, tháng, ngày, thứ và giờ chạy chưa. Khung giờ qua nửa đêm thì phần sau 0 giờ vẫn thuộc ngày hôm trước. */
 export function dungLich(k: KhuyenMai, luc: Date | number): boolean {
   let { ngay, gio } = gioVN(luc);
   if (k.gio_tu && k.gio_den) {
@@ -208,8 +208,9 @@ export function dungLich(k: KhuyenMai, luc: Date | number): boolean {
       if (gio < tu && gio > den) return false;
       if (gio <= den) ngay = luiNgay(ngay, 1);
     } else if (gio < tu || gio > den) return false;
-    if ((k.tu_ngay && ngay < k.tu_ngay) || (k.den_ngay && ngay > k.den_ngay)) return false;
   }
+  // Chương trình cả ngày cũng phải so ngày: quầy mở từ hôm qua, hay hóa đơn bán lúc mất mạng gửi lên hôm sau, vẫn đang giữ danh sách của ngày khác.
+  if ((k.tu_ngay && ngay < k.tu_ngay) || (k.den_ngay && ngay > k.den_ngay)) return false;
   const co = (ds: number[] | undefined, n: number) => !ds?.length || ds.includes(n);
   return co(k.thang, Number(ngay.slice(5, 7))) && co(k.ngay, Number(ngay.slice(8))) && co(k.thu, new Date(`${ngay}T00:00:00Z`).getUTCDay());
 }

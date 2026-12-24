@@ -1,9 +1,9 @@
 // Phần khuyến mại của màn hình bán: chương trình nào đang áp được, gợi ý hàng tặng, hàng mua kèm, voucher khách đưa.
 import { Gift, Ticket, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { type BacKM, duocMuaKem, duocTang, type KhuyenMai, locKm } from '../../../shared/khuyen-mai.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { type BacKM, duocMuaKem, duocTang, gioVN, type KhuyenMai, locKm } from '../../../shared/khuyen-mai.ts';
 import type { HangTim, MonKm } from '../../../shared/kieu.ts';
-import { lay, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { laBanLuu, lay, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { Hop, O, useLenh } from '../ui.tsx';
 import { type DongGio, type DonVi, dsVoucher, gioKm, type HoaDon, khoaMoi, type Phieu, type tinh } from './gio-hang.ts';
 
@@ -11,22 +11,47 @@ type KmQuay = KhuyenMai & { mon?: MonKm[]; dot?: { id: string; ten: string }[] }
 export interface KmCuaHoaDon {
   /** Mọi chương trình áp được: đang chạy, cộng các chương trình đã áp trên hóa đơn cũ đang sửa. */
   kms: KmQuay[];
-  /** Đang sửa hóa đơn cũ mà chưa biết hóa đơn đó đã được chương trình nào: chưa tính đúng tiền được. */
+  /** Chưa biết hết các chương trình của hóa đơn này nên tiền trên màn chưa phải số cuối. `loi`: đang sửa hóa đơn cũ mà không hỏi được. */
   cho: '' | 'dang_tai' | 'loi';
   taiLai: () => void;
   /** Không hỏi được máy chủ khách này có được hưởng hay không. */
   chuaHoi: string[];
+  /** Không tải được danh sách chương trình nào cả. */
+  chuaTai: boolean;
 }
 const KHONG: KmQuay[] = [];
+/** Quầy mở cả ngày: chừng này thời gian lại hỏi chủ vừa bật hay tắt chương trình nào. */
+const TAI_LAI = 10 * 60_000;
 
-/** Chương trình áp được cho hóa đơn đang mở, tính lại mỗi nửa phút để khung giờ bật và tắt đúng lúc. */
-export function useKm(h: HoaDon, toiId: string): KmCuaHoaDon {
-  const { data, loi: loiChay, lai } = useTai<KmQuay[]>('/api/khuyen-mai/dang-chay');
+/**
+ * Danh sách chương trình ở quầy. Giờ xem lại mỗi nửa phút để khung giờ, ngày bắt đầu và ngày kết thúc có hiệu lực đúng lúc.
+ * Sang ngày mới, để máy ngủ rồi mở lại, hay lần tải trước bị lỗi, phải dùng bản lưu trên máy thì tải lại ngay.
+ */
+function useDangChay() {
+  const { data: vuaTai, loi, lai } = useTai<KmQuay[]>('/api/khuyen-mai/dang-chay');
+  // Lần tải lại bị lỗi thì vẫn dùng danh sách của lần trước.
+  const [truoc, datTruoc] = useState<KmQuay[]>();
+  if (vuaTai && vuaTai !== truoc) datTruoc(vuaTai);
   const [luc, datLuc] = useState(() => Date.now());
+  const lucTai = useRef(luc);
   useEffect(() => {
-    const t = setInterval(() => datLuc(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
+    const xem = () => {
+      const nay = Date.now();
+      datLuc(nay);
+      if (!loi && !laBanLuu(vuaTai) && gioVN(nay).ngay === gioVN(lucTai.current).ngay && nay - lucTai.current < TAI_LAI) return;
+      lucTai.current = nay;
+      lai();
+    };
+    const t = setInterval(xem, 30_000);
+    document.addEventListener('visibilitychange', xem);
+    return () => (clearInterval(t), document.removeEventListener('visibilitychange', xem));
+  }, [loi, lai, vuaTai]);
+  return { data: vuaTai ?? truoc, luc, loi, lai };
+}
+
+/** Chương trình áp được cho hóa đơn đang mở. */
+export function useKm(h: HoaDon, toiId: string): KmCuaHoaDon {
+  const { data, luc, loi: loiChay, lai } = useDangChay();
   const rieng = data?.some((k) => k.can_khach);
   const khach = rieng ? h.khach?.id : undefined;
   const sua = h.thayCho?.id;
@@ -39,13 +64,17 @@ export function useKm(h: HoaDon, toiId: string): KmCuaHoaDon {
     const kms = locKm(data ?? KHONG, { luc, nguoiBan, duoc: new Set(tra?.duoc) });
     // Cùng thứ tự với máy chủ: chương trình đang chạy trước, chương trình của hóa đơn cũ sau.
     const giu = doiKhach ? KHONG : (tra?.giu ?? KHONG).filter((g) => !kms.some((k) => k.id === g.id));
+    const loi = r.loi || (!data && loiChay);
+    const du = data && (tra || !hoi);
     return {
       kms: giu.length ? [...kms, ...giu] : kms,
       taiLai: () => (loiChay && lai(), r.loi && r.lai()),
-      cho: !sua || (data && tra) ? '' : r.loi || loiChay ? 'loi' : 'dang_tai',
+      // Bán mới mà không hỏi được thì vẫn cho bán, có dòng báo ở dưới giỏ hàng. Sửa hóa đơn cũ thì không, vì sẽ mất phần giảm khách đã được.
+      cho: du ? '' : !loi ? 'dang_tai' : sua ? 'loi' : '',
       chuaHoi: khach && r.loi ? (data ?? KHONG).filter((k) => k.can_khach).map((k) => k.ten) : [],
+      chuaTai: !data && !!loiChay,
     };
-  }, [data, luc, nguoiBan, tra, doiKhach, khach, r.loi, r.lai, sua, loiChay, lai]);
+  }, [data, luc, nguoiBan, tra, doiKhach, hoi, khach, r.loi, r.lai, sua, loiChay, lai]);
 }
 
 /** Thêm vào câu báo sau khi bán: khách vừa được tặng voucher nào, đợt nào đã hết mã. */
@@ -149,7 +178,7 @@ export function GoiYKm({
   const kem = duocMuaKem(km.kms, gio)
     .map((t) => ({ ...t, mon: cua(t.km, t.bac) }))
     .filter((t) => t.mon.length);
-  if (!thua.length && !conTang.length && !kem.length && !voucher.length && !km.chuaHoi.length) return null;
+  if (!thua.length && !conTang.length && !kem.length && !voucher.length && !km.chuaHoi.length && !km.chuaTai) return null;
   return (
     <section className="goi-y-km" aria-label="Khuyến mại của hóa đơn">
       {conTang.map((t) => (
@@ -175,6 +204,14 @@ export function GoiYKm({
           {t.km.dot?.find((d) => d.id === t.bac.dot_id)?.ten}
         </p>
       ))}
+      {km.chuaTai && (
+        <div className="hang-nut">
+          <span className="loi">Chưa tải được danh sách khuyến mại nên hóa đơn này chưa được giảm gì.</span>
+          <button type="button" className="nut" onClick={km.taiLai}>
+            Tải lại
+          </button>
+        </div>
+      )}
       {km.chuaHoi.length > 0 && (
         <p>
           Chưa kết nối được máy chủ nên chưa áp chương trình dành riêng cho một số khách: {km.chuaHoi.join(', ')}. Có mạng lại thì chọn lại khách.

@@ -97,6 +97,17 @@ test('tìm theo từng ô: ghi chú, tên hàng, khách; xóa các ô thì ra l�
   await expect(dong.first()).toBeVisible();
 });
 
+test('sổ quỹ đang tìm theo từng ô: bấm Bỏ lọc thì các ô đó cũng trống, sổ hiện lại đủ', async ({ page }) => {
+  await vao(page);
+  await page.goto('/so-quy');
+  await page.getByText('Tìm theo từng ô').click();
+  await o(page, 'Mã phiếu').fill('không có phiếu này');
+  await expect(page.getByText('Đang lọc một phần của sổ')).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ lọc' }).click();
+  await expect(o(page, 'Mã phiếu')).toHaveValue('');
+  await expect(page.getByText('Đang lọc một phần của sổ')).toHaveCount(0);
+});
+
 test('xuất chi tiết: mỗi món một dòng, theo đúng ô lọc', async ({ page }) => {
   await vao(page);
   const [a, b] = [await hang(page), await hang(page)];

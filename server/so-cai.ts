@@ -143,7 +143,7 @@ export interface PhieuMoi {
   ghiChu?: string;
   /** Phiếu thu của lần chuyển quỹ trỏ về phiếu chi. */
   chuyenTu?: string;
-  /** Tiền đã trao tay lúc mất mạng: ghi vào đúng tài khoản đó dù nay chi nhánh không còn dùng nó. */
+  /** Tiền đã trao tay từ trước (bán lúc mất mạng, sửa hóa đơn cũ): ghi vào đúng tài khoản đó dù nay nó đã ngừng hoặc chi nhánh không còn dùng. */
   daNhan?: boolean;
 }
 
@@ -161,13 +161,14 @@ async function chonTaiKhoan(t: Tx, p: PhieuMoi, pt: string): Promise<string> {
     if (!r) throw vuong('Chưa có tài khoản quỹ cho phương thức thanh toán này');
     return r.id;
   }
-  const [r] = await t.q<{ loai: string; ten: string; chi_nhanh_ids: string[] | null }>(
-    'select loai, ten, chi_nhanh_ids from tai_khoan_quy where id = $1',
+  const [r] = await t.q<{ loai: string; ten: string; hoat_dong: boolean; chi_nhanh_ids: string[] | null }>(
+    'select loai, ten, hoat_dong, chi_nhanh_ids from tai_khoan_quy where id = $1',
     [p.taiKhoan],
   );
   if (r?.loai !== LOAI_QUY[pt]) throw vuong('Tài khoản quỹ không hợp với phương thức thanh toán');
-  if (r.chi_nhanh_ids && !r.chi_nhanh_ids.includes(p.chiNhanh) && !p.daoCua && !p.daNhan)
-    throw vuong(`Tài khoản ${r.ten} không dùng ở chi nhánh này. Hãy chọn tài khoản khác`);
+  if (p.daoCua || p.daNhan) return p.taiKhoan;
+  if (!r.hoat_dong) throw vuong(`Tài khoản ${r.ten} đã ngừng dùng. Hãy chọn tài khoản khác`);
+  if (r.chi_nhanh_ids && !r.chi_nhanh_ids.includes(p.chiNhanh)) throw vuong(`Tài khoản ${r.ten} không dùng ở chi nhánh này. Hãy chọn tài khoản khác`);
   return p.taiKhoan;
 }
 

@@ -7,6 +7,14 @@ import { type Bien, can, nhatKy } from '../ngu-canh.ts';
 export type C = Context<Bien>;
 export const body = async <T extends z.ZodType>(c: C, s: T): Promise<z.infer<T>> => s.parse(await c.req.json());
 export const zId = z.uuid();
+/** Tên các ô người dùng vừa đổi trên biểu mẫu sửa. Không gửi thì coi như mọi ô đều do người dùng nhập. */
+export const zVuaDoi = z.array(z.string().max(40)).max(60).optional();
+/**
+ * Biểu mẫu mở từ lâu mang số liệu cũ của những ô người dùng không đụng tới. Ghi cả thì xóa mất phần người khác vừa sửa,
+ * ví dụ sửa mô tả mà giá bán quay về giá cũ. Vì vậy ô nào không đổi thì lấy theo sổ lúc này. `nay` phải đọc sau khi đã khóa dòng.
+ */
+export const ghepVuaDoi = <T extends { vua_doi?: string[] | undefined }>(gui: T, nay: NoInfer<Partial<T>>): T =>
+  gui.vua_doi ? { ...gui, ...Object.fromEntries(Object.entries(nay).filter(([k]) => !gui.vua_doi!.includes(k))) } : gui;
 
 /** Gom điều kiện WHERE và tham số, tránh đánh số bằng tay. */
 export class Loc {
@@ -31,7 +39,7 @@ export const tenNguoi = (cot: string) => `(select u.ten from nguoi_dung u where 
 
 export function trang(c: C) {
   const co = Math.min(Math.max(Number(c.req.query('co')) || 15, 1), 5000);
-  const so = Math.max(Number(c.req.query('trang')) || 1, 1);
+  const so = Math.min(Math.max(Number(c.req.query('trang')) || 1, 1), 1_000_000);
   return `limit ${Math.floor(co)} offset ${Math.floor((so - 1) * co)}`;
 }
 

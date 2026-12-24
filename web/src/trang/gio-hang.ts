@@ -19,6 +19,9 @@ export interface DongGio {
   sl: number;
   gia: number;
   giam: number;
+  /** Giảm tay gõ theo phần trăm, hoặc gõ thẳng giá bán sau giảm: tiền giảm đi theo số lượng. Không có hai ô này thì `giam` là số tiền của cả dòng. */
+  giamPt?: number;
+  giaBan?: number;
   suaGia?: boolean;
   giamTay?: boolean;
   ghiChu: string;
@@ -88,6 +91,13 @@ export interface HoaDon {
   tuNhap: boolean;
   ghiChu: string;
   bangGia: string;
+  /** Khách đang chọn đưa bảng giá riêng của nhóm vào. Đây là bảng giá trước đó, bỏ khách thì quay về. */
+  bangGiaTruoc?: string;
+  /**
+   * Giá trong giỏ chưa phải giá máy chủ của bảng đang chọn. `tu`: bảng giá mà giỏ đang tính theo.
+   * `luu`: đã theo bảng đang chọn nhưng lấy từ bản lưu trên máy, vì lúc hỏi thì mất mạng. Vẫn bán được, có mạng thì hỏi lại.
+   */
+  choGia?: { tu: string; luu?: boolean };
   nguoiBan: string;
   /** Hóa đơn cũ đang sửa; no là phần khách của hóa đơn đó (khach) còn thiếu, thuHo là phần trong đó đang nhờ bên giao thu; cả hai được bỏ ra khi hóa đơn cũ bị hủy. */
   thayCho?: { id: string; ma: string; no?: number; thuHo?: number; khach?: string | null };
@@ -145,6 +155,17 @@ export const giamConLai = (
 };
 export const khoaMoi = () => khoaNgau().slice(0, 8);
 
+/** Tiền giảm tay của một dòng, ở số lượng và đơn giá hiện tại. */
+export function giamDongTay(d: Pick<DongGio, 'sl' | 'gia' | 'giam' | 'giamPt' | 'giaBan'>): number {
+  const tien = tienDong(d.sl, d.gia);
+  if (d.giamPt !== undefined) return phanTram(tien, d.giamPt);
+  if (d.giaBan !== undefined) return Math.max(0, tien - tienDong(d.sl, d.giaBan));
+  return d.giam;
+}
+
+/** Dòng trở lại như chưa ai giảm giá tay: đổi đơn vị, hay thêm một dòng nữa của cùng món. */
+export const KHONG_GIAM = { giam: 0, giamPt: undefined, giaBan: undefined, giamTay: undefined } satisfies Partial<DongGio>;
+
 /** Thêm một món vừa quét, vừa chọn, hoặc một dòng của tệp Excel vào giỏ. Không đổi giá, giảm giá, ghi chú thì cộng vào dòng đang có. */
 export function themDong(dong: DongGio[], r: HangTim, o: { sl?: number; gia?: number; giam?: number; ghiChu?: string } = {}): DongGio[] {
   const { sl = 1, gia = r.gia_ban, giam = 0 } = o;
@@ -154,12 +175,16 @@ export function themDong(dong: DongGio[], r: HangTim, o: { sl?: number; gia?: nu
   const cu =
     suaGia || giam || ghiChu !== mau
       ? -1
-      : dong.findIndex((d) => d.dv === r.don_vi_id && !d.lo?.length && !d.suaGia && !d.giam && d.ghiChu === (d.mau ?? '') && !d.dongDat && !d.quaKm);
+      : dong.findIndex(
+          (d) => d.dv === r.don_vi_id && !d.lo?.length && !d.suaGia && !giamDongTay(d) && d.ghiChu === (d.mau ?? '') && !d.dongDat && !d.quaKm,
+        );
   if (cu >= 0) return dong.map((d, i) => (i === cu ? { ...d, sl: congSl(d.sl, sl) } : d));
   return [...dong, { ...dongMoi(r), sl, gia, giam, ghiChu, ...(suaGia ? { suaGia } : {}), ...(giam ? { giamTay: true } : {}) }];
 }
 /** Cộng hai số lượng tới 3 số lẻ mà không dính sai số nhị phân. */
-const congSl = (a: number, b: number) => Number((a + b).toPrecision(12));
+export const congSl = (a: number, b: number) => Number((a + b).toPrecision(12));
+/** Nút Bớt và phím mũi tên xuống: bớt một, dừng ở 1. Đang bán nửa cân thì giữ nửa cân, không nhảy lên một cân. */
+export const botSl = (sl: number) => Math.max(Math.min(1, sl), congSl(sl, -1));
 export const dongMoi = (r: HangTim): DongGio => ({
   k: khoaMoi(),
   hang: r.hang_hoa_id,
@@ -213,7 +238,7 @@ export const gioKm = (h: Pick<HoaDon, 'dong'>, donVi: DonVi[]): DongKM[] =>
       soLuong: d.sl,
       quyDoi: u?.quy_doi ?? 1,
       donGia: d.gia,
-      giamTay: d.giam || d.giamTay || giamDat(d) ? 1 : 0,
+      giamTay: giamDongTay(d) || d.giamTay || giamDat(d) ? 1 : 0,
       qua: !!d.quaKm,
     };
   });
@@ -226,7 +251,7 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
   const chonKhoan = h.khoan ?? (h.dong.length && !h.thuKhac ? tuDong : []);
   const gio = gioKm(h, donVi);
   const km = giamTheoDong(gio, kms);
-  const giamDong = h.dong.map((d, i) => (d.quaKm ? tienDong(d.sl, d.gia) : d.giam || giamDat(d) || km[i]!.giam));
+  const giamDong = h.dong.map((d, i) => (d.quaKm ? tienDong(d.sl, d.gia) : giamDongTay(d) || giamDat(d) || km[i]!.giam));
   const dong = h.dong.map((d, i) => ({ soLuong: d.sl, donGia: d.gia, giamGia: giamDong[i]! }));
   const vouchers = dsVoucher(h);
   const chung = {
@@ -273,6 +298,67 @@ export function tinh(h: HoaDon, kms: KhuyenMai[], donVi: DonVi[], diemGia: numbe
       loi: (e as Error).message,
     };
   }
+}
+
+// ---------------------------------------------------------------- khách và bảng giá
+/** Đang chờ giá của máy chủ: tiền trên màn chưa dùng được. */
+export const dangChoGia = (x: Pick<HoaDon, 'choGia'>) => !!x.choGia && !x.choGia.luu;
+/** Giá trong giỏ không còn chắc nữa: hỏi lại máy chủ rồi mới bán. */
+export const hoiLaiGia = (x: HoaDon): HoaDon => ({ ...x, choGia: dangChoGia(x) ? x.choGia : { tu: x.bangGia } });
+const doiBang = (x: HoaDon, bangGia: string): HoaDon => ({ ...(bangGia === x.bangGia || !x.dong.length ? x : hoiLaiGia(x)), bangGia });
+/** Người bán tự chọn bảng giá: từ đó bảng giá không đi theo khách nữa. */
+export const chonBangGia = (x: HoaDon, bangGia: string): HoaDon => ({ ...doiBang(x, bangGia), bangGiaTruoc: undefined });
+/**
+ * Chọn, đổi hoặc bỏ khách. Bảng giá của nhóm đi theo khách: bỏ khách, hay đổi sang khách không có bảng riêng, thì quay về bảng trước đó.
+ * Điểm định dùng và việc nhờ bên giao thu tiền cũng là của khách cũ.
+ */
+export function doiKhach(x: HoaDon, khach: Khach | null): HoaDon {
+  const truoc = x.bangGiaTruoc ?? x.bangGia;
+  const rieng = khach?.bangGia;
+  return {
+    ...doiBang(x, rieng || truoc),
+    khach,
+    diem: 0,
+    bangGiaTruoc: rieng ? truoc : undefined,
+    ...(khach || !x.giao ? {} : { giao: { ...x.giao, thu_ho: false } }),
+  };
+}
+/**
+ * Ghi giá vừa lấy được của `bangGia` vào giỏ. Trong lúc chờ đã đổi sang bảng khác thì bỏ lượt này, giá đúng về ở lượt sau.
+ * `luu`: giá lấy từ bản lưu trên máy, nên còn phải hỏi lại khi có mạng.
+ */
+export function apGia(
+  x: HoaDon,
+  bangGia: string,
+  donVi: Pick<DonVi, 'don_vi_id' | 'gia_ban'>[],
+  hangDaHoi: ReadonlySet<string>,
+  luu = false,
+): HoaDon {
+  if (!x.choGia || x.bangGia !== bangGia) return x;
+  const gia = new Map(donVi.map((u) => [u.don_vi_id, u.gia_ban]));
+  const du = x.dong.every((d) => hangDaHoi.has(d.hang));
+  return {
+    ...x,
+    dong: x.dong.map((d) => (d.suaGia ? d : { ...d, gia: gia.get(d.dv) ?? d.gia })),
+    choGia: !du ? x.choGia : luu ? { tu: bangGia, luu } : undefined,
+  };
+}
+/** Không lấy được giá của bảng vừa chọn: trả ô Bảng giá về bảng mà giỏ đang tính theo, để tên bảng giá và tiền luôn khớp nhau. */
+export const boGia = (x: HoaDon, bangGia: string): HoaDon =>
+  x.choGia && x.bangGia === bangGia ? { ...x, bangGia: x.choGia.tu, choGia: undefined } : x;
+/** Dấu của một hóa đơn, không kể đơn giá vì đơn giá do máy chủ đổi. Khác dấu là người bán vừa sửa gì đó. */
+export const dauHoaDon = (x: HoaDon) => JSON.stringify({ ...x, choGia: undefined, dong: x.dong.map((d) => ({ ...d, gia: 0 })) });
+/** Giá từng dòng của một hóa đơn đang mở ở quầy, để so trước và sau khi tra lại giá. */
+export const dayGia = (ds: HoaDon[], khoa: string) =>
+  ds
+    .find((x) => x.khoa === khoa)
+    ?.dong.map((d) => d.gia)
+    .join();
+/** Giá đang bán của dòng này nếu khác giá đã vào giỏ. Dòng người bán tự sửa giá, hàng tặng, hàng của đơn đặt thì không so. */
+export function giaVuaDoi(d: DongGio, donVi: Pick<DonVi, 'don_vi_id' | 'gia_ban'>[]): number | null {
+  if (d.suaGia || d.quaKm || d.dongDat) return null;
+  const nay = donVi.find((u) => u.don_vi_id === d.dv)?.gia_ban;
+  return nay === undefined || nay === d.gia ? null : nay;
 }
 
 /** Nợ của khách đang chọn trước khi tính hóa đơn này. Đang sửa hóa đơn cũ thì bỏ phần nợ của hóa đơn cũ ra, nhưng chỉ khi vẫn là khách đó: đổi sang khách khác thì nợ cũ không nằm trong sổ của người mới. */

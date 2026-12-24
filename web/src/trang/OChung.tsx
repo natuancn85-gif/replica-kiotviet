@@ -5,13 +5,14 @@ import { useTai } from '../api.ts';
 import { Hop, O, Tich, useCho, useToi } from '../ui.tsx';
 
 /** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. `loc` đưa vào tham số của danh sách, `o` đặt trong khung lọc. */
-export function useTimTheoO(ds: [string, string][]): { loc: Record<string, string>; o: ReactNode; dang: boolean } {
+export function useTimTheoO(ds: [string, string][]): { loc: Record<string, string>; o: ReactNode; dang: boolean; xoa: () => void } {
   const [go, dat] = useState<Record<string, string>>({});
   const [mo, datMo] = useState(false);
   const so = Object.values(go).filter((s) => s.trim()).length;
   return {
     loc: useCho(go),
     dang: so > 0,
+    xoa: () => dat({}),
     o: (
       <details className="loc-them" onToggle={(e) => datMo(e.currentTarget.open)}>
         <summary>Tìm theo từng ô{so > 0 && ` (đang tìm ${so} ô)`}</summary>

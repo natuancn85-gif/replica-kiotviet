@@ -32,7 +32,11 @@ describe('chấm công', () => {
     expect(tinhCong('lam', CA, '08:00', '17:00', { ...N, them_tu: 0 })).toEqual(kq(540));
     expect(tinhCong('lam', CA, '08:10', null, N)).toEqual(kq(530, 10));
     expect(tinhCong('lam', CA, null, '16:00', N)).toEqual(kq(480, 0, 60));
-    expect(tinhCong('lam', CA, '18:00', '19:00', N).phut_lam).toBe(0);
+    // Tới lúc ca đã hết: không có phút nào trong ca, làm thêm chỉ tính từ lúc tới.
+    expect(tinhCong('lam', CA, '18:00', '19:00', N)).toEqual(kq(0, 600, 0, 60));
+    expect(tinhCong('lam', CA, '17:10', '17:45', N)).toEqual(kq(0, 550, 0, 35));
+    expect(tinhCong('lam', CA, '17:10', '17:39', N)).toEqual(kq(0, 550));
+    expect(tinhCong('lam', { bat_dau: '08:00', ket_thuc: '12:00', cong: 0.5 }, '13:00', '17:00', N)).toEqual(kq(0, 300, 0, 240, 0.5));
   });
   it('ca qua đêm', () => {
     expect(tinhCong('lam', DEM, '22:00', '06:00', N)).toEqual(kq(480, 0, 0, 0, 1.5));

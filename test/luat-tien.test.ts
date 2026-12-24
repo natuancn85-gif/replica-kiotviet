@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { type DongKM, diemCua, giamTheoDong, giamTheoHoaDon, giamVoucher, type KhuyenMai } from '../shared/khuyen-mai.ts';
 import {
-  beHon, buocKho, chiaTron, diemToiDa, docThapPhan, ghiThapPhan, giaMotDonVi, giamTheoSl, menhGia, nghin, noHanMuc, phanBo, phanTramCua, THUE, thueTrong, tienThuHo, tienTraDong, tinhHoaDon, tinhThanhToan, trungBinh, veDong,
+  beHon, buocKho, chiaTron, diemToiDa, docThapPhan, ghiThapPhan, giaCongThuc, giaMotDonVi, giamLanNhan, giamTheoSl, giaTriVon, locTen, menhGia, nghin, noHanMuc, phanBo, phanTramCua, THUE, themThue, thueTraDong, thueTrong, tienThuHo, tienTraDong, tinhHoaDon, tinhThanhToan, trungBinh, veDong,
 } from '../shared/tinh.ts'; // biome-ignore format: gọn
 
 describe('làm tròn', () => {
@@ -11,7 +11,7 @@ describe('làm tròn', () => {
     for (const [a, b, kq] of ds) expect(chiaTron(a, b), `${a}/${b}`).toBe(kq);
   });
   it('giá vốn 4 số lẻ về đồng', () => {
-    const ds: [number | string, number][] = [['12.4999', 12], ['12.5', 13], ['-12.5', -13], ['100', 100], [12.5, 13], [0.1 + 0.2, 0], [1234567.5, 1234568], [-0.4, 0], [1e15, 1e15]]; // biome-ignore format: gọn
+    const ds: [number | string, number][] = [['12.4999', 12], ['12.5', 13], ['-12.5', -13], ['100', 100], [12.5, 13], [0.1 + 0.2, 0], [1234567.5, 1234568], [-0.4, 0], [1e15, 1e15], [1e-7, 0], [1e21, 1e21]]; // biome-ignore format: gọn
     for (const [s, kq] of ds) expect(veDong(s) + 0, String(s)).toBe(kq);
   });
   it('số thập phân dạng chữ', () => {
@@ -27,6 +27,21 @@ describe('làm tròn', () => {
 });
 
 describe('thuế, phần trăm', () => {
+  it('cộng thuế vào giá chưa thuế, từng mức', () => {
+    const ds: [number, string, number][] = [[100_000, '10', 110_000], [100_000, '8', 108_000], [333, '8', 360], [5, '10', 6], [100_000, '0', 100_000], [100_000, 'khong_chiu', 100_000], [100_000, 'x10', 100_000], [100_000, '10x', 100_000]]; // biome-ignore format: gọn
+    for (const [gia, ma, kq] of ds) expect(themThue(gia, ma), `${gia} ${ma}`).toBe(kq);
+  });
+  it('đổi giá hàng loạt: cộng, trừ theo phần trăm hoặc số tiền, rồi mới làm tròn', () => {
+    const ds: [string | number, 'phan_tram' | 'tien', number, number, number][] = [['100000', 'phan_tram', 10, 1000, 110_000], ['101234.5', 'phan_tram', 0, 1000, 101_000], [100, 'phan_tram', -12.5, 1, 88], [1000, 'phan_tram', 5, 500, 1000], [12_345, 'tien', 155, 100, 12_500], [99_500, 'tien', -500, 1000, 99_000]]; // biome-ignore format: gọn
+    for (const [goc, kieu, muc, tron, kq] of ds) expect(giaCongThuc(goc, kieu, muc, tron), `${goc} ${kieu} ${muc}`).toBe(kq);
+  });
+  it('giá trị theo giá vốn: số lượng × quy đổi × giá vốn lẻ, làm tròn một lần ở cuối', () => {
+    expect([giaTriVon(2, 12, '1000.5'), giaTriVon('0.5', 1, '333.3333'), giaTriVon(0, 12, 1000)]).toEqual([24_012, 167, 0]);
+  });
+  it('ô tìm tên không phân biệt dấu, chưa tải xong thì chưa có gì để lọc', () => {
+    const ds = [{ ten: 'Nguyễn Mẫu' }, { ten: 'Trần Thử' }];
+    expect([locTen(ds, 'nguyen'), locTen(ds, ''), locTen(ds, 'lê'), locTen(undefined, 'a')]).toEqual([[ds[0]], ds, [], undefined]);
+  });
   it('thuế nằm trong giá, từng mức', () => {
     expect([...THUE]).toEqual(['', 'KCT', '0', '5', '8', '10']);
     expect(THUE.map((m) => thueTrong(108_000, m))).toEqual([0, 0, 0, 5143, 8000, 9818]);
@@ -86,13 +101,31 @@ describe('hóa đơn và thanh toán', () => {
     expect(tinhThanhToan(100, [tm(40)])).toEqual({ khachDua: 40, thua: 0, daTra: 40, thuc: [tm(40)] });
     expect(tinhThanhToan(50, [ck(50), tm(50)]).thuc).toEqual([ck(50)]);
   });
+  it('thuế của phần trả lại: từng lần theo thuế suất, lần cuối lấy đúng phần còn lại, không lần nào vượt', () => {
+    // Dòng 100.000 đồng đã gồm thuế 10%: thuế 9.091. Trả 3 lần bằng nhau.
+    const g = { thue: 9091, ma: '10' };
+    const lan1 = thueTraDong({ ...g, daThue: 0 }, 33_333, false);
+    const lan2 = thueTraDong({ ...g, daThue: lan1 }, 33_333, false);
+    const lan3 = thueTraDong({ ...g, daThue: lan1 + lan2 }, 33_334, true);
+    expect([lan1, lan2, lan3]).toEqual([3030, 3030, 3031]);
+    // Làm tròn lên nhiều lần thì lần sau chỉ được lấy phần thuế còn lại.
+    expect(thueTraDong({ thue: 1, daThue: 1, ma: '10' }, 6, false)).toBe(0);
+    expect(thueTraDong({ thue: 5, daThue: 2, ma: '10' }, 1000, false)).toBe(3);
+    // Hàng không ghi thuế suất thì phần trả lại cũng không có thuế.
+    expect(thueTraDong({ thue: 0, daThue: 0, ma: '' }, 50_000, false)).toBe(0);
+  });
   it('trả hàng: theo tỉ lệ, lần cuối lấy hết phần còn lại, không bao giờ quá phần còn lại', () => {
     const d = { thu: 100, daTra: 0, mua: 3, con: 3 };
     expect([tienTraDong(d, 1), tienTraDong(d, 2), tienTraDong(d, 3), tienTraDong(d, 0), tienTraDong(d, -1)]).toEqual([33, 67, 100, 0, 0]);
     expect(tienTraDong({ ...d, daTra: 33, con: 2 }, 2)).toBe(67);
     expect(tienTraDong({ thu: 1, daTra: 1, mua: 3, con: 2 }, 1)).toBe(0);
     expect(tienTraDong({ thu: 2, daTra: 2, mua: '4.000', con: '1.000' }, '0.900')).toBe(0);
+    // Lần trả cuối lấy hết phần lẻ còn lại (34), không lấy 33 theo tỉ lệ. Đã trả hết hàng thì trả thêm 0 cái không hoàn đồng nào.
+    expect(tienTraDong({ ...d, daTra: 66, con: 1 }, 1)).toBe(34);
+    expect(tienTraDong({ ...d, daTra: 90, con: 0 }, 0)).toBe(0);
     expect([giamTheoSl(100, 1, 3), giamTheoSl(100, 3, 3), giamTheoSl(100, 1, 0)]).toEqual([33, 100, 0]);
+    // Đơn đặt 3 cái giảm 100, nhận từng cái một: 33, 33, 34, cộng lại đúng 100.
+    expect([0, 1, 2].map((da) => giamLanNhan({ giam: 100, da, mua: 3 }, 1))).toEqual([33, 33, 34]);
     expect([diemToiDa(999, 100), diemToiDa(1000, 100), diemToiDa(-5, 100), diemToiDa(500, 0)]).toEqual([9, 10, 0, 0]);
   });
 });

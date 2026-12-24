@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { gio, gui, useTai, vnd } from '../api.ts';
-import { bao, Cuon, Hop, O, OSo, useLenh } from '../ui.tsx';
+import { demCho } from '../mat-mang.ts';
+import { bao, Cuon, Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
 
 interface CaDang {
   id: string;
@@ -30,6 +31,7 @@ export function HopCa({ dong }: { dong: () => void }) {
   const [lyDo, datLyDo] = useState('');
   const [vuaKet, datVuaKet] = useState('');
   const l = useLenh();
+  const chuaGui = demCho(useToi().id);
   const c = data?.dang;
   // Số lấy từ sổ ca của máy chủ: trong lúc đếm có thể vừa có thêm hóa đơn.
   const xong = data?.dong.find((x) => x.id === vuaKet);
@@ -96,6 +98,12 @@ export function HopCa({ dong }: { dong: () => void }) {
             <span>Tiền mặt phải có</span>
             <b>{vnd(c.tien_phai_co)}</b>
           </div>
+          {chuaGui > 0 && (
+            <p className="loi" role="alert">
+              Máy này còn {chuaGui} hóa đơn bán lúc mất mạng chưa gửi lên, nên tiền của các hóa đơn đó chưa nằm trong Tiền mặt phải có. Hãy gửi xong
+              rồi mới kết ca, nếu không ca này sẽ thừa tiền và ca sau thiếu tiền.
+            </p>
+          )}
           <O ten="Tiền đếm được">
             <OSo gt={daDem ? so : null} doi={dat} onInput={(e) => datDaDem(/\d/.test(e.currentTarget.value))} />
           </O>

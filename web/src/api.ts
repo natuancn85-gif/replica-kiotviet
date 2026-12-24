@@ -44,6 +44,17 @@ const CONG_KHAI = new Set([
   '/api/dat-lai-mat-khau',
   '/api/dang-xuat',
 ]);
+/**
+ * Mạng treo: còn sóng mà không có đường ra thì lệnh gửi đi không bao giờ có trả lời, màn hình đứng ở "Đang ghi". Quá hạn này coi như mất mạng.
+ * Ở quầy hạn ngắn để người bán chuyển sang bán lúc mất mạng được ngay; việc khác thì đợi lâu hơn. Lệnh ghi bấm lại vẫn dùng khóa cũ nên không ghi hai lần.
+ */
+const hanCho = (url: string) =>
+  url.endsWith('/ban-hang') ? 20_000 : /^\/api\/(toi$|hang-hoa\/(tim|don-vi)|khuyen-mai\/(dang-chay|cua-khach))/.test(url) ? 15_000 : 120_000;
+
+/** Câu trả lời lấy từ bản lưu trên máy vì mất mạng: giá, tồn, khuyến mại trong đó có thể đã cũ. */
+const banLuu = new WeakSet<object>();
+export const laBanLuu = (kq: object | undefined) => !!kq && banLuu.has(kq);
+
 /** Lệnh đã gửi mà chưa biết kết quả: gửi lại đúng nội dung đó thì dùng lại khóa cũ, máy chủ sẽ không ghi hai lần. */
 const dangCho = new Map<string, string>();
 
@@ -68,14 +79,23 @@ function lamMoi(truoc: number): Promise<boolean> {
   return dangLamMoi;
 }
 
+/** Đợi `viec` tới hạn thì thôi, nhưng không cắt ngang: đổi mã phiên mà bỏ giữa chừng thì máy chủ đã đổi còn trình duyệt giữ mã cũ, thành bị đăng xuất. */
+const kipHan = <T>(viec: Promise<T>, han?: AbortSignal) =>
+  han ? Promise.race([viec, new Promise<never>((_, loi) => han.addEventListener('abort', () => loi(han.reason)))]) : viec;
+
+/** Ô nào khác lúc biểu mẫu vừa mở. Gửi kèm để máy chủ chỉ ghi các ô đó, không đè mất phần người khác vừa sửa ở ô khác. */
+export const oVuaDoi = (lucMo: object, nay: object) =>
+  Object.entries(nay).flatMap(([k, v]) => (JSON.stringify(v) === JSON.stringify((lucMo as Dong)[k]) ? [] : [k]));
+
 export async function goi<T = Dong>(method: string, url: string, body?: unknown): Promise<T> {
   const chu = body === undefined ? undefined : JSON.stringify(body);
   const lenh = method === 'GET' ? '' : `${chiNhanh} ${method} ${url} ${chu ?? ''}`;
   const khoa = lenh && (dangCho.get(lenh) ?? khoaNgau());
   if (khoa) dangCho.set(lenh, khoa);
-  const gui1 = () =>
+  const gui1 = (han?: AbortSignal) =>
     fetch(url, {
       method,
+      signal: han,
       headers: {
         'x-ung-dung': '1',
         ...(khoa ? { 'x-khoa-lap': khoa } : {}),
@@ -90,12 +110,13 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   // bản lưu để bán lúc mất mạng thành rỗng, và lệnh ghi mất khóa nên bấm lại là ghi hai lần.
   const doc = (x: Response) => x.json().catch((e) => (x.ok ? Promise.reject(e) : {}));
   const thu = async () => {
+    const han = AbortSignal.timeout?.(hanCho(url)); // Safari cũ chưa có thì đợi như trước.
     let truoc = lucLamMoi();
-    let r = await gui1();
+    let r = await gui1(han);
     // Lệnh gửi lại có thể trúng đúng lúc thẻ khác đổi mã, nên thử thêm vài lần trước khi coi là hết phiên.
-    for (let lan = 0; lan < 3 && r.status === 401 && !CONG_KHAI.has(url) && (await lamMoi(truoc)); lan++) {
+    for (let lan = 0; lan < 3 && r.status === 401 && !CONG_KHAI.has(url) && (await kipHan(lamMoi(truoc), han)); lan++) {
       truoc = lucLamMoi();
-      r = await gui1();
+      r = await gui1(han);
     }
     // Cổng HTTPS còn chạy mà app đang tắt: cổng tự trả lời thay. Với người bán thì cũng như mất mạng.
     if (r.status >= 502 && r.status <= 504 && !r.headers.get('content-type')?.includes('json')) throw new Error('app đang tắt');
@@ -114,7 +135,10 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   } catch {
     window.dispatchEvent(new CustomEvent('mang', { detail: false }));
     const thay = await traLoiKhiMatMang(chiNhanh, method, url, body).catch(() => undefined);
-    if (thay !== undefined) return thay as T;
+    if (thay !== undefined) {
+      if (thay && typeof thay === 'object') banLuu.add(thay);
+      return thay as T;
+    }
     throw new LoiApi(0, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại');
   }
   window.dispatchEvent(new CustomEvent('mang', { detail: true }));

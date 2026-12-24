@@ -124,6 +124,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     expect(lau).toEqual([]);
   }, 300_000);
 
+  it('bảng kê thuế quá dài thì nói rõ là bị cắt, còn bảng tổng vẫn tính đủ', async () => {
+    const ke = (tu: string) => b.chu.get(`/api/thue/bang-ke?tu=${tu}&den=${homNay()}`);
+    const dai = await ke(TU);
+    const cong = (r: { dong: { tong: number }[] }) => r.dong.reduce((a, d) => a + d.tong, 0);
+    expect([dai.dong.length, dai.con_nua]).toEqual([20_000, true]);
+    expect(cong(dai)).toBeLessThan(dai.tong.tong);
+    const ngan = await ke(new Date(Date.now() - 60 * 86400_000).toISOString().slice(0, 10));
+    expect(ngan.con_nua).toBe(false);
+    expect(cong(ngan)).toBe(ngan.tong.tong);
+  });
+
   it('báo cáo cả ba năm không mượn bộ nhớ dùng chung của máy chủ dữ liệu, nên nhiều người mở cùng lúc không bị lỗi', async () => {
     const goc = m.db.q;
     const cau: [string, unknown[] | undefined][] = [];

@@ -100,6 +100,25 @@ const CAU: CauHoi[] = [
       from chung_tu c where c.loai = 'DH' and ${CN('c.chi_nhanh_id')}`,
   },
   {
+    ma: 'diem',
+    ten: 'Điểm của khách với sổ điểm',
+    sql: `select d.ma as ten, d.diem as so_sach, coalesce(s.t, 0) as chung_tu from doi_tac d left join (select doi_tac_id, sum(diem) as t from so_diem group by 1) s on s.doi_tac_id = d.id
+      where d.loai = 'khach' and ${CN('d.chi_nhanh_id')}`,
+  },
+  ...(
+    [
+      ['sl_da_tra', 'Số lượng đã trả ghi trên hóa đơn, phiếu nhập với các phiếu trả', 'so_da_tra', 'so_luong', true],
+      ['tien_da_tra', 'Tiền hàng đã trả ghi trên hóa đơn, phiếu nhập với các phiếu trả', 'tien_da_tra', 'thanh_tien', false],
+    ] as const
+  ).map(([ma, ten, goc, cot, soLuong]) => ({
+    ma,
+    ten,
+    soLuong,
+    sql: `select c.ma as ten, g.n as so_sach, coalesce(r.n, 0) as chung_tu from (select chung_tu_id, sum(${goc}) as n from chung_tu_dong group by 1) g
+      join chung_tu c on c.id = g.chung_tu_id and c.loai in ('HD','PN') and ${CN('c.chi_nhanh_id')}
+      left join (select x.goc_id, sum(y.${cot}) as n from chung_tu x join chung_tu_dong y on y.chung_tu_id = x.id where x.loai in ('TH','TN') and x.trang_thai <> 'huy' group by 1) r on r.goc_id = c.id`,
+  })),
+  {
     ma: 'dong',
     ten: 'Tổng chứng từ với tổng các dòng',
     sql: `select c.ma as ten, c.tong - (case c.loai when 'TH' then -c.phu_phi else c.phu_phi end) as so_sach, coalesce((select sum(d.thanh_tien - d.giam_phan_bo) from chung_tu_dong d where d.chung_tu_id = c.id), 0) as chung_tu

@@ -2,7 +2,7 @@ import { Plus, X } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { cauThieu, oConThieu } from '../../../shared/ho-so.ts';
 import type { DoiTac, MaTen, NoiNhan, XuatHd } from '../../../shared/kieu.ts';
-import { gui, LoiApi, ngayVN, sua, useTai } from '../api.ts';
+import { gui, LoiApi, ngayVN, oVuaDoi, sua, useTai } from '../api.ts';
 import { bao, baoLoi, Hop, O, OSo, Tich, useCo, useLenh, useToi } from '../ui.tsx';
 import type { NhomKhachDong } from './NhomKhach.tsx';
 import { OAnh } from './OAnh.tsx';
@@ -286,7 +286,7 @@ export function FormDoiTac({
       if (zalo && b.sdt.trim()) await sua(`/api/zalo/khach/${r.id}/dong-y`, { dong_y: true }).catch(baoLoi);
       return xong(r);
     }
-    const { hoi_lai_zalo } = await sua<{ hoi_lai_zalo: boolean }>(`/api/doi-tac/${cu.id}`, goi);
+    const { hoi_lai_zalo } = await sua<{ hoi_lai_zalo: boolean }>(`/api/doi-tac/${cu.id}`, { ...goi, vua_doi: oVuaDoi(dau, b) });
     bao(hoi_lai_zalo ? 'Đã lưu. Số điện thoại đã đổi, hãy hỏi lại khách có nhận tin Zalo không' : 'Đã lưu');
     const { anh: _, ...moi } = b;
     xong({ ...cu, ...moi });

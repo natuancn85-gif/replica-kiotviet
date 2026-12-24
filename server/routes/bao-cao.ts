@@ -42,7 +42,7 @@ const canCuoiNgay = (x: NguCanh) => {
   if (!co(x, 'bao_cao.xem')) can(x, 'ban.tao');
 };
 /** Đang lọc hẹp thì quỹ đầu kỳ, tồn quỹ và hàng xuất dùng, xuất hủy không còn nghĩa. */
-const locHep = (b: LocBaoCao) => !!(b.nguoi_ban || b.nguoi_tao || b.khach || b.phuong_thuc || b.kieu_ban);
+const locHep = (b: LocBaoCao) => !!(b.nguoi_ban || b.nguoi_tao || b.khach || b.phuong_thuc || b.kieu_ban || b.bang_gia);
 
 /** Phiếu quỹ sinh từ hóa đơn, phiếu trả, đơn đặt thì thuộc người bán của phiếu đó; phiếu khác thuộc người thu, chi. */
 const QUY_CUA = 'coalesce((select c.nguoi_ban_id from chung_tu c where c.id = p.chung_tu_id), p.nguoi_lam_id, p.nguoi_tao_id)';

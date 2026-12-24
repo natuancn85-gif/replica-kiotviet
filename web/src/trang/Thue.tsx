@@ -25,6 +25,7 @@ interface DongKe extends PhieuGhiSo, TienThue {
 }
 interface DongDieuChinh extends PhieuGhiSo {
   loai: string;
+  trang_thai: string;
   thoi_gian: string;
   ma_goc: string;
   ky_hieu_goc: string;
@@ -111,7 +112,7 @@ export function BaoCaoThue() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
   const du = !!(ky[0] && ky[1]);
-  const t = useTai<{ dong: DongKe[]; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
+  const t = useTai<{ dong: DongKe[]; con_nua: boolean; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
     du ? `/api/thue/bang-ke?${thamSo({ tu: ky[0], den: ky[1] })}` : null,
   );
   const { loi, dang, cu, lai } = t;
@@ -171,11 +172,18 @@ export function BaoCaoThue() {
       </section>
       <section className={lop}>
         <h2>Từng hóa đơn</h2>
+        {data?.con_nua && (
+          <p className="loi" role="alert">
+            Kỳ này nhiều hóa đơn quá, chỉ hiện và xuất được {soLe(dong.length)} dòng đầu. Bảng tổng ở trên vẫn tính đủ. Hãy chọn kỳ ngắn hơn để có đủ
+            từng hóa đơn.
+          </p>
+        )}
         <BangTinh rong={rong} dong={dong} cot={cot} />
       </section>
       <section className="khoi cot">
         <h2>Phải lập hóa đơn điều chỉnh</h2>
         <p className="mo">Hóa đơn điện tử đã phát hành nhưng sau đó khách trả hàng hoặc hóa đơn bị hủy.</p>
+        {(dc.data?.length ?? 0) >= 1000 && <p className="mo">Bảng này chỉ hiện 1.000 phiếu mới nhất.</p>}
         <BangTinh
           rong={dc.data ? 'Không có hóa đơn nào phải điều chỉnh' : 'Đang tải'}
           dong={dc.data?.map((d) => ({ ...d, khoa: d.id })) ?? []}
@@ -185,7 +193,15 @@ export function BaoCaoThue() {
             { ten: 'Hóa đơn gốc', ve: (r) => `${r.ma_goc}, ${r.ky_hieu_goc} số ${r.so_goc} ngày ${ngay(r.ngay_goc)}` },
             tien('Tiền thuế', 'thue'),
             tien('Tổng tiền', 'tong'),
-            { ten: 'Hóa đơn điều chỉnh', ve: (r) => (r.so ? `${r.ky_hieu} số ${r.so}` : the(['Chưa lập', 'vang'])) },
+            {
+              ten: 'Hóa đơn điều chỉnh',
+              ve: (r) => (
+                <>
+                  {r.so ? `${r.ky_hieu} số ${r.so} ` : the(['Chưa lập', 'vang'])}
+                  {r.so && r.trang_thai === 'huy' && the(['Phiếu trả đã hủy, phải lập lại', 'do'])}
+                </>
+              ),
+            },
             { ten: 'Thao tác', ve: (r) => (r.loai === 'TH' ? nut(r) : '') },
           ]}
         />
