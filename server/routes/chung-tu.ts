@@ -256,7 +256,7 @@ export function routeChungTu(app: Hono<Bien>) {
     const l = loc(c, x);
     const loai = c.req.query('loai') ?? 'HD';
     const dong = await x.db.q<PhieuXem & KhachTrongDanhSach>(
-      `select c.*, null as giao_dat, c.hen_ngay::text, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
+      `select c.*, null as giao_dat, c.giao_dat is not null as co_giao, c.hen_ngay::text, d.ten as doi_tac, n.ten as nguoi_tao, b.ten as nguoi_ban, cn.ten as chi_nhanh, den.ten as chi_nhanh_den, g.ma as ma_goc,
               ${[COT_CHUNG, ...(COT_LOAI[loai] ?? [])].join(', ')} ${TU} ${l.sql} ${sapXep(c, SAP, 'c.thoi_gian desc, c.ma desc')} ${trang(c)}`,
       l.ts,
     );

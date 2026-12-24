@@ -174,6 +174,7 @@ function GopDon({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
   const coc = ds.reduce((a, d) => a + d.coc_con, 0);
   // Phần không giữ nguyên được thì nói trước, để người bấm biết mà quyết.
   const luuY = [
+    new Set(ds.map((d) => d.co_giao)).size > 1 && 'Có đơn chưa ghi nơi giao, sẽ giao cùng địa chỉ với đơn đã ghi.',
     new Set(ds.map((d) => d.nguoi_ban)).size > 1 && 'Người nhận đặt lấy theo đơn sớm nhất.',
     ds.reduce((a, d) => a + d.ghi_chu.length + d.ma.length + 2, 10) > 500 && 'Ghi chú cộng lại quá 500 chữ nên phần cuối chỉ còn ở đơn cũ.',
   ].filter(Boolean);

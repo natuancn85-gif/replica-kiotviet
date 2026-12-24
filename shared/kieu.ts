@@ -230,6 +230,8 @@ export interface GiaoDat {
 /** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
 export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
 export interface PhieuTrongDanhSach extends Phieu {
+  /** Đơn đặt có ghi sẵn nơi giao; địa chỉ thì xem ở chi tiết. */
+  co_giao: boolean;
   ma_tra: string | null;
   so_mat_hang: number;
   /** Phiếu trả hàng: mã vận đơn của hóa đơn đã bán. */

@@ -130,7 +130,7 @@ test('gộp hai đơn đặt của một khách: đơn mới giữ đủ hàng v
   const k = await khach(page);
   const [a, b] = [
     await lap(page, '/api/dat-hang', h.dv, { doi_tac_id: k.id, coc: 20_000 }),
-    await lap(page, '/api/dat-hang', h.dv, { doi_tac_id: k.id, coc: 10_000 }),
+    await lap(page, '/api/dat-hang', h.dv, { doi_tac_id: k.id, coc: 10_000, giao_dat: { dia_chi: 'Ngõ Một' } }),
   ];
   await page.goto('/phieu/DH');
   await tim(page, h.ten);
@@ -140,6 +140,7 @@ test('gộp hai đơn đặt của một khách: đơn mới giữ đủ hàng v
   await page.getByLabel(`Chọn ${b.ma}`).check();
   await page.getByRole('button', { name: 'Gộp đơn' }).click();
   await expect(page.locator('dialog')).toContainText('tiền cọc 30.000 đ');
+  await expect(page.locator('dialog')).toContainText('Có đơn chưa ghi nơi giao');
   await page.locator('dialog').getByRole('button', { name: 'Gộp đơn' }).click();
   await expect(page.getByText(/Đã gộp thành đơn DH\d+/)).toBeVisible();
   const { dong } = await goi<{ dong: { ma: string; tong: number; da_tra: number; trang_thai: string }[] }>(
