@@ -60,7 +60,11 @@ ve_cu() {
   # Giữa bước 3 sổ mang tên khác, nên app nào lỡ mở lên cũng không ghi được gì. Không thấy tên thật là phải trả sổ.
   docker compose up -d --no-build --no-recreate --wait --wait-timeout 180 csdl || hong "Cơ sở dữ liệu không lên. Khởi động lại Docker Desktop, đợi 1 phút rồi chạy lại lệnh này"
   co="$(docker compose exec -T csdl psql -qAtX -U so_quay -d postgres -c "select 'co ' || count(*) from pg_database where datname = 'so_quay'" </dev/null)" || hong "Không hỏi được cơ sở dữ liệu. Đợi 1 phút rồi chạy lại lệnh này"
-  if [[ "$co" == 'co 0' ]]; then kiem tra || hong "Chưa trả được sổ về như trước nên app đang tắt. Sổ cũ vẫn còn nguyên. Chạy lại lệnh này, vẫn vậy thì gọi người hỗ trợ"; fi
+  if [[ "$co" == 'co 0' ]]; then
+    # App lỡ mở lúc không có sổ thì cứ chạy lên lại tắt: tắt hẳn để lát nữa đếm lại từ đầu số lần khởi động.
+    docker compose stop app || true
+    kiem tra || hong "Chưa trả được sổ về như trước nên app đang tắt. Sổ cũ vẫn còn nguyên. Chạy lại lệnh này, vẫn vậy thì gọi người hỗ trợ"
+  fi
   lay_cu
   # Lúc bắt đầu cập nhật thư mục mã không có tệp nào bị sửa, nên ghi đè được cả phần đang chép dở.
   git checkout -qf --detach "$CU"
@@ -117,6 +121,7 @@ chay() {
   (umask 077 && touch nhat-ky-kiem-du-lieu.txt)
   # shellcheck disable=SC2086 # mỗi cột là một tham số riêng
   kiem so $khai | tee -a nhat-ky-kiem-du-lieu.txt || quay_ve "Kiểm mất dữ liệu không đạt"
+  docker compose stop app || quay_ve "Không tắt được app" # phòng ai đó vừa mở app ở bước này
   kiem chot || quay_ve "Không đưa được sổ đã nâng cấp vào dùng"
   noi "Bước 4 trên 4. Mở app bằng bản mới"
   docker compose up -d --no-build || quay_ve "Bản mới không chạy được"
