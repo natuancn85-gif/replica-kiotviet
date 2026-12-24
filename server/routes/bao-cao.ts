@@ -189,12 +189,12 @@ export function routeBaoCao(app: Hono<Bien>) {
     const nen = () => cuaMinh(new Loc().them('v.chi_nhanh_id = ?', x.cn), x);
     const l = nen();
     locNgay(l, c, 'v.luc');
-    const moc = tu === den ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`;
+    const theoGio = tu === den;
     // Số trong kỳ, biểu đồ, hàng và khách bán chạy cùng lấy từ một lượt đọc sổ bán. Số lẻ đi bằng chữ để không mất số.
     const [trongKy] = await x.db.q<{ nay: SoBan; bieu_do: unknown[]; top_hang: unknown[]; top_khach: unknown[] }>(
       `with v as materialized (select v.chung_tu_id, v.loai, v.huy_luc, v.luc, v.hang_hoa_id, v.doi_tac_id, v.so_luong, v.doanh_thu, v.gia_von from v_ban_hang v ${l.sql}),
         nay as (select ${soBanDen(l)} from v),
-        gio as (select ${moc} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v group by 1),
+        gio as (select ${theoGio ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v group by 1),
         hang as (select h.ten, sum(v.so_luong)::text as so_luong, sum(v.doanh_thu)::bigint as doanh_thu from v join hang_hoa h on h.id = v.hang_hoa_id
                  group by h.id having sum(v.doanh_thu) > 0 order by 3 desc limit 10),
         khach as (select d.ten, sum(v.doanh_thu)::bigint as doanh_thu from v join doi_tac d on d.id = v.doi_tac_id
