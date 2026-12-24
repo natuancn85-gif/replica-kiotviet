@@ -172,13 +172,15 @@ test('T066 bán giao tận nơi có thu hộ, giao xong thì bên giao nợ ti�
   await hop(page).getByRole('button', { name: 'Đã giao xong' }).click();
   await expect(page.getByText(/: đã giao/)).toBeVisible();
   await page.goto('/doi-tac/giao-hang');
-  await expect(dong1(page)).toContainText('-27.000');
-  await dong1(page).click();
+  // Tìm đúng bên giao của bài này: các kịch bản khác cũng thêm bên giao vào cùng cửa hàng.
+  const ben = page.locator('tr.bam', { hasText: 'Xe ôm mẫu' });
+  await expect(ben).toContainText('-27.000');
+  await ben.click();
   await page.getByRole('button', { name: 'Quyết toán' }).click();
   await expect(page.getByText('đang giữ 27.000 đ tiền thu hộ')).toBeVisible();
   await hop(page).getByRole('button', { name: 'Nhận tiền' }).click();
   await expect(page.getByText('Đã ghi quyết toán')).toBeVisible();
-  await expect(dong1(page)).not.toContainText('27.000');
+  await expect(ben).not.toContainText('27.000');
 });
 
 test('T068 T069 T070 T071 mã QR chuyển khoản, nhóm khách giảm giá, coupon, trả bằng điểm', async ({ page }) => {
