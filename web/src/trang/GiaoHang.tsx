@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, GiaoCuaPhieu, MaTen } from '../../../shared/kieu.ts';
-import { gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
+import { bayGio, gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, taGoi, tuGoi, tuNgayGio } from '../giao.ts';
 import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
@@ -285,7 +285,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
               type="datetime-local"
               value={luc}
               min={oNgayGio(r.thoi_gian)}
-              max={oNgayGio(new Date().toISOString())}
+              max={oNgayGio(new Date(bayGio()).toISOString())}
               onChange={(e) => datLuc(e.target.value)}
             />
           </O>

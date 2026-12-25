@@ -264,6 +264,12 @@ describe('5.7 chữ trên màn hình', () => {
   it('không dùng dấu ba chấm lửng, dấu gạch dài, chấm than; không viết hoa cả câu', () => {
     expect(thay.filter((t) => /[!…—]|\.\.\./.test(t.chu)).map((t) => `${t.chu} (${t.cho})`)).toEqual([]);
   });
+  it('giờ và ngày hôm nay hỏi bayGio, ngayVN, không hỏi thẳng đồng hồ của máy bán', () => {
+    const noi = CHAY.filter((p) => p.startsWith('web/')).flatMap((p) =>
+      [...doc(p).matchAll(/new Date\((Date\.now\(\).*)?\)/g)].map((x) => `${p}:${dong(p, x.index)}`),
+    );
+    expect(noi).toEqual([]);
+  });
   it('số tiền chỉ được đổi ra chữ ở một chỗ', () => {
     const noi = CHAY.filter((p) => p.startsWith('web/')).flatMap((p) =>
       [...doc(p).matchAll(/toLocaleString|Intl\.NumberFormat/g)].map((x) => `${p}:${dong(p, x.index)}`),

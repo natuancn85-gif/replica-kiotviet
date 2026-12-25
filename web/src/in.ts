@@ -2,7 +2,7 @@ import { bangChu } from '../../shared/bang-chu.ts';
 import type { GiaoDat, KhoanPhuPhieu } from '../../shared/kieu.ts';
 import { svgMaVach } from '../../shared/ma-vach.ts';
 import { type Hien, type MauIn, mauMacDinh } from '../../shared/mau-in.ts';
-import { gio, lay, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
+import { bayGio, gio, lay, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
 import { diaChiDu, taGoi } from './giao.ts';
 import { layTk, qrChuyen, type TaiKhoanQuy, tkNhan } from './qr.ts';
 
@@ -202,7 +202,7 @@ export const baoGiaTu = (p: PhieuIn): PhieuIn => ({
   loai: 'BG',
   ma: p.loai === 'DH' ? p.ma : '',
   trang_thai: undefined,
-  thoi_gian: new Date().toISOString(),
+  thoi_gian: new Date(bayGio()).toISOString(),
   doi_tac_no: null,
   doi_tac_diem: null,
   da_tra: 0,

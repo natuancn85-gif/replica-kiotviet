@@ -1,7 +1,7 @@
 import { ArrowLeftRight, BookUser, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { LoaiThuChi, PhieuQuyDayDu, PhieuQuyXem } from '../../../shared/kieu.ts';
-import { DOI_TUONG, gio, gui, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
+import { DOI_TUONG, gio, gui, LOAI_QUY, ngayVN, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
 import { inPhieuQuy } from '../in-quy.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, BoLoc, bao, type Cot, ChonKy as Ky, O, OTim, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
@@ -98,10 +98,7 @@ export function SoQuy() {
   const co = useCo();
   const [quy, datQuy] = useState('tien_mat');
   const [tk, datTk] = useState('');
-  const [ky, datKy] = useState<[string, string]>(() => [
-    `${new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 8)}01`,
-    new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10),
-  ]);
+  const [ky, datKy] = useState<[string, string]>(() => [`${ngayVN().slice(0, 8)}01`, ngayVN()]);
   const [b, datB] = useState(LOC_TRONG);
   const [q, datQ] = useState('');
   const [hop, datHop] = useState<null | 'thu' | 'chi' | 'chuyen' | 'danh_ba'>(null);

@@ -41,11 +41,17 @@ test('quầy mở qua nửa đêm: chương trình khuyến mại hết hạn h�
   await them(page, ten);
   await expect(tong(page)).toHaveText('90.000');
   const taiLai = page.waitForRequest('**/api/khuyen-mai/dang-chay');
+  // Máy chủ cũng sang ngày mai, nếu không màn hình theo giờ máy chủ mà quay lại hôm nay.
+  await page.route('**/api/**', async (r) => {
+    const response = await r.fetch();
+    await r.fulfill({ response, headers: { ...response.headers(), 'x-gio': String(Date.now() + 24 * 3600_000) } });
+  });
   await page.clock.fastForward(24 * 3600_000);
   await page.clock.runFor(31_000);
   await expect(tong(page)).toHaveText('100.000');
   // Chủ có thể vừa bật chương trình mới cho ngày hôm nay, nên phải hỏi lại máy chủ.
   await taiLai;
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('không tải được danh sách khuyến mại thì báo rõ, bấm Tải lại là hóa đơn được giảm', async ({ page }) => {
@@ -160,4 +166,49 @@ test('nút Bớt với hàng cân: nửa cân vẫn là nửa cân, 4,1 bớt m�
   await expect(sl).toHaveValue('3,1');
   await page.keyboard.press('F9');
   await expect(page.getByText(/Đã bán HD\d+, 31\.000 đ/)).toBeVisible();
+});
+
+test('đồng hồ của máy nhanh một ngày: khuyến mại hôm nay vẫn được trừ, bán lúc mất mạng xong có mạng lại là gửi được', async ({ page, context }) => {
+  const ten = rieng('Món giảm hôm nay');
+  const h = await taoHang(page, { ten, gia_ban: 100_000 });
+  await goi(page, 'post', '/api/khuyen-mai', {
+    ten: rieng('Chỉ hôm nay'),
+    pham_vi: 'hang',
+    hang_hoa_id: h.id,
+    muc: 10,
+    tu_ngay: ngay(0),
+    den_ngay: ngay(0),
+  });
+  await page.clock.install({ time: Date.now() + 24 * 3600_000 });
+  await page.goto('/ban-hang');
+  await them(page, ten);
+  await expect(tong(page)).toHaveText('90.000');
+  await context.setOffline(true);
+  await page.keyboard.press('F9');
+  await expect(page.getByText(/Đang mất mạng\. Đã giữ hóa đơn 90\.000 đ/)).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText(/Đã gửi 1 hóa đơn bán lúc mất mạng: HD\d+/)).toBeVisible();
+});
+
+test('đồng hồ của máy chậm một ngày: khuyến mại bắt đầu hôm nay được trừ, danh sách hóa đơn có hóa đơn vừa bán', async ({ page }) => {
+  const ten = rieng('Món mới giảm');
+  const h = await taoHang(page, { ten, gia_ban: 100_000 });
+  await goi(page, 'post', '/api/khuyen-mai', {
+    ten: rieng('Từ hôm nay'),
+    pham_vi: 'hang',
+    hang_hoa_id: h.id,
+    muc: 10,
+    tu_ngay: ngay(0),
+    den_ngay: ngay(1),
+  });
+  await page.clock.install({ time: Date.now() - 24 * 3600_000 });
+  await page.goto('/ban-hang');
+  await them(page, ten);
+  await expect(tong(page)).toHaveText('90.000');
+  await page.keyboard.press('F9');
+  const bao = page.getByText(/Đã bán HD\d+, 90\.000 đ/);
+  await expect(bao).toBeVisible();
+  const ma = /HD\d+/.exec(await bao.innerText())![0];
+  await page.goto('/phieu/HD');
+  await expect(page.locator('tr.bam', { hasText: ma })).toBeVisible();
 });

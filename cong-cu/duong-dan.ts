@@ -94,7 +94,7 @@ export function sinhTaiLieu(): string {
     'Tệp này do `npx tsx cong-cu/duong-dan.ts` sinh từ mã nguồn, đừng sửa tay. Kiểm tra tự động báo đỏ khi tệp lệch với mã.',
     '',
     '- Mọi đường dẫn cần phiên đăng nhập, trừ nơi ghi "không cần đăng nhập".',
-    '- Lệnh ghi phải có tiêu đề `x-ung-dung: 1`; lệnh nên kèm `x-khoa-lap` để gửi lại không ghi hai lần. Chi nhánh đang làm nằm ở tiêu đề `x-chi-nhanh`.',
+    '- Lệnh ghi phải có tiêu đề `x-ung-dung: 1`; lệnh nên kèm `x-khoa-lap` để gửi lại không ghi hai lần. Chi nhánh đang làm nằm ở tiêu đề `x-chi-nhanh`. Câu trả lời nào cũng kèm `x-gio`, giờ của máy chủ tính bằng mili giây.',
     '- Cột "Ai dùng được" lấy từ `test/bang-quyen.txt`, là kết quả gọi thật bằng từng vai trò mặc định.',
     '- Phần thân viết theo cú pháp zod: `.optional()` là không bắt buộc, `.nullable()` là được để trống.',
     '',

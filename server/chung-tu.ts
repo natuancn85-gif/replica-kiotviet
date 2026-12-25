@@ -101,7 +101,11 @@ export const zBan = z.object({
   don_dat_id: zId.nullish(),
   voucher: z.string().trim().max(60).nullish(),
   voucher_them: z.array(z.string().trim().max(60)).max(10).default([]),
-  mat_mang_luc: z.iso.datetime({ offset: true }).nullish(),
+  /** Giờ này do máy bán ghi. Đồng hồ máy chạy nhanh thì nó nằm ở tương lai, mà hàng đã giao rồi: coi như vừa bán xong, đừng để hóa đơn kẹt lại trên máy. */
+  mat_mang_luc: z.iso
+    .datetime({ offset: true })
+    .transform((s) => (Date.parse(s) > Date.now() ? new Date().toISOString() : s))
+    .nullish(),
 });
 /** Nơi giao, gói hàng và bên giao ghi sẵn trên đơn đặt, lúc giao hàng thì lấy ra dùng. Phí ở đây chưa ghi nợ bên giao. */
 const zGiaoDat = zGoiHang.partial().extend({
@@ -464,7 +468,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     } catch (e) {
       throw sai((e as Error).message);
     }
-    if (matMang && (Date.parse(b.mat_mang_luc!) > Date.now() + 300_000 || Date.parse(b.mat_mang_luc!) < Date.now() - 30 * 86400_000))
+    if (matMang && Date.parse(b.mat_mang_luc!) < Date.now() - 30 * 86400_000)
       throw sai('Giờ bán lúc mất mạng không hợp lệ. Hãy xem lại đồng hồ của máy');
     // Bán lúc mất mạng thì hàng đã giao cho khách, nên vẫn nhận dù hàng vừa ngừng bán.
     if (!matMang) for (const d of b.dong) if (!dv.get(d.don_vi_id)!.hoat_dong) throw vuong(`${dv.get(d.don_vi_id)!.ten_hang} đã ngừng bán`);
