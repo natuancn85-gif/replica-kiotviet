@@ -16,6 +16,7 @@ export function nhatKyThayDoi(): { ban: string; dong: string[] }[] {
     .slice(1, 6)
     .map((m) => {
       const [ban = '', ...con] = m.trim().split('\n');
-      return { ban, dong: con.filter((d) => d.startsWith('- ')).map((d) => gonDong(d.slice(2))) };
+      // Đang chạy ở đây tức là đã phát hành, dù lúc viết mục này thì chưa.
+      return { ban: ban.replace(' (chưa phát hành)', ''), dong: con.filter((d) => d.startsWith('- ')).map((d) => gonDong(d.slice(2))) };
     });
 }

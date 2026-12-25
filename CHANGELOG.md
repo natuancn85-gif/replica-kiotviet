@@ -2,7 +2,15 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.6.7 (chưa phát hành)
+## 1.6.8 (chưa phát hành)
+
+Đồng hồ của máy bán chạy sai không còn làm sai số. Không đổi cơ sở dữ liệu.
+
+- **Khuyến mại, Hôm nay, giờ bán lúc mất mạng tính theo giờ máy chủ**, không theo đồng hồ của máy đang bán. Trước đây máy chạy chậm 7 phút thì chương trình có khung giờ bắt đầu và kết thúc trễ 7 phút ở quầy đó: khách bị tính đủ tiền lúc đáng được giảm, hoặc vẫn được giảm khi đã hết giờ.
+- Máy bán chạy nhanh hơn 5 phút, hay đặt nhầm múi giờ: hóa đơn bán lúc mất mạng có mạng lại là gửi được ngay. Trước đây máy chủ không nhận cho tới khi giờ thật đuổi kịp.
+- Trang Phiên bản thôi ghi "chưa phát hành" ở bản đang chạy.
+
+## 1.6.7 (25/12/2026)
 
 Rà lại toàn bộ mã, sửa các chỗ tính sai và các chỗ dễ mất việc đang làm. Có thay đổi cơ sở dữ liệu (0021): chỉ thêm chốt chặn, không sửa số liệu cũ.
 
@@ -49,7 +57,7 @@ Rà lại toàn bộ mã, sửa các chỗ tính sai và các chỗ dễ mất v
 - Chọn một mục mà người khác vừa xóa (nhóm hàng, bảng giá, loại thu chi) thì app nói đúng chuyện đó và nhắc tải lại trang, trước đây báo nhầm là không xóa được.
 - Cơ sở dữ liệu tự chặn việc thêm, sửa, xóa dòng hàng, thành phần, khuyến mại và voucher của chứng từ đã ghi, kể cả khi mã chương trình có lỗi.
 
-## 1.6.6 (chưa phát hành)
+## 1.6.6 (24/12/2026)
 
 Bốn cách tính chủ cửa hàng đã chọn. Có thay đổi cơ sở dữ liệu (0020): thêm một cột trống, không sửa số liệu cũ.
 
@@ -58,7 +66,7 @@ Bốn cách tính chủ cửa hàng đã chọn. Có thay đổi cơ sở dữ l
 - **Nhập hàng trả nhiều hơn tiền trong quỹ thì app hỏi lại**, giống phiếu chi, gộp cả chi phí khác vào một lần hỏi. Người nhập hàng không được xem sổ quỹ thì chỉ được báo là không đủ, không thấy quỹ còn bao nhiêu.
 - **Phiếu lương ghi số giờ làm thêm và cách tính**: một giờ thường là bao nhiêu, làm thêm mấy giờ, nhân hệ số nào, phần ngày lễ riêng. Có trên màn hình và trên bản in. Bảng lương đã chốt từ trước hiện như cũ.
 
-## 1.6.5 (chưa phát hành)
+## 1.6.5 (24/12/2026)
 
 - Sửa lỗi: lập phiếu nhập, kiểm kho, xuất hủy, chuyển hàng xong mà mạng chậm thì phiếu vừa ghi còn nằm trên màn cho tới khi danh sách tải xong. Bấm lần nữa lúc đó là ghi thành hai phiếu, vào lại Lập phiếu thì phiếu mới còn nguyên các dòng cũ. Nay ghi xong là hai nút khóa lại, và vào lại luôn ra phiếu trắng.
 - Lần cập nhật bị ngắt đúng lúc vừa dựng xong bản mới: mở app lên vẫn là bản cũ với sổ cũ, không tự nâng cấp sổ mà chưa kiểm.
@@ -68,7 +76,7 @@ Bốn cách tính chủ cửa hàng đã chọn. Có thay đổi cơ sở dữ l
 - Sửa lỗi: vài người cùng mở báo cáo nặng (Tổng quan, Cuối ngày, Phân tích kinh doanh) trên sổ lớn thì thỉnh thoảng có báo cáo báo lỗi, phải mở lại. Cơ sở dữ liệu hết bộ nhớ dùng chung vì mỗi báo cáo chia cho nhiều tiến trình đọc. Nay mỗi báo cáo một tiến trình, tốc độ không giảm.
 - Sửa lỗi: rớt mạng đúng lúc phiếu vừa vào sổ, sửa số rồi bấm lại thì màn hình báo đã xong theo số mới, trong khi sổ giữ số cũ. Nay app nói rõ phiếu nào đã ghi từ lần bấm trước để mở ra chỉnh lại. Áp dụng cho phiếu kho, thu nợ, trả nhà cung cấp, sổ quỹ, chuyển quỹ, tạm ứng, trả lương, trả hàng.
 
-## 1.6.4 (chưa phát hành)
+## 1.6.4 (24/12/2026)
 
 - Mỗi lần cập nhật, máy tự kiểm có mất dữ liệu không: giữ một bản sổ trước khi đổi, nâng cấp, rồi so từng dòng của mọi bảng cùng tổng tiền hóa đơn, tiền trong quỹ, công nợ, tồn kho từng chi nhánh. Thiếu hay sai dù một dòng thì tự trả sổ về đúng như trước và chạy lại bản cũ. Kết quả từng lần ghi trong tệp `nhat-ky-kiem-du-lieu.txt`.
 

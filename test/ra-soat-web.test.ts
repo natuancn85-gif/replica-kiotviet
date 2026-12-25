@@ -244,3 +244,60 @@ describe('biểu mẫu sửa', () => {
     expect(oVuaDoi(lucMo, { ...lucMo, gia: 120, nhom: ['x', 'y'], ghi: '', anh: 'data' })).toEqual(['gia', 'nhom', 'ghi', 'anh']);
   });
 });
+
+describe('đồng hồ của máy bán chạy sai thì theo giờ máy chủ', () => {
+  const THAT = Date.parse('2026-12-25T03:00:00Z'); // 10 giờ sáng ở Việt Nam
+  const GIO = 3600_000;
+  /** Mở app lại từ đầu; chỉ những gì nhớ trên máy là còn. */
+  const moApp = async () => (vi.resetModules(), { ...(await import('../web/src/api.ts')), ...(await import('../web/src/in.ts')) });
+  /** Hỏi máy chủ một lần lúc `that`. Đồng hồ máy này sai `lech`, cả đi lẫn về mất `mat`, tính bằng mili giây. */
+  const hoi = async (
+    app: Awaited<ReturnType<typeof moApp>>,
+    that: number,
+    lech: number,
+    { mat = 100, dau = { 'x-gio': String(that + mat / 2) } as object } = {},
+  ) => {
+    vi.setSystemTime(that + lech);
+    vi.stubGlobal('fetch', async () => {
+      vi.setSystemTime(that + lech + mat);
+      return new Response('{}', { headers: { ...dau } });
+    });
+    await app.lay('/api/song');
+    return app.bayGio() - (that + mat);
+  };
+  beforeEach(() => {
+    delete may['sq.lech_gio'];
+    vi.useFakeTimers({ toFake: ['Date'], now: THAT });
+    return () => (vi.useRealTimers(), vi.unstubAllGlobals());
+  });
+
+  it('chậm gần 7 phút, nhanh 15 tiếng vì đặt nhầm múi giờ: hỏi máy chủ một lần là đúng giờ, đúng ngày', async () => {
+    for (const lech of [-407_000, 15 * GIO]) {
+      const app = await moApp();
+      expect(Math.abs(await hoi(app, THAT, lech))).toBeLessThanOrEqual(50);
+      expect([app.ngayVN(), app.ngayVN(1)]).toEqual(['2026-12-25', '2026-12-24']);
+      expect(app.baoGiaTu({ loai: 'HD', ma: 'HD1', dong: [] } as unknown as PhieuIn).thoi_gian).toMatch(/^2026-12-25T03:00:/);
+    }
+  });
+  it('mở app lại lúc mất mạng vẫn nhớ đồng hồ lệch bao nhiêu', async () => {
+    await hoi(await moApp(), THAT, 15 * GIO);
+    vi.setSystemTime(THAT + 16 * GIO);
+    expect(Math.abs((await moApp()).bayGio() - (THAT + GIO))).toBeLessThanOrEqual(50);
+  });
+  it('người dùng chỉnh lại đồng hồ lúc app đang mở: lần hỏi sau là theo kịp', async () => {
+    const app = await moApp();
+    await hoi(app, THAT, -407_000);
+    expect(Math.abs(await hoi(app, THAT + GIO, 0))).toBeLessThanOrEqual(50);
+  });
+  it('mạng chậm 20 giây không làm sai số đã biết; câu trả lời không kèm giờ thì bỏ qua', async () => {
+    const app = await moApp();
+    const dung = await hoi(app, THAT, -407_000);
+    // Máy chủ trả lời ngay rồi đường về mới kẹt: lấy điểm giữa lúc gửi và lúc nhận là lệch 10 giây.
+    expect(await hoi(app, THAT + GIO, -407_000, { mat: 20_000, dau: { 'x-gio': String(THAT + GIO + 20) } })).toBe(dung);
+    expect(await hoi(app, THAT + 2 * GIO, -407_000, { dau: {} })).toBe(dung);
+  });
+  it('đồng hồ đúng, chênh chưa tới 2 giây: không ghi gì xuống máy', async () => {
+    expect(await hoi(await moApp(), THAT, 1500)).toBe(1500);
+    expect(may['sq.lech_gio']).toBeUndefined();
+  });
+});

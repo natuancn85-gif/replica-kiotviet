@@ -55,6 +55,22 @@ const hanCho = (url: string) =>
 const banLuu = new WeakSet<object>();
 export const laBanLuu = (kq: object | undefined) => !!kq && banLuu.has(kq);
 
+const LECH = 'sq.lech_gio';
+let lech = Number(localStorage.getItem(LECH)) || 0;
+/**
+ * Giờ của máy chủ. Đồng hồ máy bán hay sai vài phút, máy đặt nhầm múi giờ thì sai cả chục tiếng, mà khung giờ khuyến mại, "Hôm nay" và giờ bán
+ * lúc mất mạng phải theo giờ của sổ. Độ lệch nhớ trên máy để mở app lúc mất mạng vẫn đúng.
+ */
+export const bayGio = () => Date.now() + lech;
+/** Máy chủ ghi giờ vào câu trả lời ở đâu đó giữa lúc gửi và lúc nhận. Độ lệch đang dùng còn nằm trong khoảng đó, hơn kém 2 giây, thì giữ nguyên. */
+function soGio(r: Response, luc: number) {
+  const chu = Number(r.headers.get('x-gio'));
+  const [it, nhieu] = [chu - Date.now(), chu - luc];
+  if (!chu || (lech > it - 2000 && lech < nhieu + 2000)) return;
+  lech = Math.round((it + nhieu) / 2);
+  localStorage.setItem(LECH, String(lech));
+}
+
 /** Lệnh đã gửi mà chưa biết kết quả: gửi lại đúng nội dung đó thì dùng lại khóa cũ, máy chủ sẽ không ghi hai lần. */
 const dangCho = new Map<string, string>();
 
@@ -92,8 +108,9 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   const lenh = method === 'GET' ? '' : `${chiNhanh} ${method} ${url} ${chu ?? ''}`;
   const khoa = lenh && (dangCho.get(lenh) ?? khoaNgau());
   if (khoa) dangCho.set(lenh, khoa);
-  const gui1 = (han?: AbortSignal) =>
-    fetch(url, {
+  const gui1 = async (han?: AbortSignal) => {
+    const luc = Date.now();
+    const r = await fetch(url, {
       method,
       signal: han,
       headers: {
@@ -104,6 +121,9 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
       },
       body: chu,
     });
+    soGio(r, luc);
+    return r;
+  };
   let r: Response;
   let kq: Dong & { loi?: string };
   // Máy chủ báo xong mà thân trả lời không về hết (mạng đứt giữa chừng) thì phải coi như mất mạng. Coi là rỗng thì màn hình hỏng,
@@ -219,7 +239,7 @@ export const gio = (s: string | null | undefined) =>
         minute: '2-digit',
       })
     : '';
-export const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);
+export const ngayVN = (lui = 0) => new Date(bayGio() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);
 export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
   hom_qua: ['Hôm qua', () => [ngayVN(1), ngayVN(1)]],

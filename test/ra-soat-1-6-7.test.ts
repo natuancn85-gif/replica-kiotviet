@@ -1,4 +1,4 @@
-// Các chỗ sửa ở bản 1.6.7, phần máy chủ: giờ bán lúc mất mạng, tài khoản và đối tác đã ngừng, serial, hai người cùng sửa một hồ sơ.
+// Các chỗ sửa ở bản 1.6.7 và 1.6.8, phần máy chủ: giờ bán lúc mất mạng, tài khoản và đối tác đã ngừng, serial, hai người cùng sửa một hồ sơ.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BoDem } from '../server/chan.ts';
 import { doiSoat } from '../server/doi-soat.ts';
@@ -160,6 +160,30 @@ describe('hóa đơn bán lúc mất mạng: mọi điều kiện theo ngày l�
     const d = [dong(h, 1, 10_000)];
     expect((await ban(thuNgan, d, 90_000, { khach_id: k.id, mat_mang_luc: luc(-1) })).status).toBe(200);
     expect((await ban(thuNgan, d, 90_000, { khach_id: k.id })).status).toBe(403);
+  });
+  it('đồng hồ máy bán chạy nhanh nên giờ bán nằm ở tương lai: coi như vừa bán, hóa đơn không kẹt lại trên máy', async () => {
+    const h = await hang();
+    await kmHang(h, 1, 3);
+    const truoc = Date.now();
+    const r = await ban(thuNgan, [dong(h)], 100_000, { mat_mang_luc: luc(1) });
+    expect([r.status, r.body.loi]).toEqual([200, undefined]);
+    const ghi = Date.parse((await chu.get(`/api/chung-tu/${r.body.id}`)).mat_mang_luc);
+    expect(ghi).toBeGreaterThanOrEqual(truoc);
+    expect(ghi).toBeLessThanOrEqual(Date.now());
+    // Khuyến mại ngày mai mới chạy: vặn đồng hồ sang ngày mai cũng không được giảm.
+    expect((await ban(thuNgan, [dong(h, 1, 10_000)], 90_000, { mat_mang_luc: luc(1) })).status).toBe(403);
+  });
+  it('câu trả lời nào của máy chủ cũng kèm giờ để máy bán so đồng hồ, kể cả lúc báo lỗi', async () => {
+    for (const [url, ma] of [
+      ['/api/song', 200],
+      ['/api/toi', 401],
+      ['/api/khong-co', 401],
+    ] as const) {
+      const truoc = Date.now();
+      const r = await m.app.request(url);
+      const gio = Number(r.headers.get('x-gio'));
+      expect([url, r.status, gio >= truoc && gio <= Date.now()]).toEqual([url, ma, true]);
+    }
   });
   it('voucher: còn hạn lúc bán thì nhận, hết hạn trước lúc bán hoặc chưa tới ngày thì không', async () => {
     const h = await hang();

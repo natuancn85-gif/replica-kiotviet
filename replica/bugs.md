@@ -46,3 +46,7 @@
 ### BUG-011: Đợt rà toàn bộ mã ngày 24/12
 - Mức độ: S1
 - Trạng thái: đã sửa ở bản 1.6.7 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-1-6-7.test.ts`, `test/ra-soat-web.test.ts`, `e2e/mang-cham.spec.ts`, `e2e/quay-mo-lau.spec.ts`, `e2e/dang-lam-do.spec.ts`
+
+### BUG-012: Đồng hồ của máy bán chạy sai thì khuyến mại theo khung giờ, bộ lọc Hôm nay và giờ bán lúc mất mạng sai theo
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.6.8 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-web.test.ts`, `test/ra-soat-1-6-7.test.ts`, `e2e/quay-mo-lau.spec.ts`

@@ -3,7 +3,7 @@ import { Gift, Ticket, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type BacKM, duocMuaKem, duocTang, gioVN, type KhuyenMai, locKm } from '../../../shared/khuyen-mai.ts';
 import type { HangTim, MonKm } from '../../../shared/kieu.ts';
-import { laBanLuu, lay, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { bayGio, laBanLuu, lay, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { Hop, O, useLenh } from '../ui.tsx';
 import { type DongGio, type DonVi, dsVoucher, gioKm, type HoaDon, khoaMoi, type Phieu, type tinh } from './gio-hang.ts';
 
@@ -32,11 +32,11 @@ function useDangChay() {
   // Lần tải lại bị lỗi thì vẫn dùng danh sách của lần trước.
   const [truoc, datTruoc] = useState<KmQuay[]>();
   if (vuaTai && vuaTai !== truoc) datTruoc(vuaTai);
-  const [luc, datLuc] = useState(() => Date.now());
+  const [luc, datLuc] = useState(bayGio);
   const lucTai = useRef(luc);
   useEffect(() => {
     const xem = () => {
-      const nay = Date.now();
+      const nay = bayGio();
       datLuc(nay);
       if (!loi && !laBanLuu(vuaTai) && gioVN(nay).ngay === gioVN(lucTai.current).ngay && nay - lucTai.current < TAI_LAI) return;
       lucTai.current = nay;

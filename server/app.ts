@@ -151,6 +151,8 @@ export function taoApp(db: Db, o: TuyChon) {
     (c, next) => (CONG_KHAI[`${c.req.method} ${c.req.path}`] ? goiNho : goiTo)(c, next),
     async (c, next) => {
       if (c.req.method !== 'GET' && c.req.header('x-ung-dung') !== '1') throw new Loi(403, 'Yêu cầu không hợp lệ');
+      // Đồng hồ máy bán hay chạy sai, nên màn hình lấy giờ ở đây để xét khung giờ khuyến mại, "Hôm nay" và ghi giờ bán lúc mất mạng.
+      c.header('x-gio', String(Date.now()));
       await next();
       if (!c.res.headers.has('cache-control')) c.header('cache-control', 'no-store');
     },

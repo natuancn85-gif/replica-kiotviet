@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
-import { gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { bayGio, gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { dangThuHo, diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
@@ -552,7 +552,7 @@ function Quay({ kho }: { kho: string }) {
         lo: guiChon(d.lo),
       })),
     };
-    const luc = new Date().toISOString();
+    const luc = new Date(bayGio()).toISOString();
     const r = await gui<Xong>('/api/ban-hang', than).catch((e: LoiApi): Xong => {
       if (e.ma !== 0) return hoiCa(e);
       if (h.thayCho || h.don || than.voucher || than.giao || than.diem_dung)
