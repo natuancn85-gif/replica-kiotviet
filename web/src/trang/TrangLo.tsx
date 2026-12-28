@@ -79,7 +79,7 @@ export function TrangLo() {
         rong={lo ? 'Chưa có lô nào khớp. Bật theo dõi lô trong phần sửa hàng hóa, rồi nhập số lô khi nhập hàng' : 'Chưa có serial nào khớp'}
         cot={[
           { ten: lo ? 'Số lô' : 'Serial', ve: (r) => <b>{r.so_lo}</b>, csv: (r) => r.so_lo },
-          { ten: 'Mã hàng', ve: (r) => <NoiHang ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
+          { ten: 'Mã hàng', ve: (r) => r.ma },
           { ten: 'Tên hàng', ve: (r) => r.ten },
           ...(lo
             ? [
@@ -90,7 +90,14 @@ export function TrangLo() {
             : []),
           ...(von && lo ? [{ ten: 'Giá trị', so: true, ve: (r: LoTrongKho) => vnd(r.gia_tri), csv: (r: LoTrongKho) => Number(r.gia_tri) }] : []),
         ]}
-        chiTiet={(r) => <LichSuLo id={r.id} />}
+        chiTiet={(r) => (
+          <>
+            <p style={{ margin: 0 }}>
+              Hàng: <NoiHang ma={r.ma} ten={`${r.ma}, ${r.ten}`} />
+            </p>
+            <LichSuLo id={r.id} />
+          </>
+        )}
       />
     </main>
   );
@@ -147,7 +154,7 @@ export function LichSuLo({ id }: { id: string }) {
     <>
       {di}
       <h3>Phiếu sửa chữa của máy này</h3>
-      <DsSua loc={{ lo: id }} />
+      <DsSua loc={{ lo: id }} rong="Chi nhánh này chưa sửa máy này lần nào" />
     </>
   );
 }

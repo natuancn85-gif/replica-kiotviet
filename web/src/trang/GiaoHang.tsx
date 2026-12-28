@@ -132,7 +132,7 @@ function Trang() {
           toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
           cot={[
             { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
-            { ten: 'Khách hàng', an: true, ve: oKhach, csv: (r) => r.khach ?? 'Khách lẻ' },
+            { ten: 'Khách hàng', an: true, ve: (r) => r.khach ?? 'Khách lẻ' },
             {
               ten: 'Người nhận',
               ve: (r) => (
@@ -146,13 +146,8 @@ function Trang() {
             { ten: 'Địa chỉ', ve: (r) => r.dia_chi },
             { ten: 'Phường, xã', an: true, ve: (r) => r.phuong_xa },
             { ten: 'Khu vực', an: true, ve: (r) => r.khu_vuc },
-            { ten: 'Bên giao', ve: oBenGiao, csv: (r) => r.doi_tac ?? 'Tự giao' },
-            {
-              ten: 'Người giao',
-              an: true,
-              ve: (r) => r.nguoi_giao && <NoiDoiTac loai="nhan_vien" ma={r.nguoi_giao_ma} ten={r.nguoi_giao} />,
-              csv: (r) => r.nguoi_giao,
-            },
+            { ten: 'Bên giao', ve: (r) => r.doi_tac ?? 'Tự giao' },
+            { ten: 'Người giao', an: true, ve: (r) => r.nguoi_giao },
             { ten: 'Dịch vụ giao', an: true, ve: (r) => DICH_VU[r.dich_vu] },
             {
               ten: 'Trọng lượng (gam)',

@@ -2,7 +2,7 @@ import { Copy, FileUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { DanhMucHang, DongTong, Hang, NhomHang } from '../../../shared/kieu.ts';
-import { gio, goi, gui, soLe, thamSo, THUE_SUAT, useTai, vnd } from '../api.ts';
+import { gio, goi, gui, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { Bang, BoLoc, bao, ChonKy, type Cot, Cuon, GoiY, Hop, LamMoiCtx, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormHang, type HangDayDu } from './FormHang.tsx';
@@ -99,6 +99,8 @@ function LapPhieuTuHang({ r }: { r: Hang }) {
   ));
 }
 
+/** Thương hiệu, vị trí của một món: bấm vào thấy mọi hàng cùng thương hiệu, cùng vị trí. */
+const noiLoc = (o: 'thuong_hieu' | 'vi_tri', gt: string) => gt && <LinkNoi toi={`/hang-hoa?${thamSo({ [o]: gt })}`}>{gt}</LinkNoi>;
 function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: string; chep?: boolean }) => void }) {
   const co = useCo();
   const [tab, datTab] = useState('tt');
@@ -141,8 +143,8 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
             {[
               ['Nhóm', h.nhom_id && <NoiNhomHang id={h.nhom_id} ten={h.nhom} />],
               ['Mã vạch', h.ma_vach],
-              ['Thương hiệu', h.thuong_hieu && <LinkNoi toi={`/hang-hoa?${thamSo({ thuong_hieu: h.thuong_hieu })}`}>{h.thuong_hieu}</LinkNoi>],
-              ['Vị trí', h.vi_tri && <LinkNoi toi={`/hang-hoa?${thamSo({ vi_tri: h.vi_tri })}`}>{h.vi_tri}</LinkNoi>],
+              ['Thương hiệu', noiLoc('thuong_hieu', h.thuong_hieu)],
+              ['Vị trí', noiLoc('vi_tri', h.vi_tri)],
               ['Báo khi tồn dưới', soLe(h.ton_min)],
               ['Báo khi tồn trên', Number(h.ton_max) ? soLe(h.ton_max) : ''],
               ...(h.thue ? [['Thuế suất', THUE_SUAT[h.thue]]] : []),

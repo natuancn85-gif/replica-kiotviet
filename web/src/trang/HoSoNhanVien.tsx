@@ -11,7 +11,6 @@ import { bao, type Cot, Cuon, Hop, O, OTim, Tich, the, useChonCot, useCo, useLen
 import { LOAI_LUONG } from './Luong.tsx';
 import { coMuc, FormMuc, type NguoiCoMuc } from './MucLuong.tsx';
 import { ChiTietNv } from './NhanVienNoi.tsx';
-import { NoiTaiKhoan } from './Noi.tsx';
 import { OAnh } from './OAnh.tsx';
 import { OKhuVuc } from './OChung.tsx';
 
@@ -61,7 +60,7 @@ const cotHoSo = (luong: boolean): Cot<NhanVien>[] => [
   },
   { ten: 'Điện thoại', ve: (n) => n.sdt },
   { ten: 'Phòng ban, chức danh', ve: (n) => [n.phong_ban, n.chuc_danh].filter(Boolean).join(', ') },
-  { ten: 'Đăng nhập', ve: (n) => (n.ten_dang_nhap ? <NoiTaiKhoan ten={n.ten_dang_nhap} /> : <span className="mo">Không có</span>) },
+  { ten: 'Đăng nhập', ve: (n) => n.ten_dang_nhap || <span className="mo">Không có</span> },
   cotChu('Mã chấm công', (n) => n.ma_cham_cong),
   cotChu('Email', (n) => n.email),
   cotChu('Ngày sinh', (n) => vn(n.ngay_sinh)),

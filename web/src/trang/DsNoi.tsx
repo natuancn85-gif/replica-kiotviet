@@ -110,7 +110,7 @@ export function DsGiao({ loc, an }: { loc: Loc; an?: 'khach' | 'ben_giao' }) {
   return <Bang<DonGiaoNoi> url="/api/giao-hang" tenCot={`noi-giao-${an ?? ''}`} loc={loc} cot={cot} rong="Chưa có đơn giao nào" />;
 }
 
-/** Cột của bảng phiếu sửa chữa. `noi`: bảng con, mã là ô bấm. */
+/** Cột của bảng phiếu sửa chữa. `noi`: bảng con, mã và khách là chỗ bấm; ở trang Bảo hành thì bấm vào đâu trên dòng cũng là mở phiếu. */
 export const cotSua = (noi: boolean, coKhach = true): Cot<PhieuSua>[] => [
   { ten: 'Mã phiếu', ve: (r) => (noi ? <NoiSua id={r.id} ma={r.ma} /> : <b>{r.ma}</b>), csv: (r) => r.ma },
   {
@@ -129,7 +129,7 @@ export const cotSua = (noi: boolean, coKhach = true): Cot<PhieuSua>[] => [
           ten: 'Khách',
           ve: (r: PhieuSua) => (
             <>
-              {r.khach ? <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'}
+              {noi && r.khach ? <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} /> : (r.khach ?? 'Khách lẻ')}
               <div className="mo nho">{r.sdt}</div>
             </>
           ),
@@ -153,14 +153,14 @@ export const cotSua = (noi: boolean, coKhach = true): Cot<PhieuSua>[] => [
   { ten: 'Tình trạng', ve: (r) => the(TT_SUA[r.trang_thai]!), csv: (r) => TT_SUA[r.trang_thai]![0] },
   { ten: 'Tiền sửa', so: true, ve: (r) => vnd(r.phi), csv: (r) => r.phi },
 ];
-export const DsSua = ({ loc, coKhach, lan }: { loc: Loc; coKhach?: boolean; lan?: number }) => (
+export const DsSua = ({ loc, coKhach, lan, rong }: { loc: Loc; coKhach?: boolean; lan?: number; rong?: string }) => (
   <Bang<PhieuSua>
     url="/api/sua-chua"
     tenCot={`noi-sua${coKhach === false ? '-khach' : ''}`}
     loc={loc}
     lamMoi={lan}
     cot={cotSua(true, coKhach)}
-    rong="Chưa có phiếu sửa chữa nào"
+    rong={rong ?? 'Chưa có phiếu sửa chữa nào'}
   />
 );
 

@@ -88,11 +88,7 @@ function CanhBao() {
           cot={[
             { ten: 'Hóa đơn', ve: (r) => r.ma_chung_tu ?? r.ma },
             { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
-            {
-              ten: 'Khách',
-              ve: (r) => (r.khach ? <NoiDoiTac loai={r.khach_loai ?? ''} ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'),
-              csv: (r) => r.khach || 'Khách lẻ',
-            },
+            { ten: 'Khách', ve: (r) => r.khach || 'Khách lẻ' },
             { ten: 'Người lập', ve: (r) => r.nguoi_tao },
             { ten: 'Phải nhận', so: true, ve: (r) => vnd(r.so_tien) },
             { ten: 'Còn thiếu', so: true, ve: (r) => <b className="am">{vnd(r.so_tien - r.da_ve)}</b>, tong: (t) => vnd(t.so_tien) },
@@ -104,6 +100,7 @@ function CanhBao() {
                 <Muc ten="Phiếu thu">
                   <NoiQuy id={r.id} ma={r.ma} />, {LOAI_QUY[r.loai]}
                 </Muc>
+                <Muc ten="Khách">{r.khach ? <NoiDoiTac loai={r.khach_loai ?? ''} ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'}</Muc>
                 <Muc ten="Tài khoản nhận">{r.tai_khoan}</Muc>
                 <Muc ten="Đã thấy về">{vnd(r.da_ve)} đ</Muc>
                 <Muc ten="Chứng từ">{r.chung_tu_id && r.ma_chung_tu ? <NoiPhieu id={r.chung_tu_id} ma={r.ma_chung_tu} /> : 'Không có'}</Muc>

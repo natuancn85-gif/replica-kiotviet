@@ -7,7 +7,7 @@ import { Cuon, LamMoiCtx, Tab, useCo, useToi } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsGiao, DsKhach, DsPhieu, DsQuy, DsSua } from './DsNoi.tsx';
 import { DsCa } from './KetCa.tsx';
-import { LinkNoi, NoiDoiTac, NoiQuy, NutHop, useDungSua } from './Noi.tsx';
+import { LinkNoi, NoiDoiTac, NoiQuy, NoiTaiKhoan, NutHop, useDungSua } from './Noi.tsx';
 
 export function ChiTietNv({ n }: { n: NhanVien }) {
   const co = useCo();
@@ -33,6 +33,11 @@ export function ChiTietNv({ n }: { n: NhanVien }) {
         <p className="mo" style={{ margin: 0 }}>
           Hồ sơ này chưa gắn tài khoản đăng nhập nên chưa nối được với hóa đơn, ca bán hàng và phiếu sửa chữa. Bấm Sửa rồi chọn ở ô Tài khoản đăng
           nhập.
+        </p>
+      )}
+      {n.ten_dang_nhap && (
+        <p style={{ margin: 0 }}>
+          Tài khoản đăng nhập: <NoiTaiKhoan ten={n.ten_dang_nhap} />
         </p>
       )}
       {co('cham_cong.sua') && n.hoat_dong && (

@@ -613,9 +613,12 @@ export function Bang<T = Dong>({
   // Giữ cả dòng chứ không chỉ mã: sang trang khác vẫn còn những dòng đã đánh dấu ở trang trước.
   const [danhDau, datDanhDau] = useState<Map<string, T>>(new Map());
   const lucMo = useRef(0);
+  const lucTuMo = useRef(0);
   const qCu = useRef(loc.q);
   const daMoSan = useRef<string | undefined>(undefined);
   const batTat = (r: T) => {
+    // Kết quả vừa hiện, bảng tự mở đúng dòng người dùng đang bấm: giữ nguyên, đừng để cú bấm ấy đóng lại.
+    if (mo === maDong(r) && Date.now() - lucTuMo.current < 600) return;
     lucMo.current = Date.now();
     datMo(mo === maDong(r) ? null : maDong(r));
   };
@@ -643,6 +646,7 @@ export function Bang<T = Dong>({
     const r = data.dong.length === 1 ? data.dong[0] : data.dong.find((d) => (d as { ma?: unknown }).ma === moSan);
     if (!r) return;
     daMoSan.current = moSan;
+    lucTuMo.current = Date.now();
     datMo(maDong(r));
   }, [data, dung, moSan]);
   const l2 = useLenh();
