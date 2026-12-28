@@ -2,13 +2,13 @@
 // người hay hàng đang xem, nên số ở đây và ở trang kia luôn bằng nhau.
 import { useState } from 'react';
 import type { DoiTacTrongDanhSach, GiaoCuaPhieu, PhieuQuyXem, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
-import type { DongMuaBan, PhieuSua } from '../../../shared/kieu-noi.ts';
+import type { DongMuaBan, PhieuSua, SoLo } from '../../../shared/kieu-noi.ts';
 import { gio, ngayVN, soLe, TRANG_THAI, TT_GIAO, TT_SUA, vnd } from '../api.ts';
 import { Bang, type Cot, OTim, the, useCho } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotQuy } from './ChiTietQuy.tsx';
 import { FormSua, ngaySua } from './ChiTietSua.tsx';
-import { NoiDoiTac, NoiHang, NoiSua, NutHop } from './Noi.tsx';
+import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiSua, NutHop } from './Noi.tsx';
 
 type Loc = Record<string, string | undefined>;
 const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
@@ -170,18 +170,23 @@ export interface HangBaoHanh {
   chung_tu_id: string;
   ma: string;
   thoi_gian: string;
+  ma_hang: string;
   ten: string;
   so_luong: string;
   ten_don_vi: string;
   bao_hanh: number;
   bao_tri: number;
   khach_id: string | null;
+  khach_ma: string | null;
   khach: string | null;
   sdt: string | null;
   het_bao_hanh: string | null;
   con_ngay: number | null;
   bao_tri_toi: string | null;
+  theo_doi: string;
+  /** Số máy điền sẵn vào phiếu sửa. */
   serial: string | null;
+  lo: SoLo[] | null;
   so_lan_sua: number;
 }
 const hanBaoHanh = (r: HangBaoHanh): [string, string] =>
@@ -197,8 +202,12 @@ export const cotBaoHanh = (nhan: (r: HangBaoHanh) => void, coKhach = true): Cot<
     ten: 'Hàng',
     ve: (r) => (
       <>
-        {r.ten}
-        {r.serial && <div className="mo nho">Serial {r.serial}</div>}
+        <NoiHang ma={r.ma_hang} ten={r.ten} />
+        {r.lo && (
+          <div className="mo nho">
+            {r.theo_doi === 'serial' ? 'Serial' : 'Lô'} {cachPhay(r.lo.map((o) => <NoiLo key={o.id} id={o.id} ma={o.so_lo} />))}
+          </div>
+        )}
       </>
     ),
     csv: (r) => r.ten,
@@ -209,7 +218,7 @@ export const cotBaoHanh = (nhan: (r: HangBaoHanh) => void, coKhach = true): Cot<
           ten: 'Khách',
           ve: (r: HangBaoHanh) => (
             <>
-              {r.khach ?? 'Khách lẻ'}
+              <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach ?? 'Khách lẻ'} />
               <div className="mo nho">{r.sdt}</div>
             </>
           ),

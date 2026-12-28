@@ -636,7 +636,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     can(x, 'hang.xem');
     const ts = [x.cn, await coHang(x, zId.parse(c.req.param('id')))];
     const dong = await x.db.q<{ loai: string; gia_gd: number; gia_von: string }>(
-      `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac
+      `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai
          from the_kho k left join chung_tu c on c.id = k.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id
         where k.chi_nhanh_id = $1 and k.hang_hoa_id = $2 order by k.stt desc ${trang(c)}`,
       ts,
@@ -665,7 +665,7 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const dong = await x.db.q(
-      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, coalesce($3 in (u.chi_nhanh_id, u.chi_nhanh_den_id), false) as o_day, u.ma, u.loai, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
+      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, coalesce($3 in (u.chi_nhanh_id, u.chi_nhanh_den_id), false) as o_day, u.ma, u.loai, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai, h.theo_doi from the_lo k join lo_hang o on o.id = k.lo_id join hang_hoa h on h.id = o.hang_hoa_id join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
         where k.lo_id = $1 and k.chi_nhanh_id = any($2::uuid[]) order by k.stt desc limit 500`,
       [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id), x.cn],
     );

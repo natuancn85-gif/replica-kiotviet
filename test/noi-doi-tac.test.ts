@@ -113,6 +113,18 @@ describe('trang khách hàng, nhà cung cấp, bên giao', () => {
     expect((await chu.get(`/api/chung-tu?loai=HD&dot_voucher=${d}`)).dong.map((c: { id: string }) => c.id)).toEqual([h.id]);
   });
 
+  test('hóa đơn cũ chỉ ghi voucher ở ngay hóa đơn vẫn hiện ở mã voucher và ở trang khách', async () => {
+    const k = await doiTac('khach');
+    const [v] = await m.db.q<{ id: string }>(`insert into voucher (ma, giam, don_tu, den_ngay, so_lan) values ('CU2025', 10000, 0, $1, 0) returning id`, [sau(30)]); // biome-ignore format: gọn
+    const [h] = await m.db.q<{ id: string }>(
+      `insert into chung_tu (loai, ma, khoa_lap, chi_nhanh_id, doi_tac_id, trang_thai, voucher_id, nguoi_tao_id) select 'HD', 'HDCU0001', gen_random_uuid(), $1, $2, 'hoan_thanh', $3, id from nguoi_dung where ten_dang_nhap = 'chu' returning id`,
+      [m.a, k, v!.id],
+    );
+    expect((await chu.get(`/api/chung-tu?loai=HD&voucher=${v!.id}`)).dong.map((c: { id: string }) => c.id)).toEqual([h!.id]);
+    expect(await chu.get(`/api/doi-tac/${k}/voucher`)).toMatchObject([{ ma: 'CU2025', dung_o: [{ id: h!.id, ma: 'HDCU0001' }] }]);
+    expect((await chu.get(`/api/chung-tu/${h!.id}`)).voucher).toMatchObject({ ma: 'CU2025' });
+  });
+
   test('sổ nợ: dòng thu hộ, phí giao mở được hóa đơn dù chỉ ghi mã', async () => {
     const [k, g] = [await doiTac('khach'), await doiTac('giao_hang')];
     const h = await ban(1, { khach_id: k, giao: giao(g, { phi: 15_000, thu_ho: true }) });
@@ -245,6 +257,12 @@ describe('soát trước khi xóa', () => {
     const [kk, dd] = [await km({ ten: 'KM khách sỉ', nhom_khach: ['Khách sỉ'] }), await dotVc({ ten: 'VC khách sỉ', nhom_khach: ['Khách sỉ'] })];
     const dk = (await chu.post('/api/nhom-dieu-kien', { ten: 'Sỉ nợ nhiều', dieu_kien: { nhom: 'Khách sỉ', no_tu: 1 }, ghi_chu: '' })).id;
     await chu.put(`/api/nhom-khach/${nk}`, { ten: 'Khách buôn' });
+    // Trang Nhóm khách kể ưu đãi riêng của nhóm; chương trình chỉ chạy ở chi nhánh khác thì ở đây không kể.
+    const noiKhac = await km({ ten: 'KM ở chi nhánh Hai', nhom_khach: ['Khách buôn'], chi_nhanh_id: m.b });
+    const uuDai = async (n = chu) => (await n.get('/api/nhom-khach')).find((x: { id: string }) => x.id === nk).uu_dai.map((u: { loai: string; ten: string }) => `${u.loai} ${u.ten}`); // biome-ignore format: gọn
+    expect(await uuDai()).toEqual(['km KM khách sỉ', 'dot VC khách sỉ']);
+    expect(await uuDai(await m.vao('thungan'))).toEqual([]);
+    await m.db.q('update khuyen_mai set hoat_dong = false where id = $1', [noiKhac]);
     const [ma, cau] = await loi('DELETE', `/api/nhom-khach/${nk}`);
     expect([ma, cau.startsWith('Nhóm Khách buôn đang dùng ở ')]).toEqual([409, true]);
     for (const o of ['đợt voucher VC khách sỉ', 'khuyến mại KM khách sỉ', 'nhóm theo điều kiện Sỉ nợ nhiều']) expect(cau).toContain(o);

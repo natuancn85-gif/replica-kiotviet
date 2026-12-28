@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { gio, soLe, useTai, vnd } from '../api.ts';
 import { Bang, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { DsSua } from './DsNoi.tsx';
 import { type LoCuaHang, ngayLo } from './Lo.tsx';
-import { NoiDoiTac, NoiHang } from './Noi.tsx';
+import { NoiDoiTac, NoiHang, useDungSua } from './Noi.tsx';
 
 interface LoTrongKho {
   id: string;
@@ -31,6 +32,7 @@ interface DongTheLo {
   doi_tac: string | null;
   doi_tac_ma: string | null;
   doi_tac_loai: string | null;
+  theo_doi: string;
 }
 
 export function TrangLo() {
@@ -107,8 +109,9 @@ const LOAI: Record<string, string> = {
 };
 export function LichSuLo({ id }: { id: string }) {
   const { data, loi } = useTai<DongTheLo[]>(`/api/lo/${id}/lich-su`);
+  const coSua = useDungSua();
   if (loi) return <p className="loi">{loi}</p>;
-  return (
+  const di = (
     <table>
       <thead>
         <tr>
@@ -138,6 +141,14 @@ export function LichSuLo({ id }: { id: string }) {
         ))}
       </tbody>
     </table>
+  );
+  if (!coSua || data?.[0]?.theo_doi !== 'serial') return di;
+  return (
+    <>
+      {di}
+      <h3>Phiếu sửa chữa của máy này</h3>
+      <DsSua loc={{ lo: id }} />
+    </>
   );
 }
 /** Lịch sử một lô, một serial, mở từ dòng hàng của phiếu. */

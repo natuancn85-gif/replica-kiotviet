@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
-import { soatXoaDoiTac, soatXoaNhomKhach } from '../dang-dung.ts';
+import { soatXoaDoiTac, soatXoaNhomKhach, UU_DAI_NHOM } from '../dang-dung.ts';
 import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, kiemPhuTrach, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
 import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -353,16 +353,15 @@ export function routeDoiTac(app: Hono<Bien>) {
   });
 
   // ---------------------------------------------------------------- nhóm khách
-  app.get('/api/nhom-khach', async (c) =>
-    c.json(
-      await c
-        .get('ctx')
-        .db.q(
-          `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and (d.nhom = n.ten or n.ten = any(d.nhom_phu)) and d.chi_nhanh_id = $1) as so_khach from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
-          [c.get('ctx').cn],
-        ),
-    ),
-  );
+  app.get('/api/nhom-khach', async (c) => {
+    const x = c.get('ctx');
+    return c.json(
+      await x.db.q(
+        `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and (d.nhom = n.ten or n.ten = any(d.nhom_phu)) and d.chi_nhanh_id = $1) as so_khach, case when $2 then ${UU_DAI_NHOM} else '[]' end as uu_dai from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
+        [x.cn, co(x, 'khuyen_mai.sua')],
+      ),
+    );
+  });
   const zNhom = z.object({
     ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100),
     giam: z.coerce.number().min(0).max(100).default(0),

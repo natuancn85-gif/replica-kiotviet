@@ -12,14 +12,16 @@ export interface Truong {
   duong_dan: string;
   mo: string;
 }
-export function docBang(): Truong[] {
-  const [dau, ...dong] = readFileSync(new URL('../replica/truong.csv', import.meta.url), 'utf8')
+/** Đọc một bảng trong thư mục replica, dòng đầu là tên cột. Ô không được có xuống dòng. */
+export function docCsv<T>(tep: string): T[] {
+  const [dau, ...dong] = readFileSync(new URL(`../replica/${tep}`, import.meta.url), 'utf8')
     .trim()
     .split('\n');
   const o = (d: string) => [...d.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? '').replaceAll('""', '"'));
   const cot = o(dau!);
-  return dong.map((d) => Object.fromEntries(o(d).map((v, i) => [cot[i]!, v])) as unknown as Truong);
+  return dong.map((d) => Object.fromEntries(o(d).map((v, i) => [cot[i]!, v])) as T);
 }
+export const docBang = () => docCsv<Truong>('truong.csv');
 
 /** Chữ đang hiện, xếp theo thứ người dùng làm được với nó. */
 export interface Thay {

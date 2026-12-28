@@ -29,8 +29,9 @@ export function Voucher() {
   return <Trang key={useLocation().key} />;
 }
 function Trang() {
-  // Mở từ tên một đợt ở nơi khác thì sang thẳng danh sách đợt, đã tìm sẵn đợt đó.
-  const dotSan = useSearchParams()[0].get('dot') ?? '';
+  // Mở từ tên một đợt, từ một mã ở nơi khác thì sang thẳng danh sách đó, đã tìm sẵn.
+  const [ts] = useSearchParams();
+  const dotSan = ts.get('dot') ?? '';
   const [tab, datTab] = useState(dotSan ? 'dot' : 'ma');
   // Bấm số mã của một đợt thì sang danh sách mã đã lọc đúng đợt đó.
   const [dot, datDot] = useState<{ id: string; ten: string } | null>(null);
@@ -47,13 +48,17 @@ function Trang() {
         dang={tab}
         doi={(k) => (datTab(k), datDot(null))}
       />
-      {tab === 'ma' ? <DsMa dot={dot} boDot={() => datDot(null)} /> : <DotVoucherTrang qSan={dotSan} xemMa={(d) => (datDot(d), datTab('ma'))} />}
+      {tab === 'ma' ? (
+        <DsMa qSan={ts.get('ma') ?? ''} dot={dot} boDot={() => datDot(null)} />
+      ) : (
+        <DotVoucherTrang qSan={dotSan} xemMa={(d) => (datDot(d), datTab('ma'))} />
+      )}
     </main>
   );
 }
 
-function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: () => void }) {
-  const [q, datQ] = useState('');
+function DsMa({ qSan, dot, boDot }: { qSan: string; dot: { id: string; ten: string } | null; boDot: () => void }) {
+  const [q, datQ] = useState(dot ? '' : qSan);
   const [tt, datTt] = useState('');
   const [tu, datTu] = useState('');
   const [den, datDen] = useState('');

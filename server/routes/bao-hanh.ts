@@ -37,6 +37,11 @@ const TU_SUA = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left 
 const COT_SUA = `s.id, s.ma, s.doi_tac_id, s.dong_id, s.ten_hang, s.serial, s.tinh_trang, s.ket_qua, s.trong_bao_hanh, s.ky_thuat_id, s.hen_tra::text, s.phi, s.trang_thai, s.tao_luc, s.phieu_id,
   ${SUA_TRE} as qua_hen, k.ma as khach_ma, k.ten as khach, k.sdt, n.ten as ky_thuat, c.id as hoa_don_id, c.ma as ma_hoa_don, y.hang_hoa_id, h.ma as ma_hang, p.ma as ma_phieu,
   (select count(*)::int from chung_tu w where w.sua_chua_id = s.id and w.trang_thai = 'hoan_thanh') as so_phieu_xuat`;
+/**
+ * Serial `o` là một trong các số máy ghi ở phiếu sửa `s`, một phiếu có thể ghi nhiều số.
+ * Phiếu nhận theo dòng hóa đơn `y` thì phải đúng mặt hàng đã bán, vì hai mặt hàng có thể trùng số.
+ */
+const MAY_SUA = `o.hang_hoa_id in (select id from hang_hoa where theo_doi = 'serial') and lower(o.so_lo) = any(string_to_array(lower(s.serial), ', ')) and (y.id is null or o.hang_hoa_id = y.hang_hoa_id)`;
 const LOC_SUA: Record<string, string> = {
   id: 's.id = ?',
   khach: 's.doi_tac_id = ?',
@@ -44,6 +49,7 @@ const LOC_SUA: Record<string, string> = {
   hoa_don: 'y.chung_tu_id = ?',
   hang: 'y.hang_hoa_id = ?',
   ky_thuat: 's.ky_thuat_id = ?',
+  lo: `exists (select 1 from lo_hang o where o.id = ? and ${MAY_SUA})`,
 };
 
 export function routeBaoHanh(app: Hono<Bien>) {
@@ -76,14 +82,16 @@ export function routeBaoHanh(app: Hono<Bien>) {
         tuTim(q),
       );
     const tu = `from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id left join doi_tac k on k.id = c.doi_tac_id ${l.sql}`;
-    const dong = await x.db.q<{ sdt: string | null; khach_id: string | null }>(
-      `select y.id, c.id as chung_tu_id, c.ma, c.thoi_gian, h.ten, y.so_luong - y.so_da_tra as so_luong, y.ten_don_vi, y.bao_hanh, y.bao_tri, k.id as khach_id, k.ten as khach, k.sdt, ${HAN}::text as het_bao_hanh, ${HAN} - ${NAY} as con_ngay, ${BT}::text as bao_tri_toi,
+    const dong = await x.db.q<{ sdt: string | null; khach_id: string | null; theo_doi: string; lo: { so_lo: string }[] | null }>(
+      `select y.id, c.id as chung_tu_id, c.ma, c.thoi_gian, h.ma as ma_hang, h.ten, h.theo_doi, y.so_luong - y.so_da_tra as so_luong, y.ten_don_vi, y.bao_hanh, y.bao_tri, k.id as khach_id, k.ma as khach_ma, k.ten as khach, k.sdt, ${HAN}::text as het_bao_hanh, ${HAN} - ${NAY} as con_ngay, ${BT}::text as bao_tri_toi,
         (select count(*)::int from sua_chua w where w.dong_id = y.id and w.trang_thai <> 'huy') as so_lan_sua,
-        (select string_agg(o.so_lo, ', ' order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = y.id or z.dong_id in (select id from chung_tu_dong where dong_goc_id = y.id) group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as serial ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
+        (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo) order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = y.id or z.dong_id in (select id from chung_tu_dong where dong_goc_id = y.id) group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as lo ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
       l.ts,
     );
+    // Số lô thì cả trăm món chung một số, không phải số của đúng chiếc máy, nên không điền vào phiếu sửa.
+    const coSerial = dong.map((d) => ({ ...d, serial: d.theo_doi === 'serial' ? (d.lo?.map((o) => o.so_lo).join(', ') ?? null) : null }));
     return c.json({
-      dong: await xemKhach(x, dong, (d) => d.khach_id),
+      dong: await xemKhach(x, coSerial, (d) => d.khach_id),
       tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, l.ts))[0]!.n,
     });
   });
@@ -132,6 +140,12 @@ export function routeBaoHanh(app: Hono<Bien>) {
       `select o.id, o.ma, o.tao_luc, o.trang_thai, o.tinh_trang, o.ket_qua from sua_chua o where o.chi_nhanh_id = $2 and o.id <> $1 and (o.dong_id = $3 or ($4 <> '' and lower(o.serial) = lower($4))) order by o.tao_luc desc limit 50`,
       [id, x.cn, s.dong_id, s.serial],
     );
+    // Chỉ chỉ ra máy đã đi qua chi nhánh người xem làm việc, vì lịch sử của số máy khác thì họ không mở được.
+    const lo = await x.db.q<PhieuSuaDayDu['lo'][number]>(
+      `select o.id, o.so_lo from sua_chua s left join chung_tu_dong y on y.id = s.dong_id join lo_hang o on ${MAY_SUA}
+        where s.id = $1 and exists (select 1 from the_lo z where z.lo_id = o.id and z.chi_nhanh_id = any($2::uuid[])) order by o.so_lo limit 50`,
+      [id, x.nd.chiNhanh.map((n) => n.id)],
+    );
     const cong = (k: 'tien_ban' | 'gia_von') => phuTung.reduce((a, d) => a + d[k], 0);
     const von = co(x, 'gia_von.xem');
     const kq: PhieuSuaDayDu = {
@@ -140,6 +154,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
       tien_phu_tung: cong('tien_ban'),
       ...(von ? { von_phu_tung: cong('gia_von') } : {}),
       lan_khac: lanKhac,
+      lo,
     };
     return c.json(kq);
   });

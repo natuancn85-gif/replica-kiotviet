@@ -2,14 +2,14 @@ import { Copy, FileUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { DanhMucHang, DongTong, Hang, NhomHang } from '../../../shared/kieu.ts';
-import { gio, goi, gui, soLe, THUE_SUAT, useTai, vnd } from '../api.ts';
+import { gio, goi, gui, soLe, thamSo, THUE_SUAT, useTai, vnd } from '../api.ts';
 import { Bang, BoLoc, bao, ChonKy, type Cot, Cuon, GoiY, Hop, LamMoiCtx, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormHang, type HangDayDu } from './FormHang.tsx';
 import { NoiDungHang, SoDonCho, useMucHang } from './HangNoi.tsx';
 import { choTem } from './InTem.tsx';
 import { NhapFile } from './NhapFile.tsx';
-import { LinkNoi, NoiHang } from './Noi.tsx';
+import { LinkNoi, NoiDoiTac, NoiHang, NoiNhomHang } from './Noi.tsx';
 import { type BoQua, HopBoQua, ONguoi, OSao, useTimTheoO } from './OChung.tsx';
 import { DsLo } from './TrangLo.tsx';
 
@@ -24,6 +24,8 @@ interface DongTheKho {
   ton_cuoi: string;
   thoi_gian: string;
   doi_tac: string | null;
+  doi_tac_ma: string | null;
+  doi_tac_loai: string | null;
 }
 /** Tên loại như trong file Excel: xuất ra rồi nhập lại vẫn hiểu. */
 const LOAI_HANG: Record<string, string> = { hang: 'Hàng hóa', dich_vu: 'Dịch vụ', combo: 'Combo' };
@@ -137,10 +139,10 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
               </div>
             )}
             {[
-              ['Nhóm', h.nhom_id && <LinkNoi toi={`/hang-hoa?nhom=${h.nhom_id}`}>{h.nhom}</LinkNoi>],
+              ['Nhóm', h.nhom_id && <NoiNhomHang id={h.nhom_id} ten={h.nhom} />],
               ['Mã vạch', h.ma_vach],
-              ['Thương hiệu', h.thuong_hieu],
-              ['Vị trí', h.vi_tri],
+              ['Thương hiệu', h.thuong_hieu && <LinkNoi toi={`/hang-hoa?${thamSo({ thuong_hieu: h.thuong_hieu })}`}>{h.thuong_hieu}</LinkNoi>],
+              ['Vị trí', h.vi_tri && <LinkNoi toi={`/hang-hoa?${thamSo({ vi_tri: h.vi_tri })}`}>{h.vi_tri}</LinkNoi>],
               ['Báo khi tồn dưới', soLe(h.ton_min)],
               ['Báo khi tồn trên', Number(h.ton_max) ? soLe(h.ton_max) : ''],
               ...(h.thue ? [['Thuế suất', THUE_SUAT[h.thue]]] : []),
@@ -245,7 +247,11 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
             },
             { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
             { ten: 'Loại', ve: (d) => LOAI_KHO[d.loai] },
-            { ten: 'Đối tác', ve: (d) => d.doi_tac },
+            {
+              ten: 'Đối tác',
+              ve: (d) => d.doi_tac && <NoiDoiTac loai={d.doi_tac_loai ?? ''} ma={d.doi_tac_ma} ten={d.doi_tac} />,
+              csv: (d) => d.doi_tac,
+            },
             { ten: 'Giá giao dịch', so: true, ve: (d) => giaGd(d) !== null && vnd(giaGd(d)), csv: giaGd },
             ...(von ? [{ ten: 'Giá vốn', so: true, ve: (d: DongTheKho) => vnd(d.gia_von), csv: (d: DongTheKho) => Number(d.gia_von) }] : []),
             {

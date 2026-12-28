@@ -1,13 +1,13 @@
 // Chi tiết một phiếu thu, phiếu chi, hiện ở trang Sổ quỹ và ở hộp mở từ khách, nhà cung cấp, hóa đơn, nhân viên.
 import { Printer } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import type { PhieuQuyDayDu, PhieuQuyXem } from '../../../shared/kieu.ts';
 import { DOI_TUONG, gio, gui, LOAI_QUY, PHUONG_THUC, useTai, vnd } from '../api.ts';
 import { inPhieuQuy } from '../in-quy.ts';
 import { bao, type Cot, Hop, LamMoiCtx, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { chuLech } from './Ca.tsx';
 import { DaVe, NoiPhieu } from './ChiTietPhieu.tsx';
-import { LinkNoi, NoiDoiTac, NoiQuy, NoiSua } from './Noi.tsx';
+import { LinkNoi, NoiDoiTac, NoiQuy, NoiSua, NoiVoucher } from './Noi.tsx';
 
 /** Tên loại hiện ra: phiếu lập tay lấy tên loại tự đặt, phiếu máy ghi thì thêm loại chi nếu có. */
 export const tenLoai = (r: PhieuQuyXem) =>
@@ -76,7 +76,16 @@ function noiCua(p: PhieuQuyDayDu, xemLuong: boolean): [string, ReactNode][] {
     ['Chứng từ', p.ma_chung_tu && p.chung_tu_id && <NoiPhieu id={p.chung_tu_id} ma={p.ma_chung_tu} />],
     ['Phiếu sửa chữa', s && <NoiSua id={s.id} ma={s.ma} />],
     ['Bảng lương', b && (xemLuong ? <LinkNoi toi={`/nhan-vien/luong?thang=${nam}-${thang}`}>Tháng {b.ky}</LinkNoi> : `Tháng ${b.ky}`)],
-    ['Voucher đã bán', p.noi.voucher.map((v) => v.ma).join(', ')],
+    [
+      'Voucher đã bán',
+      p.noi.voucher.length > 0 &&
+        p.noi.voucher.map((v, i) => (
+          <Fragment key={v.ma}>
+            {i > 0 && ', '}
+            <NoiVoucher ma={v.ma} />
+          </Fragment>
+        )),
+    ],
     [
       'Tiền về ngân hàng',
       p.noi.da_ve !== null && (

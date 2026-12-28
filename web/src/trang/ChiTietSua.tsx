@@ -8,7 +8,7 @@ import { gio, gui, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { NoiDoiTac, NoiHang, NoiQuy, NoiSua } from './Noi.tsx';
+import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiQuy, NoiSua } from './Noi.tsx';
 import { useTraBang } from './TraBang.tsx';
 
 const KE: Record<string, [string, string][]> = {
@@ -107,13 +107,21 @@ function PhuTungDaXuat({ r }: { r: PhieuSuaDayDu }) {
   );
 }
 
+/** Số máy nào cửa hàng từng nhập, bán thì bấm mở được lịch sử của nó. */
+const soMay = ({ serial, lo }: PhieuSuaDayDu) =>
+  cachPhay(
+    serial.split(', ').map((s) => {
+      const o = lo.find((l) => l.so_lo.toLowerCase() === s.toLowerCase());
+      return o ? <NoiLo key={o.id} id={o.id} ma={s} /> : s;
+    }),
+  );
 const ThongTin = ({ r }: { r: PhieuSuaDayDu }) => {
   const o: [string, ReactNode][] = [
     ['Tình trạng', the(TT_SUA[r.trang_thai]!)],
     ['Khách', <NoiDoiTac key="k" loai="khach" ma={r.khach_ma} ten={r.khach ?? 'Khách lẻ'} />],
     ['Điện thoại', r.sdt],
     ['Hàng cần sửa', r.ten_hang],
-    ['Serial, IMEI', r.serial],
+    ['Serial, IMEI', r.serial && soMay(r)],
     ['Hóa đơn mua', r.hoa_don_id && r.ma_hoa_don && <NoiPhieu id={r.hoa_don_id} ma={r.ma_hoa_don} loai="HD" />],
     ['Hàng đã bán', r.ma_hang && <NoiHang ma={r.ma_hang} ten={r.ma_hang} />],
     ['Khách báo lỗi', r.tinh_trang],

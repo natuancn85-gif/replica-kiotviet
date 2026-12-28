@@ -8,7 +8,7 @@ import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, 
 import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
-import { NutHop } from './Noi.tsx';
+import { cachPhay, NoiHang, NoiNhomHang, NoiNhomKhach, NutHop } from './Noi.tsx';
 import { tenPhamVi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
 
@@ -125,8 +125,19 @@ export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id
             csv: () => null,
           },
           { ten: 'Hóa đơn từ', an: true, so: true, ve: (d) => vnd(d.don_tu), csv: (d) => d.don_tu },
-          { ten: 'Hàng phải có', an: true, ve: (d) => [...d.hang, ...d.nhom].map((h) => h.ten).join(', ') },
-          { ten: 'Nhóm khách', an: true, ve: (d) => d.nhom_khach.join(', ') || 'Mọi khách' },
+          {
+            ten: 'Hàng phải có',
+            an: true,
+            ve: (d) =>
+              cachPhay([...d.hang.map((h) => <NoiHang key={h.id} ma={h.ma} ten={h.ten} />), ...d.nhom.map((n) => <NoiNhomHang key={n.id} {...n} />)]),
+            csv: (d) => [...d.hang, ...d.nhom].map((h) => h.ten).join(', '),
+          },
+          {
+            ten: 'Nhóm khách',
+            an: true,
+            ve: (d) => (d.nhom_khach.length ? cachPhay(d.nhom_khach.map((t) => <NoiNhomKhach key={t} ten={t} />)) : 'Mọi khách'),
+            csv: (d) => d.nhom_khach.join(', ') || 'Mọi khách',
+          },
           { ten: 'Chi nhánh', an: true, ve: (d) => tenPhamVi(d.chi_nhanh_ids, toi.chi_nhanh) },
           { ten: 'Cho gộp', an: true, ve: (d) => (d.gop ? 'Có' : 'Không') },
           { ten: 'Người tạo', an: true, ve: (d) => d.nguoi_tao },

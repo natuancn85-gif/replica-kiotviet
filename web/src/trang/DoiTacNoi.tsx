@@ -6,7 +6,7 @@ import { Cuon, the, useCo, useToi } from '../ui.tsx';
 import { LOAI, NoiPhieu } from './ChiTietPhieu.tsx';
 import { BaoHanhCuaKhach, DsGiao, DsMuaBan, DsPhieu, DsQuy } from './DsNoi.tsx';
 import type { LoaiDoiTac } from './FormDoiTac.tsx';
-import { type LoaiNguoi, NoiQuy, NutNoi } from './Noi.tsx';
+import { type LoaiNguoi, NoiQuy, NoiVoucher, NutNoi } from './Noi.tsx';
 
 type Muc = [string, string][];
 /** Mục nào hiện: cửa hàng có dùng và người xem mở được. `truoc`, `sau`: đứng trước hay sau mục công nợ. */
@@ -121,7 +121,9 @@ function VoucherCua({ khach }: { khach: string }) {
           {data.map((v) => (
             <tr key={v.id}>
               <td data-ten="Mã">
-                <b>{v.ma}</b>
+                <b>
+                  <NoiVoucher ma={v.ma} />
+                </b>
               </td>
               <td data-ten="Đợt">{v.dot}</td>
               <td className="so" data-ten="Giảm">

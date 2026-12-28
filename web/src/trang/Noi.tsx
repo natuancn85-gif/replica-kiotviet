@@ -1,5 +1,5 @@
 // Ô bấm để đi từ chỗ đang xem sang chỗ có liên quan. Người không có quyền mở thì chỉ thấy chữ, không thấy ô bấm.
-import { type ReactNode, useContext, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { taGoi } from '../giao.ts';
@@ -96,9 +96,36 @@ export function NoiHang({ ma, ten }: { ma: string | null | undefined; ten: React
   const duoc = useCo()('hang.xem');
   return ma && duoc ? <LinkNoi toi={`/hang-hoa?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi> : ten;
 }
+export function NoiNhomHang({ id, ten }: { id: string | null | undefined; ten: ReactNode }) {
+  const duoc = useCo()('hang.xem');
+  return id && duoc ? <LinkNoi toi={`/hang-hoa?nhom=${id}`}>{ten}</LinkNoi> : ten;
+}
+/** Tên nhóm khách: bấm vào thấy mọi khách trong nhóm. */
+export function NoiNhomKhach({ ten }: { ten: string }) {
+  const [trang, quyen] = HO_SO.khach!;
+  return useCo()(...quyen) ? <LinkNoi toi={`${trang}?nhom=${encodeURIComponent(ten)}`}>{ten}</LinkNoi> : ten;
+}
+/** Trang của một chương trình khuyến mại, một đợt voucher: tìm theo mã, chưa đặt mã thì theo tên. */
+export const duongUuDai = (loai: 'km' | 'dot', u: { ma: string; ten: string }) =>
+  `/${loai === 'km' ? 'khuyen-mai?q' : 'voucher?dot'}=${encodeURIComponent(u.ma || u.ten)}`;
+/** Nhiều ô bấm trong một ô của bảng, cách nhau bằng dấu phẩy. */
+export const cachPhay = (ds: ReactNode[]) =>
+  ds.map((o, i) => (
+    <Fragment key={i}>
+      {i > 0 && ', '}
+      {o}
+    </Fragment>
+  ));
 export function NoiBangGia({ id, ten }: { id: string | null | undefined; ten: ReactNode }) {
   const duoc = useCo()('gia.sua');
   return id && duoc ? <LinkNoi toi={`/bang-gia?bang=${id}`}>{ten}</LinkNoi> : ten;
+}
+export function NoiVoucher({ ma }: { ma: string }) {
+  return useCo()('khuyen_mai.sua') ? <LinkNoi toi={`/voucher?ma=${encodeURIComponent(ma)}`}>{ma}</LinkNoi> : ma;
+}
+/** Tài khoản đăng nhập, tìm theo tên người hoặc tên đăng nhập. */
+export function NoiTaiKhoan({ ten }: { ten: string }) {
+  return useCo()('thiet_lap.sua') ? <LinkNoi toi={`/thiet-lap/nguoi-dung?q=${encodeURIComponent(ten)}`}>{ten}</LinkNoi> : ten;
 }
 /** Người làm được phiếu sửa và cửa hàng có dùng phần sửa chữa. */
 export const useDungSua = () => {

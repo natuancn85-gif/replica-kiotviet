@@ -65,8 +65,9 @@ function DanhSach() {
   const cn = useTai<ChiNhanh[]>('/api/chi-nhanh').data;
   const [sua1, dat] = useState<NguoiSua | null>(null);
   const [xoa, datXoa] = useState<NguoiDungDong | null>(null);
-  const [q, datQ] = useState('');
-  const [loc, datLoc] = useState(useSearchParams()[0].get('vai_tro') ?? '');
+  const [ts] = useSearchParams();
+  const [q, datQ] = useState(ts.get('q') ?? '');
+  const [loc, datLoc] = useState(ts.get('vai_tro') ?? '');
   const [ma, datMa] = useState<MaDatLai | null>(null);
   const [bo2, datBo2] = useState<NguoiDungDong | null>(null);
   const l = useLenh();

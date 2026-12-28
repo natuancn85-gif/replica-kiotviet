@@ -5,6 +5,7 @@ import type { LoaiKhoan } from '../../../shared/kieu.ts';
 import type { PhieuNoi } from '../../../shared/kieu-noi.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, TT_SUA, useTai, vnd } from '../api.ts';
+import { catTen } from '../cat-ten.ts';
 import { diaChiDu } from '../giao.ts';
 import { baoGiaTu, inChungTu, type MauCo } from '../in.ts';
 import { Bang, bao, baoLoi, Cuon, LamMoiCtx, the, useCo, useToi, XacNhan } from '../ui.tsx';
@@ -12,7 +13,7 @@ import { ChiTietDichVu } from './ChiTietDichVu.tsx';
 import { truocThue } from './dong-phieu.ts';
 import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
 import { ngayLo } from './Lo.tsx';
-import { dongGoi, LinkNoi, NoiBangGia, NoiDoiTac, NoiHang, NoiLo, NoiQuy, NoiSua, NutHop } from './Noi.tsx';
+import { dongGoi, duongUuDai, LinkNoi, NoiBangGia, NoiDoiTac, NoiHang, NoiLo, NoiQuy, NoiSua, NoiVoucher, NutHop } from './Noi.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: {
@@ -158,7 +159,7 @@ const voucherTang = (p: PhieuXem) =>
   p.voucher_tang.map((v, i) => (
     <Fragment key={v.ma}>
       {i > 0 && '; '}
-      {v.ma} ({v.ten}), {TT_TANG(v)}
+      <NoiVoucher ma={v.ma} /> ({v.ten}), {TT_TANG(v)}
       {v.dung_o && v.dung_o_id && (
         <>
           {' '}
@@ -178,6 +179,14 @@ const henGiao = ({ giao_dat: g }: PhieuXem): [string, ReactNode][] =>
         ...dongGoi(g),
       ]
     : [];
+/** Hàng trong combo, nguyên liệu của hàng sản xuất. */
+const MonCon = ({ ds }: { ds: NonNullable<PhieuXem['dong'][number]['thanh_phan']> }) =>
+  ds.map((x, i) => (
+    <Fragment key={x.ma}>
+      {i > 0 && ', '}
+      {soLe(x.so_luong)} <NoiHang ma={x.ma} ten={x.ten} />
+    </Fragment>
+  ));
 /** Các lô, serial của một dòng hàng. */
 function LoCuaHang({ d }: { d: PhieuXem['dong'][number] }) {
   if (!d.lo) return null;
@@ -244,10 +253,30 @@ function noiCua(p: PhieuXem): [string, ReactNode][] {
   ];
 }
 
+/** Đúng câu đã ghi ở hóa đơn, gồm cả giảm theo nhóm khách, trả bằng điểm. Tên chương trình, mã voucher trong câu thì bấm mở được. */
+function UuDai({ p }: { p: PhieuXem }) {
+  if (!useCo()('khuyen_mai.sua')) return p.khuyen_mai;
+  const noi = new Map<string, ReactNode>([
+    ...p.noi.khuyen_mai_ds.map((k): [string, ReactNode] => [
+      k.ten,
+      <LinkNoi key={k.id} toi={duongUuDai('km', k)}>
+        {k.ten}
+      </LinkNoi>,
+    ]),
+    ...[...p.voucher_ds, ...p.voucher_tang, ...(p.voucher ? [p.voucher] : [])].map((v): [string, ReactNode] => [
+      v.ma,
+      <NoiVoucher key={v.ma} ma={v.ma} />,
+    ]),
+  ]);
+  const manh = catTen(p.khuyen_mai, [...noi.keys()]);
+  // Chương trình đã đổi tên sau khi bán thì câu cũ không còn tên mới: để tên mới ở sau.
+  const doiTen = p.noi.khuyen_mai_ds.filter((k) => !manh.includes(k.ten)).map((k) => noi.get(k.ten));
+  return [...manh.map((m) => noi.get(m) ?? m), ...doiTen.flatMap((n) => [', nay là ', n])].map((m, i) => <Fragment key={i}>{m}</Fragment>);
+}
+
 /** Các ô thông tin đầu phiếu; ô trống thì không hiện. */
 function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
   const nhap = ['PN', 'TN', 'DN'].includes(p.loai);
-  const xemKm = useCo()('khuyen_mai.sua') && p.noi.khuyen_mai_ds.length > 0;
   const nguoi = p.doi_tac ?? (p.loai === 'HD' || p.loai === 'TH' ? 'Khách lẻ' : 'Không có');
   const kiem = p.loai === 'KK' && p.trang_thai !== 'tam';
   return (
@@ -267,12 +296,7 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ...giaoCua(p),
         ...henGiao(p),
         ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
-        [
-          'Khuyến mại',
-          xemKm
-            ? cacPhieu(p.noi.khuyen_mai_ds, (k) => <LinkNoi toi={`/khuyen-mai?q=${encodeURIComponent(k.ma || k.ten)}`}>{k.ten}</LinkNoi>)
-            : p.khuyen_mai,
-        ],
+        ['Khuyến mại', p.khuyen_mai && <UuDai p={p} />],
         ['Voucher tặng kèm', p.voucher_tang.length > 0 && voucherTang(p)],
         ['Bán lúc mất mạng', p.mat_mang_luc && gio(p.mat_mang_luc)],
         [nhap ? 'Nhà cung cấp' : 'Khách hàng', !LA_KHO.includes(p.loai) && <NoiDoiTac loai={nhap ? 'ncc' : 'khach'} ma={p.doi_tac_ma} ten={nguoi} />],
@@ -321,6 +345,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const von = !tien && co('gia_von.xem');
   const coThue = p.dong.some((d) => d.thue);
   const laDon = p.loai === 'DH' || p.loai === 'DN';
+  const nhap = ['PN', 'TN'].includes(p.loai);
   const xong_ = p.trang_thai === 'hoan_thanh';
   const conGiao = laDon && ['cho', 'mot_phan'].includes(p.trang_thai);
   const cuaDay = p.chi_nhanh_id === layChiNhanh();
@@ -383,7 +408,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
                   {d.thanh_phan && (
                     <div className="mo nho">
                       {p.loai === 'SX' ? 'Nguyên liệu: ' : 'Gồm: '}
-                      {d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${x.ten}`).join(', ')}
+                      <MonCon ds={d.thanh_phan} />
                     </div>
                   )}
                   {Number(d.so_da_tra) > 0 && (
@@ -522,6 +547,14 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <>
                 <span>Ghi nợ</span>
                 <b className="am">{vnd(con)}</b>
+                {p.doi_tac_no !== null && (
+                  <>
+                    <span>{nhap ? 'Đang nợ nhà cung cấp lúc này' : 'Khách đang nợ lúc này'}</span>
+                    <b>
+                      <NoiDoiTac loai={nhap ? 'ncc' : 'khach'} ma={p.doi_tac_ma} ten={vnd(p.doi_tac_no)} />
+                    </b>
+                  </>
+                )}
               </>
             )}
           </div>

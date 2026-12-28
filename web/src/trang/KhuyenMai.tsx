@@ -7,7 +7,7 @@ import { Bang, OTim, the, useCho, useCo } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import { type ChuongTrinh, FormKm, SINH_NHAT, THU } from './FormKm.tsx';
-import { LinkNoi, NoiHang, NutHop } from './Noi.tsx';
+import { NoiHang, NoiNhomHang, NutHop } from './Noi.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
 const tinhTrang = (k: ChuongTrinh): [string, string] =>
@@ -26,10 +26,9 @@ const dieuKien = (k: ChuongTrinh): [string, string] => {
 };
 function OApDung({ k }: { k: ChuongTrinh }) {
   const [ten, muc] = dieuKien(k);
-  const xemHang = useCo()('hang.xem');
   return (
     <>
-      {k.pham_vi === 'nhom' && xemHang ? <LinkNoi toi={`/hang-hoa?nhom=${k.nhom_id}`}>{ten}</LinkNoi> : <NoiHang ma={k.hang_ma} ten={ten} />}
+      {k.pham_vi === 'nhom' ? <NoiNhomHang id={k.nhom_id} ten={ten} /> : <NoiHang ma={k.hang_ma} ten={ten} />}
       {muc}
     </>
   );

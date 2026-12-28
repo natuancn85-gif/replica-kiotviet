@@ -2,7 +2,7 @@
 import type { DangCo, NoiCuaPhieu, NoiCuaQuy, VoucherCuaKhach } from '../shared/kieu-noi.ts';
 import { HAN_CHO } from './dot-voucher.ts';
 import { HO_DON } from './hang.ts';
-import { VOUCHER_CON, VOUCHER_HET_LUOT, voucherTangHet } from './khuyen-mai-ban.ts';
+import { HD_VOUCHER, VOUCHER_CON, VOUCHER_HET_LUOT, voucherTangHet } from './khuyen-mai-ban.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
 import { DA_VE, PHIEU_CK } from './tien-ve.ts';
 import { duocLoai } from './xem-phieu.ts';
@@ -63,11 +63,11 @@ export async function voucherCuaKhach(x: NguCanh, khach: string): Promise<Vouche
   const ds = await x.db.q<VoucherCuaKhach>(
     `select v.id, v.ma, v.dot, v.kieu, v.giam, v.giam_toi_da, v.don_tu, nullif(v.den_ngay::text, '${HAN_CHO}') as den_ngay, v.gia_ban,
         case when ${VOUCHER_HET_LUOT} then 'da_dung' when not v.hoat_dong then 'ngung' when ${VOUCHER_CON} then 'con' else 'het_han' end as tinh_trang,
-        ${mang(`from chung_tu_voucher m join chung_tu h on h.id = m.chung_tu_id where m.voucher_id = v.id and h.doi_tac_id = $1 and h.trang_thai <> 'huy'`, 'h', 'h.thoi_gian desc')} as dung_o,
+        ${mang(`from ${HD_VOUCHER} m join chung_tu h on h.id = m.chung_tu_id where m.voucher_id = v.id and h.doi_tac_id = $1 and h.trang_thai <> 'huy'`, 'h', 'h.thoi_gian desc')} as dung_o,
         (select ${goi('g')} from chung_tu g where g.id = v.tang_cho_id and g.chi_nhanh_id = $2) as tang_kem,
         (select ${goi('p')} from phieu_quy p where p.id = v.phieu_id and p.chi_nhanh_id = $2) as phieu_ban
        from voucher v where v.id in (select w.id from voucher w where w.khach_id = $1 union select w.id from chung_tu g join voucher w on w.tang_cho_id = g.id where g.doi_tac_id = $1
-          union select m.voucher_id from chung_tu h join chung_tu_voucher m on m.chung_tu_id = h.id where h.doi_tac_id = $1 and h.trang_thai <> 'huy')
+          union select m.voucher_id from chung_tu h join ${HD_VOUCHER} m on m.chung_tu_id = h.id where h.doi_tac_id = $1 and h.trang_thai <> 'huy')
       order by v.phat_hanh_luc desc nulls last, v.tao_luc desc, v.ma limit 500`,
     [khach, x.cn],
   );

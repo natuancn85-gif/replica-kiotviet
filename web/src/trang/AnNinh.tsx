@@ -3,6 +3,7 @@ import { useContext, useState } from 'react';
 import { gio, gui, useTai, vnd } from '../api.ts';
 import { Bang, bao, Cuon, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
 import { MayDuocDung } from './May.tsx';
+import { NoiTaiKhoan } from './Noi.tsx';
 import { MayDangNhap } from './TaiKhoan.tsx';
 
 const LOAI: Record<string, string> = {
@@ -76,6 +77,7 @@ export function AnNinh() {
         cot={[
           { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
           { ten: 'Loại', ve: (r) => the([LOAI[r.loai] ?? r.loai, r.nang ? 'do' : 'xanh']) },
+          { ten: 'Tài khoản', ve: (r) => r.nguoi && <NoiTaiKhoan ten={r.nguoi} /> },
           { ten: 'Nội dung', ve: (r) => (r.da_xem || !r.nang ? r.mo_ta : <b>{r.mo_ta}</b>) },
           { ten: 'Địa chỉ mạng', ve: (r) => r.ip ?? '' },
         ]}

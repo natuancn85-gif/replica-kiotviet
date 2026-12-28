@@ -240,11 +240,41 @@ describe('phiếu sửa chữa và kho', () => {
     // Bảng bảo hành cho biết món này đã sửa mấy lần, và lọc được theo khách, theo món.
     const bh = await chu.get(`/api/bao-hanh?dong=${dong}&khach=${khach}`);
     expect(bh.dong.map((d: { so_lan_sua: number }) => d.so_lan_sua)).toEqual([1]);
+    const [k] = await m.db.q<{ ma: string }>('select ma from doi_tac where id = $1', [khach]);
+    expect(bh.dong[0]).toMatchObject({ ma_hang: may.ma, khach_ma: k!.ma, serial: 'MC1', lo: [{ so_lo: 'MC1' }] });
     expect((await chu.thu('GET', `/api/sua-chua/${khoa()}`)).status).toBe(404);
     expect((await (await m.vao('chu', m.b)).thu('GET', `/api/sua-chua/${s1}`)).status).toBe(404);
     expect((await (await m.vao('thukho')).thu('GET', `/api/sua-chua/${s1}`)).status).toBe(403);
     // Người không được làm sửa chữa mở hóa đơn thì không thấy phiếu sửa.
     expect((await phieu(hd.id, await m.vao('ketoan'))).noi.sua_chua).toEqual([]);
+  });
+
+  test('đứng ở số máy thấy phiếu sửa, đứng ở phiếu sửa mở được lịch sử số máy; hai mặt hàng trùng số thì không lẫn', async () => {
+    const nhapMay = async (h: Awaited<ReturnType<typeof taoHang>>, so: string[]) => {
+      const p = await nhap([{ don_vi_id: h.dv, so_luong: so.length, don_gia: 1_000_000, lo: so.map((so_lo) => ({ so_lo, so_luong: 1 })) }]);
+      const lo = (await phieu(p.id)).dong[0].lo as { id: string; so_lo: string }[];
+      return (s: string) => lo.find((l) => l.so_lo === s)!.id;
+    };
+    const [tv, bom] = [await taoHang(chu, 'Tivi', { theo_doi: 'serial', gia_ban: 1_500_000, bao_hanh: 12 }), await taoHang(chu, 'Máy bơm', { theo_doi: 'serial', gia_ban: 1_500_000 })]; // biome-ignore format: gọn
+    const [tivi, mayBom] = [await nhapMay(tv, ['TV-1', 'TV-2']), await nhapMay(bom, ['TV-1'])];
+    const hd = await ban([{ don_vi_id: tv.dv, so_luong: 1, don_gia: 1_500_000, lo: [{ id: tivi('TV-1'), so_luong: 1 }] }]);
+    const theoHd = await nhan({ dong_id: (await phieu(hd.id)).dong[0].id, serial: 'tv-1', ten_hang: 'Tivi' });
+    const mangToi = await nhan({ serial: 'TV-1, TV-2', ten_hang: 'Hai máy khách mang tới' });
+    const la = await nhan({ serial: 'LẠ-9', ten_hang: 'Máy mua nơi khác' });
+    // Phiếu theo hóa đơn chỉ là của chiếc tivi. Phiếu khách mang tới thì chưa biết máy nào nên kể cả hai mặt hàng trùng số.
+    expect((await ma(`/api/sua-chua?lo=${tivi('TV-1')}`)).sort()).toEqual([theoHd, mangToi].sort());
+    expect(await ma(`/api/sua-chua?lo=${tivi('TV-2')}`)).toEqual([mangToi]);
+    expect(await ma(`/api/sua-chua?lo=${mayBom('TV-1')}`)).toEqual([mangToi]);
+    const lo = async (id: string, n = chu) => ((await n.get(`/api/sua-chua/${id}`)).lo as { id: string }[]).map((l) => l.id).sort();
+    expect(await lo(theoHd)).toEqual([tivi('TV-1')]);
+    expect(await lo(mangToi)).toEqual([tivi('TV-1'), tivi('TV-2'), mayBom('TV-1')].sort());
+    expect(await lo(la)).toEqual([]);
+    expect((await chu.get(`/api/lo/${tivi('TV-1')}/lich-su`)).map((d: { theo_doi: string }) => d.theo_doi)).toEqual(['serial', 'serial']);
+    // Số máy chỉ mới ở chi nhánh khác thì người ở đây không mở được lịch sử, nên phiếu sửa không chỉ ra nó.
+    const [b] = await m.db.q<{ id: string }>(`insert into lo_hang (hang_hoa_id, so_lo) values ($1, 'O-CHI-NHANH-B') returning id`, [tv.id]);
+    const oB = await nhan({ serial: 'o-chi-nhanh-b', ten_hang: 'Máy bán ở chi nhánh B' });
+    expect(await lo(oB)).toEqual([]);
+    expect(await ma(`/api/sua-chua?lo=${b!.id}`)).toEqual([oB]);
   });
 });
 

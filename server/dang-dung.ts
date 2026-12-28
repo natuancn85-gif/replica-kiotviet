@@ -93,6 +93,10 @@ export async function soatBoDonVi(t: Tx, donVi: string[]) {
   if (d) throw vuong(`Đơn vị ${d.don_vi} đang là món được tặng, được giảm ở khuyến mại ${d.ten} nên chưa bỏ được. Hãy sửa chương trình đó trước`);
 }
 
+/** Khuyến mại, đợt voucher chỉ dành cho nhóm khách `n`, đang chạy hoặc sắp chạy ở chi nhánh $1. */
+export const UU_DAI_NHOM = `(select coalesce(json_agg(json_build_object('loai', u.loai, 'ma', u.ma, 'ten', u.ten) order by u.ten, u.ma), '[]') from (
+    select 'km' as loai, k.ma, k.ten from khuyen_mai k where ${KM_CON} and (k.chi_nhanh_id is null or k.chi_nhanh_id = $1) and n.ten = any(k.nhom_khach)
+    union all select 'dot', o.ma, o.ten from dot_voucher o where ${DOT_CON} and (o.chi_nhanh_ids is null or $1 = any(o.chi_nhanh_ids)) and n.ten = any(o.nhom_khach)) u)`;
 /** Khuyến mại, voucher, nhóm theo điều kiện nhớ nhóm khách bằng tên: xóa nhóm rồi thì chúng không còn áp cho ai. */
 export async function soatXoaNhomKhach(t: Tx, ten: string) {
   const ds = await t.q<{ ten: string }>(

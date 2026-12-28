@@ -6,7 +6,7 @@ import { gio, soLe, TRANG_THAI, useTai } from '../api.ts';
 import { Cuon, the, useCo, useToi } from '../ui.tsx';
 import { LOAI, NoiPhieu } from './ChiTietPhieu.tsx';
 import { DsMuaBan } from './DsNoi.tsx';
-import { LinkNoi, NoiDoiTac, NoiHang, NutHop } from './Noi.tsx';
+import { duongUuDai, LinkNoi, NoiDoiTac, NoiHang, NutHop } from './Noi.tsx';
 
 /** Mục nào hiện trong chi tiết hàng: theo quyền của người xem và theo phần cửa hàng đang dùng. */
 export function useMucHang(r: Hang): [string, string][] {
@@ -130,8 +130,8 @@ function DungODau({ hang }: { hang: string }) {
         </li>
       )),
     ],
-    ['Khuyến mại', (d.khuyen_mai ?? []).map(dong((n) => `/khuyen-mai?q=${encodeURIComponent(n.ma || n.ten)}`))],
-    ['Đợt voucher', (d.dot_voucher ?? []).map(dong((n) => `/voucher?dot=${encodeURIComponent(n.ma || n.ten)}`))],
+    ['Khuyến mại', (d.khuyen_mai ?? []).map(dong((n) => duongUuDai('km', n)))],
+    ['Đợt voucher', (d.dot_voucher ?? []).map(dong((n) => duongUuDai('dot', n)))],
     ['Bảng hoa hồng', (d.hoa_hong ?? []).map(dong(() => '/nhan-vien/hoa-hong'))],
   ];
   const co = khoi.filter(([, ds]) => ds.length);

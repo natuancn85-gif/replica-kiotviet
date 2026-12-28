@@ -10,6 +10,12 @@ export interface PhieuNoiTt extends PhieuNoi {
   trang_thai: string;
 }
 
+/** Một lô, một serial, đủ để ghi số và bấm mở lịch sử. */
+export interface SoLo {
+  id: string;
+  so_lo: string;
+}
+
 // ---------------------------------------------------------------- sửa chữa
 /** Một phiếu sửa chữa trong danh sách. */
 export interface PhieuSua {
@@ -64,6 +70,8 @@ export interface PhieuSuaDayDu extends PhieuSua {
   von_phu_tung?: number;
   /** Những lần sửa khác của đúng món này: cùng dòng hóa đơn hoặc cùng serial. */
   lan_khac: { id: string; ma: string; tao_luc: string; trang_thai: string; tinh_trang: string; ket_qua: string }[];
+  /** Các số máy ghi trên phiếu mà cửa hàng từng nhập hoặc bán. */
+  lo: SoLo[];
 }
 
 // ---------------------------------------------------------------- hàng hóa với khách, nhà cung cấp

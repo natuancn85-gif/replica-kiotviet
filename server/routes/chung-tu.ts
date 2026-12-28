@@ -23,7 +23,7 @@ import { datSao, LOC_SAO, themSao, zDauSao } from '../dau-sao.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
 import { chiTietDichVu } from '../dich-vu.ts';
 import { gopDon, zGopDon } from '../gop-don.ts';
-import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
+import { HD_VOUCHER, voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
 import { noiPhieu } from '../lien-quan.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
@@ -43,7 +43,7 @@ const zCo = z.enum(['co', 'khong']);
 const LOC_NOI: Record<string, string> = {
   hang: 'exists (select 1 from chung_tu_dong y where y.chung_tu_id = c.id and y.hang_hoa_id = ?)',
   khuyen_mai: 'exists (select 1 from chung_tu_khuyen_mai m where m.chung_tu_id = c.id and m.khuyen_mai_id = ?)',
-  voucher: 'exists (select 1 from chung_tu_voucher m where m.chung_tu_id = c.id and m.voucher_id = ?)',
+  voucher: `exists (select 1 from ${HD_VOUCHER} m where m.chung_tu_id = c.id and m.voucher_id = ?)`,
   dot_voucher: 'exists (select 1 from chung_tu_voucher m join voucher v on v.id = m.voucher_id where m.chung_tu_id = c.id and v.dot_id = ?)',
   sua_chua: 'c.sua_chua_id = ?',
   cho_don: 'c.cho_don_id = ?',
