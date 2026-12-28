@@ -4,7 +4,7 @@ import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
 import { gio, goi, gui, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, BoLoc, bao, type Cot, Hop, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, type Cot, Hop, LamMoiCtx, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { KhachLaNcc } from './CanTru.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { DangCoCua, NoiDungNoi, useMucNoi } from './DoiTacNoi.tsx';
@@ -225,13 +225,15 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const [tab, datTab] = useState('tt');
   const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl' | 'xem-diem'>(null);
   const [lan, datLan] = useState(0);
-  const xong = () => (datHop(null), datLan((n) => n + 1), lai());
+  const [soat, datSoat] = useState(0);
+  const lamMoi = () => (datSoat((n) => n + 1), lai());
+  const xong = () => (datHop(null), datLan((n) => n + 1), lamMoi());
   const phieuNo = (d: DongNo) => {
     if (d.mo_phieu_id) return <NoiPhieu id={d.mo_phieu_id} ma={d.ma} />;
     if (!d.phieu_id) return d.ma;
     return (
       <>
-        <NoiQuy id={d.phieu_id} ma={d.ma} xong={xong} />
+        <NoiQuy id={d.phieu_id} ma={d.ma} />
         {d.da_huy && ', đã hủy'}
       </>
     );
@@ -252,8 +254,8 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
     ...((khach && (muc > 0 || r.diem !== 0) ? [['diem', 'Tích điểm']] : []) as [string, string][]),
   ];
   return (
-    <>
-      <DangCoCua r={r} muc={dsTab} sang={datTab} />
+    <LamMoiCtx.Provider value={lamMoi}>
+      <DangCoCua r={r} muc={dsTab} sang={datTab} lan={soat} />
       <Tab ds={dsTab} dang={tab} doi={datTab} />
       {tab === 'tt' && (
         <div className="cot">
@@ -356,7 +358,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
           lam={async () => (await goi('DELETE', `/api/doi-tac/${r.id}`), bao('Đã xóa'), lai())}
         />
       )}
-    </>
+    </LamMoiCtx.Provider>
   );
 }
 

@@ -1,16 +1,16 @@
 // Ô bấm để đi từ chỗ đang xem sang chỗ có liên quan. Người không có quyền mở thì chỉ thấy chữ, không thấy ô bấm.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Quyen } from '../../../shared/quyen.ts';
-import { Hop, useCo, useToi } from '../ui.tsx';
+import { Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 
 /** Hộp chi tiết mở chồng lên màn đang xem. */
 export interface HopNoi {
   loai: 'sua' | 'quy';
   id: string;
   ma: string;
-  /** Chạy khi hộp đóng, để màn bên dưới tải lại số mới. */
-  xong?: () => void;
+  /** Tải lại màn bên dưới. Chỉ gọi khi đóng một hộp đã ghi gì đó. */
+  lamMoi: () => void;
 }
 let moHop: (h: HopNoi) => void = () => undefined;
 /** Khung vẽ hộp ở KhungNoi.tsx đăng ký tại đây. Tách làm hai tệp để các màn chi tiết mở được nhau mà không nhập vòng. */
@@ -24,17 +24,30 @@ export const NutNoi = ({ bam, children }: { bam: () => void; children: ReactNode
     {children}
   </button>
 );
-/** Chữ bấm vào thì mở một hộp ngay tại chỗ. Hộp mở từ một ô trong bảng vẫn thuộc dòng đó, nên chặn để bấm trong hộp không làm đóng mở dòng bên dưới. */
-export function NutHop({ chu, ten, children }: { chu: ReactNode; ten: string; children: () => ReactNode }) {
+/**
+ * Chữ bấm vào thì mở một hộp ngay tại chỗ. Hộp mở từ một ô trong bảng vẫn thuộc dòng đó, nên chặn để bấm trong hộp không làm đóng mở dòng bên dưới.
+ * `children` nhận hàm báo là trong hộp vừa ghi gì đó; đóng hộp thì màn bên dưới tải lại.
+ */
+export function NutHop({ chu, ten, children }: { chu: ReactNode; ten: string; children: (daDoi: () => void) => ReactNode }) {
   const [mo, dat] = useState(false);
+  const lamMoi = useContext(LamMoiCtx);
+  const co = useRef(false);
+  const daDoi = () => {
+    co.current = true;
+  };
+  const dong = () => {
+    dat(false);
+    if (co.current) lamMoi();
+    co.current = false;
+  };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
     // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
     <span onClick={(e) => e.stopPropagation()}>
       <NutNoi bam={() => dat(true)}>{chu}</NutNoi>
       {mo && (
-        <Hop rong ten={ten} dong={() => dat(false)}>
-          {children()}
+        <Hop rong ten={ten} dong={dong}>
+          <LamMoiCtx.Provider value={daDoi}>{children(daDoi)}</LamMoiCtx.Provider>
         </Hop>
       )}
     </span>
@@ -47,12 +60,12 @@ export const LinkNoi = ({ toi, children }: { toi: string; children: ReactNode })
   </Link>
 );
 
-export function NoiSua({ id, ma, xong }: { id: string; ma: string; xong?: () => void }) {
-  return useCo()('bao_hanh.sua') ? <NutNoi bam={() => moHop({ loai: 'sua', id, ma, xong })}>{ma}</NutNoi> : ma;
+function NoiHop({ loai, quyen, id, ma }: { loai: HopNoi['loai']; quyen: Quyen; id: string; ma: string }) {
+  const lamMoi = useContext(LamMoiCtx);
+  return useCo()(quyen) ? <NutNoi bam={() => moHop({ loai, id, ma, lamMoi })}>{ma}</NutNoi> : ma;
 }
-export function NoiQuy({ id, ma, xong }: { id: string; ma: string; xong?: () => void }) {
-  return useCo()('quy.xem') ? <NutNoi bam={() => moHop({ loai: 'quy', id, ma, xong })}>{ma}</NutNoi> : ma;
-}
+export const NoiSua = (o: { id: string; ma: string }) => <NoiHop loai="sua" quyen="bao_hanh.sua" {...o} />;
+export const NoiQuy = (o: { id: string; ma: string }) => <NoiHop loai="quy" quyen="quy.xem" {...o} />;
 
 const TRANG_DOI_TAC = { khach: 'khach', ncc: 'nha-cung-cap', giao_hang: 'giao-hang' };
 const XEM_DOI_TAC: Record<string, Quyen[]> = {

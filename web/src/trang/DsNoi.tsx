@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import type { GiaoCuaPhieu, PhieuQuyXem, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import type { DongMuaBan, PhieuSua } from '../../../shared/kieu-noi.ts';
-import { gio, ngayVN, soLe, TRANG_THAI, TT_GIAO, vnd } from '../api.ts';
+import { gio, ngayVN, soLe, TRANG_THAI, TT_GIAO, TT_SUA, vnd } from '../api.ts';
 import { Bang, type Cot, OTim, the, useCho } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotQuy } from './ChiTietQuy.tsx';
-import { FormSua, ngaySua, TT_SUA } from './ChiTietSua.tsx';
+import { FormSua, ngaySua } from './ChiTietSua.tsx';
 import { NoiDoiTac, NoiHang, NoiSua, NutHop } from './Noi.tsx';
 
 type Loc = Record<string, string | undefined>;
@@ -61,7 +61,6 @@ interface DonGiaoNoi extends GiaoCuaPhieu {
   thoi_gian: string;
   khach: string | null;
   khach_ma: string | null;
-  doi_tac_ma: string | null;
 }
 /** Đơn giao. `an`: cột đã rõ vì đang đứng ở người đó. */
 export function DsGiao({ loc, an }: { loc: Loc; an?: 'khach' | 'ben_giao' }) {

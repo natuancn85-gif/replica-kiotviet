@@ -5,6 +5,7 @@ import { DOI_TUONG, gio, gui, layChiNhanh, TRANG_THAI, vnd } from '../api.ts';
 import { inPhieu } from '../in.ts';
 import { giayDichVu } from '../in-quy.ts';
 import { bao, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { NoiDoiTac, NoiQuy } from './Noi.tsx';
 
 /** Chi tiết phiếu mua dịch vụ. Phiếu này không có dòng hàng nên không dùng khung chung của các chứng từ khác. */
 export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu; xong: () => void }) {
@@ -12,12 +13,13 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
   const toi = useToi();
   const l = useLenh();
   const [hoi, datHoi] = useState(false);
+  const nguoi = [d.ma_nguoi, d.nguoi].filter(Boolean).join(' ');
   const o: [string, ReactNode][] = [
     ['Trạng thái', the(TRANG_THAI[d.trang_thai]!)],
     ['Thời gian', gio(d.thoi_gian)],
     ['Loại chi', d.loai_chi],
     ['Tính vào kết quả kinh doanh', d.hach_toan ? 'Có, theo số cần thanh toán' : 'Không'],
-    [DOI_TUONG[d.doi_tuong]!, [d.ma_nguoi, d.nguoi].filter(Boolean).join(' ')],
+    [DOI_TUONG[d.doi_tuong]!, nguoi && <NoiDoiTac loai={d.doi_tuong} ma={d.ma_nguoi} ten={nguoi} />],
     ['Điện thoại', d.sdt_nguoi],
     ['Địa chỉ', d.dia_chi_nguoi],
     ['Số hóa đơn đầu vào', d.so_ngoai],
@@ -45,13 +47,13 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
           <b>Lịch sử trả tiền</b>
           {p.quy.map((q) => (
             <div key={q.id} className="mo">
-              {q.ma}: {q.chieu === 'thu' ? 'thu lại' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
+              <NoiQuy id={q.id} ma={q.ma} />: {q.chieu === 'thu' ? 'thu lại' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
               {q.dao_cua_id ? ', phiếu hủy' : ''}
             </div>
           ))}
           {d.tra_sau.map((t) => (
             <div key={t.id} className="mo">
-              {t.ma}: trả nợ {vnd(t.so_tien)} đ, {gio(t.thoi_gian)}
+              <NoiQuy id={t.id} ma={t.ma} />: trả nợ {vnd(t.so_tien)} đ, {gio(t.thoi_gian)}
             </div>
           ))}
           {!p.quy.length && !d.tra_sau.length && <div className="mo">Chưa trả lần nào</div>}

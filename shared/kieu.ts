@@ -294,6 +294,7 @@ export interface GiaoCuaPhieu {
   chung_tu_id: string;
   doi_tac_id: string | null;
   doi_tac: string | null;
+  doi_tac_ma: string | null;
   nguoi_nhan: string;
   sdt: string;
   dia_chi: string;

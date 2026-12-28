@@ -2,8 +2,9 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { PhieuSua } from '../../../shared/kieu-noi.ts';
+import { TT_SUA } from '../api.ts';
 import { Bang, BoLoc, ChonKy, O, OTim, Tab, useCho } from '../ui.tsx';
-import { ChiTietSua, FormSua, type MonNhanSua, TT_SUA } from './ChiTietSua.tsx';
+import { ChiTietSua, FormSua, type MonNhanSua } from './ChiTietSua.tsx';
 import { cotBaoHanh, cotSua, type HangBaoHanh } from './DsNoi.tsx';
 import { ONguoi } from './OChung.tsx';
 

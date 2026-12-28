@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 import type { PhieuQuyDayDu, PhieuQuyXem } from '../../../shared/kieu.ts';
 import { DOI_TUONG, gio, gui, LOAI_QUY, PHUONG_THUC, useTai, vnd } from '../api.ts';
 import { inPhieuQuy } from '../in-quy.ts';
-import { bao, type Cot, Hop, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, type Cot, Hop, LamMoiCtx, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { chuLech } from './Ca.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { LinkNoi, NoiDoiTac, NoiQuy, NoiSua } from './Noi.tsx';
@@ -45,10 +45,10 @@ export const cotQuy = (maBam = false): Cot<PhieuQuyXem>[] => [
   },
 ];
 
-export function HopQuy({ id, ma, dong }: { id: string; ma: string; dong: () => void }) {
+export function HopQuy({ id, ma, dong, daDoi }: { id: string; ma: string; dong: () => void; daDoi: () => void }) {
   return (
     <Hop rong ten={`Phiếu thu chi ${ma}`} dong={dong}>
-      <ChiTietQuy id={id} lai={() => undefined} />
+      <ChiTietQuy id={id} lai={daDoi} />
     </Hop>
   );
 }
@@ -129,7 +129,7 @@ export function ChiTietQuy({ id, lai }: { id: string; lai: () => void }) {
   ];
   const huyDuoc = co('quy.lap') && !p.chung_tu_id && !p.da_huy && !p.dao_cua_id;
   return (
-    <>
+    <LamMoiCtx.Provider value={() => (nap(), lai())}>
       <div className="luoi2">
         {o
           .filter(([, v]) => v)
@@ -165,6 +165,6 @@ export function ChiTietQuy({ id, lai }: { id: string; lai: () => void }) {
           lam={async () => (await gui(`/api/so-quy/${p.id}/huy`), bao('Đã hủy phiếu'), nap(), lai())}
         />
       )}
-    </>
+    </LamMoiCtx.Provider>
   );
 }

@@ -13,6 +13,9 @@ export const useCo = () => {
   return (...q: Quyen[]) => q.some((x) => t.quyen.includes(x));
 };
 
+/** Cách tải lại số đang hiện ở bảng, ở trang bên dưới. Hộp chi tiết mở từ đó mà có ghi gì thì đóng hộp xong gọi tới, để số bên dưới không cũ. */
+export const LamMoiCtx = createContext<() => void>(() => undefined);
+
 // ---------------------------------------------------------------- báo tin
 let them: (cau: string, sai?: boolean) => void = () => undefined;
 let boCauLoi: () => void = () => undefined;
@@ -644,6 +647,7 @@ export function Bang<T = Dong>({
   }, [data, dung, moSan]);
   const l2 = useLenh();
   const duocXuat = useCo();
+  const ngoai = useContext(LamMoiCtx);
   if (loi)
     return (
       <div className="khoi">
@@ -664,7 +668,7 @@ export function Bang<T = Dong>({
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
   const chonDuoc = moiCot.length > 3;
   const dauO = !!chonDong || !!sao;
-  return (
+  const bang = (
     <div className={`khoi ${cu ? 'so-cu' : ''}`} style={{ padding: 0 }} aria-busy={dang}>
       {data && chonDuoc && (
         <div className="dau-bang">
@@ -833,6 +837,7 @@ export function Bang<T = Dong>({
       )}
     </div>
   );
+  return <LamMoiCtx.Provider value={() => (lai(), ngoai())}>{bang}</LamMoiCtx.Provider>;
 }
 
 export const the = ([chu, mau]: [string, string]) => <span className={`the ${mau}`}>{chu}</span>;

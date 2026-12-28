@@ -2,7 +2,7 @@
 import { Plus } from 'lucide-react';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
-import { gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
+import { giamVoucher, gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi } from '../ui.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
@@ -12,15 +12,13 @@ import { useTraBang } from './TraBang.tsx';
 export const ngay = (s: string) => s.split('-').reverse().join('/');
 export const tinhTrangDot = (chay: boolean, hetHan: boolean): [string, string] =>
   !chay ? ['Đã ngừng', 'do'] : hetHan ? ['Hết hạn', ''] : ['Đang phát hành', 'xanh'];
-const giamD = (d: { kieu: string; giam: number; giam_toi_da: number }) =>
-  d.kieu === 'tien' ? vnd(d.giam) : `${d.giam}%${d.giam_toi_da ? `, tối đa ${vnd(d.giam_toi_da)}` : ''}`;
 const hanD = (d: DotVoucher) =>
   d.den_ngay ? `${d.tu_ngay ? `${ngay(d.tu_ngay)} đến ` : 'Đến hết '}${ngay(d.den_ngay)}` : `${d.hieu_luc_ngay} ngày từ ngày phát hành`;
 const taiMa = (ds: string[], d: { ten: string; kieu: string; giam: number; giam_toi_da: number }, han: string) =>
   taiExcel(
     'voucher-moi',
     ['Mã', 'Đợt', 'Giảm', 'Hạn dùng'],
-    ds.map((m) => [m, d.ten, giamD(d), han]),
+    ds.map((m) => [m, d.ten, giamVoucher(d), han]),
   );
 
 export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: string }) => void }) {
@@ -72,7 +70,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             csv: (d) => d.ten,
           },
           { ten: 'Mã đợt', sap: 'ma', ve: (d) => d.ma },
-          { ten: 'Giảm', so: true, sap: 'giam', ve: giamD, csv: (d) => (d.kieu === 'tien' ? d.giam : giamD(d)) },
+          { ten: 'Giảm', so: true, sap: 'giam', ve: giamVoucher, csv: (d) => (d.kieu === 'tien' ? d.giam : giamVoucher(d)) },
           { ten: 'Hạn dùng', sap: 'den_ngay', ve: hanD },
           {
             ten: 'Số lượng của đợt',

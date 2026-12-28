@@ -1,13 +1,15 @@
 import { Copy, FileUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { DanhMucHang, DongTong, Hang, NhomHang } from '../../../shared/kieu.ts';
 import { gio, goi, gui, soLe, THUE_SUAT, useTai, vnd } from '../api.ts';
-import { Bang, BoLoc, bao, ChonKy, type Cot, Cuon, GoiY, Hop, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, type Cot, Cuon, GoiY, Hop, LamMoiCtx, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormHang, type HangDayDu } from './FormHang.tsx';
+import { NoiDungHang, SoDonCho, useMucHang } from './HangNoi.tsx';
 import { choTem } from './InTem.tsx';
 import { NhapFile } from './NhapFile.tsx';
+import { LinkNoi, NoiHang } from './Noi.tsx';
 import { type BoQua, HopBoQua, ONguoi, OSao, useTimTheoO } from './OChung.tsx';
 import { DsLo } from './TrangLo.tsx';
 
@@ -99,23 +101,26 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
   const co = useCo();
   const [tab, datTab] = useState('tt');
   const [xoa, datXoa] = useState(false);
-  const { data: h, loi } = useTai<HangDayDu>(`/api/hang-hoa/${r.id}`);
+  const { data: h, loi, lai: nap } = useTai<HangDayDu>(`/api/hang-hoa/${r.id}`);
   const l = useLenh();
   const von = co('gia_von.xem');
+  const noi = useMucHang(r);
   return (
-    <>
+    <LamMoiCtx.Provider value={() => (nap(), lai())}>
       <Tab
         ds={[
           ['tt', 'Thông tin'],
           ...((r.loai === 'hang' ? [['kho', 'Thẻ kho']] : []) as [string, string][]),
           ...((r.theo_doi !== 'khong' ? [['lo', r.theo_doi === 'lo' ? 'Lô, hạn dùng' : 'Serial']] : []) as [string, string][]),
           ['cn', 'Tồn theo chi nhánh'],
+          ...noi,
         ]}
         dang={tab}
         doi={datTab}
       />
       {loi && <p className="loi">{loi}</p>}
       {tab === 'lo' && <DsLo hang={r.id} />}
+      <NoiDungHang key={tab} tab={tab} r={r} />
       {tab === 'tt' && h && (
         <>
           <div className="luoi2">
@@ -132,7 +137,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
               </div>
             )}
             {[
-              ['Nhóm', h.nhom],
+              ['Nhóm', h.nhom_id && <LinkNoi toi={`/hang-hoa?nhom=${h.nhom_id}`}>{h.nhom}</LinkNoi>],
               ['Mã vạch', h.ma_vach],
               ['Thương hiệu', h.thuong_hieu],
               ['Vị trí', h.vi_tri],
@@ -141,7 +146,19 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
               ...(h.thue ? [['Thuế suất', THUE_SUAT[h.thue]]] : []),
               ...(h.bao_hanh ? [['Bảo hành', `${h.bao_hanh} tháng`]] : []),
               ...(h.bao_tri ? [['Bảo trì', `Mỗi ${h.bao_tri} tháng`]] : []),
-              ...(h.hang_cung_loai.length ? [['Cùng mẫu', h.hang_cung_loai.map((x) => x.ten).join(', ')]] : []),
+              ...(h.hang_cung_loai.length
+                ? [
+                    [
+                      'Cùng mẫu',
+                      h.hang_cung_loai.map((x, i) => (
+                        <span key={x.id}>
+                          {i > 0 && ', '}
+                          <NoiHang ma={x.ma} ten={x.ten} />
+                        </span>
+                      )),
+                    ],
+                  ]
+                : []),
               ...(Number(h.trong_luong) ? [['Trọng lượng', `${soLe(h.trong_luong)} gam`]] : []),
               ...h.thuoc_tinh.map((t) => [t.ten, t.gia_tri]),
               ...(h.ban_truc_tiep ? [] : [['Bán trực tiếp', 'Không, chỉ bán trong combo hoặc dùng nội bộ']]),
@@ -173,7 +190,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
                 {h.thanh_phan.map((t) => (
                   <tr key={t.hang_hoa_id}>
                     <td>
-                      {t.ten} <span className="mo nho">{t.ma}</span>
+                      <NoiHang ma={t.ma} ten={t.ten} /> <span className="mo nho">{t.ma}</span>
                     </td>
                     <td className="so">
                       {soLe(t.so_luong)} {t.don_vi}
@@ -289,7 +306,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
           lam={async () => (await goi('DELETE', `/api/hang-hoa/${r.id}`), bao('Đã xóa'), lai())}
         />
       )}
-    </>
+    </LamMoiCtx.Provider>
   );
 }
 
@@ -432,12 +449,24 @@ const TIM_O: [string, string][] = [
   ['tim_lo', 'Số lô, serial'],
   ['tim_ghi_chu', 'Mô tả, mẫu ghi chú'],
 ];
+/** Bấm tên một hàng, một nhóm ở nơi khác thì mở lại từ đầu, kể cả khi đang đứng sẵn ở trang này. */
 export default function HangHoa() {
+  return <DanhSach key={useLocation().key} />;
+}
+function DanhSach() {
   const co = useCo();
-  const [q, datQ] = useState('');
-  const [file, datFile] = useState(false);
   const [ts] = useSearchParams();
-  const [loc, datLoc] = useState({ ...LOC0, ton: ts.get('ton') ?? '' });
+  const qSan = ts.get('q') ?? '';
+  const [q, datQ] = useState(qSan);
+  const qCho = useCho(q);
+  const [file, datFile] = useState(false);
+  // Mở từ tên hàng ở nơi khác thì hàng đã ngừng bán cũng phải thấy.
+  const [loc, datLoc] = useState({
+    ...LOC0,
+    ton: ts.get('ton') ?? '',
+    nhom: ts.get('nhom') ?? '',
+    trang_thai: qSan ? 'tat_ca' : LOC0.trang_thai,
+  });
   const [hop, datHop] = useState<null | { id?: string; chep?: boolean }>(null);
   const [lan, datLan] = useState(0);
   const { data: nhom, lai: laiNhom } = useTai<NhomHang[]>('/api/nhom-hang');
@@ -511,7 +540,7 @@ export default function HangHoa() {
       ten: 'Khách đặt',
       so: true,
       sap: 'dat_khach',
-      ve: (r) => (Number(r.dat_khach) ? soLe(r.dat_khach) : ''),
+      ve: (r) => <SoDonCho r={r} so={r.dat_khach} />,
       csv: (r) => Number(r.dat_khach),
       tong: (t) => soLe(t.dat_khach),
     },
@@ -520,7 +549,7 @@ export default function HangHoa() {
       so: true,
       an: true,
       sap: 'dat_ncc',
-      ve: (r) => (Number(r.dat_ncc) ? soLe(r.dat_ncc) : ''),
+      ve: (r) => <SoDonCho r={r} so={r.dat_ncc} />,
       csv: (r) => Number(r.dat_ncc),
       tong: (t) => soLe(t.dat_ncc),
     },
@@ -641,9 +670,10 @@ export default function HangHoa() {
         </BoLoc>
         <Bang<Hang>
           url="/api/hang-hoa"
-          loc={{ ...loc, ...tim.loc, q: useCho(q) }}
+          loc={{ ...loc, ...tim.loc, q: qCho }}
           cot={cot}
           lamMoi={lan}
+          moSan={qSan && qCho === qSan ? qSan : undefined}
           file="hang-hoa"
           sao={{ loai: 'hang', nhan: (r) => r.ma }}
           rong="Chưa có hàng nào ở đây. Bấm Thêm hàng, hoặc Nhập từ Excel để đưa cả danh sách vào. Đang tìm hay lọc thì bỏ bớt điều kiện"

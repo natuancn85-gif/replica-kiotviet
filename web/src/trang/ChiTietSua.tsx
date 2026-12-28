@@ -4,20 +4,13 @@ import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
 import type { PhieuSuaDayDu } from '../../../shared/kieu-noi.ts';
-import { gio, gui, soLe, sua, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
-import { bao, Cuon, GoiY, Hop, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { NoiDoiTac, NoiHang, NoiQuy, NoiSua } from './Noi.tsx';
 import { useTraBang } from './TraBang.tsx';
 
-export const TT_SUA: Record<string, [string, string]> = {
-  tiep_nhan: ['Mới nhận', 'vang'],
-  dang_sua: ['Đang sửa', 'vang'],
-  xong: ['Sửa xong, chờ lấy', 'xanh'],
-  da_tra: ['Đã trả khách', ''],
-  huy: ['Đã hủy', 'do'],
-};
 const KE: Record<string, [string, string][]> = {
   tiep_nhan: [
     ['dang_sua', 'Bắt đầu sửa'],
@@ -58,10 +51,10 @@ interface OSua {
   phi: number;
 }
 
-export function HopSua({ id, ma, dong }: { id: string; ma: string; dong: () => void }) {
+export function HopSua({ id, ma, dong, daDoi }: { id: string; ma: string; dong: () => void; daDoi: () => void }) {
   return (
     <Hop rong ten={`Phiếu sửa chữa ${ma}`} dong={dong}>
-      <ChiTietSua id={id} lai={() => undefined} />
+      <ChiTietSua id={id} lai={daDoi} />
     </Hop>
   );
 }
@@ -175,7 +168,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
     );
   const dangMo = !['da_tra', 'huy'].includes(r.trang_thai);
   return (
-    <>
+    <LamMoiCtx.Provider value={() => (nap(), lai())}>
       <ThongTin r={r} />
       <PhuTungDaXuat r={r} />
       {dangMo && !r.trong_bao_hanh && r.tien_phu_tung > r.phi && (
@@ -243,7 +236,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
           {r.phi ? <div className="luoi2">{tra.o('Khách trả bằng')}</div> : <p>Phiếu này không thu tiền.</p>}
         </Hop>
       )}
-    </>
+    </LamMoiCtx.Provider>
   );
 }
 

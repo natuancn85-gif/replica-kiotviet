@@ -1,4 +1,5 @@
 // Từ hồ sơ một khách, nhà cung cấp, bên giao mở sang mọi thứ liên quan tới họ: đơn đặt, hàng đã mua, phiếu thu chi, giao hàng, sửa chữa, voucher.
+import { useEffect } from 'react';
 import type { DangCo, VoucherCuaKhach } from '../../../shared/kieu-noi.ts';
 import { giamVoucher, useTai, vnd } from '../api.ts';
 import { Cuon, the, useCo, useToi } from '../ui.tsx';
@@ -63,8 +64,10 @@ export function NoiDungNoi({ tab, r }: { tab: string; r: { id: string; loai: Loa
 }
 
 /** Việc còn dở với người này. Bấm vào thì sang đúng mục, để không phải mở từng mục ra tìm. */
-export function DangCoCua({ r, muc, sang }: { r: { id: string; loai: LoaiNguoi }; muc: Muc; sang: (k: string) => void }) {
-  const { data: d } = useTai<DangCo>(`/api/doi-tac/${r.id}/dang-co`);
+export function DangCoCua({ r, muc, sang, lan }: { r: { id: string; loai: LoaiNguoi }; muc: Muc; sang: (k: string) => void; lan: number }) {
+  const { data: d, lai } = useTai<DangCo>(`/api/doi-tac/${r.id}/dang-co`);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ hỏi lại khi nơi gọi tăng lan; đổi người thì useTai đã tự hỏi
+  useEffect(() => void (lan && lai()), [lan]);
   if (!d) return null;
   const ds: Muc = [];
   if (d.don_cho)

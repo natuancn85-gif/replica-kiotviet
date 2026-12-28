@@ -549,3 +549,10 @@ ul.ds-voucher b {
   text-align: left;
   white-space: normal;
 }
+.ds-noi {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.ds-noi li {
+  margin-bottom: 4px;
+}

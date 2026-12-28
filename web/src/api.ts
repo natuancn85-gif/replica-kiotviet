@@ -284,4 +284,11 @@ export const TT_GIAO: Record<string, [string, string]> = {
   da_hoan: ['Đã hoàn', 'do'],
   huy: ['Đã hủy', 'do'],
 };
+export const TT_SUA: Record<string, [string, string]> = {
+  tiep_nhan: ['Mới nhận', 'vang'],
+  dang_sua: ['Đang sửa', 'vang'],
+  xong: ['Sửa xong, chờ lấy', 'xanh'],
+  da_tra: ['Đã trả khách', ''],
+  huy: ['Đã hủy', 'do'],
+};
 export const THUE_SUAT: Record<string, string> = { KCT: 'Không chịu thuế', '0': '0%', '5': '5%', '8': '8%', '10': '10%' };
