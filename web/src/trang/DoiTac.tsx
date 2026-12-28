@@ -614,8 +614,8 @@ function DanhSach({ loai }: { loai: Loai }) {
   const [q, datQ] = useState(qSan);
   const qCho = useCho(q);
   const [dk, datDk] = useState(() => (loai === 'giao_hang' ? {} : docDieuKien(ts)));
-  // Mở từ tên người ở nơi khác thì người đã ngừng giao dịch cũng phải thấy.
-  const [tt, datTt] = useState(qSan ? 'tat_ca' : 'dang_dung');
+  // Mở từ tên người hay từ một con số ở nơi khác thì người đã ngừng giao dịch cũng phải thấy.
+  const [tt, datTt] = useState(() => (qSan || Object.keys(dk).length ? 'tat_ca' : 'dang_dung'));
   const [hop, datHop] = useState<null | 'them' | 'nhap' | 'nhom'>(null);
   const [lan, datLan] = useState(0);
   const khach = loai === 'khach';

@@ -4,7 +4,7 @@ import type { DongTong, PhieuBaoCao, SoBanKy } from '../../../../shared/kieu.ts'
 import { phanTramCua } from '../../../../shared/tinh.ts';
 import { soLe, thamSo, useTai, vnd } from '../../api.ts';
 import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { BangTinh, CotDung, kyCua, lapMoc, luong, type PKy, TheSo, tien } from './chung.tsx';
+import { BangTinh, CotDung, cotMaHang, cotNguoi, kyCua, lapMoc, luong, type PKy, TheSo, tien } from './chung.tsx';
 import { LOC_HANG, type TenO, useLoc } from './LocBaoCao.tsx';
 import { cotPhieu } from './phieu-ban.tsx';
 
@@ -66,8 +66,10 @@ function DoanhThu({ theo, loc }: { theo: string; loc: Loc }) {
   const { data, loi, cu, url } = useTai<{ dong: DongBan[]; tong: DongTong }>(dai ? null : goc);
   const thoi = theo === 'ngay' || theo === 'thang';
   const cot: Cot<DongBan>[] = [
-    ...(theo === 'hang' ? [{ ten: 'Mã hàng', ve: (r: DongBan) => r.ma }] : []),
-    { ten: XEM[theo]!, ve: (r) => (thoi && r.ten ? r.ten.split('-').reverse().join('/') : r.ten) },
+    ...(theo === 'hang' ? [cotMaHang()] : []),
+    theo === 'khach'
+      ? cotNguoi(XEM.khach!, 'khach', (r) => r)
+      : { ten: XEM[theo]!, ve: (r) => (thoi && r.ten ? r.ten.split('-').reverse().join('/') : r.ten) },
     ...(theo === 'khach' ? [{ ten: 'Mã khách', an: true, ve: (r: DongBan) => r.ma }] : []),
     ...(theo === 'hang' || theo === 'nhom' ? [luong('Số lượng', 'so_luong')] : []),
     { ten: 'Hóa đơn', so: true, ve: (r) => r.so_hoa_don, tong: (t) => t.so_hoa_don },

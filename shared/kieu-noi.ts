@@ -180,6 +180,8 @@ export interface CaBan {
   nguoi: string;
   mo_luc: string;
   ket_luc: string | null;
+  /** Mở quá một ngày mà chưa kết. */
+  qua_ngay: boolean;
   tien_dau_ca: number;
   tien_phai_co: number;
   tien_dem: number | null;

@@ -5,27 +5,32 @@ import { co, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
 import { ghiQuy } from './so-cai.ts';
 
 /**
- * Tiền mặt phải có của ca `a` đang mở. Phiếu hủy, sửa do người khác lập vẫn tính vào ca đang giữ tiền (ca_cua_id).
+ * Phiếu tiền mặt `p` tính vào ca `a`. Phiếu hủy, sửa do người khác lập vẫn tính vào ca đang giữ tiền (ca_cua_id).
  * Phiếu ghi tiền thừa, thiếu của một ca đã kết thì không tính: lúc bấm ghi không có đồng nào ra vào két của người bấm.
  */
-export const PHAI_CO = `(select a.tien_dau_ca + coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p
-  where p.chi_nhanh_id = a.chi_nhanh_id and coalesce(p.ca_cua_id, p.nguoi_tao_id) = a.nguoi_dung_id and p.phuong_thuc = 'tien_mat' and p.loai <> 'lech_ca' and p.thoi_gian >= a.mo_luc)::bigint`;
+const CUA_CA = `p.chi_nhanh_id = a.chi_nhanh_id and coalesce(p.ca_cua_id, p.nguoi_tao_id) = a.nguoi_dung_id and p.phuong_thuc = 'tien_mat' and p.loai <> 'lech_ca' and p.thoi_gian >= a.mo_luc`;
+/** Tiền mặt phải có của ca `a` đang mở. */
+export const PHAI_CO = `(select a.tien_dau_ca + coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p where ${CUA_CA})::bigint`;
+/** Phiếu `p` là một trong các phiếu làm nên Tiền mặt phải có của ca mang mã `?`, đang mở hay đã kết. */
+export const PHIEU_CUA_CA = `exists (select 1 from ca_lam a where a.id = ? and ${CUA_CA} and p.thoi_gian <= coalesce(a.ket_luc, now()))`;
 
 /** Người xem được báo cáo thì xem ca của mọi người ở chi nhánh, còn lại chỉ xem ca của mình. */
 export const xemMoiCa = (x: NguCanh) => co(x, 'bao_cao.xem');
 
 /** Phiếu đang ghi tiền thừa, thiếu của ca `a`. Phiếu đã hủy thì ca coi như chưa ghi. */
 const PHIEU_LECH = `select p.id, p.ma from phieu_quy p where p.ca_lech_id = a.id and not p.da_huy`;
+/** Ca mở quá một ngày: thường là quên kết ca. */
+const QUA_NGAY = `a.ket_luc is null and a.mo_luc < now() - interval '24 hours'`;
 /** Một dòng ca, cho màn Kết ca, báo cáo cuối ngày và đối soát. Ca đang mở thì tính tiền phải có ở thời điểm xem. */
-export const COT_CA = `a.id, a.nguoi_dung_id, (select u.ten from nguoi_dung u where u.id = a.nguoi_dung_id) as nguoi, a.mo_luc, a.ket_luc, a.tien_dau_ca,
+export const COT_CA = `a.id, a.nguoi_dung_id, (select u.ten from nguoi_dung u where u.id = a.nguoi_dung_id) as nguoi, a.mo_luc, a.ket_luc, ${QUA_NGAY} as qua_ngay, a.tien_dau_ca,
   case when a.ket_luc is null then ${PHAI_CO} else a.tien_phai_co end as tien_phai_co, a.tien_dem, a.tien_dem - a.tien_phai_co as lech, a.ly_do,
   (select row_to_json(e) from (${PHIEU_LECH}) e) as phieu_lech`;
 /** Ca `a` đã kết mà đếm lệch. */
 export const CA_LECH = 'a.ket_luc is not null and a.tien_dem <> a.tien_phai_co';
 /** Ca lệch chưa ghi vào sổ quỹ: tiền mặt trên sổ đang khác tiền trong két. */
 export const CA_CHUA_GHI = `${CA_LECH} and not exists (${PHIEU_LECH})`;
-/** Ca mở quá một ngày: thường là quên kết ca. Ca bỏ quên từ hơn một tháng trước, như của người đã nghỉ, thì không nhắc mãi. */
-export const CA_MO_LAU = `a.ket_luc is null and a.mo_luc between now() - interval '30 days' and now() - interval '24 hours'`;
+/** Ca quên kết đáng nhắc. Ca bỏ quên từ hơn một tháng trước, như của người đã nghỉ, thì không nhắc mãi. */
+export const CA_MO_LAU = `${QUA_NGAY} and a.mo_luc >= now() - interval '30 days'`;
 
 /**
  * Ghi tiền thừa, thiếu của một ca đã kết vào sổ quỹ, để tiền mặt trên sổ bằng tiền đếm được. App không tự ghi lúc kết ca:

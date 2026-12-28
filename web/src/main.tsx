@@ -32,6 +32,7 @@ const BaoHanh = tre(() => import('./trang/BaoHanh.tsx'), 'BaoHanh');
 const DoiTac = tre(() => import('./trang/DoiTac.tsx'), 'default');
 const NhomKhach = tre(() => import('./trang/NhomKhach.tsx'), 'NhomKhach');
 const SoQuy = tre(() => import('./trang/SoQuy.tsx'), 'SoQuy');
+const KetCa = tre(() => import('./trang/KetCa.tsx'), 'KetCa');
 const MuaDichVu = tre(() => import('./trang/MuaDichVu.tsx'), 'MuaDichVu');
 const GiaoHang = tre(() => import('./trang/GiaoHang.tsx'), 'GiaoHang');
 const HangHoa = tre(() => import('./trang/HangHoa.tsx'), 'default');
@@ -113,7 +114,13 @@ const MENU: [string, Muc[]][] = [
       ['Voucher, coupon', '/voucher', ['khuyen_mai.sua'], 'dung_khuyen_mai'],
     ],
   ],
-  ['Sổ quỹ', [['Sổ quỹ', '/so-quy', ['quy.xem']]]],
+  [
+    'Sổ quỹ',
+    [
+      ['Sổ quỹ', '/so-quy', ['quy.xem']],
+      ['Kết ca', '/ket-ca', ['bao_cao.xem']],
+    ],
+  ],
   ['Chuyển khoản', [['Tiền chuyển khoản', '/tien-chuyen-khoan', ['quy.xem']]]],
   [
     'Nhân viên',
@@ -470,6 +477,14 @@ function App() {
             element={
               <CanQuyen q={['quy.xem']}>
                 <SoQuy />
+              </CanQuyen>
+            }
+          />
+          <Route
+            path="ket-ca"
+            element={
+              <CanQuyen q={['bao_cao.xem', 'ban.tao']}>
+                <KetCa />
               </CanQuyen>
             }
           />

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { LoaiThuChi, NguoiNop, NguoiTim, PhieuQuyDayDu, PhieuQuyXem } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
+import { PHIEU_CUA_CA } from '../ca.ts';
 import { zTien } from '../chung-tu.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
@@ -62,6 +63,8 @@ const zLoc = z.object({
   doi_tac: zId.optional(),
   nguoi_nop: zId.optional(),
   ho_so_nv: zId.optional(),
+  /** Phiếu tiền mặt tính vào một ca bán hàng. */
+  ca: zId.optional(),
   doi_tuong: z.enum(DOI_TUONG).optional(),
   /** Phiếu thu nợ, trả nợ: có làm đổi số nợ của khách, nhà cung cấp, bên giao. */
   cong_no: z.enum(['1', '0']).optional(),
@@ -93,6 +96,7 @@ function locHep(l: Loc, b: LocQuy, q: string) {
   if (b.doi_tac) l.them('p.doi_tac_id = ?', b.doi_tac);
   if (b.nguoi_nop) l.them('p.nguoi_nop_id = ?', b.nguoi_nop);
   if (b.ho_so_nv) l.them('p.nhan_vien_id = ?', b.ho_so_nv);
+  if (b.ca) l.them(PHIEU_CUA_CA, b.ca);
   if (b.doi_tuong) l.them(`${NHOM_NGUOI} = ?`, b.doi_tuong);
   if (b.cong_no) l.them(`p.loai ${b.cong_no === '1' ? '' : 'not '}in ('thu_no','tra_no')`);
   if (q) l.them('p.tim like all (?::text[])', tuTim(q));

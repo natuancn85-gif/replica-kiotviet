@@ -227,6 +227,7 @@ export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
   hom_qua: ['Hôm qua', () => [ngayVN(1), ngayVN(1)]],
   bay_ngay: ['7 ngày qua', () => [ngayVN(6), ngayVN()]],
+  ba_muoi_ngay: ['30 ngày qua', () => [ngayVN(29), ngayVN()]],
   thang_nay: ['Tháng này', () => [`${ngayVN().slice(0, 8)}01`, ngayVN()]],
   nam_nay: ['Năm nay', () => [`${ngayVN().slice(0, 4)}-01-01`, ngayVN()]],
   thang_truoc: [

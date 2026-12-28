@@ -1,19 +1,16 @@
 // Hàng bán theo khách, theo nhân viên; hàng nhập theo nhà cung cấp. Mỗi dòng là một cặp hàng và người, đứng chung bảng cho dễ so.
 import type { DongHangBan, DongNhapHang, DongNhapNcc } from '../../../../shared/kieu.ts';
 import { Bang, type Cot, useCo } from '../../ui.tsx';
-import { luong, tien } from './chung.tsx';
+import { cotMaHang, cotNguoi, luong, tien } from './chung.tsx';
 
 type Loc = Record<string, unknown>;
 /** `nguoiTruoc`: gom theo người trước rồi mới tới hàng. */
 export function HangBan({ theo, nguoiTruoc, loc }: { theo: 'khach' | 'nhan_vien'; nguoiTruoc?: boolean; loc: Loc }) {
   const von = useCo()('gia_von.xem');
   const khach = theo === 'khach';
-  const hang: Cot<DongHangBan>[] = [
-    { ten: 'Tên hàng', ve: (r) => r.ten },
-    { ten: 'Mã hàng', an: nguoiTruoc, ve: (r) => r.ma },
-  ];
+  const hang: Cot<DongHangBan>[] = [{ ten: 'Tên hàng', ve: (r) => r.ten }, cotMaHang({ an: nguoiTruoc })];
   const nguoi: Cot<DongHangBan>[] = [
-    { ten: khach ? 'Khách' : 'Nhân viên', ve: (r) => r.nguoi },
+    khach ? cotNguoi('Khách', 'khach', (r) => ({ ma: r.nguoi_ma, ten: r.nguoi })) : { ten: 'Nhân viên', ve: (r) => r.nguoi },
     ...(khach ? [{ ten: 'Mã khách', an: true, ve: (r: DongHangBan) => r.nguoi_ma }] : []),
   ];
   const tenTep = khach ? 'khach' : 'nhan-vien';
@@ -42,12 +39,9 @@ export function HangBan({ theo, nguoiTruoc, loc }: { theo: 'khach' | 'nhan_vien'
 
 const KHONG_CHI_PHI = 'Tiền nhập đã trừ giảm giá của cả phiếu. Chi phí nhập tính trên cả phiếu nên không chia vào từng hàng.';
 export function HangNhap({ nguoiTruoc, loc }: { nguoiTruoc?: boolean; loc: Loc }) {
-  const hang: Cot<DongNhapHang>[] = [
-    { ten: 'Tên hàng', ve: (r) => r.ten },
-    { ten: 'Mã hàng', an: nguoiTruoc, ve: (r) => r.ma },
-  ];
+  const hang: Cot<DongNhapHang>[] = [{ ten: 'Tên hàng', ve: (r) => r.ten }, cotMaHang({ an: nguoiTruoc })];
   const nguoi: Cot<DongNhapHang>[] = [
-    { ten: 'Nhà cung cấp', ve: (r) => r.nguoi },
+    cotNguoi('Nhà cung cấp', 'ncc', (r) => ({ ma: r.nguoi_ma, ten: r.nguoi })),
     { ten: 'Mã nhà cung cấp', an: true, ve: (r) => r.nguoi_ma },
   ];
   return (
@@ -79,7 +73,7 @@ export const NhapTheoNcc = ({ loc }: { loc: Loc }) => (
     rong="Không nhập hàng trong kỳ"
     file="nhap-hang-theo-nha-cung-cap"
     cot={[
-      { ten: 'Nhà cung cấp', sap: 'ten', ve: (r) => r.ten },
+      cotNguoi('Nhà cung cấp', 'ncc', (r) => r, { sap: 'ten' }),
       { ten: 'Mã', ve: (r) => r.ma },
       { ten: 'Phiếu nhập', so: true, ve: (r) => r.so_phieu, tong: (t) => t.so_phieu },
       { ...tien('Tiền hàng nhập', 'tien_hang'), sap: 'tien_hang' },

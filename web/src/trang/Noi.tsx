@@ -24,8 +24,14 @@ export const NutNoi = ({ bam, children }: { bam: () => void; children: ReactNode
     {children}
   </button>
 );
+/** Khung của ô bấm có mở hộp mà nằm trong một dòng bảng: hộp vẫn thuộc dòng đó, nên chặn để bấm trong hộp không làm đóng mở dòng bên dưới. */
+export const KhungBam = ({ children }: { children: ReactNode }) => (
+  // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
+  // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
+  <span onClick={(e) => e.stopPropagation()}>{children}</span>
+);
 /**
- * Chữ bấm vào thì mở một hộp ngay tại chỗ. Hộp mở từ một ô trong bảng vẫn thuộc dòng đó, nên chặn để bấm trong hộp không làm đóng mở dòng bên dưới.
+ * Chữ bấm vào thì mở một hộp ngay tại chỗ.
  * `children` nhận hàm báo là trong hộp vừa ghi gì đó; đóng hộp thì màn bên dưới tải lại.
  */
 export function NutHop({ chu, ten, children }: { chu: ReactNode; ten: string; children: (daDoi: () => void) => ReactNode }) {
@@ -41,16 +47,14 @@ export function NutHop({ chu, ten, children }: { chu: ReactNode; ten: string; ch
     co.current = false;
   };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
-    // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
-    <span onClick={(e) => e.stopPropagation()}>
+    <KhungBam>
       <NutNoi bam={() => dat(true)}>{chu}</NutNoi>
       {mo && (
         <Hop rong ten={ten} dong={dong}>
           <LamMoiCtx.Provider value={daDoi}>{children(daDoi)}</LamMoiCtx.Provider>
         </Hop>
       )}
-    </span>
+    </KhungBam>
   );
 }
 /** Đường sang trang khác, dùng được cả trong dòng bảng bấm để mở chi tiết. */

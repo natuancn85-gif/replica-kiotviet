@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { type ReactNode, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DoiTac, GiaoCuaPhieu, MaTen } from '../../../shared/kieu.ts';
 import { gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, taGoi, tuGoi, tuNgayGio } from '../giao.ts';
 import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { NoiDoiTac } from './Noi.tsx';
 import { OKhuVuc } from './OChung.tsx';
 import { OGoiHang } from './OGiao.tsx';
 
@@ -18,6 +19,7 @@ interface DonGiao extends GiaoCuaPhieu {
   /** Hàng đã về mà hóa đơn chưa hủy, chưa trả hàng. */
   cho_xu_ly: boolean;
   khach: string | null;
+  khach_ma: string | null;
 }
 type BenGiao = Pick<DoiTac, 'id' | 'ten' | 'hoat_dong'>;
 /** Ô trống trên form là chuỗi rỗng, lúc gửi mới đổi thành null. */
@@ -42,8 +44,13 @@ const KE: Record<string, [string, string][]> = {
   huy: [],
 };
 const ngay = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
+const oKhach = (r: DonGiao) => (r.khach ? <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ');
+const oBenGiao = (r: DonGiao) => (r.doi_tac ? <NoiDoiTac loai="giao_hang" ma={r.doi_tac_ma} ten={r.doi_tac} /> : 'Tự giao');
 
 export function GiaoHang() {
+  return <Trang key={useLocation().key} />;
+}
+function Trang() {
   const [q, datQ] = useState('');
   const [ts] = useSearchParams();
   const [tt, datTt] = useState(ts.get('tt') ?? '');
@@ -125,6 +132,7 @@ export function GiaoHang() {
           toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
           cot={[
             { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
+            { ten: 'Khách hàng', an: true, ve: oKhach, csv: (r) => r.khach ?? 'Khách lẻ' },
             {
               ten: 'Người nhận',
               ve: (r) => (
@@ -138,7 +146,7 @@ export function GiaoHang() {
             { ten: 'Địa chỉ', ve: (r) => r.dia_chi },
             { ten: 'Phường, xã', an: true, ve: (r) => r.phuong_xa },
             { ten: 'Khu vực', an: true, ve: (r) => r.khu_vuc },
-            { ten: 'Bên giao', ve: (r) => r.doi_tac ?? 'Tự giao' },
+            { ten: 'Bên giao', ve: oBenGiao, csv: (r) => r.doi_tac ?? 'Tự giao' },
             { ten: 'Người giao', an: true, ve: (r) => r.nguoi_giao },
             { ten: 'Dịch vụ giao', an: true, ve: (r) => DICH_VU[r.dich_vu] },
             {
@@ -193,17 +201,21 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
   return (
     <>
       <div className="luoi2">
-        {[
-          ['Lập lúc', gio(r.thoi_gian)],
-          ['Khách hàng', r.khach ?? 'Khách lẻ'],
-          ['Người nhận', [r.nguoi_nhan, r.sdt].filter(Boolean).join(', ')],
-          ['Địa chỉ', diaChiDu(r)],
-          ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
-          ['Mã vận đơn', r.ma_van_don],
-          ['Ghi chú', r.ghi_chu],
-          ...taGoi(r),
-          ...(r.trang_thai === 'da_giao' ? [['Giao xong lúc', gio(r.giao_luc)] as [string, string]] : []),
-        ].map(([t, v]) => (
+        {(
+          [
+            ['Lập lúc', gio(r.thoi_gian)],
+            ['Hóa đơn', <NoiPhieu key="hd" id={r.id} ma={r.ma} />],
+            ['Khách hàng', oKhach(r)],
+            ['Bên giao', oBenGiao(r)],
+            ['Người nhận', [r.nguoi_nhan, r.sdt].filter(Boolean).join(', ')],
+            ['Địa chỉ', diaChiDu(r)],
+            ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
+            ['Mã vận đơn', r.ma_van_don],
+            ['Ghi chú', r.ghi_chu],
+            ...taGoi(r),
+            ...(r.trang_thai === 'da_giao' ? [['Giao xong lúc', gio(r.giao_luc)] as [string, string]] : []),
+          ] as [string, ReactNode][]
+        ).map(([t, v]) => (
           <div key={t}>
             <span className="mo nho">{t}</span>
             <br />

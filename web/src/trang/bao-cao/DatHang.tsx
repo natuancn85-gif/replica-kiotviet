@@ -4,7 +4,7 @@ import type { DongDatHang, DongDonDat } from '../../../../shared/kieu.ts';
 import { gio, TRANG_THAI, vnd } from '../../api.ts';
 import { Bang, type Cot, O, the } from '../../ui.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
-import { type CoO, luong, type PKy, tien } from './chung.tsx';
+import { type CoO, cotMaHang, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, useLoc } from './LocBaoCao.tsx';
 
 type SoDat = CoO<'dat' | 'da_giao' | 'con_lai' | 'thoi' | 'gia_tri' | 'tien_giao' | 'tien_con'>;
@@ -45,7 +45,7 @@ export function DatHang({ ky }: PKy) {
           file="dat-hang-theo-hang"
           rong="Không có đơn đặt nào trong kỳ"
           cot={[
-            { ten: 'Mã hàng', ve: (r) => r.ma },
+            cotMaHang(),
             { ten: 'Tên hàng', sap: 'ten', ve: (r) => r.ten },
             { ten: 'Đơn vị', ve: (r) => r.don_vi },
             { ten: 'Số đơn', so: true, ve: (r) => r.so_don, tong: (t) => t.so_don },

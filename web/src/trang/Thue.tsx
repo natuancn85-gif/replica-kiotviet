@@ -1,9 +1,11 @@
 // Báo cáo thuế đầu ra và đối soát sổ sách.
 import { Download } from 'lucide-react';
 import { useState } from 'react';
+import type { CaBan } from '../../../shared/kieu-noi.ts';
 import { gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
-import { bao, ChonKy, type Cot, Cuon, Hop, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
+import { bao, ChonKy, type Cot, Cuon, Hop, LamMoiCtx, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { cotCa } from './KetCa.tsx';
 
 type TienThue = { tong: number; thue: number; chua_thue: number };
 /** Ba ô của hóa đơn điện tử trống khi chưa ghi số. */
@@ -37,7 +39,7 @@ interface DongDieuChinh extends PhieuGhiSo {
 interface SoDoiSoat {
   muc: { ma: string; ten: string; so_sach: number; chung_tu: number; lech: { ten: string; so_sach: string; chung_tu: string }[] }[];
   quy: { ten: string; thu: number; chi: number; ton: number }[];
-  ca: { id: string; nguoi: string; ket_luc: string; tien_phai_co: number; tien_dem: number; lech: number; ly_do: string }[];
+  ca: CaBan[];
 }
 
 const tenThue = (m: string) => THUE_SUAT[m] ?? 'Chưa ghi thuế suất';
@@ -215,7 +217,7 @@ export function DoiSoat() {
   const co = useCo();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
   const du = !!(ky[0] && ky[1]);
-  const { data, loi, dang, cu } = useTai<SoDoiSoat>(du ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
+  const { data, loi, dang, cu, lai } = useTai<SoDoiSoat>(du ? `/api/doi-soat?${thamSo({ tu: ky[0], den: ky[1] })}` : null);
   const cot: Cot<SoDoiSoat['muc'][number]>[] = [
     { ten: 'Đối chiếu', ve: (r) => r.ten },
     { ten: 'Trên sổ', so: true, ve: (r) => soLe(r.so_sach), csv: (r) => r.so_sach },
@@ -273,18 +275,14 @@ export function DoiSoat() {
           <h2>Ca đếm tiền bị lệch</h2>
           <ChonKy ky={ky} doi={datKy} macDinh={KY_THUE} />
         </div>
-        <BangTinh
-          rong={!du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Không có ca nào lệch tiền' : 'Đang tính'}
-          dong={(du && data?.ca.map((c) => ({ ...c, khoa: c.id }))) || []}
-          cot={[
-            { ten: 'Người giữ ca', ve: (r) => r.nguoi },
-            { ten: 'Kết ca', ve: (r) => gio(r.ket_luc) },
-            tien('Phải có', 'tien_phai_co'),
-            tien('Đếm được', 'tien_dem'),
-            tien('Lệch', 'lech'),
-            { ten: 'Lý do', ve: (r) => r.ly_do },
-          ]}
-        />
+        <p className="mo">Ca lệch mà chưa có phiếu trên sổ quỹ thì tiền mặt trên sổ đang khác tiền trong két.</p>
+        <LamMoiCtx.Provider value={lai}>
+          <BangTinh
+            rong={!du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Không có ca nào lệch tiền' : 'Đang tính'}
+            dong={(du && data?.ca.map((c) => ({ ...c, khoa: c.id }))) || []}
+            cot={cotCa().filter((c) => !c.an)}
+          />
+        </LamMoiCtx.Provider>
       </section>
     </>
   );

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import type { DongTong } from '../../../../shared/kieu.ts';
 import { lay, soLe, thamSo, useTai, vnd } from '../../api.ts';
 import { baoLoi, type Cot, Cuon, taiBang, useCo, useLenh } from '../../ui.tsx';
+import { NoiDoiTac, NoiHang } from '../Noi.tsx';
 
 export type PKy = { ky: [string, string] };
 /** Doanh thu của một mốc: giờ là số, ngày là chữ. */
@@ -248,6 +249,19 @@ export const tien = <K extends string>(ten: string, k: K): Cot<CoO<K>> => ({
   ve: (r) => vnd(r[k]),
   tong: (t) => vnd(t[k]),
   csv: (r) => r[k],
+});
+/** Mã hàng và tên người bấm vào thì mở đúng hồ sơ đó. File xuất ra vẫn ghi chữ. */
+export const cotMaHang = (o: { an?: boolean } = {}): Cot<{ ma?: string | null }> => ({
+  ten: 'Mã hàng',
+  ve: (r) => <NoiHang ma={r.ma} ten={r.ma} />,
+  csv: (r) => r.ma,
+  ...o,
+});
+export const cotNguoi = <T,>(ten: string, loai: string, doc: (r: T) => { ma?: string | null; ten: string }, o: Partial<Cot<T>> = {}): Cot<T> => ({
+  ten,
+  ve: (r) => <NoiDoiTac loai={loai} ma={doc(r).ma} ten={doc(r).ten} />,
+  csv: (r) => doc(r).ten,
+  ...o,
 });
 export const luong = <K extends string>(ten: string, k: K): Cot<CoO<K>> => ({
   ten,

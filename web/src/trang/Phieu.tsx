@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { KY, PHUONG_THUC, TRANG_THAI, useTai } from '../api.ts';
 import { Bang, BoLoc, ChonKy, O, OTim, useCho, useCo, useToi } from '../ui.tsx';
@@ -12,8 +12,10 @@ import { TIM_PHIEU, ViecNhieuPhieu, XuatChiTiet } from './ViecPhieu.tsx';
 
 export default function DanhSachPhieu() {
   const loai = useParams().loai ?? 'HD';
+  // Bấm một đường dẫn khác cũng tới danh sách này thì lọc lại từ đầu theo đường dẫn đó.
+  const { key } = useLocation();
   return Object.hasOwn(LOAI, loai) ? (
-    <DanhSach key={loai} loai={loai} />
+    <DanhSach key={`${loai}${key}`} loai={loai} />
   ) : (
     <main className="trang">
       <p className="loi">Không có trang này.</p>
@@ -54,6 +56,7 @@ function LocRieng({ loai, loc, doi }: { loai: string; loc: Loc; doi: (o: Loc) =>
     'Kênh bán',
     kenh.map((k) => [k, k]),
   );
+  const treHen = chon('tre', 'Hẹn giao', [['1', 'Đã quá hẹn, chưa giao đủ']]);
   const nguoiLap = nguoi('nguoi_lap', 'Người tạo');
   switch (loai) {
     case 'HD':
@@ -83,6 +86,7 @@ function LocRieng({ loai, loc, doi }: { loai: string; loc: Loc; doi: (o: Loc) =>
     case 'DH':
       return (
         <>
+          {treHen}
           {nguoiLap}
           {nguoi('nguoi_ban', 'Người nhận đặt')}
           {phuongThuc}
@@ -110,6 +114,7 @@ function LocRieng({ loai, loc, doi }: { loai: string; loc: Loc; doi: (o: Loc) =>
     default:
       return (
         <>
+          {loai === 'DN' && treHen}
           {nguoiLap}
           {loai !== 'SX' && nguoi('nguoi_lam', { DN: 'Người đặt', TN: 'Người trả', KK: 'Người kiểm', XH: 'Người xuất hủy', XN: 'Người xuất' }[loai]!)}
         </>
@@ -122,10 +127,11 @@ function DanhSach({ loai }: { loai: string }) {
   const c = LOAI[loai]!;
   const [ts] = useSearchParams();
   const nhap = ['PN', 'TN', 'DN'].includes(loai);
-  const [ky, datKy] = useState<[string, string]>(() => (ts.get('tt') ? ['', ''] : KY.thang_nay![1]()));
+  // Mở từ một con số ở Tổng quan thì xem mọi ngày, để số dòng bằng đúng con số vừa bấm.
+  const [ky, datKy] = useState<[string, string]>(() => (ts.get('tt') || ts.get('tre') ? ['', ''] : KY.thang_nay![1]()));
   const [q, datQ] = useState('');
   const qCho = useCho(q);
-  const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '' });
+  const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '', tre: ts.get('tre') ?? '' });
   const [nhanh, datNhanh] = useState(false);
   const [lan, datLan] = useState(0);
   const tim = useTimTheoO(TIM_PHIEU(loai));

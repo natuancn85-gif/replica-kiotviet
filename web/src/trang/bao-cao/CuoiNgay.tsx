@@ -3,10 +3,14 @@ import { Download } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { HangTrongNgay, PhieuBaoCao, PhieuQuyBaoCao, SoBanKy } from '../../../../shared/kieu.ts';
+import type { CaBan } from '../../../../shared/kieu-noi.ts';
 import { gio, LOAI_QUY, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../../api.ts';
-import { type Cot, Cuon, O, taiBang, useCo, useLenh } from '../../ui.tsx';
+import { type Cot, Cuon, LamMoiCtx, O, taiBang, useCo, useLenh } from '../../ui.tsx';
+import { chuLech } from '../Ca.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
-import { BangCaKy, DangTai, luong, type PKy, TheSo, tien } from './chung.tsx';
+import { cotCa } from '../KetCa.tsx';
+import { NoiHang, NoiQuy } from '../Noi.tsx';
+import { BangCaKy, cotMaHang, DangTai, luong, type PKy, TheSo, tien } from './chung.tsx';
 import { type TenO, useLoc } from './LocBaoCao.tsx';
 import { cotPhieu } from './phieu-ban.tsx';
 
@@ -21,6 +25,8 @@ interface SoCuoiNgay {
   phieu: (Pick<PhieuBaoCao, 'id' | 'loai' | 'ma' | 'thoi_gian' | 'trang_thai' | 'tong' | 'da_tra' | 'doi_tac'> & object)[];
   hang: { ma: string; ten: string; so_luong: string; doanh_thu: number }[];
   so_quy: SoQuy | null;
+  /** Ca kết trong kỳ, và ca đang mở nếu kỳ có hôm nay. */
+  ca: CaBan[];
   chi_cua_minh: boolean;
 }
 type Loc = Record<string, unknown>;
@@ -75,7 +81,7 @@ const CotQuy: Cot<{ ten: string; thu: number; chi: number }>[] = [
 const KhongTon = () => <p className="mo">Đang lọc nên không có số quỹ đầu kỳ và tồn quỹ. Bỏ lọc để xem.</p>;
 
 function TongHop({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
-  const { data: d, loi, dang, cu } = useTai<SoCuoiNgay>(`/api/bao-cao/cuoi-ngay?${thamSo(loc)}`);
+  const { data: d, loi, dang, cu, lai } = useTai<SoCuoiNgay>(`/api/bao-cao/cuoi-ngay?${thamSo(loc)}`);
   const { chay, dang: dangXuat } = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
   if (!d) return <DangTai />;
@@ -99,6 +105,7 @@ function TongHop({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
         { phan: 'Tiền theo phương thức', ten: `${q.ten}, chi`, so: q.chi },
       ]),
       ...d.theo_loai.map((q) => ({ phan: 'Tiền theo việc', ten: LOAI_QUY[q.loai]!, so: q.so_tien })),
+      ...d.ca.map((r) => ({ phan: 'Ca bán hàng', ten: `${r.nguoi}, ${r.ket_luc ? `kết ${gio(r.ket_luc)}, ${chuLech(r.lech ?? 0).toLowerCase()}` : 'đang mở'}`, so: r.tien_dem ?? r.tien_phai_co })), // biome-ignore format: gọn
       ...d.phieu.map((p) => ({ phan: 'Hóa đơn và phiếu trả', ten: `${p.ma}${p.trang_thai === 'huy' ? ', đã hủy' : ''}`, so: p.loai === 'TH' ? -p.tong : p.tong })), // biome-ignore format: gọn
       ...d.hang.map((h) => ({ phan: 'Hàng đã bán', ten: `${h.ma} ${h.ten}`, sl: Number(h.so_luong), so: h.doanh_thu })),
     ];
@@ -138,6 +145,14 @@ function TongHop({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
           )}
         </section>
       </div>
+      {d.ca.length > 0 && (
+        <section className="khoi">
+          <h2>Ca bán hàng</h2>
+          <LamMoiCtx.Provider value={lai}>
+            <BangNho khoa={(r) => r.id} ds={d.ca} cot={cotCa().filter((c) => !c.an)} />
+          </LamMoiCtx.Provider>
+        </section>
+      )}
       <section className="khoi">
         <h2>Hóa đơn và phiếu trả</h2>
         {!d.phieu.length ? (
@@ -173,7 +188,7 @@ function TongHop({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
             khoa={(h) => h.ma}
             ds={d.hang}
             cot={[
-              { ten: 'Mã hàng', ve: (h) => h.ma },
+              { ten: 'Mã hàng', ve: (h) => <NoiHang ma={h.ma} ten={h.ma} /> },
               { ten: 'Tên hàng', ve: (h) => h.ten },
               { ten: 'Số lượng', so: true, ve: (h) => soLe(h.so_luong) },
               { ten: 'Doanh thu', so: true, ve: (h) => vnd(h.doanh_thu) },
@@ -277,7 +292,7 @@ function ThuChi({ loc, dangLoc }: { loc: Loc; dangLoc: boolean }) {
       ten: 'Mã phiếu',
       ve: (r) => (
         <>
-          {r.ma} {r.da_huy && <span className="the do">Đã hủy</span>}
+          <NoiQuy id={r.id} ma={r.ma} /> {r.da_huy && <span className="the do">Đã hủy</span>}
           {r.la_huy && <span className="the vang">Phiếu hủy</span>}
         </>
       ),
@@ -326,7 +341,7 @@ function Hang({ loc }: { loc: Loc }) {
   // Phiếu xuất hủy, xuất dùng không có khách, cách bán, cách trả tiền: đang lọc theo các thứ đó thì bỏ hai cột này.
   const boXuat = !!(loc.khach || loc.phuong_thuc || loc.kieu_ban);
   const cot: Cot<HangTrongNgay>[] = [
-    { ten: 'Mã hàng', ve: (r) => r.ma },
+    cotMaHang(),
     { ten: 'Tên hàng', ve: (r) => r.ten },
     { ten: 'Đơn vị', ve: (r) => r.don_vi },
     luong('Bán', 'ban'),

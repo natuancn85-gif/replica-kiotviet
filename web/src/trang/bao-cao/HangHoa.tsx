@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type DongGiaTriKho, type DongKhoChiTiet, type DongXuatHuy, LOAI_NHAP, LOAI_XUAT } from '../../../../shared/kieu.ts';
 import { ngayVN, vnd } from '../../api.ts';
 import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { type CoO, luong, type PKy, tien } from './chung.tsx';
+import { type CoO, cotMaHang, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, type TenO, useLoc } from './LocBaoCao.tsx';
 import { HangBan, HangNhap } from './TheoNguoi.tsx';
 
@@ -70,7 +70,7 @@ const tienKho = <K extends string>(ten: string, k: K, o: Partial<Cot<CoO<K>>> = 
   ...o,
 });
 const MA_TEN: Cot<{ ma: string; ten: string; don_vi: string }>[] = [
-  { ten: 'Mã hàng', ve: (r) => r.ma },
+  cotMaHang(),
   { ten: 'Tên hàng', sap: 'ten', ve: (r) => r.ten },
   { ten: 'Đơn vị', ve: (r) => r.don_vi },
 ];

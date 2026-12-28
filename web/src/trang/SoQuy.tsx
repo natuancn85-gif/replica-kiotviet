@@ -1,5 +1,6 @@
 import { ArrowLeftRight, BookUser, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { LoaiThuChi, PhieuQuyXem } from '../../../shared/kieu.ts';
 import { DOI_TUONG, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
@@ -63,9 +64,14 @@ function TheSo({ tong, hep, cu, dang }: { tong?: Record<string, number>; hep: bo
 }
 
 export function SoQuy() {
+  return <Trang key={useLocation().key} />;
+}
+function Trang() {
   const co = useCo();
-  const [quy, datQuy] = useState('tien_mat');
-  const [tk, datTk] = useState('');
+  // Mở từ dòng báo quỹ âm ở Tổng quan thì xem thẳng tài khoản đó.
+  const tkSan = useSearchParams()[0].get('tai_khoan') ?? '';
+  const [quy, datQuy] = useState(tkSan ? 'tat_ca' : 'tien_mat');
+  const [tk, datTk] = useState(tkSan);
   const [ky, datKy] = useState<[string, string]>(() => [
     `${new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 8)}01`,
     new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10),

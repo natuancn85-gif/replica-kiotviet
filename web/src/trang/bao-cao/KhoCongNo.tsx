@@ -1,7 +1,7 @@
 // Xuất nhập tồn gộp một cột nhập, một cột xuất; công nợ trong kỳ.
 import { useState } from 'react';
 import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { type CoO, luong, type PKy, tien } from './chung.tsx';
+import { type CoO, cotMaHang, cotNguoi, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, useLoc } from './LocBaoCao.tsx';
 
 interface DongKho {
@@ -44,7 +44,7 @@ export function Kho({ ky }: PKy) {
         file="xuat-nhap-ton"
         rong="Không có số liệu trong kỳ"
         cot={[
-          { ten: 'Mã hàng', ve: (r) => r.ma },
+          cotMaHang(),
           { ten: 'Tên hàng', ve: (r) => r.ten },
           { ten: 'Đơn vị', ve: (r) => r.don_vi },
           c('Tồn đầu', 'dau', true),
@@ -84,7 +84,7 @@ export function CongNo({ ky }: PKy) {
         file={`cong-no-${loai}`}
         cot={[
           { ten: 'Mã', ve: (r) => r.ma },
-          { ten: 'Tên', ve: (r) => r.ten },
+          cotNguoi('Tên', loai, (r) => r),
           c('Nợ đầu kỳ', 'dau'),
           c('Nợ tăng', 'tang'),
           c('Nợ giảm', 'giam'),

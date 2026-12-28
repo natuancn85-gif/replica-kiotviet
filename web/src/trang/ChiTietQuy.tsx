@@ -80,7 +80,7 @@ function noiCua(p: PhieuQuyDayDu, xemLuong: boolean): [string, ReactNode][] {
     [
       'Kết ca',
       ca && (
-        <LinkNoi toi={`/so-quy/ca?ngay=${ngayCua(ca.ket_luc!)}`}>
+        <LinkNoi toi={`/ket-ca?ngay=${ngayCua(ca.ket_luc!)}`}>
           Ca của {ca.nguoi}, kết lúc {gio(ca.ket_luc)}, {chuLech(ca.lech ?? 0).toLowerCase()} đ
         </LinkNoi>
       ),

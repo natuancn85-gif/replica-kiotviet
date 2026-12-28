@@ -228,7 +228,7 @@ export function routeBaoCao(app: Hono<Bien>) {
         (select count(*)::int from ton_lo k join lo_hang o on o.id = k.lo_id where k.chi_nhanh_id = $1 and k.so_luong > 0 and o.han_dung <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + $2::int) as sap_het_han,
         (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and g.trang_thai in ('cho_giao','dang_giao','dang_hoan')) as dang_giao,
         (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and ${CHO_XU_LY}) as hoan_cho_xu_ly,
-        (select coalesce(json_agg(json_build_object('ten', q.ten, 'so', q.so) order by q.ten), '[]') from (select k.ten, sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end)::bigint as so
+        (select coalesce(json_agg(json_build_object('id', q.id, 'ten', q.ten, 'so', q.so) order by q.ten), '[]') from (select k.id, k.ten, sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end)::bigint as so
            from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chi_nhanh_id = $1 group by k.id) q where q.so < 0) as quy_am,
         (select count(*)::int from sua_chua where chi_nhanh_id = $1 and trang_thai in ('tiep_nhan','dang_sua','xong')) as dang_sua`,
           [x.cn, tl.nhac_han_ngay],

@@ -13,8 +13,8 @@ export const SUA_TRE = `s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dan
 /** Số đã trả của một dòng bảng lương `b`. */
 export const LUONG_DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
 
-/** Chỉ báo về ca mới kết gần đây: ca từ trước khi cửa hàng dùng cách ghi này thì không nhắc nữa. */
-export const CA_GAN_DAY = 30;
+/** Chỉ báo về ca kết trong 30 ngày qua, tính cả hôm nay: ca từ trước khi cửa hàng dùng cách ghi này thì không nhắc nữa. Màn Kết ca mở ra với cùng khoảng ngày. */
+const CA_GAN_DAY = `a.ket_luc >= (${NAY} - 29)::timestamp at time zone 'Asia/Ho_Chi_Minh'`;
 
 /** Mỗi mục chỉ có khi cửa hàng dùng tính năng đó và người xem mở được danh sách của nó. */
 export async function canhBaoViec(x: NguCanh, tl: ThietLap): Promise<CanhBaoViec> {
@@ -27,14 +27,10 @@ export async function canhBaoViec(x: NguCanh, tl: ThietLap): Promise<CanhBaoViec
     [
       'no_lau',
       tl.no_canh_bao_ngay > 0 && (co(x, 'khach.no') || co(x, 'khach.sua')),
-      `count(*)::int from doi_tac d where d.chi_nhanh_id = $1 and d.loai = 'khach' and d.hoat_dong and d.no > 0 and ${cotTinh('khach').so_ngay_no} > ${Math.trunc(tl.no_canh_bao_ngay)}`,
+      `count(*)::int from doi_tac d where d.chi_nhanh_id = $1 and d.loai = 'khach' and d.no > 0 and ${cotTinh('khach').so_ngay_no} > ${Math.trunc(tl.no_canh_bao_ngay)}`,
     ],
     // Có nơi không bắt buộc mở ca mà thu ngân vẫn tự mở, nên không hỏi ô Dùng ca làm việc.
-    [
-      'ca_lech',
-      true,
-      `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and a.ket_luc >= (${NAY} - ${CA_GAN_DAY})::timestamp at time zone 'Asia/Ho_Chi_Minh' and ${CA_CHUA_GHI}`,
-    ],
+    ['ca_lech', true, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_GAN_DAY} and ${CA_CHUA_GHI}`],
     ['ca_mo_lau', true, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_MO_LAU}`],
     ['luong_chua_tra', tl.dung_nhan_vien && co(x, 'luong.xem'), `count(*)::int ${luong}`],
     // Mở đúng tháng lâu nhất còn chưa trả.

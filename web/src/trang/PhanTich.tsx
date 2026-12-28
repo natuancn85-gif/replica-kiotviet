@@ -5,6 +5,7 @@ import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { ChonKy, Cuon, Tab, the } from '../ui.tsx';
 import { CotDung, lapMoc } from './bao-cao/chung.tsx';
+import { NoiDoiTac, NoiHang } from './Noi.tsx';
 
 interface SoKy {
   doanh_thu: number;
@@ -316,7 +317,9 @@ function HangHoa({ d }: { d: SoHangHoa }) {
     'Hàng',
     (r) => (
       <>
-        <b>{r.ten}</b>
+        <b>
+          <NoiHang ma={r.ma} ten={r.ten} />
+        </b>
         <div className="mo nho">{r.ma}</div>
       </>
     ),
@@ -456,7 +459,9 @@ function Khach({ d }: { d: SoKhachHang }) {
             'Khách',
             (r) => (
               <>
-                <b>{r.ten}</b>
+                <b>
+                  <NoiDoiTac loai="khach" ma={r.ma} ten={r.ten} />
+                </b>
                 <div className="mo nho">{r.sdt || r.ma}</div>
               </>
             ),
@@ -485,7 +490,7 @@ function Khach({ d }: { d: SoKhachHang }) {
           ds={d.no.khach}
           tong={d.no.so}
           cot={[
-            ['Khách', (r) => r.ten],
+            ['Khách', (r) => <NoiDoiTac key={r.id} loai="khach" ma={r.ma} ten={r.ten} />],
             ['Đang nợ', (r) => vnd(r.no), true],
             ['Nợ lâu nhất', (r) => `${r.tuoi} ngày`, true],
           ]}
@@ -498,7 +503,7 @@ function Khach({ d }: { d: SoKhachHang }) {
           rong="Không khách nào đang nợ"
           ds={d.no_lau}
           cot={[
-            ['Khách', (r) => r.ten],
+            ['Khách', (r) => <NoiDoiTac key={r.ma} loai="khach" ma={r.ma} ten={r.ten} />],
             ['Mã', (r) => r.ma],
             ['Đang nợ', (r) => vnd(r.no), true],
             ['Số ngày nợ', (r) => `${r.so_ngay_no} ngày`, true],

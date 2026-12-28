@@ -31,7 +31,7 @@ export function BaoHanh() {
         dang={tab}
         doi={(k) => di(`/bao-hanh/${k}`)}
       />
-      {tab === 'tra-cuu' ? <TraCuu nhan={datNhan} /> : <SuaChua key={ts.toString()} lan={lan} quaHen={!!ts.get('qua_hen')} />}
+      {tab === 'tra-cuu' ? <TraCuu nhan={datNhan} /> : <SuaChua key={ts.toString()} lan={lan} ttSan={ts.get('tt') ?? ''} />}
       {nhan && <FormSua mon={nhan} dong={() => datNhan(null)} xong={() => (datNhan(null), datLan((n) => n + 1), di('/bao-hanh/sua-chua'))} />}
     </main>
   );
@@ -63,9 +63,11 @@ function TraCuu({ nhan }: { nhan: (d: HangBaoHanh) => void }) {
   );
 }
 
-function SuaChua({ lan, quaHen }: { lan: number; quaHen: boolean }) {
+/** Máy còn ở cửa hàng: đã nhận mà chưa trả khách. */
+const CHUA_TRA = 'tiep_nhan,dang_sua,xong';
+function SuaChua({ lan, ttSan }: { lan: number; ttSan: string }) {
   const [q, datQ] = useState('');
-  const [tt, datTt] = useState(quaHen ? 'qua_hen' : '');
+  const [tt, datTt] = useState(ttSan);
   const [tho, datTho] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   return (
@@ -78,6 +80,7 @@ function SuaChua({ lan, quaHen }: { lan: number; quaHen: boolean }) {
           <O ten="Tình trạng">
             <select value={tt} onChange={(e) => datTt(e.target.value)}>
               <option value="">Tất cả</option>
+              <option value={CHUA_TRA}>Chưa trả khách</option>
               <option value="qua_hen">Quá hẹn trả khách</option>
               {Object.entries(TT_SUA).map(([k, [t]]) => (
                 <option key={k} value={k}>
