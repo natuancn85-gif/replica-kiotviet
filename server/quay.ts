@@ -124,7 +124,7 @@ export const NV_O_DAY = `n.hoat_dong and (n.chi_nhanh_id = $1 or exists (select 
 export async function soatNguoiGiao(t: Tx, cn: string, id: string | null, donCu?: string | null) {
   if (!id) return;
   const [n] = await t.q<{ duoc: boolean }>(
-    `select ${NV_O_DAY} or exists (select 1 from giao_hang v where v.chung_tu_id = $3 and v.nguoi_giao_id = n.id) as duoc from nhan_vien n where n.id = $2`,
+    `select ${NV_O_DAY} or exists (select 1 from giao_hang v where v.chung_tu_id = $3 and v.nguoi_giao_id = n.id) as duoc from nhan_vien n where n.id = $2 for share of n`,
     [cn, id, donCu ?? null],
   );
   if (!n?.duoc) throw sai('Người giao không còn làm ở chi nhánh này. Hãy chọn người khác');

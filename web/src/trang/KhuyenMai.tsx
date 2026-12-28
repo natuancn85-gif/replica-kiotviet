@@ -7,7 +7,7 @@ import { Bang, OTim, the, useCho, useCo } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import { type ChuongTrinh, FormKm, SINH_NHAT, THU } from './FormKm.tsx';
-import { NutHop } from './Noi.tsx';
+import { LinkNoi, NoiHang, NutHop } from './Noi.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
 const tinhTrang = (k: ChuongTrinh): [string, string] =>
@@ -16,13 +16,24 @@ const cacBac = (k: ChuongTrinh): BacKM[] =>
   k.bac.length ? k.bac : [{ tien_tu: k.tien_tu, sl_tu: Number(k.sl_tu), kieu: k.kieu, muc: Number(k.muc) }];
 const tu = (k: ChuongTrinh, b: BacKM) =>
   k.pham_vi === 'hoa_don' ? (b.tien_tu ? `từ ${vnd(b.tien_tu)} đ` : '') : b.sl_tu ? `mua từ ${soLe(b.sl_tu)}` : '';
-const dieuKien = (k: ChuongTrinh) => {
+/** Nơi được áp dụng và mức phải mua, tách đôi để tên hàng, tên nhóm bấm mở được. */
+const dieuKien = (k: ChuongTrinh): [string, string] => {
   const [dau, ...con] = cacBac(k);
   const muc = con.length ? '' : tu(k, dau!);
-  if (k.pham_vi === 'hoa_don') return `Hóa đơn${muc && ` ${muc}`}`;
+  if (k.pham_vi === 'hoa_don') return ['Hóa đơn', muc && ` ${muc}`];
   const ten = k.pham_vi === 'nhom' ? (/^nhóm\s/i.test(k.nhom ?? '') ? k.nhom : `Nhóm ${k.nhom}`) : k.hang;
-  return `${ten}${muc && `, ${muc}`}${k.kem_tien_tu ? `, hóa đơn từ ${vnd(k.kem_tien_tu)} đ` : ''}`;
+  return [ten ?? '', `${muc && `, ${muc}`}${k.kem_tien_tu ? `, hóa đơn từ ${vnd(k.kem_tien_tu)} đ` : ''}`];
 };
+function OApDung({ k }: { k: ChuongTrinh }) {
+  const [ten, muc] = dieuKien(k);
+  const xemHang = useCo()('hang.xem');
+  return (
+    <>
+      {k.pham_vi === 'nhom' && xemHang ? <LinkNoi toi={`/hang-hoa?nhom=${k.nhom_id}`}>{ten}</LinkNoi> : <NoiHang ma={k.hang_ma} ten={ten} />}
+      {muc}
+    </>
+  );
+}
 const giam = (k: ChuongTrinh, b: BacKM) =>
   b.kieu === 'phan_tram'
     ? `${soLe(b.muc)}%`
@@ -130,7 +141,7 @@ function Trang() {
           },
           { ten: 'Mã', sap: 'ma', ve: (k) => k.ma },
           { ten: 'Hình thức', ve: (k) => HINH_THUC[k.hinh_thuc] },
-          { ten: 'Áp dụng cho', ve: dieuKien },
+          { ten: 'Áp dụng cho', ve: (k) => <OApDung k={k} />, csv: (k) => dieuKien(k).join('') },
           { ten: 'Được hưởng', ve: (k) => mucGiam(k).map((m) => <div key={m}>{m}</div>), csv: (k) => mucGiam(k).join('; ') },
           { ten: 'Thời gian', sap: 'tu_ngay', ve: (k) => `${ngay(k.tu_ngay)} đến ${ngay(k.den_ngay)}` },
           { ten: 'Chi nhánh', ve: (k) => k.chi_nhanh ?? 'Tất cả' },

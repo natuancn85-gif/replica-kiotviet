@@ -5,7 +5,7 @@ import type { LuongCuaNguoi } from '../../../shared/kieu-noi.ts';
 import { useTai, vnd } from '../api.ts';
 import { Cuon, LamMoiCtx, Tab, useCo, useToi } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
-import { DsGiao, DsPhieu, DsQuy, DsSua } from './DsNoi.tsx';
+import { DsGiao, DsKhach, DsPhieu, DsQuy, DsSua } from './DsNoi.tsx';
 import { DsCa } from './KetCa.tsx';
 import { LinkNoi, NoiDoiTac, NoiQuy, NutHop, useDungSua } from './Noi.tsx';
 
@@ -18,6 +18,7 @@ export function ChiTietNv({ n }: { n: NhanVien }) {
     ['ban', 'Hóa đơn đã bán', co('chung_tu.xem_het') && co(...LOAI.HD!.quyen)],
     ['ca', 'Ca bán hàng', co('bao_cao.xem')],
     ['sua', 'Máy đã sửa', useDungSua()],
+    ['khach', 'Khách phụ trách', co('khach.sua', 'khach.no', 'ban.tao')],
   ];
   const hoSo: [string, string, boolean][] = [
     ['giao', 'Đơn đã giao', !!dung_giao_hang && co('giao_hang.sua')],
@@ -34,10 +35,17 @@ export function ChiTietNv({ n }: { n: NhanVien }) {
           nhập.
         </p>
       )}
+      {co('cham_cong.sua') && n.hoat_dong && (
+        <p style={{ margin: 0 }}>
+          <LinkNoi toi={`/nhan-vien/lich?q=${encodeURIComponent(n.ten)}`}>Lịch làm</LinkNoi>,{' '}
+          <LinkNoi toi={`/nhan-vien/cham-cong?q=${encodeURIComponent(n.ten)}`}>bảng công tháng</LinkNoi> của người này
+        </p>
+      )}
       {muc.length > 0 && <Tab ds={muc} dang={tab} doi={datTab} />}
       {tab === 'ban' && <DsPhieu loai="HD" nguoi loc={{ nguoi_ban: tk! }} rong="Chưa bán hóa đơn nào" />}
       {tab === 'ca' && <DsCa nguoi={false} loc={{ nguoi: tk! }} />}
       {tab === 'sua' && <DsSua loc={{ ky_thuat: tk! }} />}
+      {tab === 'khach' && <DsKhach loc={{ phu_trach: tk! }} rong="Chưa được giao khách nào" />}
       {tab === 'giao' && <DsGiao loc={{ nguoi_giao: n.id }} />}
       {tab === 'luong' && <LuongCua id={n.id} />}
       {tab === 'quy' && <DsQuy loc={{ ho_so_nv: n.id }} />}

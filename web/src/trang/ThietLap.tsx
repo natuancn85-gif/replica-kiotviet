@@ -36,6 +36,8 @@ interface DongNhatKy {
   mo_ta: string;
   thoi_gian: string;
   chung_tu_id: string | null;
+  /** Phiếu mở được ở chi nhánh đang làm. */
+  o_day: boolean;
   nguoi: string | null;
   chi_nhanh: string | null;
 }
@@ -856,7 +858,11 @@ function NhatKy() {
           { ten: 'Người làm', ve: (r) => r.nguoi },
           ...(tatCa ? [{ ten: 'Chi nhánh', ve: (r: DongNhatKy) => r.chi_nhanh }] : []),
           { ten: 'Nội dung', ve: (r) => r.mo_ta },
-          { ten: 'Phiếu', ve: (r) => (r.chung_tu_id ? <NoiPhieu id={r.chung_tu_id} ma="Xem phiếu" /> : ''), csv: () => '' },
+          {
+            ten: 'Phiếu',
+            ve: (r) => r.chung_tu_id && (r.o_day ? <NoiPhieu id={r.chung_tu_id} ma="Xem phiếu" /> : 'Ở chi nhánh khác'),
+            csv: () => '',
+          },
         ]}
       />
     </>

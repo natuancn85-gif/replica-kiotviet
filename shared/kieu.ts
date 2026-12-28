@@ -232,8 +232,9 @@ export interface GiaoDat {
   khu_vuc: string;
   phuong_xa: string;
   doi_tac_id?: string | null;
-  /** Tên bên giao, tên người giao: máy chủ điền lúc xem phiếu. */
+  /** Tên, mã của bên giao và người giao: máy chủ điền lúc xem phiếu. */
   doi_tac?: string | null;
+  doi_tac_ma?: string | null;
   phi?: number;
   ma_van_don?: string;
   /** Gam. Trống là cộng theo hàng lúc giao. */
@@ -245,6 +246,7 @@ export interface GiaoDat {
   dich_vu?: DichVuGiao;
   nguoi_giao_id?: string | null;
   nguoi_giao?: string | null;
+  nguoi_giao_ma?: string | null;
 }
 /** Phiếu kho gửi cho người không được xem giá vốn thì hai ô tiền này là null. */
 export type AnTien<T extends Phieu> = Omit<T, 'tong' | 'tien_hang'> & { tong: number | null; tien_hang: number | null };
@@ -412,7 +414,16 @@ export interface PhieuDayDu extends Phieu {
   /** Mọi voucher khách đã đưa cho hóa đơn này. */
   voucher_ds: (PhieuGiam & { giam_that: number })[];
   /** Voucher cửa hàng tặng kèm hóa đơn này. */
-  voucher_tang: { ma: string; ten: string; den_ngay: string; hoat_dong: boolean; da_dung: boolean; dung_o: string | null; het_vi_tra: boolean }[];
+  voucher_tang: {
+    ma: string;
+    ten: string;
+    den_ngay: string;
+    hoat_dong: boolean;
+    da_dung: boolean;
+    dung_o: string | null;
+    dung_o_id: string | null;
+    het_vi_tra: boolean;
+  }[];
   dong: DongPhieu[];
   quy: TienCuaPhieu[];
   dich_vu?: ChiTietDichVu | null;
@@ -576,6 +587,7 @@ export interface DoiTac {
   anh_ban: string;
   nhom_giam: string | null;
   nhom_bang_gia: string | null;
+  nhom_bang_gia_ten?: string | null;
   /** Tiền đang nhờ bên giao thu, không tính vào hạn mức nợ. Chỉ có ở khách được đặt hạn mức. */
   cho_thu_ho?: number;
   tong_mua: number;

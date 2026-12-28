@@ -68,7 +68,7 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
     const tu = 'from tin_zalo t join chung_tu h on h.id = t.chung_tu_id join doi_tac d on d.id = t.doi_tac_id where h.chi_nhanh_id = $1';
     return c.json({
       dong: await x.db.q(
-        `select t.id, t.trang_thai, t.luc, t.gui_luc, t.ghi_chu, h.id as chung_tu_id, h.ma, d.ten as khach ${tu} order by t.luc desc, t.id ${trang(c)}`,
+        `select t.id, t.trang_thai, t.luc, t.gui_luc, t.ghi_chu, h.id as chung_tu_id, h.ma, d.ten as khach, d.ma as khach_ma ${tu} order by t.luc desc, t.id ${trang(c)}`,
         [x.cn],
       ),
       tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, [x.cn]))[0]!.n,

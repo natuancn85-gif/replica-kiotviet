@@ -6,10 +6,11 @@ import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { PHIEU_CUA_CA } from '../ca.ts';
 import { zTien } from '../chung-tu.ts';
+import { coDu } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
 import { noiQuy } from '../lien-quan.ts';
-import { Loi, sai, vuong } from '../loi.ts';
+import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiQuy, layMa } from '../so-cai.ts';
 import {
@@ -229,8 +230,7 @@ const zTk = z.object({
 async function kiemChiNhanh(t: Tx, ids: string[] | null | undefined) {
   if (!ids) return ids;
   const duy = [...new Set(ids)];
-  const [r] = await t.q<{ n: number }>('select count(*)::int as n from chi_nhanh where id = any($1::uuid[])', [duy]);
-  if (r!.n !== duy.length) throw sai('Có chi nhánh không còn. Hãy chọn lại');
+  await coDu(t, 'chi_nhanh', 'id', duy, 'Có chi nhánh không còn. Hãy chọn lại');
   return duy;
 }
 
@@ -284,8 +284,10 @@ function routeTaiKhoan(app: Hono<Bien>) {
     can(x, 'thiet_lap.sua');
     return c.json(
       await motLan(x, async (t) => {
-        const [r] = await t.q(`delete from tai_khoan_quy where id = $1 and loai <> 'tien_mat' returning ten`, [zId.parse(c.req.param('id'))]);
+        const id = zId.parse(c.req.param('id'));
+        const [r] = await t.q(`delete from tai_khoan_quy where id = $1 and loai <> 'tien_mat' returning ten`, [id]);
         if (!r) throw new Loi(404, 'Không thấy tài khoản này');
+        await t.q('update cau_hinh_tien_ve set khong_theo_doi = array_remove(khong_theo_doi, $1) where $1 = any(khong_theo_doi)', [id]);
         await nhatKy(t, x, 'thiet_lap', `Xóa tài khoản ${r.ten}`);
         return { ok: true };
       }),

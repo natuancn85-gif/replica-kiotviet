@@ -32,6 +32,7 @@ import {
   coBan,
   coKho,
   daGhi,
+  ghiPhieu,
   ghiTp,
   hangKho,
   type KetQuaLap,
@@ -41,7 +42,6 @@ import {
   kiemDoiTac,
   kiemKhoan,
   lamTp,
-  lapTam,
   layDonVi,
   luuTp,
   moPhieu,
@@ -296,9 +296,8 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
     }
     // Thuế của nhà cung cấp chỉ ghi trên đơn đặt hàng nhập; đơn của khách tính thuế lúc giao.
     const thue = kq.dong.map((d, i) => (loai === 'DN' ? thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue) : 0));
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
-      ...lapTam(tam),
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       kenh: loai === 'DH' ? b.kenh : '',
       giao_dat: loai === 'DH' && b.giao_dat ? JSON.stringify(b.giao_dat) : null,
@@ -946,9 +945,8 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
 
     const thue = kq.dong.map((d, i) => thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue));
 
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
-      ...lapTam(tam),
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       khoan_phu: kiemKhoan(b.khoan_phu, { chi_phi_ncc: b.chi_phi, chi_phi_khac: b.chi_phi_khac }),
       tien_thue: thue.reduce((a, n) => a + n, 0),

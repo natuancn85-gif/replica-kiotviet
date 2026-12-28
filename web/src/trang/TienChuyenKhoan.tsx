@@ -1,7 +1,7 @@
 // Tiền chuyển khoản: phiếu thu chưa thấy tiền về, tiền ngân hàng báo về, và cài đặt nơi nhận tin.
 import { ClipboardPaste } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts';
 import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
@@ -14,6 +14,7 @@ const daDoi = () => dispatchEvent(new Event('tien-ve'));
 
 export function TienChuyenKhoan() {
   const { tab = 'canh-bao' } = useParams();
+  const { key } = useLocation();
   const co = useCo();
   const muc: [string, string, () => ReactNode][] = [
     ['canh-bao', 'Chưa thấy tiền', CanhBao],
@@ -33,7 +34,7 @@ export function TienChuyenKhoan() {
           ))}
         </nav>
       </div>
-      {Trang ? <Trang /> : <p className="loi">Không có mục này.</p>}
+      {Trang ? <Trang key={key} /> : <p className="loi">Không có mục này.</p>}
     </main>
   );
 }
@@ -162,7 +163,7 @@ function TienVe() {
   const co = useCo();
   const [tt, datTt] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(useSearchParams()[0].get('q') ?? '');
   const [hop, datHop] = useState<HopTien | null>(null);
   const [dan, datDan] = useState(false);
   const [lan, datLan] = useState(0);

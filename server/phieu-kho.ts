@@ -12,11 +12,11 @@ import {
   chiHangKho,
   coBan,
   daGhi,
+  ghiPhieu,
   ghiTp,
   hangKho,
   type KetQuaLap,
   lamTp,
-  lapTam,
   layDonVi,
   le3,
   luuTp,
@@ -98,14 +98,13 @@ export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> 
     if (den === c.cn) throw sai('Chi nhánh nhận phải khác chi nhánh gửi');
     if (den && !(await t.q('select 1 from chi_nhanh where id = $1 and hoat_dong', [den])).length) throw sai('Chi nhánh nhận không hoạt động');
     const tl = await docThietLap(t);
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
       loai,
       ma,
       trang_thai: !b.hoan_thanh ? 'tam' : loai === 'CH' ? 'dang_chuyen' : 'hoan_thanh',
       chi_nhanh_id: c.cn,
       chi_nhanh_den_id: den,
-      ...lapTam(tam),
       nguoi_tao_id: c.nd.id,
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       loai_xuat: loaiXuat,
@@ -189,13 +188,12 @@ export function sanXuat(c: NguCanh, b: z.infer<typeof zSanXuat>): Promise<KetQua
     );
     for (const u of dv.values()) if (!u.san_xuat || !u.tp.length) throw sai(`${u.ten_hang} chưa khai báo thành phần để sản xuất`);
     const tl = await docThietLap(t);
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
       loai: 'SX',
       ma,
       trang_thai: b.hoan_thanh ? 'hoan_thanh' : 'tam',
       chi_nhanh_id: c.cn,
-      ...lapTam(tam),
       nguoi_tao_id: c.nd.id,
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       ghi_chu: b.ghi_chu,

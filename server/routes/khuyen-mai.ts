@@ -2,8 +2,9 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { HINH_THUC } from '../../shared/khuyen-mai.ts';
 import { zTien } from '../chung-tu.ts';
+import { coDu } from '../dang-dung.ts';
 import type { BangDoiTac, Tx } from '../db.ts';
-import { coDu, maMoi } from '../dot-voucher.ts';
+import { maMoi } from '../dot-voucher.ts';
 import { giamTuTinh, khachDuoc, kmCuaHoaDon, kmDangChay } from '../khuyen-mai-ban.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
@@ -172,7 +173,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     if (Object.hasOwn(HINH_THUC, ht)) l.them('k.hinh_thuc = ?', ht);
     return c.json({
       dong: await x.db.q(
-        `select k.*, k.tu_ngay::text, k.den_ngay::text, to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, n.ten as nhom, h.ten as hang, cn.ten as chi_nhanh, u.ten as nguoi_tao,
+        `select k.*, k.tu_ngay::text, k.den_ngay::text, to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, n.ten as nhom, h.ten as hang, h.ma as hang_ma, cn.ten as chi_nhanh, u.ten as nguoi_tao,
           (select coalesce(json_agg(json_build_object('id', b.id, 'ten', b.ten) order by b.ten), '[]') from nguoi_dung b where b.id = any(k.nguoi_ban_ids)) as nguoi_ban, ${COT_MON},
           ${NAY} > k.den_ngay as het_han, ${NAY} < k.tu_ngay as chua_toi, coalesce(a.so, 0) as so_hoa_don, coalesce(a.giam, 0) as da_giam
         from khuyen_mai k left join lateral (select count(*)::int as so, sum(m.giam)::bigint as giam from chung_tu_khuyen_mai m join chung_tu d on d.id = m.chung_tu_id

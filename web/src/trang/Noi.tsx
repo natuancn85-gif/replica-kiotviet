@@ -1,14 +1,13 @@
 // Ô bấm để đi từ chỗ đang xem sang chỗ có liên quan. Người không có quyền mở thì chỉ thấy chữ, không thấy ô bấm.
 import { type ReactNode, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { GiaoCuaPhieu } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { taGoi } from '../giao.ts';
 import { Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 
 /** Hộp chi tiết mở chồng lên màn đang xem. */
 export interface HopNoi {
-  loai: 'sua' | 'quy';
+  loai: 'sua' | 'quy' | 'lo';
   id: string;
   ma: string;
   /** Tải lại màn bên dưới. Chỉ gọi khi đóng một hộp đã ghi gì đó. */
@@ -72,6 +71,8 @@ function NoiHop({ loai, quyen, id, ma }: { loai: HopNoi['loai']; quyen: Quyen; i
 }
 export const NoiSua = (o: { id: string; ma: string }) => <NoiHop loai="sua" quyen="bao_hanh.sua" {...o} />;
 export const NoiQuy = (o: { id: string; ma: string }) => <NoiHop loai="quy" quyen="quy.xem" {...o} />;
+/** Số lô, serial: bấm vào thấy nó nhập từ ai, bán cho ai, ở phiếu nào. */
+export const NoiLo = (o: { id: string; ma: string }) => <NoiHop loai="lo" quyen="hang.xem" {...o} />;
 
 export type LoaiNguoi = 'khach' | 'ncc' | 'giao_hang';
 /** Trang giữ hồ sơ của từng loại người, và quyền mở trang đó. */
@@ -89,11 +90,15 @@ export function NoiDoiTac({ loai, ma, ten }: { loai: string; ma: string | null |
   return <LinkNoi toi={`${trang}?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi>;
 }
 /** Các dòng tả gói hàng của một đơn giao, tên người giao bấm mở được hồ sơ. */
-export const dongGoi = (g: GiaoCuaPhieu): [string, ReactNode][] =>
+export const dongGoi = (g: Parameters<typeof taGoi>[0] & { nguoi_giao_ma?: string | null }): [string, ReactNode][] =>
   taGoi(g).map(([t, v]) => [t, t === 'Người giao' ? <NoiDoiTac key={t} loai="nhan_vien" ma={g.nguoi_giao_ma} ten={v} /> : v]);
 export function NoiHang({ ma, ten }: { ma: string | null | undefined; ten: ReactNode }) {
   const duoc = useCo()('hang.xem');
   return ma && duoc ? <LinkNoi toi={`/hang-hoa?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi> : ten;
+}
+export function NoiBangGia({ id, ten }: { id: string | null | undefined; ten: ReactNode }) {
+  const duoc = useCo()('gia.sua');
+  return id && duoc ? <LinkNoi toi={`/bang-gia?bang=${id}`}>{ten}</LinkNoi> : ten;
 }
 /** Người làm được phiếu sửa và cửa hàng có dùng phần sửa chữa. */
 export const useDungSua = () => {

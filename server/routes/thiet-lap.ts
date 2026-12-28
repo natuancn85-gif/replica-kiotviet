@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { HIEN, type Hien, LOAI_MAU, type MauIn } from '../../shared/mau-in.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
+import { xoaChiNhanh } from '../dang-dung.ts';
 import type { Dong } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, nhatKy, O_BAT_BUOC, type ThietLap } from '../ngu-canh.ts';
@@ -143,9 +144,8 @@ export function routeThietLap(app: Hono<Bien>) {
     const id = zId.parse(c.req.param('id'));
     if (id === x.cn) throw vuong('Đang làm việc ở chi nhánh này nên không xóa được');
     await motLan(x, async (t) => {
-      const [r] = await t.q('delete from chi_nhanh where id = $1 returning ten', [id]);
-      if (!r) throw new Loi(404, 'Không thấy chi nhánh');
-      await nhatKy(t, x, 'thiet_lap', `Xóa chi nhánh ${r.ten}`);
+      const ten = await xoaChiNhanh(t, id);
+      await nhatKy(t, x, 'thiet_lap', `Xóa chi nhánh ${ten}`);
     });
     return c.json({ ok: true });
   });
@@ -189,6 +189,7 @@ export function routeThietLap(app: Hono<Bien>) {
     locNgay(l, c, 'k.thoi_gian');
     const q = boDau(c.req.query('q') ?? '');
     if (c.req.query('nguoi')) l.them('k.nguoi_dung_id = ?', zId.parse(c.req.query('nguoi')));
+    if (c.req.query('phieu')) l.them('k.chung_tu_id = ?', zId.parse(c.req.query('phieu')));
     // Tên khách, nhà cung cấp không nằm trong nhật ký (nhật ký không xóa được, còn khách có quyền yêu cầu xóa tên), nên tìm ở hồ sơ.
     if (q)
       l.them(
@@ -198,8 +199,9 @@ export function routeThietLap(app: Hono<Bien>) {
       );
     const tu = 'from nhat_ky k left join nguoi_dung n on n.id = k.nguoi_dung_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id';
     const dong = await x.db.q(
-      `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh ${tu} ${l.sql} order by k.stt desc ${trang(c)}`,
-      l.ts,
+      `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh,
+        exists (select 1 from chung_tu u where u.id = k.chung_tu_id and $${l.ts.length + 1} in (u.chi_nhanh_id, u.chi_nhanh_den_id)) as o_day ${tu} ${l.sql} order by k.stt desc ${trang(c)}`,
+      [...l.ts, x.cn],
     );
     const [s] = await x.db.q(`select count(*)::int as n ${tu} ${l.sql}`, l.ts);
     const maDt = (r: Dong) =>

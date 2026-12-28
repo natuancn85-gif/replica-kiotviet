@@ -448,7 +448,7 @@ export async function voucherCuaHoaDon(t: Tx, cn: string, hoaDon: string) {
     [hoaDon],
   );
   const tang = await t.q<{ id: string; da_dung: boolean }>(
-    `select v.id, v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o
+    `select v.id, v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o, case when h.chi_nhanh_id = $2 then h.id end as dung_o_id
       from voucher v left join chung_tu h on h.id = v.chung_tu_id where v.tang_cho_id = $1 order by v.ma`,
     [hoaDon, cn],
   );

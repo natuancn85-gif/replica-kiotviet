@@ -1126,7 +1126,7 @@ Tổng cộng 281 đường dẫn.
 ### `GET /api/nhat-ky`
 
 - Ai dùng được: chu
-- Tham số trên địa chỉ: `tat_ca`, `viec`, `tu`, `den`, `q`, `nguoi`, `co`, `trang`
+- Tham số trên địa chỉ: `tat_ca`, `viec`, `tu`, `den`, `q`, `nguoi`, `phieu`, `co`, `trang`
 
 ### `GET /api/mau-in`
 

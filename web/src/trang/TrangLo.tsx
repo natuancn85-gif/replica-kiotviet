@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { gio, soLe, useTai, vnd } from '../api.ts';
 import { Bang, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-
 import { type LoCuaHang, ngayLo } from './Lo.tsx';
+import { NoiDoiTac, NoiHang } from './Noi.tsx';
 
 interface LoTrongKho {
   id: string;
@@ -24,9 +24,13 @@ interface DongTheLo {
   thoi_gian: string;
   chi_nhanh: string;
   chung_tu_id: string | null;
+  /** Phiếu mở được ở chi nhánh đang làm. Lô đi qua nhiều chi nhánh, mỗi nơi chỉ mở phiếu của mình. */
+  o_day: boolean;
   ma: string | null;
   loai: string | null;
   doi_tac: string | null;
+  doi_tac_ma: string | null;
+  doi_tac_loai: string | null;
 }
 
 export function TrangLo() {
@@ -73,7 +77,7 @@ export function TrangLo() {
         rong={lo ? 'Chưa có lô nào khớp. Bật theo dõi lô trong phần sửa hàng hóa, rồi nhập số lô khi nhập hàng' : 'Chưa có serial nào khớp'}
         cot={[
           { ten: lo ? 'Số lô' : 'Serial', ve: (r) => <b>{r.so_lo}</b>, csv: (r) => r.so_lo },
-          { ten: 'Mã hàng', ve: (r) => r.ma },
+          { ten: 'Mã hàng', ve: (r) => <NoiHang ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
           { ten: 'Tên hàng', ve: (r) => r.ten },
           ...(lo
             ? [
@@ -121,8 +125,8 @@ export function LichSuLo({ id }: { id: string }) {
           <tr key={r.stt}>
             <td>{gio(r.thoi_gian)}</td>
             <td>{LOAI[r.loai ?? '']}</td>
-            <td>{r.chung_tu_id && <NoiPhieu id={r.chung_tu_id} ma={r.ma ?? ''} />}</td>
-            <td>{r.doi_tac}</td>
+            <td>{r.chung_tu_id && r.o_day ? <NoiPhieu id={r.chung_tu_id} ma={r.ma ?? ''} /> : r.ma}</td>
+            <td>{r.doi_tac && r.o_day ? <NoiDoiTac loai={r.doi_tac_loai ?? ''} ma={r.doi_tac_ma} ten={r.doi_tac} /> : r.doi_tac}</td>
             <td>{r.chi_nhanh}</td>
             <td className="so">
               <b className={Number(r.so_luong) < 0 ? 'am' : 'duong'}>
@@ -136,6 +140,12 @@ export function LichSuLo({ id }: { id: string }) {
     </table>
   );
 }
+/** Lịch sử một lô, một serial, mở từ dòng hàng của phiếu. */
+export const HopLo = ({ id, ma, dong }: { id: string; ma: string; dong: () => void }) => (
+  <Hop rong ten={`Lịch sử của ${ma}`} dong={dong}>
+    <LichSuLo id={id} />
+  </Hop>
+);
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
   const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);

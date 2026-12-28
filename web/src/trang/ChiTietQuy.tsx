@@ -6,7 +6,7 @@ import { DOI_TUONG, gio, gui, LOAI_QUY, PHUONG_THUC, useTai, vnd } from '../api.
 import { inPhieuQuy } from '../in-quy.ts';
 import { bao, type Cot, Hop, LamMoiCtx, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { chuLech } from './Ca.tsx';
-import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { DaVe, NoiPhieu } from './ChiTietPhieu.tsx';
 import { LinkNoi, NoiDoiTac, NoiQuy, NoiSua } from './Noi.tsx';
 
 /** Tên loại hiện ra: phiếu lập tay lấy tên loại tự đặt, phiếu máy ghi thì thêm loại chi nếu có. */
@@ -77,6 +77,21 @@ function noiCua(p: PhieuQuyDayDu, xemLuong: boolean): [string, ReactNode][] {
     ['Phiếu sửa chữa', s && <NoiSua id={s.id} ma={s.ma} />],
     ['Bảng lương', b && (xemLuong ? <LinkNoi toi={`/nhan-vien/luong?thang=${nam}-${thang}`}>Tháng {b.ky}</LinkNoi> : `Tháng ${b.ky}`)],
     ['Voucher đã bán', p.noi.voucher.map((v) => v.ma).join(', ')],
+    [
+      'Tiền về ngân hàng',
+      p.noi.da_ve !== null && (
+        <>
+          <DaVe q={{ so_tien: p.so_tien, da_ve: p.noi.da_ve }} />
+          {p.noi.tien_ve.map((v) => (
+            <div key={v.id}>
+              <LinkNoi toi={`/tien-chuyen-khoan/tien-ve?q=${v.so_tien}`}>
+                {vnd(v.so_tien)} đ, {gio(v.luc)}
+              </LinkNoi>
+            </div>
+          ))}
+        </>
+      ),
+    ],
     [
       'Kết ca',
       ca && (

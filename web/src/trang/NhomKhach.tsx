@@ -4,7 +4,7 @@ import type { MaTen } from '../../../shared/kieu.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
 import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
-import { LinkNoi } from './Noi.tsx';
+import { LinkNoi, NoiBangGia } from './Noi.tsx';
 
 export interface NhomKhachDong {
   id: string;
@@ -76,7 +76,9 @@ export function NhomKhach() {
                   <td className="so" data-ten="Giảm giá">
                     {soLe(n.giam)}%
                   </td>
-                  <td data-ten="Bảng giá">{n.bang_gia ?? 'Giá chung'}</td>
+                  <td data-ten="Bảng giá">
+                    <NoiBangGia id={n.bang_gia_id} ten={n.bang_gia ?? 'Giá chung'} />
+                  </td>
                   <td className="so" data-ten="Tự vào nhóm khi mua đủ">
                     {n.mua_tu ? vnd(n.mua_tu) : 'Không tự động'}
                   </td>

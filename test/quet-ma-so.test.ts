@@ -422,8 +422,16 @@ const DUOC: [vi: string, loai: string, o: string[]][] = [
   [
     'Thiết lập chung: người có quyền sửa thiết lập chọn được mọi chi nhánh, mọi người bán',
     'nguoi_dung',
-    ['POST /api/khuyen-mai nguoi_ban_ids.0', 'PUT /api/khuyen-mai/:id nguoi_ban_ids.0'],
+    [
+      'POST /api/khuyen-mai nguoi_ban_ids.0',
+      'PUT /api/khuyen-mai/:id nguoi_ban_ids.0',
+      'POST /api/nhom-dieu-kien dieu_kien.nguoi_tao',
+      'POST /api/nhom-dieu-kien dieu_kien.phu_trach',
+      'PUT /api/nhom-dieu-kien/:id dieu_kien.nguoi_tao',
+      'PUT /api/nhom-dieu-kien/:id dieu_kien.phu_trach',
+    ],
   ],
+  ['Thiết lập chung: chọn được mọi tài khoản ngân hàng của cửa hàng', 'tai_khoan_quy ngan_hang', ['PUT /api/tien-ve/cau-hinh khong_theo_doi.0']],
   ['Chuyển hàng thì phải chọn chi nhánh kia', 'chi_nhanh', ['POST /api/chuyen-hang chi_nhanh_den_id']],
   ['Phiếu chuyển giữa A và B thì A xem được, nên đánh dấu sao được', 'chung_tu CH', ['PUT /api/dau-sao id (2)']],
   [
@@ -439,19 +447,7 @@ const DUOC: [vi: string, loai: string, o: string[]][] = [
       'POST /api/phieu/hang ncc_id',
     ],
   ],
-  [
-    'Điều kiện lọc: mã lạ thì không khớp dòng nào',
-    MOI,
-    [
-      'POST /api/bang-gia/:id/cong-thuc loc.nhom',
-      'POST /api/bang-gia/:id/cong-thuc loc.so_gia',
-      'POST /api/nhom-dieu-kien dieu_kien.nguoi_tao',
-      'POST /api/nhom-dieu-kien dieu_kien.phu_trach',
-      'PUT /api/nhom-dieu-kien/:id dieu_kien.nguoi_tao',
-      'PUT /api/nhom-dieu-kien/:id dieu_kien.phu_trach',
-      'PUT /api/tien-ve/cau-hinh khong_theo_doi.0',
-    ],
-  ],
+  ['Điều kiện lọc: mã lạ thì không khớp dòng nào', MOI, ['POST /api/bang-gia/:id/cong-thuc loc.nhom', 'POST /api/bang-gia/:id/cong-thuc loc.so_gia']],
   [
     'Không khớp dòng nào của chi nhánh A thì không đổi gì',
     MOI,

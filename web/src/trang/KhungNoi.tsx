@@ -4,13 +4,15 @@ import { type HopNoi, nhanMoHop } from './Noi.tsx';
 
 const HopSua = lazy(async () => ({ default: (await import('./ChiTietSua.tsx')).HopSua }));
 const HopQuy = lazy(async () => ({ default: (await import('./ChiTietQuy.tsx')).HopQuy }));
+const HopLo = lazy(async () => ({ default: (await import('./TrangLo.tsx')).HopLo }));
+const HOP = { sua: HopSua, quy: HopQuy, lo: HopLo };
 
 function MotHop({ h, dong }: { h: HopNoi; dong: () => void }) {
   const co = useRef(false);
   const daDoi = () => {
     co.current = true;
   };
-  const Ve = h.loai === 'sua' ? HopSua : HopQuy;
+  const Ve = HOP[h.loai];
   return (
     <Suspense>
       <Ve id={h.id} ma={h.ma} daDoi={daDoi} dong={() => (dong(), co.current && h.lamMoi())} />

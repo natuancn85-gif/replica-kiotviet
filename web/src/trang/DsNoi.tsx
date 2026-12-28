@@ -1,7 +1,7 @@
 // Danh sách con hiện trong chi tiết của một khách, nhà cung cấp, bên giao, hàng hóa, nhân viên. Đọc đúng dữ liệu của trang riêng, chỉ lọc theo
 // người hay hàng đang xem, nên số ở đây và ở trang kia luôn bằng nhau.
 import { useState } from 'react';
-import type { GiaoCuaPhieu, PhieuQuyXem, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
+import type { DoiTacTrongDanhSach, GiaoCuaPhieu, PhieuQuyXem, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import type { DongMuaBan, PhieuSua } from '../../../shared/kieu-noi.ts';
 import { gio, ngayVN, soLe, TRANG_THAI, TT_GIAO, TT_SUA, vnd } from '../api.ts';
 import { Bang, type Cot, OTim, the, useCho } from '../ui.tsx';
@@ -49,6 +49,23 @@ export function DsPhieu({ loai, loc, nguoi, rong }: { loai: string; loc: Loc; ng
   if (loai === 'DH') cot.push({ ten: 'Cọc chưa dùng', so: true, ve: (r) => (r.coc_con ? vnd(r.coc_con) : ''), csv: (r) => r.coc_con });
   return <Bang<PhieuTrongDanhSach> url="/api/chung-tu" tenCot={`noi-${loai}`} loc={{ loai, ...loc }} cot={cot} rong={rong ?? 'Chưa có phiếu nào'} />;
 }
+
+/** Khách hàng, dùng khi đứng ở người phụ trách họ. */
+export const DsKhach = ({ loc, rong }: { loc: Loc; rong: string }) => (
+  <Bang<DoiTacTrongDanhSach>
+    url="/api/doi-tac"
+    tenCot="noi-khach"
+    loc={{ loai: 'khach', ...loc }}
+    rong={rong}
+    cot={[
+      { ten: 'Mã', ve: (r) => <NoiDoiTac loai="khach" ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
+      { ten: 'Tên', sap: 'ten', ve: (r) => r.ten },
+      { ten: 'Điện thoại', ve: (r) => r.sdt },
+      { ten: 'Nhóm', ve: (r) => r.nhom },
+      { ten: 'Đang nợ', so: true, sap: 'no', ve: (r) => vnd(r.no), csv: (r) => r.no },
+    ]}
+  />
+);
 
 /** Phiếu thu, phiếu chi ở mọi quỹ. */
 export const DsQuy = ({ loc, rong = 'Chưa có phiếu thu chi nào' }: { loc: Loc; rong?: string }) => (

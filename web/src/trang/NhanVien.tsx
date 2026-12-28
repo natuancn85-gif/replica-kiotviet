@@ -11,6 +11,7 @@ import { DemCong } from './DemCong.tsx';
 import { HoSo, useHoiLai } from './HoSoNhanVien.tsx';
 import { HoaHong, Luong } from './Luong.tsx';
 import { MauLuongs } from './MucLuong.tsx';
+import { NoiDoiTac } from './Noi.tsx';
 
 /** Ca làm việc. Chi nhánh trống là ca dùng cho mọi chi nhánh. */
 interface CaLam extends MaTen {
@@ -29,7 +30,7 @@ interface CaNhap {
   moi_chi_nhanh: boolean;
   hoat_dong: boolean;
 }
-type NguoiLich = MaTen & { chuc_danh: string };
+type NguoiLich = MaTen & { ma: string; chuc_danh: string };
 /** Một lần chấm công. Ca trống là chấm theo ngày. */
 interface LanCham {
   nhan_vien_id: string;
@@ -324,7 +325,7 @@ function Lich() {
   const tenNgay = (d: string) => `${THU[new Date(d).getUTCDay()]} ${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
   const [boQua, datBoQua] = useState('');
   const [trung, datTrung] = useState('');
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(useSearchParams()[0].get('q') ?? '');
   const [tt, datTt] = useState<TinhTrangCong | ''>('');
   const timThay = locTen(data?.nguoi, q);
   const luot = gomLuot(data?.lich ?? [], data?.cham ?? [], homNay).filter((k) => timThay?.some((n) => n.id === k.nhan_vien_id));
@@ -411,7 +412,7 @@ function Lich() {
             {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td className="ca-dong">
-                  <b>{n.ten}</b>
+                  <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} />
                   <div className="mo nho">{n.chuc_danh}</div>
                 </td>
                 {ngay.map((d) => {
@@ -695,7 +696,7 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
 const MUC = [0, 1, 0.5]; // bấm ô để đổi lần lượt: nghỉ, đủ công, nửa công
 function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const co = useCo()('cham_cong.sua');
-  const { data, loi, lai } = useTai<{ nguoi: (MaTen & { hoat_dong: boolean })[]; cong: CongNgay[]; luot: LuotCong[] }>(
+  const { data, loi, lai } = useTai<{ nguoi: (MaTen & { ma: string; hoat_dong: boolean })[]; cong: CongNgay[]; luot: LuotCong[] }>(
     `/api/nhan-vien/cham-cong?thang=${thang}`,
   );
   const [sua1, datSua] = useState<Record<string, number>>({});
@@ -706,7 +707,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const soCong = (k: string) => sua1[k] ?? goc.get(k)?.cong ?? 0;
   const tong = (n: MaTen, f: 'cong' | 'phut_muon' | 'phut_them') =>
     ngay.reduce((a, d) => a + (f === 'cong' ? soCong(`${n.id}|${d}`) : (goc.get(`${n.id}|${d}`)?.[f] ?? 0)), 0);
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(useSearchParams()[0].get('q') ?? '');
   const [tt, datTt] = useState<TinhTrangCong | ''>('');
   const timThay = locTen(data?.nguoi, q);
   const luot = data?.luot.filter((k) => timThay?.some((n) => n.id === k.nhan_vien_id)) ?? [];
@@ -815,7 +816,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
             {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td>
-                  <b>{n.ten}</b>
+                  <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} />
                   {!n.hoat_dong && <div>{the(['Đã nghỉ', 'do'])}</div>}
                 </td>
                 <td className="so">

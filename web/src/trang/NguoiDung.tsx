@@ -46,8 +46,8 @@ interface NguoiDungDong extends NguoiSua {
   ma2_bat: boolean;
   co_pin: boolean;
   lan_cuoi: string | null;
-  /** Hồ sơ nhân viên gắn với tài khoản này. */
-  ho_so: { id: string; ma: string; ten: string } | null;
+  /** Hồ sơ nhân viên gắn với tài khoản này. `o_day`: người đó làm ở chi nhánh đang xem, nên mở được hồ sơ. */
+  ho_so: { id: string; ma: string; ten: string; o_day: boolean } | null;
 }
 interface MaDatLai {
   ten_dang_nhap: string;
@@ -140,7 +140,13 @@ function DanhSach() {
                   {n.ten_dang_nhap}
                   {toi.thiet_lap.dung_nhan_vien && (
                     <div className="mo nho">
-                      {n.ho_so ? <NoiDoiTac loai="nhan_vien" ma={n.ho_so.ma} ten={`Hồ sơ ${n.ho_so.ma}`} /> : 'Chưa gắn hồ sơ nhân viên'}
+                      {!n.ho_so && 'Chưa gắn hồ sơ nhân viên'}
+                      {n.ho_so &&
+                        (n.ho_so.o_day ? (
+                          <NoiDoiTac loai="nhan_vien" ma={n.ho_so.ma} ten={`Hồ sơ ${n.ho_so.ma}`} />
+                        ) : (
+                          `Hồ sơ ${n.ho_so.ma}, ở chi nhánh khác`
+                        ))}
                     </div>
                   )}
                 </td>

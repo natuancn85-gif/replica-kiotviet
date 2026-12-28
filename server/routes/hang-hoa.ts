@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
-import { soatXoaHang } from '../dang-dung.ts';
+import { coDu, soatBoDonVi, soatXoaHang } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
 import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, coHang, DON_MO, NANG, TON, VON } from '../hang.ts';
@@ -168,8 +168,10 @@ async function ghiDonVi(t: Tx, c: NguCanh, hang: string, b: Hang) {
     ).map((d) => [d.id, d]),
   );
   const giu = new Set(b.don_vi_phu.map((d) => d.id).filter(Boolean));
+  const bo = [...cu.keys()].filter((id) => !giu.has(id));
+  if (bo.length) await soatBoDonVi(t, bo);
   // Đơn vị bị bỏ vẫn còn trong phiếu cũ, nên chỉ ngừng dùng và nhả mã vạch.
-  for (const id of cu.keys()) if (!giu.has(id)) await t.q('update don_vi_tinh set hoat_dong = false, ma_vach = null where id = $1', [id]);
+  for (const id of bo) await t.q('update don_vi_tinh set hoat_dong = false, ma_vach = null where id = $1', [id]);
   for (const d of b.don_vi_phu) {
     if (!d.id) {
       const [m] = await t.q<{ id: string }>(
@@ -245,8 +247,7 @@ async function soatDangDung(t: Tx, id: string) {
 /** Mọi cột của hàng ghi được từ form, cho cả thêm và sửa. */
 async function cotHang(t: Tx, b: Hang, ma: string): Promise<Record<string, unknown>> {
   const cn = b.chi_nhanh_ids ? [...new Set(b.chi_nhanh_ids)] : null;
-  if (cn && (await t.q('select 1 from chi_nhanh where id = any($1::uuid[])', [cn])).length !== cn.length)
-    throw new Loi(400, 'Có chi nhánh không còn trong danh sách');
+  await coDu(t, 'chi_nhanh', 'id', cn ?? [], 'Có chi nhánh không còn trong danh sách');
   // Bỏ ảnh đầu thì ảnh kế tiếp lên làm ảnh chính, để danh sách và quầy vẫn có hình.
   const [anh = '', ...anhPhu] = [b.anh, ...b.anh_phu].filter(Boolean);
   return {
@@ -664,9 +665,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const dong = await x.db.q(
-      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, u.ma, u.loai, d.ten as doi_tac from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
+      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, coalesce($3 in (u.chi_nhanh_id, u.chi_nhanh_den_id), false) as o_day, u.ma, u.loai, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
         where k.lo_id = $1 and k.chi_nhanh_id = any($2::uuid[]) order by k.stt desc limit 500`,
-      [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id)],
+      [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id), x.cn],
     );
     if (!dong.length) throw new Loi(404, 'Không thấy lô này ở chi nhánh bạn làm việc');
     return c.json(dong);

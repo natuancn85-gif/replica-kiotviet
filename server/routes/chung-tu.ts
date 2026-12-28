@@ -342,8 +342,8 @@ export function routeChungTu(app: Hono<Bien>) {
       [id, (await docThietLap(x.db)).dung_thue],
     );
     if (ct.giao_dat?.doi_tac_id || ct.giao_dat?.nguoi_giao_id) {
-      const [ten] = await x.db.q<Pick<GiaoDat, 'doi_tac' | 'nguoi_giao'>>(
-        'select (select ten from doi_tac where id = $1) as doi_tac, (select ten from nhan_vien where id = $2) as nguoi_giao',
+      const [ten] = await x.db.q<Pick<GiaoDat, 'doi_tac' | 'doi_tac_ma' | 'nguoi_giao' | 'nguoi_giao_ma'>>(
+        'select d.ten as doi_tac, d.ma as doi_tac_ma, v.ten as nguoi_giao, v.ma as nguoi_giao_ma from (select 1) x left join doi_tac d on d.id = $1 left join nhan_vien v on v.id = $2',
         [ct.giao_dat.doi_tac_id ?? null, ct.giao_dat.nguoi_giao_id ?? null],
       );
       Object.assign(ct.giao_dat, ten);

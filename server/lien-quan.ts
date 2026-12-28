@@ -4,6 +4,7 @@ import { HAN_CHO } from './dot-voucher.ts';
 import { HO_DON } from './hang.ts';
 import { VOUCHER_CON, VOUCHER_HET_LUOT, voucherTangHet } from './khuyen-mai-ban.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
+import { DA_VE, PHIEU_CK } from './tien-ve.ts';
 import { duocLoai } from './xem-phieu.ts';
 
 /** Vài ô của một dòng, gói thành một đối tượng để gửi ra màn hình. */
@@ -45,6 +46,8 @@ export async function noiQuy(x: NguCanh, id: string): Promise<NoiCuaQuy> {
       (select json_build_object('ky', to_char(b.thang, 'MM/YYYY')) from bang_luong b where b.id = p.bang_luong_id) as bang_luong,
       coalesce((select json_agg(json_build_object('ma', v.ma) order by v.ma) from voucher v where v.phieu_id = p.id), '[]') as voucher,
       (select json_build_object('id', a.id, 'nguoi', u.ten, 'ket_luc', a.ket_luc, 'lech', a.tien_dem - a.tien_phai_co) from ca_lam a join nguoi_dung u on u.id = a.nguoi_dung_id where a.id = p.ca_lech_id) as ca,
+      (select case when h.bat_tu is not null and ${PHIEU_CK} then ${DA_VE} end from cau_hinh_tien_ve h) as da_ve,
+      coalesce((select json_agg(json_build_object('id', v.id, 'luc', coalesce(v.luc_ngan_hang, v.thoi_gian), 'so_tien', v.so_tien) order by k.tao_luc) from khop_tien k join tien_ve v on v.id = k.tien_ve_id where k.phieu_id = p.id and k.go_luc is null), '[]') as tien_ve,
       (select ${goi('g')} from phieu_quy g where g.id = p.dao_cua_id) as huy_cua, (select ${goi('g')} from phieu_quy g where g.dao_cua_id = p.id) as huy_boi
      from phieu_quy p where p.id = $1`,
     [id],

@@ -21,6 +21,7 @@ export interface ChuongTrinh {
   nhom: string | null;
   hang_hoa_id: string | null;
   hang: string | null;
+  hang_ma: string | null;
   tien_tu: number;
   sl_tu: string;
   kem_tien_tu: number;

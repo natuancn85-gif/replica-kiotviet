@@ -5,6 +5,7 @@ import { bo, gio, gui, sua, useTai, vnd } from '../api.ts';
 import { svgQr } from '../qr.ts';
 import { Bang, bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { NoiDoiTac } from './Noi.tsx';
 
 interface TrangThaiZalo {
   bat: boolean;
@@ -30,6 +31,7 @@ interface DongTin {
   chung_tu_id: string;
   ma: string;
   khach: string;
+  khach_ma: string;
 }
 const TT_TIN: Record<string, [string, string]> = {
   cho: ['Đang chờ', 'vang'],
@@ -73,7 +75,7 @@ export function Zalo() {
       rong="Chưa có tin nào"
       cot={[
         { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.chung_tu_id} ma={r.ma} /> },
-        { ten: 'Khách', ve: (r) => r.khach },
+        { ten: 'Khách', ve: (r) => <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} />, csv: (r) => r.khach },
         { ten: 'Thời gian', ve: (r) => gio(r.gui_luc ?? r.luc) },
         { ten: 'Kết quả', ve: (r) => the(TT_TIN[r.trang_thai] ?? [r.trang_thai, '']) },
         { ten: 'Lý do', ve: (r) => r.ghi_chu },

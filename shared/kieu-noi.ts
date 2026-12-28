@@ -224,6 +224,10 @@ export interface NoiCuaQuy {
   sua_chua: PhieuNoi | null;
   bang_luong: { ky: string } | null;
   voucher: { ma: string }[];
+  /** Phiếu thu chuyển khoản: đã thấy bao nhiêu tiền về ngân hàng, trống là không theo dõi. */
+  da_ve: number | null;
+  /** Các khoản tiền về đã khớp với phiếu này. */
+  tien_ve: { id: string; luc: string; so_tien: number }[];
   ca: Pick<CaBan, 'id' | 'nguoi' | 'ket_luc' | 'lech'> | null;
   /** Phiếu này hủy phiếu nào, bị phiếu nào hủy. */
   huy_cua: PhieuNoi | null;

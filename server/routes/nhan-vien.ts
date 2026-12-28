@@ -609,7 +609,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     canCham(x);
     const thang = zThang.parse(c.req.query('thang'));
     const nguoi = await x.db.q<{ id: string }>(
-      `select n.id, n.ten, n.hoat_dong from nhan_vien n join nhan_vien_chi_nhanh k on k.nhan_vien_id = n.id and k.chi_nhanh_id = $1
+      `select n.id, n.ma, n.ten, n.hoat_dong from nhan_vien n join nhan_vien_chi_nhanh k on k.nhan_vien_id = n.id and k.chi_nhanh_id = $1
         where n.hoat_dong or exists (select 1 from cham_cong g where g.nhan_vien_id = n.id and g.chi_nhanh_id = $1 and g.ngay >= $2::date and g.ngay < $2::date + interval '1 month') order by n.ten, n.ma`,
       [x.cn, thang],
     );
