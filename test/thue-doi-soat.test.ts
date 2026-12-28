@@ -102,7 +102,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       dong: [{ don_vi_id: b.n.hang.dv, so_luong: 1, don_gia: 1000 }],
       coc: 200,
     });
-    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen', 'POST /api/voucher/phat-hanh']) {
+    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen', 'POST /api/voucher/phat-hanh', 'POST /api/ca/:id/ghi-lech']) {
       const l = await chuanBi(b, d);
       await chu.post(l.url, l.body);
     }
@@ -138,6 +138,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     no_dich_vu: [`update chung_tu set tong = tong + 1 where loai = 'DV'`, `update chung_tu set tong = tong - 1 where loai = 'DV'`],
     chuyen_quy: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'chuyen_quy' and chieu = 'thu'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'chuyen_quy' and chieu = 'thu'`],
     ban_voucher: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'ban_voucher'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'ban_voucher'`],
+    lech_ca: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'lech_ca'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'lech_ca'`],
     diem: [`update doi_tac set diem = diem + 1 where loai = 'khach'`, `update doi_tac set diem = diem - 1 where loai = 'khach'`],
     sl_da_tra: [`update chung_tu_dong d set so_da_tra = d.so_da_tra + 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`, `update chung_tu_dong d set so_da_tra = d.so_da_tra - 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`],
     tien_da_tra: [`update chung_tu_dong d set tien_da_tra = d.tien_da_tra + 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`, `update chung_tu_dong d set tien_da_tra = d.tien_da_tra - 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`],
@@ -169,7 +170,12 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     expect(ca.status).toBe(409); // lệch mà không ghi lý do thì không cho kết
     await chu.post('/api/ca/ket', { tien_dem: 99_000, ly_do: 'Thối nhầm' });
     const r = await chu.get(`/api/doi-soat?tu=${homNay()}&den=${homNay()}`);
-    expect(r.ca).toEqual([expect.objectContaining({ lech: -1000, ly_do: 'Thối nhầm', nguoi: 'chu' })]);
+    // Ca kết trước còn lại từ đầu bài đã ghi phiếu trên sổ quỹ, ca vừa kết thì chưa.
+    const chung = { lech: -1000, ly_do: 'Thối nhầm', nguoi: 'chu' };
+    expect(r.ca).toEqual([
+      expect.objectContaining({ ...chung, phieu_lech: null }),
+      expect.objectContaining({ ...chung, phieu_lech: expect.objectContaining({ ma: expect.any(String) }) }),
+    ]);
   });
   it('2.20 đối chiếu cuối tháng: giá trị tồn, nợ, quỹ bằng đúng số cộng tay từ sổ', async () => {
     const r = await chu.get(`/api/doi-soat?tu=${homNay()}&den=${homNay()}`);

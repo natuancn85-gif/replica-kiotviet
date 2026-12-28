@@ -54,7 +54,7 @@ Phân tích,xem,Khách mua lại lần nữa,web/src/trang/PhanTich.tsx,Khách m
 Phân tích,xem,Khách nợ nhiều,web/src/trang/PhanTich.tsx,Khách nợ nhiều,/phan-tich/khach-hang,
 Sổ quỹ,cot,Người tạo,web/src/trang/SoQuy.tsx,Người tạo,/so-quy,mọi thời gian
 Sổ quỹ,cot,Nhân viên thu chi,web/src/trang/SoQuy.tsx,Nhân viên thu chi,/so-quy,mọi thời gian
-Sổ quỹ,cot,Tên tài khoản,web/src/trang/SoQuy.tsx,Tên tài khoản,/so-quy,mọi thời gian
+Sổ quỹ,cot,Tên tài khoản,web/src/trang/ChiTietQuy.tsx,Tên tài khoản,/so-quy,mọi thời gian
 Sổ quỹ,cot,Số tài khoản,web/src/trang/SoQuy.tsx,Số tài khoản,/so-quy,mọi thời gian
 Sổ quỹ,cot,"Mã người nộp, nhận",web/src/trang/SoQuy.tsx,"Mã người nộp, nhận",/so-quy,mọi thời gian
 Sổ quỹ,cot,Điện thoại,web/src/trang/SoQuy.tsx,Điện thoại,/so-quy,mọi thời gian
@@ -75,22 +75,22 @@ Sổ quỹ,o,Nhân viên thu chi,web/src/trang/FormQuy.tsx,Nhân viên thu,/so-q
 Sổ quỹ,viec,Lưu và in,web/src/trang/FormQuy.tsx,Lưu và in,/so-quy,nút Phiếu thu > gõ Số tiền = 1000 > gõ Nội dung = Thu thử
 Sổ quỹ,o,Chuyển tiền giữa các quỹ,web/src/trang/FormQuy.tsx,Chuyển tiền giữa các quỹ,/so-quy,nút Chuyển quỹ
 Sổ quỹ,cot,Mã phiếu,web/src/trang/SoQuy.tsx,Mã phiếu,/so-quy,mọi thời gian
-Sổ quỹ,cot,Thời gian,web/src/trang/SoQuy.tsx,Thời gian,/so-quy,mọi thời gian
+Sổ quỹ,cot,Thời gian,web/src/trang/ChiTietQuy.tsx,Thời gian,/so-quy,mọi thời gian
 Sổ quỹ,cot,Loại thu chi,web/src/trang/SoQuy.tsx,Loại thu chi,/so-quy,mọi thời gian
-Sổ quỹ,cot,"Người nộp, nhận",web/src/trang/SoQuy.tsx,"Người nộp, nhận",/so-quy,mọi thời gian
-Sổ quỹ,cot,Giá trị,web/src/trang/SoQuy.tsx,Số tiền,/so-quy,mọi thời gian
+Sổ quỹ,cot,"Người nộp, nhận",web/src/trang/ChiTietQuy.tsx,"Người nộp, nhận",/so-quy,mọi thời gian
+Sổ quỹ,cot,Giá trị,web/src/trang/ChiTietQuy.tsx,Số tiền,/so-quy,mọi thời gian
 Sổ quỹ,cot,Nội dung,web/src/trang/SoQuy.tsx,Nội dung,/so-quy,mọi thời gian
 Sổ quỹ,cot,Trạng thái,web/src/trang/SoQuy.tsx,Trạng thái,/so-quy,mọi thời gian
 Sổ quỹ,cot,Đối tượng,web/src/trang/SoQuy.tsx,Đối tượng,/so-quy,mọi thời gian
 Sổ quỹ,cot,Nội dung chuyển khoản,web/src/trang/SoQuy.tsx,Nội dung chuyển khoản,/so-quy,mọi thời gian
 Sổ quỹ,loc,Quỹ tiền,web/src/trang/SoQuy.tsx,Quỹ,/so-quy,mọi thời gian
-Sổ quỹ,loc,Thời gian,web/src/trang/SoQuy.tsx,Thời gian,/so-quy,mọi thời gian
+Sổ quỹ,loc,Thời gian,web/src/ui.tsx,Thời gian,/so-quy,mọi thời gian
 Sổ quỹ,loc,"Phiếu thu, phiếu chi",web/src/trang/SoQuy.tsx,Loại phiếu,/so-quy,mọi thời gian
 Sổ quỹ,loc,Công nợ đối tác,web/src/trang/SoQuy.tsx,Công nợ đối tác,/so-quy,mọi thời gian
-Sổ quỹ,o,Số tiền,web/src/trang/SoQuy.tsx,Số tiền,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Số tiền,web/src/trang/FormQuy.tsx,Số tiền,/so-quy,nút Phiếu thu
 Sổ quỹ,o,Phương thức,web/src/trang/SoQuy.tsx,Phương thức,/so-quy,nút Phiếu thu
 Sổ quỹ,o,Nội dung,web/src/trang/SoQuy.tsx,Nội dung,/so-quy,nút Phiếu thu
-Sổ quỹ,o,Người nộp,web/src/trang/SoQuy.tsx,Người nộp,/so-quy,nút Phiếu thu
+Sổ quỹ,o,Người nộp,web/src/trang/NguoiNop.tsx,Người nộp,/so-quy,nút Phiếu thu
 Sổ quỹ,o,Loại thu,web/src/trang/SoQuy.tsx,Loại thu,/so-quy,nút Phiếu thu
 Sổ quỹ,o,Ghi chú,web/src/trang/SoQuy.tsx,Ghi chú,/so-quy,nút Phiếu thu
 "Tài khoản ngân hàng, ví",o,Phạm vi áp dụng (chi nhánh),web/src/trang/OChung.tsx,Phạm vi áp dụng,/thiet-lap/tai-khoan,nút Thêm tài khoản

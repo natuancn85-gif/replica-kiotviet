@@ -353,6 +353,7 @@ export const GHI: Record<string, (b: Bo) => Promise<Lenh> | Lenh> = {
   'DELETE /api/mau-in/:id': async (b) => ({ url: `/api/mau-in/${(await b.chu.post('/api/mau-in', mauIn())).id}` }),
   'POST /api/ca': async (b) => (await dongCa(b), { url: '/api/ca', body: { tien_dau_ca: 100_000 } }),
   'POST /api/ca/ket': async (b) => (await dongCa(b), await moCa(b), { url: '/api/ca/ket', body: { tien_dem: 100_000, ly_do: 'Đếm lại' } }),
+  'POST /api/ca/:id/ghi-lech': async (b) => ({ url: `/api/ca/${await caLech(b)}/ghi-lech`, body: {} }),
   'POST /api/nguoi-dung': (b) => ({ url: '/api/nguoi-dung', body: nguoiMoi(b) }),
   'PUT /api/nguoi-dung/:id': async (b) => {
     const { mat_khau: _, id, ...x } = await themNguoi(b);
@@ -453,15 +454,27 @@ async function tienDo(b: Bo, boQua = '') {
   await b.m.db.q('insert into khop_tien (tien_ve_id, phieu_id, so_tien) values ($1,$2,1000)', [v!.id, p.id]);
   return v!;
 }
-const dongCa = (b: Bo) => b.m.db.q('delete from ca_lam');
+/** Ca đã ghi tiền lệch vào sổ quỹ thì để lại, vì phiếu trên sổ quỹ còn trỏ tới nó. */
+const dongCa = (b: Bo) => b.m.db.q('delete from ca_lam a where not exists (select 1 from phieu_quy p where p.ca_lech_id = a.id)');
 /** Mở ca sẵn cho mọi người dùng ở chi nhánh này. */
 const moCa = (b: Bo) => b.m.db.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) select $1, id, 100000 from nguoi_dung', [b.cn]);
+/** Ca đã kết, đếm thiếu 1.000 đ, chưa ghi sổ quỹ. */
+const caLech = async (b: Bo) =>
+  (
+    await b.m.db.q<{ id: string }>(
+      `insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca, ket_luc, tien_phai_co, tien_dem, ly_do)
+        select $1, id, 100000, now(), 100000, 99000, 'Thối nhầm' from nguoi_dung where ten_dang_nhap = 'chu' returning id`,
+      [b.cn],
+    )
+  )[0]!.id;
+const datKhach = async (b: Bo) =>
+  (await b.chu.post('/api/dat-hang', { khoa_lap: khoa(), doi_tac_id: b.n.khach, dong: [dong(b, { so_luong: 200_000 })] })).id as string;
 
 /** Đường dẫn xem. */
 export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
-      '/api/an-ninh', '/api/ban-luu/gia', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
+      '/api/an-ninh', '/api/ban-luu/gia', '/api/ban-luu/hang', '/api/ban-luu/khach', '/api/bang-gia', '/api/bao-hanh', '/api/ca', '/api/ca/danh-sach', '/api/ca-truc', '/api/chi-nhanh', '/api/chung-tu',
       '/api/dich-vu', '/api/do-luong', '/api/giao-hang', '/api/giao-hang/nguoi', '/api/hang-hoa', '/api/hang-hoa/tim', '/api/hoa-hong', '/api/khoan-phu', '/api/khuyen-mai', '/api/khuyen-mai/dang-chay',
       '/api/lo', '/api/loai-thu-chi', '/api/mau-in', '/api/mau-luong', '/api/may', '/api/may/xin', '/api/nguoi-dung', '/api/nguoi-dung/ten', '/api/nguoi-nop-nhan', '/api/nhan-hang',
       '/api/nhan-vien', '/api/nhan-vien-thu-chi',
@@ -486,6 +499,7 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/nhan-vien/luong/ky': () => `/api/nhan-vien/luong/ky?thang=${THANG()}`,
   'GET /api/nhan-vien/:id/anh': async (b) =>
     `/api/nhan-vien/${(await b.chu.post('/api/nhan-vien', { ten: `Có ảnh ${so()}`, chi_nhanh_id: b.cn, anh: ANH })).id}/anh`,
+  'GET /api/nhan-vien/:id/bang-luong': (b) => `/api/nhan-vien/${b.n.nv}/bang-luong`,
   'GET /api/hoa-hong/gia': (b) => `/api/hoa-hong/gia?hang=${b.n.hang.id}`,
   'GET /api/doi-tac': () => '/api/doi-tac?loai=khach',
   'GET /api/bang-gia/gia': (b) => `/api/bang-gia/gia?bang=${b.n.bg}&nhom=${b.n.nhom}&so_gia=${b.n.bg}&so_phep=nho&so_voi=nhap_cuoi`,
@@ -498,10 +512,18 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   'GET /api/doi-tac/:id/so-diem': (b) => `/api/doi-tac/${b.n.khach}/so-diem`,
   'GET /api/ban-hang/no-qua-han/:id': (b) => `/api/ban-hang/no-qua-han/${b.n.khach}`,
   'GET /api/doi-tac/:id/so-no': (b) => `/api/doi-tac/${b.n.khach}/so-no`,
+  'GET /api/doi-tac/:id/hang-hoa': (b) => `/api/doi-tac/${b.n.khach}/hang-hoa`,
+  'GET /api/doi-tac/:id/dang-co': (b) => `/api/doi-tac/${b.n.khach}/dang-co`,
+  'GET /api/doi-tac/:id/voucher': (b) => `/api/doi-tac/${b.n.khach}/voucher`,
+  'GET /api/dat-hang/:id/con-thieu': async (b) => `/api/dat-hang/${await datKhach(b)}/con-thieu`,
+  'GET /api/sua-chua/:id': async (b) => `/api/sua-chua/${(await lam.nhan(b)).id}`,
   'GET /api/hang-hoa/:id': (b) => `/api/hang-hoa/${b.n.hang.id}`,
   'GET /api/hang-hoa/:id/anh': async (b) => `/api/hang-hoa/${(await taoHang(b.chu, `Có ảnh ${so()}`, { anh: ANH })).id}/anh`,
   'GET /api/hang-hoa/:id/lo': (b) => `/api/hang-hoa/${b.n.hang.id}/lo`,
   'GET /api/hang-hoa/:id/the-kho': (b) => `/api/hang-hoa/${b.n.hang.id}/the-kho`,
+  'GET /api/hang-hoa/:id/don-cho': (b) => `/api/hang-hoa/${b.n.hang.id}/don-cho`,
+  'GET /api/hang-hoa/:id/dung-o': (b) => `/api/hang-hoa/${b.n.hang.id}/dung-o`,
+  'GET /api/hang-hoa/:id/doi-tac': (b) => `/api/hang-hoa/${b.n.hang.id}/doi-tac?loai=khach`,
   'GET /api/lo/:id/lich-su': async (b) => {
     const h = await taoHang(b.chu, `Theo lô ${so()}`, { theo_doi: 'lo' });
     const so_lo = `L${so()}`;

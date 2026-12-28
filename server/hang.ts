@@ -6,6 +6,12 @@ import { Loi, sai, vuong } from './loi.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
 import { gonSo } from './so-cai.ts';
 
+/** Mã của một hàng đang có trong danh mục, để trang riêng của từng hàng không trả về bảng trống cho mã lạ. */
+export async function coHang(x: NguCanh, id: string) {
+  if (!(await x.db.q('select 1 from hang_hoa where id = $1', [id])).length) throw new Loi(404, 'Không thấy hàng này');
+  return id;
+}
+
 /** Nhóm này và mọi nhóm con, cháu của nó. Dùng trong `cot in ${CAY_NHOM}`, dấu ? là mã nhóm. */
 export const CAY_NHOM =
   '(with recursive cay as (select id from nhom_hang where id = ? union select n.id from nhom_hang n join cay on n.cha_id = cay.id) select id from cay)';

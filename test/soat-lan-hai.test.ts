@@ -174,7 +174,7 @@ describe('chi quá số trong quỹ', () => {
     expect((await keToan.post('/api/so-quy', { ...phieu, cho_quy_am: true })).id).toBe(p.id);
     expect(await con()).toBe(-500_000);
     const tq = `/api/bao-cao/tong-quan?tu=${homNay()}&den=${homNay()}`;
-    expect((await chu.get(tq)).canh_bao.quy_am).toEqual([{ ten: 'Tiền mặt', so: -500_000 }]);
+    expect((await chu.get(tq)).canh_bao.quy_am).toEqual([{ id: expect.any(String), ten: 'Tiền mặt', so: -500_000 }]);
     await m.db.q(`update nguoi_dung set quyen_bot = '{quy.xem}' where ten_dang_nhap = 'quanly'`);
     expect((await (await m.vao('quanly')).get(tq)).canh_bao.quy_am).toEqual([]);
     await m.db.q(`update nguoi_dung set quyen_bot = '{}' where ten_dang_nhap = 'quanly'`);

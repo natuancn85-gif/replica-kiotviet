@@ -6,7 +6,7 @@ import { le3, zTien } from '../chung-tu.ts';
 import { soatXoaHang } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
-import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON, VON } from '../hang.ts';
+import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, coHang, DON_MO, NANG, TON, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -347,12 +347,6 @@ const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const COLO = `(h.theo_doi <> 'khong' and d.la_goc and exists (select 1 from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = ? where o.hang_hoa_id = h.id and lower(o.so_lo) = lower(?)))`;
 
 /** Mã số lạ thì báo không thấy, không trả danh sách rỗng làm người xem tưởng hàng chưa có giao dịch. */
-const coHang = async (x: NguCanh, ma: string | undefined) => {
-  const id = zId.parse(ma);
-  if (!(await x.db.q('select 1 from hang_hoa where id = $1', [id])).length) throw new Loi(404, 'Không thấy hàng này');
-  return id;
-};
-
 /** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. */
 const O_TIM: Record<string, string> = {
   tim_ten: 'h.ten_tim like all (?::text[])',
@@ -639,7 +633,7 @@ export function routeHangHoa(app: Hono<Bien>) {
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.xem');
-    const ts = [x.cn, await coHang(x, c.req.param('id'))];
+    const ts = [x.cn, await coHang(x, zId.parse(c.req.param('id')))];
     const dong = await x.db.q<{ loai: string; gia_gd: number; gia_von: string }>(
       `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac
          from the_kho k left join chung_tu c on c.id = k.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id
@@ -662,7 +656,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       await x.db.q(
         `select l.id, l.so_lo, l.han_dung::text, coalesce(k.so_luong, 0) as ton, l.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han
         from lo_hang l left join ton_lo k on k.lo_id = l.id and k.chi_nhanh_id = $1 where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by l.han_dung nulls last, l.tao_luc, l.id limit 2000`,
-        [x.cn, await coHang(x, c.req.param('id')), !!c.req.query('tat_ca')],
+        [x.cn, await coHang(x, zId.parse(c.req.param('id'))), !!c.req.query('tat_ca')],
       ),
     );
   });

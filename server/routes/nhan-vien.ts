@@ -836,10 +836,11 @@ export function routeNhanVien(app: Hono<Bien>) {
   app.get('/api/nhan-vien/:id/bang-luong', async (c) => {
     const x = c.get('ctx');
     can(x, 'luong.xem');
+    const n = await canNguoi(x.db, x, zId.parse(c.req.param('id')));
     return c.json(
       await x.db.q<LuongCuaNguoi>(
         `select b.id, b.thang::text, b.thuc_nhan, b.tam_ung, ${LUONG_DA_TRA} as da_tra, ${PHIEU_LUONG} as phieu from bang_luong b where b.nhan_vien_id = $1 and b.chi_nhanh_id = $2 order by b.thang desc`,
-        [zId.parse(c.req.param('id')), x.cn],
+        [n.id, x.cn],
       ),
     );
   });

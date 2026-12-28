@@ -5,7 +5,7 @@ import type { DonCho, DonChoCuaHang, DongMuaBan, DonThieu } from '../../shared/k
 import { boDau } from '../../shared/tinh.ts';
 import { dungCuaHang } from '../dang-dung.ts';
 import type { BangChungTu } from '../db.ts';
-import { thieuCuaDon } from '../hang.ts';
+import { coHang, thieuCuaDon } from '../hang.ts';
 import { canXem } from '../ho-so.ts';
 import { dangCo, voucherCuaKhach } from '../lien-quan.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -15,6 +15,11 @@ import { type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const maSo = (c: C) => zId.parse(c.req.param('id'));
+const hangCua = (c: C) => {
+  const x = c.get('ctx');
+  can(x, 'hang.xem');
+  return coHang(x, maSo(c));
+};
 
 /** Khách, nhà cung cấp, bên giao ở chi nhánh đang làm, sau khi hỏi quyền xem danh sách của loại đó. */
 async function doiTac(x: NguCanh, id: string) {
@@ -85,20 +90,12 @@ async function muaBan(c: C, o: { ban: boolean; hang?: string; nguoi?: string }) 
 }
 
 export function routeLienQuan(app: Hono<Bien>) {
-  app.get('/api/hang-hoa/:id/don-cho', async (c) => {
-    const x = c.get('ctx');
-    can(x, 'hang.xem');
-    return c.json(await donCho(x, maSo(c)));
-  });
-  app.get('/api/hang-hoa/:id/dung-o', async (c) => {
-    const x = c.get('ctx');
-    can(x, 'hang.xem');
-    return c.json(await dungCuaHang(x, maSo(c)));
-  });
+  app.get('/api/hang-hoa/:id/don-cho', async (c) => c.json(await donCho(c.get('ctx'), await hangCua(c))));
+  app.get('/api/hang-hoa/:id/dung-o', async (c) => c.json(await dungCuaHang(c.get('ctx'), await hangCua(c))));
   /** Ai đã mua hàng này, hoặc đã nhập hàng này của ai. */
   app.get('/api/hang-hoa/:id/doi-tac', async (c) => {
-    can(c.get('ctx'), 'hang.xem');
-    return c.json(await muaBan(c, { ban: z.enum(['khach', 'ncc']).parse(c.req.query('loai')) === 'khach', hang: maSo(c) }));
+    const hang = await hangCua(c);
+    return c.json(await muaBan(c, { ban: z.enum(['khach', 'ncc']).parse(c.req.query('loai')) === 'khach', hang }));
   });
   /** Khách này đã mua những gì, hoặc nhà cung cấp này đã giao những gì. */
   app.get('/api/doi-tac/:id/hang-hoa', async (c) => {

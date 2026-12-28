@@ -154,6 +154,7 @@ const TRANH: Record<string, Record<string, (b: Bo) => Promise<Canh>>> = {
   },
   'POST /api/doi-tac/:id/diem': { 'cùng sửa một số điểm': (b) => nhuNhau(b, 'POST /api/doi-tac/:id/diem') },
   'POST /api/so-quy/:id/huy': { 'cùng hủy một phiếu': (b) => nhuNhau(b, 'POST /api/so-quy/:id/huy') },
+  'POST /api/ca/:id/ghi-lech': { 'cùng ghi tiền lệch của một ca': (b) => nhuNhau(b, 'POST /api/ca/:id/ghi-lech') },
   'POST /api/nhan-vien/:id/tra-luong': {
     'cùng trả hết lương một người': async (b) => {
       const { url, body } = await chuanBi(b, 'POST /api/nhan-vien/:id/tra-luong');
