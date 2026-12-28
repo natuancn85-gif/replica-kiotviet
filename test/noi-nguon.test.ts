@@ -263,6 +263,8 @@ describe('hóa đơn điện tử phải điều chỉnh', () => {
     const { canh_bao } = await chu.get(`/api/bao-cao/tong-quan?tu=${homNay()}&den=${homNay()}`);
     expect(canh_bao.thue_dieu_chinh).toBeUndefined();
     await chu.put('/api/thiet-lap', { dung_thue: true });
+    // Các bài khác đếm cả danh sách, nên làm nốt việc của hóa đơn này.
+    expect((await ghi(hd.id, chu, { sau_huy: true })).status).toBe(200);
   });
 });
 
@@ -270,6 +272,8 @@ describe('thuế mua vào', () => {
   type Ke = { dong: { ma: string; loai: string; la_huy: boolean; thue_suat: string; so_ngoai: string; ncc: string | null; ma_so_thue: string | null; chua_thue: number; thue: number; tong: number }[]; theo_thue_suat: { thue_suat: string; tong: number; thue: number; chua_thue: number }[]; tong: { tong: number; thue: number; chua_thue: number } }; // biome-ignore format: gọn
   const ke = (tu = homNay(), den = homNay(), n = chu): Promise<Ke> => n.get(`/api/thue/mua-vao?tu=${tu}&den=${den}`);
   const nhap = (o: object) => chu.post('/api/nhap-hang', { khoa_lap: khoa(), cho_quy_am: true, hoan_thanh: true, da_tra: 0, ...o }) as Promise<{ id: string; ma: string }>; // biome-ignore format: gọn
+  /** Phần của riêng bài đang chạy: các bài dùng chung một sổ và chạy theo thứ tự nào cũng được. */
+  const them = (sau: Ke['tong'], truoc: Ke['tong']) => ({ tong: sau.tong - truoc.tong, thue: sau.thue - truoc.thue, chua_thue: sau.chua_thue - truoc.chua_thue }); // biome-ignore format: gọn
   let ncc: string;
   let den: Awaited<ReturnType<typeof taoHang>>;
   beforeAll(async () => {
@@ -278,16 +282,16 @@ describe('thuế mua vào', () => {
   });
 
   test('cộng đúng hàng có thuế suất sau khi chia phần giảm giá, trừ hàng trả nhà cung cấp, phiếu tạm thì chưa tính', async () => {
-    expect((await ke()).tong).toEqual({ tong: 0, thue: 0, chua_thue: 0 });
+    const dau = (await ke()).tong;
     // Vải 110.000 đã gồm thuế 10%, đèn 10.000 không có hóa đơn thuế, giảm cả phiếu 12.000 là 10%: vải còn 99.000, trong đó thuế 9.000.
     const pn = await nhap({ ncc_id: ncc, giam_gia: 12_000, so_ngoai: 'AA/25E 0000123', dong: [{ don_vi_id: vai.dv, so_luong: 10, don_gia: 11_000, thue: '10' }, { don_vi_id: den.dv, so_luong: 5, don_gia: 2_000 }] }); // biome-ignore format: gọn
     const tam = await nhap({ ncc_id: ncc, hoan_thanh: false, dong: [{ don_vi_id: den.dv, so_luong: 1, don_gia: 500_000, thue: '8' }] });
     const k1 = await ke();
-    expect(k1.tong).toEqual({ tong: 99_000, thue: 9_000, chua_thue: 90_000 });
-    expect(k1.dong).toEqual([expect.objectContaining({ ma: pn.ma, thue_suat: '10', so_ngoai: 'AA/25E 0000123', ncc: 'Đại lý có hóa đơn', ma_so_thue: '0101234567', tong: 99_000, la_huy: false })]); // biome-ignore format: gọn
+    expect(them(k1.tong, dau)).toEqual({ tong: 99_000, thue: 9_000, chua_thue: 90_000 });
+    expect(k1.dong.filter((d) => [pn.ma, tam.ma].includes(d.ma))).toEqual([expect.objectContaining({ ma: pn.ma, thue_suat: '10', so_ngoai: 'AA/25E 0000123', ncc: 'Đại lý có hóa đơn', ma_so_thue: '0101234567', tong: 99_000, la_huy: false })]); // biome-ignore format: gọn
     const tn = await chu.post('/api/tra-nhap', { khoa_lap: khoa(), phieu_nhap_id: pn.id, dong: [{ dong_goc_id: await goc(pn.id), so_luong: 5 }] });
     const k2 = await ke();
-    expect(k2.tong).toEqual({ tong: 49_500, thue: 4_500, chua_thue: 45_000 });
+    expect(them(k2.tong, dau)).toEqual({ tong: 49_500, thue: 4_500, chua_thue: 45_000 });
     expect(k2.dong.find((d) => d.ma === tn.ma)).toMatchObject({ loai: 'TN', tong: -49_500, thue: -4_500 });
     // Thuế trên từng phiếu bằng đúng số ở bảng kê.
     const [cPn, cTn] = await Promise.all([chu.get(`/api/chung-tu/${pn.id}`), chu.get(`/api/chung-tu/${tn.id}`)]);
@@ -298,18 +302,19 @@ describe('thuế mua vào', () => {
   });
 
   test('phiếu nhập tháng trước bị hủy hôm nay: tháng trước giữ nguyên, hôm nay trừ lại; chi nhánh khác không thấy; không xem được giá nhập thì không mở được', async () => {
-    const truoc = (await ke()).tong;
-    const pn = await nhap({ ncc_id: ncc, dong: [{ don_vi_id: den.dv, so_luong: 1, don_gia: 108_000, thue: '8' }, { don_vi_id: vai.dv, so_luong: 1, don_gia: 20_000, thue: 'KCT' }] }); // biome-ignore format: gọn
-    expect((await ke()).theo_thue_suat.map((r) => [r.thue_suat, r.thue])).toEqual([['10', 4_500], ['8', 8_000], ['KCT', 0]]); // biome-ignore format: gọn
+    const k0 = await ke();
+    const truoc = k0.tong;
+    const pn = await nhap({ ncc_id: ncc, dong: [{ don_vi_id: den.dv, so_luong: 1, don_gia: 108_000, thue: '8' }, { don_vi_id: vai.dv, so_luong: 1, don_gia: 20_000, thue: 'KCT' }, { don_vi_id: vai.dv, so_luong: 1, don_gia: 11_000, thue: '10' }] }); // biome-ignore format: gọn
+    const san = new Map(k0.theo_thue_suat.map((r) => [r.thue_suat, r.thue]));
+    expect((await ke()).theo_thue_suat.map((r) => [r.thue_suat, r.thue - (san.get(r.thue_suat) ?? 0)])).toEqual([['10', 1_000], ['8', 8_000], ['KCT', 0]]); // biome-ignore format: gọn
     await luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - interval '40 days' where id = $1`, [pn.id]);
     const cu = new Date(Date.now() + 7 * 3600_000 - 40 * 86_400_000).toISOString().slice(0, 10);
     expect((await ke()).tong).toEqual(truoc);
     await chu.post(`/api/chung-tu/${pn.id}/huy`, HUY);
-    expect((await ke(cu, cu)).tong).toEqual({ tong: 128_000, thue: 8_000, chua_thue: 120_000 });
+    expect((await ke(cu, cu)).tong).toEqual({ tong: 139_000, thue: 9_000, chua_thue: 130_000 });
     const nay = await ke();
-    expect(nay.tong).toEqual({ tong: truoc.tong - 128_000, thue: truoc.thue - 8_000, chua_thue: truoc.chua_thue - 120_000 });
-    expect(nay.dong.filter((d) => d.ma === pn.ma).map((d) => [d.thue_suat, d.la_huy, d.tong])).toEqual([['8', true, -108_000], ['KCT', true, -20_000]]); // biome-ignore format: gọn
-    await m.db.q(`insert into nguoi_dung_chi_nhanh select id, $1 from nguoi_dung where ten_dang_nhap = 'chu'`, [m.b]);
+    expect(them(nay.tong, truoc)).toEqual({ tong: -139_000, thue: -9_000, chua_thue: -130_000 });
+    expect(nay.dong.filter((d) => d.ma === pn.ma).map((d) => [d.thue_suat, d.la_huy, d.tong])).toEqual([['10', true, -11_000], ['8', true, -108_000], ['KCT', true, -20_000]]); // biome-ignore format: gọn
     expect((await ke(cu, homNay(), await m.vao('chu', m.b))).dong).toEqual([]);
     for (const ten of ['thungan', 'thukho'])
       expect((await (await m.vao(ten)).thu('GET', `/api/thue/mua-vao?tu=${cu}&den=${cu}`)).status, ten).toBe(403);

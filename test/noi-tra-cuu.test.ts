@@ -197,6 +197,9 @@ describe('số và danh sách mở từ nó', () => {
       await m.db.q('alter table so_no enable trigger user');
     };
     const dv = (await chu.get(`/api/hang-hoa/${ID.hang}`)).don_vi_id;
+    const xem = async () => (await chu.get(`/api/phan-tich/khach-hang?tu=${homNay()}&den=${homNay()}`)).no;
+    // Bài khác trong tệp có thể đã để lại khách nợ, nên chỉ đếm phần thêm vào.
+    const truoc = (await xem()).tuoi as { so: number }[];
     for (const [i, ngay] of [0, 30, 31, 90, 91, 120, 121, 400].entries()) {
       const { id } = await chu.post('/api/doi-tac', { loai: 'khach', ten: `Nợ ${ngay} ngày` });
       await chu.post('/api/ban-hang', {
@@ -207,8 +210,8 @@ describe('số và danh sách mở từ nó', () => {
       });
       await lui(id, ngay);
     }
-    const { no } = await chu.get(`/api/phan-tich/khach-hang?tu=${homNay()}&den=${homNay()}`);
-    expect(no.tuoi.map((t: { so: number }) => t.so)).toEqual([2, 2, 2, 2]);
+    const no = await xem();
+    expect(no.tuoi.map((t: { so: number }, i: number) => t.so - truoc[i]!.so)).toEqual([2, 2, 2, 2]);
     let cong = 0;
     for (const t of no.tuoi) {
       const ds = await chu.get(`/api/doi-tac?loai=khach&no=co&ngay_no_tu=${t.tu || ''}&ngay_no_den=${t.den ?? ''}`);

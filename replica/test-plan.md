@@ -24,7 +24,7 @@ Chạy: `npm test` (máy chủ), `npm run e2e` (trình duyệt). Mọi bài trì
 | Số liệu | sau mỗi bài: tồn = thẻ kho, nợ = sổ nợ, quỹ = phiếu, cọc và điểm khớp sổ | `test/giup.ts`, kiểm sau từng bài |
 | T046, T051 đến T072 | combo, lô, serial, đổi hàng, giao hàng, bảo hành, điểm, QR, lương | `test/day-du.test.ts`, `e2e/day-du.spec.ts` |
 | Liên kết | đứng ở đầu nào cũng mở được đầu kia, số ở hai nơi bằng nhau, xóa không để lại chỗ trỏ vào khoảng trống, phiếu mới giữ đủ thứ của phiếu nó thay | `test/lien-ket.test.ts`, `test/noi-*.test.ts`, `e2e/noi*.spec.ts` |
-| Số trong báo cáo | bấm vào số nào thì danh sách mở ra cộng lại đúng số đó, ở mọi báo cáo và trang Phân tích | `test/noi-so-lieu.test.ts`, `e2e/so-bam.spec.ts` |
+| Số trong báo cáo | bấm vào số nào thì danh sách mở ra cộng lại đúng số đó, ở mọi báo cáo và trang Phân tích | `test/noi-so-lieu.test.ts`, `e2e/xem-con-so.spec.ts` |
 | Con số ngoài báo cáo | phiếu tiền mặt nằm trong ca nào, doanh thu trên phiếu lương, khách đồng ý nhận tin Zalo, hóa đơn thuế còn phải điều chỉnh: số nhắc bằng đúng danh sách mở ra; thuế trên phiếu nhập bằng đúng bảng kê mua vào; tiền sửa chữa, mua dịch vụ còn ngoài bảng kê bằng đúng hai khoản ở kết quả kinh doanh | `test/noi-nguon.test.ts`, `e2e/noi-nguon.spec.ts` |
 | Màn hình | 54 trang ở 390 và 1440 px không tràn ngang, không lỗi | e2e T025 |
 | Dễ dùng | quét axe-core WCAG A và AA trên 53 trạng thái màn hình | 0 lỗi, chạy tay 22/12 |
