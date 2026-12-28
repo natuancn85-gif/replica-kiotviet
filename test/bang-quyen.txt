@@ -110,6 +110,7 @@ GET /api/nhom-hang: chu quan_ly thu_ngan ke_toan kho
 GET /api/nhom-khach: chu quan_ly thu_ngan ke_toan kho
 GET /api/nhom-ncc: chu quan_ly ke_toan kho
 GET /api/phan-tich/hang-hoa: chu quan_ly ke_toan
+GET /api/phan-tich/khach-da-mua: chu quan_ly ke_toan
 GET /api/phan-tich/khach-hang: chu quan_ly ke_toan
 GET /api/phan-tich/kinh-doanh: chu quan_ly ke_toan
 GET /api/phien-ban: chu quan_ly thu_ngan ke_toan kho

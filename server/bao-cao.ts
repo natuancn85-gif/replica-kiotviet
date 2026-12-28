@@ -245,10 +245,31 @@ export function locBan(l: BoGom, b: LocBaoCao, tim: { hang: string[]; doiTac: st
 
 // ---------------------------------------------------------------- kết quả kinh doanh
 
+const ky = (cot: string) => `${cot} >= ${dauNgay(2)} and ${cot} < ${hetNgay(3)}`;
+/** Tiền thu của một phiếu quỹ. Phiếu đảo ghi ngược chiều, nên trừ vào đúng phía của phiếu gốc. */
+const THU = `case when p.chieu='thu' and p.dao_cua_id is null then p.so_tien when p.chieu='chi' and p.dao_cua_id is not null then -p.so_tien end`;
+
+/** Tiền sửa chữa: phần đã thu và phần khách lấy máy mà còn nợ. Phần nợ tính vào kỳ trả máy, vì lúc thu nợ về sau chỉ là đòi lại số này. */
+export async function tienSua(t: Tx, cn: string, tu: string, den: string) {
+  const [r] = await t.q<{ n: number }>(
+    `select ((select coalesce(sum(${THU}),0) from phieu_quy p where p.chi_nhanh_id = $1 and p.hach_toan and p.loai = 'sua_chua' and ${ky('p.thoi_gian')})
+        + (select coalesce(sum(s.so_tien),0) from so_no s join doi_tac d on d.id = s.doi_tac_id where d.chi_nhanh_id = $1 and s.loai = 'sua_chua' and ${ky('s.thoi_gian')}))::bigint as n`,
+    [cn, tu, den],
+  );
+  return r!.n;
+}
+/** Tiền mua dịch vụ có tính vào chi phí. */
+export async function tienDichVu(t: Tx, cn: string, tu: string, den: string) {
+  const [r] = await t.q<{ n: number }>(
+    `select coalesce(sum(v.tien),0)::bigint as n from ${CHI_PHI_DV} v where v.chi_nhanh_id = $1 and ${ky('v.luc')}`,
+    [cn, tu, den],
+  );
+  return r!.n;
+}
+
 /** Kết quả kinh doanh của chi nhánh đang làm, tính cả hai ngày đầu cuối. */
 export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string): Promise<SoTaiChinh> {
   const ts = [cn, tu, den];
-  const ky = (cot: string) => `${cot} >= ${dauNgay(2)} and ${cot} < ${hetNgay(3)}`;
   const mot = async <T>(sql: string) => (await t.q<T>(sql, ts))[0]!;
   const b = themLai(await mot<SoBan>(`select ${soBan(hetNgay(3))} from v_ban_hang v where v.chi_nhanh_id = $1 and ${ky('v.luc')}`));
   const phi = await mot<{ n: number }>(
@@ -262,19 +283,10 @@ export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string
   const chenh = await mot<{ n: string }>(
     `select -coalesce(sum(k.dieu_chinh), 0) as n from the_kho k where k.chi_nhanh_id = $1 and ${ky('k.thoi_gian')}`,
   );
-  // Phiếu đảo ghi ngược chiều, nên trừ vào đúng phía của phiếu gốc.
-  const THU = `case when p.chieu='thu' and p.dao_cua_id is null then p.so_tien when p.chieu='chi' and p.dao_cua_id is not null then -p.so_tien end`;
-  const q = await mot<{ thu: number; sua: number; chi: number }>(
-    `select coalesce(sum(${THU}) filter (where p.loai <> 'sua_chua'),0)::bigint as thu, coalesce(sum(${THU}) filter (where p.loai = 'sua_chua'),0)::bigint as sua,
+  const q = await mot<{ thu: number; chi: number }>(
+    `select coalesce(sum(${THU}) filter (where p.loai <> 'sua_chua'),0)::bigint as thu,
         coalesce(sum(case when p.chieu='chi' and p.dao_cua_id is null then p.so_tien when p.chieu='thu' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as chi
       from phieu_quy p where p.chi_nhanh_id = $1 and p.hach_toan and ${ky('p.thoi_gian')}`,
-  );
-  // Khách lấy máy mà ghi nợ tiền sửa: tính vào kỳ trả máy, vì lúc thu nợ về sau chỉ là đòi lại số này.
-  const suaNo = await mot<{ n: number }>(
-    `select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id where d.chi_nhanh_id = $1 and s.loai = 'sua_chua' and ${ky('s.thoi_gian')}`,
-  );
-  const dv = await mot<{ n: number }>(
-    `select coalesce(sum(v.tien),0)::bigint as n from ${CHI_PHI_DV} v where v.chi_nhanh_id = $1 and ${ky('v.luc')}`,
   );
   const ck = await mot<{ cho_khach: number; duoc_huong: number }>(
     `select coalesce(-sum(s.so_tien) filter (where d.loai='khach'),0)::bigint as cho_khach, coalesce(-sum(s.so_tien) filter (where d.loai='ncc'),0)::bigint as duoc_huong
@@ -296,8 +308,8 @@ export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string
     chiet_khau_cho_khach: ck.cho_khach,
     phi_giao: phi.n,
     chi_phi: q.chi,
-    mua_dich_vu: dv.n,
-    tien_sua: q.sua + suaNo.n,
+    mua_dich_vu: await tienDichVu(t, cn, tu, den),
+    tien_sua: await tienSua(t, cn, tu, den),
     thu_khac: q.thu,
     chiet_khau_duoc_huong: ck.duoc_huong,
   };

@@ -98,6 +98,8 @@ function routeCuoiNgay(app: Hono<Bien>) {
     const dau = loai === 'DH' ? `(c.trang_thai <> 'huy')::int` : phanKy(TU, DEN);
     // Mở từ một con số thì bỏ phiếu vừa lập vừa hủy trong kỳ, vì nó không góp gì vào số đó.
     if (c.req.query('co_tinh') === '1') l.them(`${dau} <> 0`);
+    // Trang Phân tích khách chỉ kể phiếu lập trong kỳ mà tới nay còn hiệu lực.
+    if (c.req.query('con_hieu_luc') === '1') l.them(`c.trang_thai = 'hoan_thanh' and ${ky('c.thoi_gian')}`);
     const W = `left join chung_tu w on w.id = case c.loai when 'TH' then c.goc_id else c.id end`;
     const cong = `count(*)::int as tong_so, coalesce(sum(greatest(z.dau, 0)),0)::int as so_phieu, coalesce(sum(greatest(z.dau, 0)) filter (where c.giam_gia > 0),0)::int as so_giam,
         ${['tien_hang', 'giam_gia', 'phu_phi', 'thu_khac_hoan', 'tong', 'da_tra'].map((k) => `coalesce(sum(z.dau * c.${k}),0)::bigint as ${k}`).join(', ')},

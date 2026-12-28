@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { CaBan } from '../../../shared/kieu-noi.ts';
 import { gio, KY, kyTuDuong, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { bao, ChonKy, type Cot, Cuon, Hop, LamMoiCtx, O, Tab, Tich, taiBang, the, useCo, useLenh } from '../ui.tsx';
+import { MoPhieuKy, MoTienSua } from './bao-cao/nguon.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotCa } from './KetCa.tsx';
@@ -47,6 +48,8 @@ interface SoBangKe<T> {
   con_nua: boolean;
   theo_thue_suat: (TienThue & { thue_suat: string })[];
   tong: TienThue;
+  /** Tiền sửa chữa, hoặc tiền mua dịch vụ, của kỳ: phiếu không ghi thuế suất nên không có dòng nào trong bảng. */
+  ngoai: number;
 }
 interface DongDieuChinh extends PhieuGhiSo {
   loai: string;
@@ -196,13 +199,16 @@ function BangKe<T extends DongThue>({
   cot,
   file,
   chu,
+  ngoai,
 }: {
   /** Chưa chọn đủ ngày thì không có gì để hiện. */
   t: ReturnType<typeof useTai<SoBangKe<T>>> | null;
   chonKy: ReactNode;
   cot: Cot<T>[];
   file: string;
-  chu: { tong: string; tung: string; rong: string; loai: string };
+  chu: { tong: string; tung: string; rong: string; loai: string; ngoai: string };
+  /** Bấm vào số tiền chưa có trong bảng thì thấy các phiếu của nó. */
+  ngoai: (so: string) => ReactNode;
 }) {
   const co = useCo();
   const data = t?.data;
@@ -231,6 +237,11 @@ function BangKe<T extends DongThue>({
           ]}
           cot={[{ ten: 'Thuế suất', ve: (r) => (r.khoa === 'tong' ? <b>{r.ten}</b> : r.ten) }, ...COT_TIEN]}
         />
+        {!!data?.ngoai && (
+          <p className="mo">
+            Bảng này chưa có {ngoai(vnd(data.ngoai))} đ {chu.ngoai} không ghi thuế suất. Khoản nào có hóa đơn thuế thì phải kê thêm bằng tay.
+          </p>
+        )}
       </section>
       <section className={lop}>
         <h2>{chu.tung}</h2>
@@ -268,12 +279,14 @@ const CHU_MUA = {
   tung: 'Từng phiếu nhập, phiếu trả',
   rong: 'Kỳ này chưa có phiếu nhập nào ghi thuế suất',
   loai: 'phiếu',
+  ngoai: 'mua dịch vụ trong kỳ, vì phiếu mua dịch vụ',
 };
 const CHU_BAN = {
   tong: 'Tổng, bằng doanh thu trong báo cáo bán hàng',
   tung: 'Từng hóa đơn',
   rong: 'Chưa có hóa đơn nào trong kỳ này',
   loai: 'hóa đơn',
+  ngoai: 'tiền sửa chữa trong kỳ, vì phiếu sửa',
 };
 
 export function BaoCaoThue() {
@@ -283,7 +296,8 @@ export function BaoCaoThue() {
   const xemMua = co('gia_von.xem', 'nhap.tao');
   const [mua, datMua] = useState(xemMua && ts.get('xem') === 'mua');
   const du = !!(ky[0] && ky[1]);
-  const loc = thamSo({ tu: ky[0], den: ky[1] });
+  const kyLoc = { tu: ky[0], den: ky[1] };
+  const loc = thamSo(kyLoc);
   const banRa = useTai<SoBangKe<DongKe>>(du && !mua ? `/api/thue/bang-ke?${loc}` : null);
   const muaVao = useTai<SoBangKe<DongMua>>(du && mua ? `/api/thue/mua-vao?${loc}` : null);
   // Bấm ở Tổng quan sang thì chỉ hiện phần còn phải làm, và đặt lên đầu.
@@ -359,10 +373,24 @@ export function BaoCaoThue() {
             Chỉ có hàng ghi thuế suất trên phiếu nhập. Muốn ghi thì lúc lập phiếu nhập mở Thông tin thêm, đánh dấu Ghi thuế GTGT của nhà cung cấp trên
             từng dòng.
           </p>
-          <BangKe t={du ? muaVao : null} chonKy={chonKy} cot={COT_MUA} file="bang-ke-thue-mua-vao" chu={CHU_MUA} />
+          <BangKe
+            t={du ? muaVao : null}
+            chonKy={chonKy}
+            cot={COT_MUA}
+            file="bang-ke-thue-mua-vao"
+            chu={CHU_MUA}
+            ngoai={(so) => <MoPhieuKy loai="DV" chu={so} co loc={kyLoc} />}
+          />
         </>
       ) : (
-        <BangKe t={du ? banRa : null} chonKy={chonKy} cot={cotBan} file="bang-ke-thue-ban-ra" chu={CHU_BAN} />
+        <BangKe
+          t={du ? banRa : null}
+          chonKy={chonKy}
+          cot={cotBan}
+          file="bang-ke-thue-ban-ra"
+          chu={CHU_BAN}
+          ngoai={(so) => <MoTienSua chu={so} co loc={kyLoc} />}
+        />
       )}
       {!tuNhac && !mua && dieuChinh}
       {ghi && <GhiSo d={ghi} dong={() => datGhi(null)} xong={() => (datGhi(null), banRa.lai(), dc.lai())} />}

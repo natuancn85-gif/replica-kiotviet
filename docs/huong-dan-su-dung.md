@@ -28,7 +28,7 @@ Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **L�
 
 ## Từ một chỗ mở sang chỗ liên quan
 
-Chữ màu xanh trên màn hình là chỗ bấm được: mã phiếu, tên khách, tên hàng, tên người, số máy, các con số ở **Tổng quan** và trong báo cáo.
+Chữ màu xanh có gạch chân trên màn hình là chỗ bấm được: mã phiếu, tên khách, tên hàng, tên người, số máy, các con số ở **Tổng quan**, trang **Phân tích** và trong báo cáo.
 
 - **Muốn biết mọi thứ về một khách:** mở **Khách hàng, Danh sách khách**, bấm vào tên khách. Các thẻ ở trên cùng là hóa đơn, đơn đặt, hàng đã mua, công nợ, phiếu thu chi, giao hàng, sửa chữa, voucher. Nhà cung cấp, bên giao, nhân viên cũng xem như vậy.
 - **Muốn biết một món hàng đang ở đâu:** mở **Hàng hóa, Danh sách hàng**, bấm vào món đó. Thẻ **Đơn đang chờ** cho biết ai đang đặt, thẻ **Khách đã mua** cho biết đã bán cho ai, thẻ **Dùng ở đâu** cho biết món đó đang nằm trong combo, khuyến mại nào.
@@ -252,5 +252,7 @@ Nối xong, bảng ở đầu mục cho biết từng hóa đơn đã nhắn ch�
 Phần thuế trong app là bảng kê để kế toán dùng. App **chưa** tự phát hành hóa đơn điện tử.
 
 **Thuế mua vào:** lúc lập phiếu nhập, gõ **Số hóa đơn của nhà cung cấp**, mở **Thông tin thêm**, đánh dấu **Ghi thuế GTGT của nhà cung cấp trên từng dòng** rồi chọn thuế suất cho từng món. Cuối kỳ mở **Báo cáo, Thuế**, bấm **Mua vào** là thấy tổng tiền thuế và từng phiếu nhập. Hàng mua không có hóa đơn thuế thì để trống thuế suất, app không tính vào đây.
+
+**Tiền sửa chữa, tiền mua dịch vụ:** hai loại phiếu này không có ô thuế suất nên không nằm trong bảng kê. Trong kỳ có khoản như vậy thì dưới bảng tổng có câu **Bảng này chưa có** kèm số tiền. Bấm vào số tiền để xem từng phiếu, khoản nào có hóa đơn thuế thì đưa kế toán kê thêm.
 
 **Hóa đơn thuế đã phát hành mà khách trả hàng, hoặc hóa đơn bị sửa, bị hủy:** Tổng quan có dòng **Hóa đơn thuế phải điều chỉnh, chưa ghi số**. Bấm vào dòng đó, lập hóa đơn điều chỉnh hoặc thay thế trên phần mềm hóa đơn điện tử, rồi bấm **Ghi số** và chép ba ô vào. Hóa đơn đã sửa thì app chỉ sẵn hóa đơn thay cho nó. Ghi đủ thì dòng nhắc tự mất.

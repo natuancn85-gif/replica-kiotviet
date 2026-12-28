@@ -39,6 +39,7 @@ beforeAll(async () => {
     ID[k] = (await chu.post('/api/doi-tac', { loai, ten })).id;
   };
   await nguoi('an', 'khach', 'Chị An');
+  await m.db.q(`update doi_tac set gioi_tinh = 'nu', ngay_sinh = '1990-05-01', khu_vuc = 'Cần Thơ' where id = $1`, [ID.an]);
   await nguoi('binh', 'khach', 'Anh Bình');
   await nguoi('ncc', 'ncc', 'Vựa gạo');
   await nguoi('xe', 'giao_hang', 'Xe ôm Tám');
@@ -63,6 +64,7 @@ beforeAll(async () => {
   // Kỳ trước: mỗi loại một phiếu để nguyên, một phiếu sẽ hủy ở kỳ này.
   await ban('hdCu', gao, 3, 50_000, { khach_id: ID.an });
   await ban('hdCuHuy', gao, 2, 50_000, { khach_id: ID.binh, thanh_toan: tm(40_000) });
+  await ban('hdLeCuHuy', gao, 1, 50_000, { thanh_toan: tm(50_000) });
   await kho('pnCuHuy', '/api/nhap-hang', { ncc_id: ID.ncc, da_tra: 0, chi_phi: 100, dong: dong(gao, 7, 31_000) });
   await kho('xhCuHuy', '/api/xuat-huy', { ly_do: 'Ướt', dong: dong(gao, 3) });
   await kho('xnCuHuy', '/api/xuat-huy', { ly_do: 'Nấu thử', loai_xuat: 'noi_bo', dong: dong(gao, 1) });
@@ -71,7 +73,7 @@ beforeAll(async () => {
   for (const b of ['the_kho', 'so_no', 'phieu_quy']) await luiNgay(m.db, `update ${b} set thoi_gian = thoi_gian - interval '40 days'`, []);
 
   // Kỳ này: hủy các phiếu kỳ trước, rồi mỗi loại phiếu một tờ, thêm một hóa đơn vừa bán vừa hủy.
-  for (const k of ['hdCuHuy', 'pnCuHuy', 'xhCuHuy', 'xnCuHuy', 'dvCuHuy']) await chu.post(`/api/chung-tu/${ID[k]}/huy`, HUY);
+  for (const k of ['hdCuHuy', 'hdLeCuHuy', 'pnCuHuy', 'xhCuHuy', 'xnCuHuy', 'dvCuHuy']) await chu.post(`/api/chung-tu/${ID[k]}/huy`, HUY);
   await ban('hd1', gao, 4, 50_000, { khach_id: ID.an, giam_gia: 3_333, thanh_toan: tm(50_000), kenh: 'Zalo' });
   await ban('hd2', gao, 1, 48_000, { thanh_toan: tm(48_000) });
   await ban('hd3', gao, 2, 50_000, { khach_id: ID.binh, giao: { nguoi_nhan: 'Anh Bình', sdt: '0900000001', dia_chi: 'Ngõ 1', doi_tac_id: ID.xe, phi: 15_000 } }); // biome-ignore format: gọn
@@ -79,6 +81,7 @@ beforeAll(async () => {
   await ban('hdHuy', gao, 9, 50_000, { khach_id: ID.an });
   await chu.post(`/api/chung-tu/${ID.hdHuy}/huy`, HUY);
   await kho('th', '/api/tra-hang', { hoa_don_id: ID.hd1, phi_tra: 500, dong: [{ dong_goc_id: await goc(ID.hd1!), so_luong: 1 }] });
+  await kho('thLe', '/api/tra-hang', { hoa_don_id: ID.hd2, dong: [{ dong_goc_id: await goc(ID.hd2!), so_luong: 0.5 }] });
   // Bán 5 lúc kho chưa có, nhập bù với giá lẻ: sổ kho ghi thêm phần chênh.
   await ban('hdAm', muoi, 5, 9_000, { thanh_toan: tm(45_000) });
   await kho('pn', '/api/nhap-hang', { ncc_id: ID.ncc, da_tra: 10_000, chi_phi: 1_000, dong: dong(muoi, 7, 4_100) });
@@ -139,6 +142,9 @@ describe.each(Object.entries(KY))('%s', (_, ky) => {
         ['doanh_thu', 'xuat_huy', 'xuat_noi_bo', 'lech_kiem_kho', 'chenh_gia_von', 'mua_dich_vu', 'phi_giao', 'chiet_khau_cho_khach', 'chiet_khau_duoc_huong', 'tien_sua', 'thu_khac', 'chi_phi'].map((o) => [o, k[o]]),
       ),
     ); // biome-ignore format: gọn
+    // Phiếu sửa, phiếu mua dịch vụ không ghi thuế suất nên không có trong bảng kê thuế. Số chưa có mà trang Thuế nói ra phải đúng bằng hai khoản trên.
+    const [ra, vao] = await Promise.all([chu.get(`/api/thue/bang-ke?${ky}`), chu.get(`/api/thue/mua-vao?${ky}`)]);
+    expect([ra.ngoai, vao.ngoai, ra.tong.tong]).toEqual([k.tien_sua, k.mua_dich_vu, k.doanh_thu]);
   });
 
   test('báo cáo bán hàng: số hóa đơn, tiền bán, tiền trả của từng dòng bằng đúng các phiếu mở ra', async () => {
@@ -213,6 +219,41 @@ describe.each(Object.entries(KY))('%s', (_, ky) => {
     }
     expect(dem).toBeGreaterThan(3);
   });
+
+  test('phân tích khách: khách mới, khách cũ, từng độ tuổi, giới tính, tỉnh mở ra đúng những khách đó; lượt khách lẻ ra đúng những phiếu đó', async () => {
+    const k = await chu.get(`/api/phan-tich/khach-hang?${ky}`);
+    const id = (ds: Dong[]) => ds.map((d) => d.id as string).sort();
+    const moCua = async (nhom: string, { so: dem, tien, ten = '' }: { so: number; tien: number; ten?: string }) => {
+      const { dong, tong_so, tong }: TraVe = await chu.get(`/api/phan-tich/khach-da-mua?${ky}&co=5000&nhom=${nhom}&ten=${encodeURIComponent(ten)}`);
+      expect([nhom, ten, dong.length, congDong(dong, 'mua')]).toEqual([nhom, ten, dem, tien]);
+      expect([tong_so, tong]).toEqual([dem, { so: dem, lan: congDong(dong, 'lan'), mua: tien }]);
+      // Danh sách chỉ có tên và số mua, không kèm số điện thoại hay ngày sinh.
+      for (const d of dong) expect(Object.keys(d).sort()).toEqual(['cuoi', 'id', 'lan', 'ma', 'mua', 'ten']);
+      return id(dong);
+    };
+    const ca = id(k.khach);
+    expect([...(await moCua('moi', k.moi)), ...(await moCua('cu', k.cu))].sort()).toEqual(ca);
+    for (const nhom of ['tuoi', 'gioi_tinh', 'tinh_thanh']) {
+      const ra: string[] = [];
+      for (const o of k[nhom]) ra.push(...(await moCua(nhom, o)));
+      expect(ra.sort()).toEqual(ca);
+    }
+    const nhieu = k.khach.filter((d: Dong) => d.lan > 1);
+    expect(await moCua('quay_lai', { so: nhieu.length, tien: congDong(nhieu, 'mua') })).toEqual(id(nhieu));
+    const le = (loai: string) => lay(`phieu-ban?${ky}&loai=${loai}&khach=le&co_tinh=1&con_hieu_luc=1`);
+    const [hd, th] = [(await le('HD')).dong, (await le('TH')).dong];
+    expect({ so: hd.length, tien: congDong(hd, 'tong') - congDong(th, 'tong') }).toEqual(k.le);
+  });
+});
+
+test('chỉ người được xem thông tin riêng của khách mới mở được danh sách theo tuổi, giới tính, tỉnh thành', async () => {
+  const mo = (nhom: string) => ketoan.thu('GET', `/api/phan-tich/khach-da-mua?${KY['kỳ này']}&nhom=${nhom}&ten=${encodeURIComponent('Nữ')}`);
+  expect((await mo('gioi_tinh')).body.dong.map((d: Dong) => d.ten)).toEqual(['Chị An']);
+  const bot = (quyen: string) => m.db.q(`update nguoi_dung set quyen_bot = $1 where ten_dang_nhap = 'ketoan'`, [quyen]);
+  await bot('{khach.sua,du_lieu.xuat}');
+  const sau = await Promise.all(['tuoi', 'gioi_tinh', 'tinh_thanh', 'moi', 'cu', 'quay_lai', 'khac'].map(mo));
+  await bot('{}');
+  expect(sau.map((r) => r.status)).toEqual([403, 403, 403, 200, 200, 200, 400]);
 });
 
 test('danh sách mở từ một con số không kể phiếu vừa lập vừa hủy trong kỳ; mở danh sách thường thì vẫn thấy', async () => {

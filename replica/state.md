@@ -91,7 +91,8 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D74 ASSUMED: mã nằm trong câu ghi chú, lịch sử, câu app báo thì bấm được khi người xem mở được mã đó; câu báo có mã để lâu 8 giây cho kịp bấm. Tên chi nhánh, tên ca trong lịch, mã vận đơn, chức danh, và tên hàng đứng cạnh mã đã bấm được thì để chữ thường
 - D75 ASSUMED: hóa đơn điện tử đã phát hành mà hóa đơn bị sửa thì coi là xong khi hóa đơn thay cho nó có số; bị hủy hẳn, hoặc phiếu trả đã có số bị hủy, thì xong khi ghi số của hóa đơn điều chỉnh lập sau khi hủy (`huy_so`). Số cũ không bao giờ bị ghi đè. Con số nhắc ở Tổng quan và danh sách ở trang thuế dùng chung một điều kiện trong `server/canh-bao.ts`
 - D76 ASSUMED: phiếu tiền mặt thuộc ca nào là theo đúng luật cộng Tiền mặt phải có; người không xem được báo cáo chỉ thấy ca của mình. Doanh thu trên phiếu lương mở ra hóa đơn và phiếu trả cả tháng; lương đã chốt thì ghi rõ số đó tính đến lúc chốt
-- D77 ASSUMED: thuế mua vào chỉ cộng dòng hàng có ghi thuế suất trên phiếu nhập, trừ hàng trả nhà cung cấp, kỳ tính như báo cáo nhập hàng. Phiếu mua dịch vụ không ghi thuế nên không có trong bảng kê; tiền sửa chữa cũng không có trong bảng kê bán ra
+- D77 ASSUMED: thuế mua vào chỉ cộng dòng hàng có ghi thuế suất trên phiếu nhập, trừ hàng trả nhà cung cấp, kỳ tính như báo cáo nhập hàng. Phiếu mua dịch vụ, phiếu sửa chữa không có ô thuế suất nên không có trong bảng kê; trang Thuế nói rõ số tiền còn ngoài bảng và mở ra được từng phiếu, chờ chủ dự án quyết có thêm ô thuế suất hay không
+- D78 ASSUMED: trang Phân tích khách chỉ kể phiếu tới nay còn hiệu lực, nên danh sách mở ra từ một con số ở đó cũng chỉ lấy phiếu như vậy. Khách theo tuổi, giới tính, tỉnh thành chỉ mở được khi có quyền sửa khách hoặc xuất dữ liệu, như ô lọc ở danh sách khách. Trung bình một hóa đơn và dòng Các khoản nhỏ khác là số chia, số gộp nên để chữ thường
 
 ## open
 
@@ -125,4 +126,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6
 - 2026-12-24 rà lại toàn bộ mã (D49 đến D61), bản 1.6.7
 - 2026-12-28 so từng đường nối dữ liệu với sơ đồ chủ dự án gửi (D62 đến D68), nối các chỗ còn thiếu, bản 1.7.0
-- 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D76), bản 1.7.1
+- 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D78), bản 1.7.1

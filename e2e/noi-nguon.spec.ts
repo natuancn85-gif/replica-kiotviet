@@ -135,13 +135,29 @@ test('thuế: Tổng quan nhắc hóa đơn phải điều chỉnh, bấm vào t
   }
 });
 
-test('thuế trên phiếu nhập: bấm tiền thuế thì sang bảng kê mua vào đúng ngày đó, từ bảng kê mở lại được phiếu và nhà cung cấp', async ({ page }) => {
+test('thuế trên phiếu nhập: bấm tiền thuế thì sang bảng kê mua vào đúng ngày đó, mở lại được phiếu; tiền chưa có trong bảng thì trang nói rõ và mở ra được', async ({
+  page,
+}) => {
   const { thiet_lap } = await goi(page, 'get', '/api/toi');
   await goi(page, 'put', '/api/thiet-lap', { dung_thue: true });
   try {
     const h = await hang(page, { ten: 'Đèn mua có thuế', gia_ban: 90_000, ton_dau: 0, gia_von_dau: 0 });
     const n = await nguoi(page, 'ncc', 'Công ty Đèn Thuế');
     const pn = await goi(page, 'post', '/api/nhap-hang', { khoa_lap: khoa(), ncc_id: n.id, hoan_thanh: true, da_tra: 0, so_ngoai: 'K26TDB 88', dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 55_000, thue: '10' }] }); // biome-ignore format: gọn
+    // Phiếu mua dịch vụ, phiếu sửa không ghi thuế suất nên không có dòng nào trong bảng.
+    const phi = (await goi<{ id: string; chieu: string; hach_toan: boolean }[]>(page, 'get', '/api/loai-thu-chi')).find(
+      (l) => l.chieu === 'chi' && l.hach_toan,
+    )!;
+    const dv = await goi(page, 'post', '/api/dich-vu', {
+      khoa_lap: khoa(),
+      hoan_thanh: true,
+      loai_thu_chi_id: phi.id,
+      nguoi_id: n.id,
+      tong: 33_000,
+      da_tra: 0,
+    });
+    const sc = await goi(page, 'post', '/api/sua-chua', { ten_hang: 'Quạt thuế', tinh_trang: 'Kêu to', phi: 44_000 });
+    const { ma_phieu } = await goi(page, 'post', `/api/sua-chua/${sc.id}/trang-thai`, { trang_thai: 'da_tra' });
     await page.goto(`/phieu/PN?q=${pn.ma}`);
     await page.locator('main tr.bam', { hasText: pn.ma }).first().click();
     await page.locator('main').getByRole('link', { name: '10.000', exact: true }).click();
@@ -156,11 +172,20 @@ test('thuế trên phiếu nhập: bấm tiền thuế thì sang bảng kê mua 
     await dong.getByRole('button', { name: pn.ma }).click();
     await expect(hop(page)).toContainText('Đèn mua có thuế');
     await page.keyboard.press('Escape');
+    const chuaCo = async (ten: string, ma: string) => {
+      await page.locator('main p', { hasText: 'Bảng này chưa có' }).filter({ hasText: ten }).getByRole('button').click();
+      await expect(hop(page)).toContainText(ma);
+      expect(await tranNgang(page)).toBe(false);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    };
+    await chuaCo('mua dịch vụ', dv.ma);
     // Bán ra và mua vào cùng một kỳ đang chọn; phần hóa đơn điều chỉnh chỉ thuộc về bán ra.
     await expect(page.getByRole('heading', { name: 'Phải lập hóa đơn điều chỉnh' })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Bán ra' }).click();
     await expect(page.getByRole('heading', { name: 'Phải lập hóa đơn điều chỉnh' })).toBeVisible();
     await expect(page.locator('main tbody tr', { hasText: pn.ma })).toHaveCount(0);
+    await chuaCo('tiền sửa chữa', ma_phieu);
   } finally {
     await goi(page, 'put', '/api/thiet-lap', { dung_thue: thiet_lap.dung_thue });
   }

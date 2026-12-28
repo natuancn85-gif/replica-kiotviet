@@ -1159,6 +1159,16 @@ export interface NhomKhachMua {
   so: number;
   tien: number;
 }
+/** Một khách trong danh sách mở ra từ một con số ở trang Phân tích. */
+export interface KhachDaMua {
+  id: string;
+  ma: string;
+  ten: string;
+  /** Số hóa đơn và tiền mua trong kỳ, đã trừ hàng trả. */
+  lan: number;
+  mua: number;
+  cuoi: string;
+}
 export interface KhachNoLau {
   id: string;
   ma: string;

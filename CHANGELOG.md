@@ -30,6 +30,8 @@ Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn 
 - Mã phiếu, mã khách, mã hàng nằm giữa một câu ghi chú, một dòng lịch sử hay một câu app vừa báo cũng bấm mở được. Ví dụ app báo phải hủy phiếu khác trước thì bấm thẳng vào mã trong câu đó.
 - Tên quỹ, loại thu chi, nhóm hàng, nhóm khách, thương hiệu, bảng hoa hồng, vai trò bấm vào là ra danh sách của nó.
 - Các con số ở Tổng quan, mọi báo cáo và trang Phân tích bấm vào là ra đúng những phiếu đã cộng thành số đó. Báo cáo Xuất nhập tồn và Công nợ cũng vậy.
+- Trang Phân tích khách: bấm số khách mới, khách cũ, khách mua lại là ra danh sách những khách đó. Bấm số tiền của một độ tuổi, một giới tính, một tỉnh cũng vậy, nếu tài khoản được xem thông tin riêng của khách.
+- Chỗ nào bấm được thì chữ màu xanh và có gạch chân, ở máy tính lẫn điện thoại.
 - Hồ sơ khách và hóa đơn cho biết tin Zalo cảm ơn đã gửi chưa, chưa gửi thì vì sao.
 - Từ một ca làm việc xem được ai làm ca đó. Từ danh sách người dùng xem được máy và báo động của từng người.
 - Mở một phiếu thu, phiếu chi tiền mặt thì thấy tiền đó nằm trong ca của ai, bấm vào là sang đúng ca. Phiếu lương có hoa hồng thì bấm mở được các hóa đơn, các phiếu khách trả đã tính vào doanh thu của người đó.
@@ -41,6 +43,7 @@ Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn 
 - Tổng quan nhắc còn bao nhiêu hóa đơn phải điều chỉnh mà chưa ghi số, bấm vào là tới đúng những dòng đó. Chỉ hiện khi bật Thuế GTGT.
 - Số hóa đơn điện tử ghi trên hóa đơn, phiếu trả bấm vào là sang bảng kê thuế đúng ngày đó.
 - Báo cáo **Thuế** (trước tên là Thuế bán ra) có thêm phần **Mua vào**: cộng tiền thuế đã ghi trên các phiếu nhập, trừ hàng trả nhà cung cấp, kèm mã số thuế và số hóa đơn của từng nhà cung cấp, xuất file được. Trước đây thuế gõ trên phiếu nhập chỉ nằm ở phiếu đó. Bấm tiền thuế trên một phiếu nhập hay một hóa đơn là sang đúng bảng kê ngày đó.
+- Tiền sửa chữa và tiền mua dịch vụ không ghi thuế suất nên không có trong bảng kê. Báo cáo Thuế nay nói rõ trong kỳ còn bao nhiêu tiền như vậy, bấm vào là thấy từng phiếu, để kê thêm bằng tay khoản nào có hóa đơn thuế.
 
 **Sửa sai**
 

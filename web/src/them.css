@@ -540,19 +540,16 @@ ul.ds-voucher b {
 .o-ten {
   min-width: 160px;
 }
-/* Chữ bấm được nằm lẫn trong câu hay trong ô của bảng: mã phiếu, tên khách. */
+/* Chữ bấm được nằm lẫn trong câu hay trong ô của bảng: mã phiếu, tên khách, con số. Nơi mở hộp, nơi sang trang khác nhưng trông phải như nhau. */
 .nut.noi {
   display: inline;
   min-height: 0;
   padding: 0;
   color: var(--accent);
-  text-align: left;
-  white-space: normal;
-}
-/* Con số lớn ở Tổng quan: nơi mở trang, nơi mở hộp, nhưng trông phải như nhau. */
-.the-so b .noi {
   font-weight: inherit;
+  text-align: left;
   text-decoration: underline;
+  white-space: normal;
 }
 .ds-noi {
   margin: 4px 0 0;
@@ -587,4 +584,8 @@ dialog {
 /* Bảng rộng hơn hộp thì cuộn trong khung của bảng, không đẩy cả hộp. */
 dialog .than {
   grid-template-columns: minmax(0, 1fr);
+}
+/* Bấm con số ở đầu trang thì nhảy xuống bảng: chừa chỗ cho thanh menu dính trên cùng. */
+.khoi[id] {
+  scroll-margin-top: 88px;
 }

@@ -5,7 +5,7 @@ import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { ChonKy, Cuon, LamMoiCtx, Tab, the, useCo } from '../ui.tsx';
 import { CotDung, lapMoc } from './bao-cao/chung.tsx';
-import { MoChiPhi, MoPhieuBan } from './bao-cao/nguon.tsx';
+import { MoChiPhi, MoKhachMua, MoLuotLe, MoPhieuBan } from './bao-cao/nguon.tsx';
 import { LinkNoi, NoiDoiTac, NoiHang, NoiLoaiQuy, NoiNguoi, NoiNhomHang } from './Noi.tsx';
 
 interface SoKy {
@@ -113,14 +113,22 @@ export function PhanTich() {
       ) : 'phan_loai' in moi ? (
         <HangHoa d={moi} />
       ) : (
-        <Khach d={moi} />
+        <Khach d={moi} ky={ky} />
       )}
     </main>
   );
 }
 
 /** `mo` nhận chữ của con số, trả về chỗ bấm để xem số đó từ đâu ra. */
-const The = ({ ten, so, cu, dv = 'đ', mo }: { ten: string; so: number; cu?: number; dv?: string; mo?: (chu: string) => ReactNode }) => {
+interface OThe {
+  ten: string;
+  so: number;
+  cu?: number;
+  dv?: string;
+  phu?: string;
+  mo?: (chu: string) => ReactNode;
+}
+const The = ({ ten, so, cu, dv = 'đ', phu, mo }: OThe) => {
   const pt = cu ? Math.round(((so - cu) / Math.abs(cu)) * 100) : null;
   return (
     <div className="khoi">
@@ -134,6 +142,7 @@ const The = ({ ten, so, cu, dv = 'đ', mo }: { ten: string; so: number; cu?: num
             {pt < 0 ? 'Giảm' : 'Tăng'} {Math.abs(pt)}% so với kỳ trước
           </span>
         ))}
+      {phu && <span className="mo nho">{phu}</span>}
     </div>
   );
 };
@@ -187,6 +196,7 @@ function Thanh({ ten, ds }: { ten: string; ds: DongThanh[] }) {
 type CotBang<T> = [string, (r: T) => React.ReactNode, boolean?];
 const Bang = <T extends { id: string }>({
   ten,
+  neo,
   mo,
   cot,
   ds,
@@ -194,6 +204,8 @@ const Bang = <T extends { id: string }>({
   rong,
 }: {
   ten: string;
+  /** Tên để con số ở đầu trang nhảy xuống bảng này. */
+  neo?: string;
   mo?: string;
   cot: CotBang<T>[];
   ds: T[];
@@ -201,7 +213,7 @@ const Bang = <T extends { id: string }>({
   tong?: number;
   rong: string;
 }) => (
-  <section className="khoi">
+  <section className="khoi" id={neo}>
     <h2>{ten}</h2>
     {mo && <p className="mo">{mo}</p>}
     {tong > ds.length && (
@@ -377,7 +389,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
         <The ten="Mặt hàng còn tồn" so={d.so_mat_hang} dv="" mo={hangHoa('ton=con&loai=hang')} />
         <The ten="Tiền nằm trong kho" so={d.gia_tri} mo={hangHoa('ton=con&loai=hang')} />
         <The ten="Sắp hết trong 30 ngày" so={d.so.sap_het!} dv="mặt hàng" mo={hangHoa('du_kien=30')} />
-        <The ten="Không bán được từ 30 ngày" so={d.so.nam_yen!} dv="mặt hàng" />
+        <The ten="Không bán được từ 30 ngày" so={d.so.nam_yen!} dv="mặt hàng" mo={(chu) => <a href="#hang-nam-yen">{chu}</a>} />
       </div>
       <div className="luoi2">
         <Bang
@@ -390,6 +402,7 @@ function HangHoa({ d }: { d: SoHangHoa }) {
         />
         <Bang
           ten="Hàng nằm yên"
+          neo="hang-nam-yen"
           mo="Còn trong kho nhưng 30 ngày nay không bán được."
           rong="Không có hàng nằm yên"
           ds={d.nam_yen}
@@ -451,8 +464,16 @@ const LOAI_KHACH: Record<string, [string, string, string]> = {
   can_goi: ['Lâu chưa quay lại', 'vang', 'Trên 45 ngày chưa mua, nên gọi'],
   sap_mat: ['Sắp mất', 'do', 'Trên 90 ngày chưa mua'],
 };
-const nhomKhach = (ds: NhomKhachMua[]) => ds.map((x) => ({ ten: x.ten, gt: x.tien, phu: `${vnd(x.so)} khách` }));
-function Khach({ d }: { d: SoKhachHang }) {
+function Khach({ d, ky }: { d: SoKhachHang; ky: [string, string] }) {
+  const loc = { tu: ky[0], den: ky[1] };
+  const khach = (nhom: 'moi' | 'cu' | 'quay_lai') => (chu: string) => <MoKhachMua nhom={nhom} chu={chu} co loc={loc} />;
+  const chia = (nhom: 'tuoi' | 'gioi_tinh' | 'tinh_thanh') =>
+    d[nhom].map((x) => ({
+      ten: x.ten,
+      gt: x.tien,
+      phu: `${vnd(x.so)} khách`,
+      so: <MoKhachMua nhom={nhom} dong={x.ten} chu={vnd(x.tien)} co={x.so > 0} loc={loc} />,
+    }));
   const xemNo = useCo()('khach.no');
   /** Danh sách khách nợ lọc sẵn theo số ngày nợ; hai nơi tính tuổi nợ theo cùng một cách nên cùng số khách. */
   const noiNo = (x: SoKhachHang['no']['tuoi'][number]) =>
@@ -462,20 +483,10 @@ function Khach({ d }: { d: SoKhachHang }) {
   return (
     <>
       <div className="the-so">
-        {(
-          [
-            ['Khách mới', d.moi],
-            ['Khách cũ', d.cu],
-            ['Lượt khách lẻ', d.le],
-          ] as const
-        ).map(([t, x]) => (
-          <div key={t} className="khoi">
-            <span className="mo">{t}</span>
-            <b>{vnd(x.so)}</b>
-            <span className="mo nho">mua {vnd(x.tien)} đ</span>
-          </div>
-        ))}
-        <The ten="Khách mua lại lần nữa" so={d.quay_lai} dv="%" />
+        <The ten="Khách mới" so={d.moi.so} dv="" phu={`mua ${vnd(d.moi.tien)} đ`} mo={khach('moi')} />
+        <The ten="Khách cũ" so={d.cu.so} dv="" phu={`mua ${vnd(d.cu.tien)} đ`} mo={khach('cu')} />
+        <The ten="Lượt khách lẻ" so={d.le.so} dv="" phu={`mua ${vnd(d.le.tien)} đ`} mo={(chu) => <MoLuotLe chu={chu} co loc={loc} />} />
+        <The ten="Khách mua lại lần nữa" so={d.quay_lai} dv="%" mo={khach('quay_lai')} />
       </div>
       <section className="khoi">
         <h2>Nhóm khách theo cách mua</h2>
@@ -525,9 +536,9 @@ function Khach({ d }: { d: SoKhachHang }) {
       <h2>Khách đã mua trong kỳ là ai</h2>
       <p className="mo">Không tính khách lẻ. Khách chưa ghi ngày sinh, giới tính hoặc địa chỉ thì nằm ở dòng Chưa rõ. Phần trăm là phần tiền mua.</p>
       <div className="luoi2">
-        <Thanh ten="Khách theo độ tuổi" ds={nhomKhach(d.tuoi)} />
-        <Thanh ten="Khách theo giới tính" ds={nhomKhach(d.gioi_tinh)} />
-        <Thanh ten="Khách theo tỉnh thành" ds={nhomKhach(d.tinh_thanh)} />
+        <Thanh ten="Khách theo độ tuổi" ds={chia('tuoi')} />
+        <Thanh ten="Khách theo giới tính" ds={chia('gioi_tinh')} />
+        <Thanh ten="Khách theo tỉnh thành" ds={chia('tinh_thanh')} />
       </div>
       <div className="luoi2">
         <Thanh

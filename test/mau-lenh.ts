@@ -492,6 +492,8 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     ].map((u) => [`GET ${u}`, () => `${u}?tu=${homNay()}&den=${homNay()}`]), // biome-ignore format: gọn
   ),
   'GET /api/bao-cao/gia-tri-kho': () => `/api/bao-cao/gia-tri-kho?den=${homNay()}`,
+  'GET /api/phan-tich/khach-da-mua': () =>
+    `/api/phan-tich/khach-da-mua?nhom=gioi_tinh&ten=${encodeURIComponent('Chưa rõ')}&tu=${homNay()}&den=${homNay()}`,
   'GET /api/bao-cao/phieu-ky': () => `/api/bao-cao/phieu-ky?loai=XH&tu=${homNay()}&den=${homNay()}`,
   'GET /api/bao-cao/no-ky': () => `/api/bao-cao/no-ky?doi_tuong=khach&phia=tang&tu=${homNay()}&den=${homNay()}`,
   'GET /api/bao-cao/dong-kho': () => `/api/bao-cao/dong-kho?o=vao&tu=${homNay()}&den=${homNay()}`,

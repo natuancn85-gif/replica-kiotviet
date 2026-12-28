@@ -1,7 +1,7 @@
 // Thuế GTGT: bảng kê bán ra và mua vào theo thuế suất, số hóa đơn điện tử, danh sách phải lập hóa đơn điều chỉnh.
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { canGiaNhap, dauNgay, hetNgay, trongKy } from '../bao-cao.ts';
+import { canGiaNhap, dauNgay, hetNgay, tienDichVu, tienSua, trongKy } from '../bao-cao.ts';
 import { CHUA_DIEU_CHINH, PHAI_DIEU_CHINH, TU_DIEU_CHINH } from '../canh-bao.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
@@ -18,8 +18,7 @@ export function routeThue(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'bao_cao.xem');
     const l = new Loc().them('v.chi_nhanh_id = ?', x.cn);
-    z.iso.date().parse(c.req.query('tu'));
-    z.iso.date().parse(c.req.query('den'));
+    const { tu, den } = docKy(c);
     locNgay(l, c, 'v.luc');
     const TIEN = 'sum(v.doanh_thu)::bigint as tong, sum(v.tien_thue)::bigint as thue, (sum(v.doanh_thu) - sum(v.tien_thue))::bigint as chua_thue';
     const dong = await x.db.q(
@@ -33,7 +32,14 @@ export function routeThue(app: Hono<Bien>) {
       `select coalesce(sum(v.doanh_thu), 0)::bigint as tong, coalesce(sum(v.tien_thue), 0)::bigint as thue, coalesce(sum(v.doanh_thu) - sum(v.tien_thue), 0)::bigint as chua_thue from v_ban_hang v ${l.sql}`,
       l.ts,
     );
-    return c.json({ dong: dong.slice(0, TRAN), con_nua: dong.length > TRAN, theo_thue_suat: theo, tong: t });
+    return c.json({
+      dong: dong.slice(0, TRAN),
+      con_nua: dong.length > TRAN,
+      theo_thue_suat: theo,
+      tong: t,
+      // Phiếu sửa không ghi thuế suất nên không có dòng nào ở trên. Phải nói ra, không để người nộp thuế tưởng là đã đủ.
+      ngoai: await tienSua(x.db, x.cn, tu, den),
+    });
   });
 
   /**
@@ -70,6 +76,8 @@ export function routeThue(app: Hono<Bien>) {
       con_nua: dong.length > TRAN,
       theo_thue_suat: theo,
       tong: { tong: cong('tong'), thue: cong('thue'), chua_thue: cong('chua_thue') },
+      // Phiếu mua dịch vụ cũng không ghi thuế suất.
+      ngoai: await tienDichVu(x.db, x.cn, tu, den),
     });
   });
 

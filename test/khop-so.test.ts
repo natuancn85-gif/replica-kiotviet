@@ -419,6 +419,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/lich-lam/du-kien': (x) => x.find((n: { tong: number }) => n.tong > 0).tong / 300_000,
       'GET /api/phan-tich/hang-hoa': (x) => dem1(x.phan_loai, x.phan_loai[0].so_luong),
       'GET /api/phan-tich/khach-hang': (x) => (x.khach.length === 1 ? doanhThu(x.khach[0].mua) : Number.NaN),
+      'GET /api/phan-tich/khach-da-mua': (x) => dem1(x.dong, doanhThu(x.tong.mua)),
       'GET /api/phan-tich/kinh-doanh': (x) => dem1(x.theo_ngay, doanhThu(x.nay.doanh_thu)),
       'GET /api/thue/bang-ke': (x) => dem1(x.dong, x.tong.chua_thue / (111_000 - thueTrong(111_000, '10'))),
       'GET /api/thue/mua-vao': (x) => dem1(x.dong, x.tong.tong / 50_000),

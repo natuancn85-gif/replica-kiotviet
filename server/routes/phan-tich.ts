@@ -1,10 +1,13 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { z } from 'zod';
+import type { KhachDaMua } from '../../shared/kieu.ts';
 import { CHI_PHI_DV } from '../dich-vu.ts';
-import { type Bien, can } from '../ngu-canh.ts';
-import { chiaKhach, noLauNhat, type OChiaKhach } from '../phan-tich-khach.ts';
+import { xemDu } from '../ho-so.ts';
+import { Loi } from '../loi.ts';
+import { type Bien, can, type NguCanh } from '../ngu-canh.ts';
+import { CACH_CHIA, chiaKhach, noLauNhat, type OChiaKhach, xepKhach } from '../phan-tich-khach.ts';
 import { xemKhach } from '../xem-khach.ts';
-import { Loc, locNgay } from './chung.ts';
+import { docKy, Loc, locNgay, sapXep, trang } from './chung.ts';
 
 const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
 const NAY = `(now() ${VN})::date`;
@@ -43,6 +46,25 @@ interface KhachMua extends MuaTrongKy, OChiaKhach {
 /** Mọi khách lẻ gộp thành một dòng, không có hồ sơ. */
 interface KhachLe extends MuaTrongKy {
   le: true;
+}
+
+/** Số mua trong kỳ của từng khách, chỉ kể phiếu tới nay còn hiệu lực. Mọi khách lẻ gộp một dòng. Viết tiếp điều kiện rồi đóng ngoặc. */
+const MUA_TRONG_KY = `d as (select c.doi_tac_id, sum(case c.loai when 'HD' then c.tong else -c.tong end)::bigint as mua, count(*) filter (where c.loai = 'HD')::int as lan,
+    max(c.thoi_gian) filter (where c.loai = 'HD') as cuoi from chung_tu c`;
+/** Khách có mua trong kỳ, kèm chỗ của từng người ở mỗi cách chia, và dòng gộp của khách lẻ. `l` giữ lại để hỏi tiếp trong cùng kỳ. */
+async function khachMua(x: NguCanh, c: Context<Bien>) {
+  const l = new Loc().them(`c.chi_nhanh_id = ? and c.loai in ('HD','TH') and c.trang_thai = 'hoan_thanh'`, x.cn);
+  locNgay(l, c, 'c.thoi_gian');
+  const r = await x.db.q<KhachMua | KhachLe>(
+    `with ${MUA_TRONG_KY} ${l.sql} group by 1)
+      select k.id, k.ma, k.ten, k.sdt, k.no, d.mua, d.lan, d.cuoi, ${NAY} - (d.cuoi ${VN})::date as cach_ngay, (select min(z.thoi_gian) from chung_tu z where z.doi_tac_id = k.id and z.loai = 'HD' and z.trang_thai = 'hoan_thanh') as dau, d.doi_tac_id is null as le,
+          extract(year from age(${NAY}, k.ngay_sinh))::int as tuoi, k.gioi_tinh, k.khu_vuc
+        from d left join doi_tac k on k.id = d.doi_tac_id where d.lan > 0 order by k.ma`,
+    l.ts,
+  );
+  const tu = c.req.query('tu');
+  const lanDau = (k: KhachMua) => new Date(new Date(k.dau).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  return { l, khach: xepKhach(r.filter((k) => !k.le)).map((k) => ({ ...k, moi: !!tu && lanDau(k) >= tu })), le: r.find((k) => k.le) };
 }
 
 /** Số dòng của từng loại. */
@@ -180,19 +202,8 @@ export function routePhanTich(app: Hono<Bien>) {
 
   app.get('/api/phan-tich/khach-hang', async (c) => {
     const x = c.get('ctx');
-    const l = new Loc().them(`c.chi_nhanh_id = ? and c.loai in ('HD','TH') and c.trang_thai = 'hoan_thanh'`, x.cn);
-    locNgay(l, c, 'c.thoi_gian');
-    const r = await x.db.q<KhachMua | KhachLe>(
-      `with d as (select c.doi_tac_id, sum(case c.loai when 'HD' then c.tong else -c.tong end)::bigint as mua, count(*) filter (where c.loai = 'HD')::int as lan, max(c.thoi_gian) filter (where c.loai = 'HD') as cuoi from chung_tu c ${l.sql} group by 1)
-      select k.id, k.ma, k.ten, k.sdt, k.no, d.mua, d.lan, d.cuoi, ${NAY} - (d.cuoi ${VN})::date as cach_ngay, (select min(z.thoi_gian) from chung_tu z where z.doi_tac_id = k.id and z.loai = 'HD' and z.trang_thai = 'hoan_thanh') as dau, d.doi_tac_id is null as le,
-          extract(year from age(${NAY}, k.ngay_sinh))::int as tuoi, k.gioi_tinh, k.khu_vuc
-        from d left join doi_tac k on k.id = d.doi_tac_id where d.lan > 0`,
-      l.ts,
-    );
-    const khach = r.filter((k) => !k.le);
-    const le = r.find((k) => k.le);
-    const tu = c.req.query('tu');
-    const moi = khach.filter((k) => tu && new Date(new Date(k.dau).getTime() + 7 * 3600_000).toISOString().slice(0, 10) >= tu);
+    const { khach, le } = await khachMua(x, c);
+    const moi = khach.filter((k) => k.moi);
     const cong = (ds: MuaTrongKy[]) => ds.reduce((a, k) => a + k.mua, 0);
     const hang = khach.map((k) => k.mua).sort((a, b) => b - a);
     const cao = hang[Math.floor(hang.length / 5)] ?? 0; // 20% khách mua nhiều nhất
@@ -220,7 +231,9 @@ export function routePhanTich(app: Hono<Bien>) {
       ['Trên 120 ngày', 121, 1e9],
     ];
     // Tuổi, giới tính, nơi ở của từng người chỉ dùng để đếm, không gửi kèm danh sách.
-    const phanLoai = khach.map(({ tuoi: _t, gioi_tinh: _g, khu_vuc: _k, ...k }) => ({ ...k, loai: phan(k) })).sort((a, b) => b.mua - a.mua);
+    const phanLoai = khach
+      .map(({ tuoi: _t, gioi_tinh: _g, khu_vuc: _k, thuoc: _o, moi: _m, ...k }) => ({ ...k, loai: phan(k) }))
+      .sort((a, b) => b.mua - a.mua);
     return c.json({
       so: { khach: phanLoai.length, ...demLoai(phanLoai) },
       moi: { so: moi.length, tien: cong(moi) },
@@ -243,5 +256,29 @@ export function routePhanTich(app: Hono<Bien>) {
         khach: no.slice(0, 200),
       },
     });
+  });
+
+  /** Khách đứng sau một con số của trang Phân tích: khách mới, khách cũ, khách mua lại, hoặc một dòng chia theo tuổi, giới tính, tỉnh thành (`ten`). */
+  app.get('/api/phan-tich/khach-da-mua', async (c) => {
+    const x = c.get('ctx');
+    docKy(c);
+    const nhom = z.enum(['moi', 'cu', 'quay_lai', ...CACH_CHIA]).parse(c.req.query('nhom'));
+    const chia = CACH_CHIA.find((k) => k === nhom);
+    // Đứng trong danh sách của một độ tuổi, một giới tính là lộ thông tin đó của từng người.
+    if (chia && !xemDu(x, 'khach')) throw new Loi(403, 'Bạn không có quyền xem thông tin cá nhân của khách');
+    const { l, khach } = await khachMua(x, c);
+    const ten = c.req.query('ten') ?? '';
+    const ds = khach.filter((k) => (chia ? k.thuoc[chia] === ten : nhom === 'quay_lai' ? k.lan > 1 : k.moi === (nhom === 'moi')));
+    l.them(
+      'c.doi_tac_id = any(?::uuid[])',
+      ds.map((k) => k.id),
+    );
+    const dong = await x.db.q<KhachDaMua>(
+      `with ${MUA_TRONG_KY} ${l.sql} group by 1) select k.id, k.ma, k.ten, d.lan, d.mua, d.cuoi from d join doi_tac k on k.id = d.doi_tac_id
+        ${sapXep(c, { ten: 'k.ten_tim', lan: 'd.lan', mua: 'd.mua', cuoi: 'd.cuoi' }, 'd.mua desc, k.ten_tim, k.id')} ${trang(c)}`,
+      l.ts,
+    );
+    const cong = (o: 'lan' | 'mua') => ds.reduce((a, k) => a + k[o], 0);
+    return c.json({ dong, tong_so: ds.length, tong: { so: ds.length, lan: cong('lan'), mua: cong('mua') } });
   });
 }

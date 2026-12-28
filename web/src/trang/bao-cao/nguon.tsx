@@ -1,6 +1,6 @@
 // Bấm một con số của báo cáo thì mở hộp có đúng những phiếu đã cộng thành số đó: cùng kỳ, cùng ô lọc, và máy chủ tính theo cùng một luật.
 import type { ReactNode } from 'react';
-import type { DongKhoKy, DongNoKy, DongTong, LOAI_NHAP, LOAI_XUAT, PhieuBaoCao, PhieuNguon } from '../../../../shared/kieu.ts';
+import type { DongKhoKy, DongNoKy, DongTong, KhachDaMua, LOAI_NHAP, LOAI_XUAT, PhieuBaoCao, PhieuNguon } from '../../../../shared/kieu.ts';
 import { gio, LOAI_KHO, LOAI_NO, soLe, vnd } from '../../api.ts';
 import { Bang, type Cot, useCo } from '../../ui.tsx';
 import { CauCoMa } from '../CauCoMa.tsx';
@@ -32,19 +32,71 @@ const Mo = ({ chu, co, ten, loc, children }: SoBam & { children: ReactNode }) =>
   );
 
 const TEN_BAN = { HD: 'Hóa đơn', TH: 'Phiếu trả hàng', DH: 'Đơn đặt hàng' };
+const BangPhieuBan = ({ loai, loc }: { loai: keyof typeof TEN_BAN; loc: Loc }) => (
+  <Bang<PhieuBaoCao>
+    url="/api/bao-cao/phieu-ban"
+    tenCot={`nguon-${loai}`}
+    loc={{ ...loc, loai, co_tinh: 1 }}
+    cot={cotPhieu(loai)}
+    file={`nguon-${loai.toLowerCase()}`}
+    rong="Không có phiếu nào"
+  />
+);
 /** Hóa đơn, phiếu trả, đơn đặt. `loc` nhận mọi ô lọc của báo cáo bán hàng, cùng `hang`, `nhom_dung`, `khach` của dòng vừa bấm. */
-export const MoPhieuBan = ({ loai, them = '', ...o }: Omit<SoBam, 'ten'> & { loai: 'HD' | 'TH' | 'DH'; them?: string }) => (
+export const MoPhieuBan = ({ loai, them = '', ...o }: Omit<SoBam, 'ten'> & { loai: keyof typeof TEN_BAN; them?: string }) => (
   <Mo {...o} ten={[TEN_BAN[loai], them].filter(Boolean).join(' ')}>
-    <Bang<PhieuBaoCao>
-      url="/api/bao-cao/phieu-ban"
-      tenCot={`nguon-${loai}`}
-      loc={{ ...o.loc, loai, co_tinh: 1 }}
-      cot={cotPhieu(loai)}
-      file={`nguon-${loai.toLowerCase()}`}
-      rong="Không có phiếu nào"
-    />
+    <BangPhieuBan loai={loai} loc={o.loc} />
   </Mo>
 );
+/** Lượt mua của khách lẻ ở trang Phân tích. Trang đó chỉ kể phiếu tới nay còn hiệu lực, và tiền mua đã trừ hàng trả lại. */
+export function MoLuotLe(o: Omit<SoBam, 'ten'>) {
+  const loc = { ...o.loc, khach: 'le', con_hieu_luc: 1 };
+  return (
+    <Mo {...o} ten="Lượt mua của khách lẻ">
+      <h3>Hóa đơn</h3>
+      <BangPhieuBan loai="HD" loc={loc} />
+      <h3>Phiếu trả hàng, đã trừ vào tiền mua</h3>
+      <BangPhieuBan loai="TH" loc={loc} />
+    </Mo>
+  );
+}
+
+const NHOM_KHACH = {
+  moi: 'Khách mới',
+  cu: 'Khách cũ',
+  quay_lai: 'Khách mua từ hai lần',
+  tuoi: 'Khách theo độ tuổi',
+  gioi_tinh: 'Khách theo giới tính',
+  tinh_thanh: 'Khách theo tỉnh thành',
+};
+/** Khách đứng sau một con số của trang Phân tích. `dong` là dòng vừa bấm khi chia theo tuổi, giới tính, tỉnh thành: mở ra là biết thông tin riêng của từng người nên cần quyền. */
+export function MoKhachMua({ nhom, dong, ...o }: Omit<SoBam, 'ten'> & { nhom: keyof typeof NHOM_KHACH; dong?: string }) {
+  const xem = useCo()('khach.sua', 'du_lieu.xuat');
+  return (
+    <Mo {...o} co={o.co && (xem || !dong)} ten={dong ? `${NHOM_KHACH[nhom]} (${dong})` : NHOM_KHACH[nhom]}>
+      <Bang<KhachDaMua>
+        url="/api/phan-tich/khach-da-mua"
+        tenCot="nguon-khach-mua"
+        loc={{ ...o.loc, nhom, ten: dong }}
+        file="khach-da-mua"
+        rong="Không có khách nào"
+        cot={[
+          {
+            ten: 'Khách',
+            sap: 'ten',
+            ve: (r) => <NoiDoiTac loai="khach" ma={r.ma} ten={r.ten} />,
+            csv: (r) => r.ten,
+            tong: (t) => `Tổng ${vnd(t.so)} khách`,
+          },
+          { ten: 'Mã', ve: (r) => r.ma },
+          { ten: 'Số lần mua', so: true, sap: 'lan', ve: (r) => vnd(r.lan), csv: (r) => r.lan, tong: (t) => vnd(t.lan) },
+          { ten: 'Đã mua', so: true, sap: 'mua', ve: (r) => vnd(r.mua), csv: (r) => r.mua, tong: (t) => vnd(t.mua) },
+          { ten: 'Mua gần nhất', sap: 'cuoi', ve: (r) => gio(r.cuoi) },
+        ]}
+      />
+    </Mo>
+  );
+}
 
 type LoaiNguon = 'PN' | 'TN' | 'DV' | 'XH' | 'XN' | 'KK' | 'chenh';
 /** Tên hộp và tên cột tiền. Bốn loại sau tính theo thẻ kho nên có số lượng, và tiền là giá vốn. */
