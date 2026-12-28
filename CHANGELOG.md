@@ -50,6 +50,7 @@ Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn 
 
 - Báo cáo bán hàng theo ngày, theo tháng đếm thiếu hóa đơn bị hủy vào ngày khác, tháng khác. Tiền vẫn đúng, chỉ số hóa đơn bị thiếu.
 - Trang Phân tích có chỗ lệch 1 đồng do làm tròn từng dòng.
+- Đang nhập trong một hộp mà app hiện câu báo thì nút tắt câu báo bấm không ăn; trên điện thoại cú chạm đó còn trúng nút đóng hộp nằm ngay bên dưới, mất phần đang gõ. Nay tắt được ngay, và mã phiếu nằm trong câu báo đó cũng bấm mở được.
 
 ## 1.7.0 (chưa phát hành)
 

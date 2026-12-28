@@ -581,6 +581,22 @@ dialog {
   overflow-wrap: normal;
   cursor: auto;
 }
+/* Câu báo lúc đang mở hộp nằm ở trên: nút Lưu của hộp cao nằm sát mép dưới, câu báo ở dưới thì che mất nút đó. */
+@media (min-width: 641px) {
+  dialog .bao {
+    inset: 16px auto auto 50%;
+  }
+}
+/* Điện thoại: câu báo đè đúng lên nút đóng hộp. Nút tắt để bên trái, để lỡ chạm hai lần thì không đóng luôn hộp đang nhập. */
+@media (max-width: 640px) {
+  dialog .bao > div {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  dialog .bao > div > button {
+    margin: -6px 0 -6px -8px;
+  }
+}
 /* Bảng rộng hơn hộp thì cuộn trong khung của bảng, không đẩy cả hộp. */
 dialog .than {
   grid-template-columns: minmax(0, 1fr);

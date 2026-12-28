@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { type Quyen, XEM_NGUOI } from '../../../shared/quyen.ts';
 import { type kyVaoDuong, thamSo } from '../api.ts';
 import { taGoi } from '../giao.ts';
-import { Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
+import { BaoTrongHopCtx, Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 
 /** Hộp chi tiết mở chồng lên màn đang xem. Người thì phiếu chỉ hiện tên, nên `ma` là tên và `id` để trống. */
 export interface HopNoi {
@@ -60,11 +60,14 @@ export function NutHop({ chu, ten, children }: { chu: ReactNode; ten: string; ch
   );
 }
 /** Đường sang trang khác, dùng được cả trong dòng bảng bấm để mở chi tiết. */
-export const LinkNoi = ({ toi, children }: { toi: string; children: ReactNode }) => (
-  <Link to={toi} onClick={(e) => e.stopPropagation()}>
-    {children}
-  </Link>
-);
+export const LinkNoi = ({ toi, children }: { toi: string; children: ReactNode }) =>
+  useContext(BaoTrongHopCtx) ? (
+    children
+  ) : (
+    <Link to={toi} onClick={(e) => e.stopPropagation()}>
+      {children}
+    </Link>
+  );
 
 function NoiHop({ loai, quyen, id, ma }: { loai: HopNoi['loai']; quyen: Quyen; id: string; ma: string }) {
   const lamMoi = useContext(LamMoiCtx);

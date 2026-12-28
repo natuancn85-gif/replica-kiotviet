@@ -96,6 +96,39 @@ test('từ danh sách người dùng xem riêng máy và báo động của mộ
   expect(await soiMan(page)).toEqual([]);
 });
 
+test('đang nhập dở mà máy báo lỗi: tắt được câu báo ngay trên hộp, bấm hai lần liền cũng không mất phần đang gõ', async ({ page }) => {
+  const h = await hang(page, { ten: 'Chén báo', gia_ban: 10_000, ton_dau: 1 });
+  for (const man of [
+    { width: 1366, height: 700 },
+    { width: 390, height: 700 },
+  ]) {
+    await page.setViewportSize(man);
+    await page.goto('/hang-hoa');
+    await page.getByRole('button', { name: 'Thêm hàng' }).click();
+    const o = hop(page);
+    await o.getByLabel(/^Tên hàng/).fill('Chén đang gõ');
+    await o.getByText('Thêm thông tin').click();
+    await o
+      .getByLabel(/^Mã hàng/)
+      .first()
+      .fill(h.ma);
+    await o.getByRole('button', { name: 'Lưu', exact: true }).click();
+    const bao = page.locator('.bao').getByRole('alert');
+    await expect(bao).toContainText(`Mã hàng đã có: ${h.ma}`);
+    // Mở mã này là sang trang khác, bỏ mất phần đang gõ, nên lúc này nó chỉ là chữ.
+    await expect(bao.getByRole('link')).toHaveCount(0);
+    expect(await soiMan(page)).toEqual([]);
+    // Bấm theo vị trí như người dùng bấm: trên điện thoại câu báo nằm đè lên nút đóng hộp.
+    await o.evaluate((d) => d.scrollTo(0, 0));
+    const nut = (await bao.getByRole('button', { name: 'Tắt câu báo' }).boundingBox())!;
+    await page.mouse.dblclick(nut.x + nut.width / 2, nut.y + nut.height / 2);
+    // Để yên thì câu báo cũng tự tắt sau 8 giây, nên chỉ đợi ngắn.
+    await expect(bao).toHaveCount(0, { timeout: 2_000 });
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await expect(o.getByLabel(/^Tên hàng/)).toHaveValue('Chén đang gõ');
+  }
+});
+
 test('ngừng bán một món còn nằm trong combo và khuyến mại: máy nói rõ ở đâu, bấm mã là mở', async ({ page }) => {
   const ly = await hang(page, { ten: 'Ly lẻ báo', gia_ban: 10_000, ton_dau: 5 });
   const bo = await hang(page, { ten: 'Bộ ly báo', loai: 'combo', gia_ban: 18_000, ton_dau: 0, gia_von_dau: 0, thanh_phan: [{ hang_hoa_id: ly.id, so_luong: 2 }] }); // biome-ignore format: gọn

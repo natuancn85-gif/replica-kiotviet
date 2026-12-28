@@ -588,14 +588,11 @@ dialog .duoi {
   background: var(--danger);
   color: var(--on-accent);
 }
-/* Mã phiếu bấm được trong câu báo lấy màu chữ của câu, vì nền ở đây tối. Đang mở hộp thì câu báo nằm ngoài hộp nên chưa bấm được, để như chữ thường. */
+/* Mã phiếu bấm được trong câu báo lấy màu chữ của câu, vì nền ở đây tối. */
 .bao span a,
 .bao span .noi {
   color: inherit;
   text-decoration: underline;
-}
-body:has(dialog[open]) .bao span :is(a, .noi) {
-  text-decoration: none;
 }
 
 .tim {

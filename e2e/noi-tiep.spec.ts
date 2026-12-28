@@ -132,6 +132,10 @@ test('nhận sửa từ hồ sơ khách, khách lấy máy mà còn thiếu ti�
   expect(await soiMan(page)).toEqual([]);
   await hop(page).getByRole('button', { name: 'Thu 100.000 đ, ghi nợ 200.000 đ và trả hàng' }).click();
   await expect(hop(page)).toContainText('Ghi vào công nợ của khách');
+  // Câu báo hiện trên hộp phiếu sửa, mã phiếu thu trong câu đó bấm mở được ngay.
+  await bamMo(page.locator('.bao').getByRole('button', { name: /^PT/ }));
+  await expect(hop(page)).toContainText('100.000');
+  await page.keyboard.press('Escape');
   await hop(page).getByRole('button', { name: 'Thu nợ' }).click();
   await expect(hop(page).getByLabel('Số tiền thu')).toHaveValue('200.000');
   await page.keyboard.press('Escape');
@@ -162,6 +166,8 @@ test('đang trả máy mà máy khác vừa ghi lại tiền sửa: không thu t
   await hop(page).getByRole('button', { name: 'Thu 100.000 đ và trả hàng' }).click();
   await expect(page.locator('.bao')).toContainText('vừa đổi từ 100.000 đ thành 150.000 đ');
   await expect(hop(page).getByLabel('Khách trả ngay')).toHaveValue('150.000');
+  // Câu báo nằm trên hộp, đọc rõ và tắt được.
+  await page.getByRole('button', { name: 'Tắt câu báo' }).click({ timeout: 5_000 });
   await hop(page).getByRole('button', { name: 'Thu 150.000 đ và trả hàng' }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(await goi(page, 'get', `/api/sua-chua/${id}`)).toMatchObject({ trang_thai: 'da_tra', phi: 150_000, ghi_no: 0 });

@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Columns3, Download, ListFilter, Search, Star, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DongTong } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
@@ -29,12 +30,20 @@ export const CauLoi = ({ cau }: { cau: string }) =>
   );
 
 // ---------------------------------------------------------------- báo tin
+/** Câu báo đang nằm trong một hộp. Đường sang trang khác trong câu đó chỉ là chữ, vì sang trang thì mất phần đang nhập ở hộp. */
+export const BaoTrongHopCtx = createContext(false);
+/** Các hộp đang mở, hộp sau nằm trên hộp trước. */
+const hopMo: HTMLElement[] = [];
+const hopTren = () => hopMo.at(-1) ?? document.body;
 let them: (cau: string, sai?: boolean) => void = () => undefined;
 let boCauLoi: () => void = () => undefined;
+let doiChoBao: () => void = () => undefined;
 export const bao = (cau: string) => them(cau);
 export const baoLoi = (e: unknown) => them((e as Error).message, true);
 export function KhungBao() {
   const [ds, dat] = useState<{ id: number; cau: string; sai?: boolean }[]>([]);
+  // Câu báo phải nằm trong hộp trên cùng. Trình duyệt khóa mọi thứ ở ngoài hộp đó: để ngoài thì bấm tắt không ăn, mà lại trúng nút đóng hộp ở ngay bên dưới.
+  const [cho, datCho] = useState({ noi: document.body as HTMLElement, lan: 0 });
   const khung = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let n = 0;
@@ -42,30 +51,38 @@ export function KhungBao() {
       const id = ++n;
       // Câu mới cùng loại thay câu cũ, để không chồng cao che mất nút.
       dat((x) => [...x.filter((y) => !!y.sai !== !!sai), { id, cau, sai }]);
+      datCho({ noi: hopTren(), lan: id });
       // Câu có mã phiếu để lâu hơn, cho kịp bấm vào mã.
       setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai || cacManh(cau).some((m) => m.ma) ? 8000 : 4000);
     };
     boCauLoi = () => dat((x) => (x.some((y) => y.sai) ? x.filter((y) => !y.sai) : x));
+    // Hộp giữ câu báo vừa đóng: dời câu sang hộp bên dưới, hết hộp thì ra trang. Đợi hết lượt vẽ, vì có khi hộp khác mở ra ngay trong lượt đó.
+    doiChoBao = () => queueMicrotask(() => datCho((c) => (c.noi.isConnected ? c : { ...c, noi: hopTren() })));
   }, []);
-  // popover nằm trên cả hộp thoại đang mở; mở lại để luôn ở trên cùng.
+  const trong = !ds.length;
+  // popover nằm trên cả hộp thoại đang mở; có câu mới thì mở lại để ở trên cùng.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cho là cớ chạy, mỗi câu mới và mỗi lần dời chỗ là một lượt
   useEffect(() => {
     const k = khung.current!;
     if (k.matches(':popover-open')) k.hidePopover();
-    if (ds.length) k.showPopover();
-  }, [ds]);
-  return (
+    if (!trong && k.isConnected) k.showPopover();
+  }, [cho, trong]);
+  return createPortal(
     <div className="bao" popover="manual" ref={khung} aria-live="polite">
-      {ds.map((d) => (
-        <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
-          <span>
-            <CauMay cau={d.cau} />
-          </span>
-          <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
-            <X size={16} />
-          </button>
-        </div>
-      ))}
-    </div>
+      <BaoTrongHopCtx.Provider value={cho.noi !== document.body}>
+        {ds.map((d) => (
+          <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
+            <span>
+              <CauMay cau={d.cau} />
+            </span>
+            <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
+              <X size={16} />
+            </button>
+          </div>
+        ))}
+      </BaoTrongHopCtx.Provider>
+    </div>,
+    cho.noi,
   );
 }
 
@@ -100,8 +117,13 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
   useEffect(() => {
     const d = r.current!;
     d.showModal();
+    hopMo.push(d);
     (d.querySelector<HTMLElement>('.than input, .than select, .than textarea') ?? d.querySelector<HTMLElement>('.duoi button'))?.focus();
-    return () => d.close();
+    return () => {
+      hopMo.splice(hopMo.indexOf(d), 1);
+      d.close();
+      doiChoBao();
+    };
   }, []);
   return (
     <dialog

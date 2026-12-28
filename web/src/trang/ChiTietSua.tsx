@@ -244,7 +244,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
       </div>
       {hop === 'sua' && <FormSua cu={r} mon={{}} dong={() => datHop(null)} xong={xong} />}
       {hop === 'huy' && <XacNhan cau={`Hủy phiếu sửa chữa ${r.ma}?`} nut="Hủy phiếu" dong={() => datHop(null)} lam={() => doi('huy')} />}
-      {hop === 'tra' && <HopTraMay key={r.phi} r={r} dong={() => datHop(null)} lam={traMay} />}
+      {hop === 'tra' && <HopTraMay r={r} dong={() => datHop(null)} lam={traMay} />}
     </LamMoiCtx.Provider>
   );
 }
@@ -253,6 +253,12 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
 function HopTraMay({ r, dong, lam }: { r: PhieuSuaDayDu; dong: () => void; lam: (tra: object) => Promise<void> }) {
   const tra = useTraBang('tien_mat');
   const [thu, datThu] = useState(r.phi);
+  // Tiền sửa vừa đổi trong lúc hộp đang mở: ô tiền theo số mới. Không dựng lại hộp, vì hộp mới sẽ che mất câu báo.
+  const [phi, datPhi] = useState(r.phi);
+  if (phi !== r.phi) {
+    datPhi(r.phi);
+    datThu(r.phi);
+  }
   const l = useLenh();
   const duocNo = useCo()('ban.no');
   const no = r.phi - thu;
