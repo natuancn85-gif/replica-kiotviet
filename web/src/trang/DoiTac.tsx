@@ -1,18 +1,20 @@
 import { FileSpreadsheet, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
 import { gio, goi, gui, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { Bang, BoLoc, bao, type Cot, Hop, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { KhachLaNcc } from './CanTru.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { DangCoCua, NoiDungNoi, useMucNoi } from './DoiTacNoi.tsx';
 import { FormDoiTac, type HoSoDoiTac, type LoaiDoiTac, TEN_DOI_TAC } from './FormDoiTac.tsx';
 import { HopNo } from './HopNo.tsx';
 import { chuoiDieuKien, docDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.tsx';
 import { NhapKhach } from './NhapKhach.tsx';
 import { HopNhomDieuKien } from './NhomDieuKien.tsx';
 import { HopNhomNcc } from './NhomNcc.tsx';
+import { NoiQuy } from './Noi.tsx';
 import { ONguoi, useTimTheoO } from './OChung.tsx';
 import { GIOI_TINH, LOAI_KHACH, ngayChu, ThongTinDoiTac } from './ThongTinDoiTac.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
@@ -31,7 +33,11 @@ interface DoiTacDong extends DoiTacTrongDanhSach {
 interface DongNo {
   stt: number;
   loai: string;
-  chung_tu_id: string | null;
+  /** Phiếu mua bán sinh ra dòng nợ này. Dòng thu hộ, phí giao thì là hóa đơn được giao. */
+  mo_phieu_id: string | null;
+  /** Phiếu thu, phiếu chi sinh ra dòng nợ này. */
+  phieu_id: string | null;
+  da_huy: boolean | null;
   ma: string;
   so_tien: number;
   du_cuoi: number;
@@ -215,41 +221,40 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const duocSua = co(QUYEN_SUA[r.loai]);
   const toi = useToi();
   const muc = toi.thiet_lap.diem_muc;
+  const noi = useMucNoi(r.loai);
   const [tab, datTab] = useState('tt');
   const [hop, datHop] = useState<null | 'sua' | 'no' | 'dc' | 'xoa' | 'diem' | 'xoa-dl' | 'xem-diem'>(null);
   const [lan, datLan] = useState(0);
   const xong = () => (datHop(null), datLan((n) => n + 1), lai());
+  const phieuNo = (d: DongNo) => {
+    if (d.mo_phieu_id) return <NoiPhieu id={d.mo_phieu_id} ma={d.ma} />;
+    if (!d.phieu_id) return d.ma;
+    return (
+      <>
+        <NoiQuy id={d.phieu_id} ma={d.ma} xong={xong} />
+        {d.da_huy && ', đã hủy'}
+      </>
+    );
+  };
   const cotNo: Cot<DongNo>[] = [
-    { ten: 'Phiếu', ve: (d) => (d.chung_tu_id ? <NoiPhieu id={d.chung_tu_id} ma={d.ma} /> : d.ma), csv: (d) => d.ma },
+    { ten: 'Phiếu', ve: phieuNo, csv: (d) => d.ma },
     { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
     { ten: 'Loại', ve: (d) => LOAI_NO[d.loai] },
     { ten: 'Phát sinh', so: true, ve: (d) => <span className={d.so_tien < 0 ? 'duong' : ''}>{vnd(d.so_tien)}</span>, csv: (d) => d.so_tien },
     { ten: 'Dư nợ', so: true, ve: (d) => vnd(d.du_cuoi), csv: (d) => d.du_cuoi },
     { ten: 'Ghi chú', ve: (d) => d.ghi_chu },
   ];
+  const dsTab: [string, string][] = [
+    ['tt', 'Thông tin'],
+    ...noi.truoc,
+    ['no', khach ? 'Nợ cần thu' : giao ? 'Sổ quyết toán' : 'Nợ cần trả'],
+    ...noi.sau,
+    ...((khach && (muc > 0 || r.diem !== 0) ? [['diem', 'Tích điểm']] : []) as [string, string][]),
+  ];
   return (
     <>
-      <Tab
-        ds={[
-          ['tt', 'Thông tin'],
-          ...((khach
-            ? [
-                ['HD', 'Hóa đơn'],
-                ['TH', 'Trả hàng'],
-              ]
-            : !giao && co('nhap.tao')
-              ? [
-                  ['PN', 'Nhập hàng'],
-                  ['TN', 'Trả hàng nhập'],
-                  ['DV', 'Mua dịch vụ'],
-                ]
-              : []) as [string, string][]),
-          ['no', khach ? 'Nợ cần thu' : giao ? 'Sổ quyết toán' : 'Nợ cần trả'],
-          ...((khach && (muc > 0 || r.diem !== 0) ? [['diem', 'Tích điểm']] : []) as [string, string][]),
-        ]}
-        dang={tab}
-        doi={datTab}
-      />
+      <DangCoCua r={r} muc={dsTab} sang={datTab} />
+      <Tab ds={dsTab} dang={tab} doi={datTab} />
       {tab === 'tt' && (
         <div className="cot">
           <ThongTinDoiTac r={r} />
@@ -257,18 +262,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
           {!giao && <KhachLaNcc r={r} lai={xong} />}
         </div>
       )}
-      {['HD', 'TH', 'PN', 'TN', 'DV'].includes(tab) && (
-        <Bang<PhieuTrongDanhSach>
-          url="/api/chung-tu"
-          loc={{ loai: tab, doi_tac: r.id }}
-          cot={[
-            { ten: 'Mã', ve: (d) => <NoiPhieu id={d.id} ma={d.ma} /> },
-            { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
-            { ten: 'Trạng thái', ve: (d) => (d.trang_thai === 'huy' ? 'Đã hủy' : 'Hoàn thành') },
-            { ten: 'Tổng tiền', so: true, ve: (d) => vnd(d.tong) },
-          ]}
-        />
-      )}
+      <NoiDungNoi key={`${tab}${lan}`} tab={tab} r={r} />
       {tab === 'no' && (
         <Bang<DongNo> key={lan} khoa="stt" url={`/api/doi-tac/${r.id}/so-no`} loc={{}} cot={cotNo} file={`cong-no-${r.ma}`} tenCot="cong-no" />
       )}
@@ -369,6 +363,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
 const LOAI_DUONG: Record<string, Loai> = { khach: 'khach', 'nha-cung-cap': 'ncc', 'giao-hang': 'giao_hang' };
 export default function DoiTac() {
   const ten = useParams().loai!;
+  const { key } = useLocation();
   if (!Object.hasOwn(LOAI_DUONG, ten))
     return (
       <main className="trang">
@@ -376,7 +371,8 @@ export default function DoiTac() {
       </main>
     );
   const loai = LOAI_DUONG[ten]!;
-  return <DanhSach key={loai} loai={loai} />;
+  // Bấm tên một người ở nơi khác thì mở lại từ đầu, kể cả khi đang đứng sẵn ở trang này.
+  return <DanhSach key={`${loai}${key}`} loai={loai} />;
 }
 /** Cột ít dùng, bật ở nút Chọn cột. `du`: người này được xem đủ hồ sơ. */
 function cotThem(khach: boolean, du: boolean): Cot<DoiTacDong>[] {
@@ -612,9 +608,12 @@ function DoiPhuTrach({ ds, xong }: { ds: DoiTacDong[]; xong: () => void }) {
 function DanhSach({ loai }: { loai: Loai }) {
   const co = useCo();
   const [ts] = useSearchParams();
-  const [q, datQ] = useState(ts.get('q') ?? '');
+  const qSan = ts.get('q') ?? '';
+  const [q, datQ] = useState(qSan);
+  const qCho = useCho(q);
   const [dk, datDk] = useState(() => (loai === 'giao_hang' ? {} : docDieuKien(ts)));
-  const [tt, datTt] = useState('dang_dung');
+  // Mở từ tên người ở nơi khác thì người đã ngừng giao dịch cũng phải thấy.
+  const [tt, datTt] = useState(qSan ? 'tat_ca' : 'dang_dung');
   const [hop, datHop] = useState<null | 'them' | 'nhap' | 'nhom'>(null);
   const [lan, datLan] = useState(0);
   const khach = loai === 'khach';
@@ -669,9 +668,10 @@ function DanhSach({ loai }: { loai: Loai }) {
         />
         <Bang<DoiTacDong>
           url="/api/doi-tac"
-          loc={{ loai, q: useCho(q), ...dkCho, ...tim.loc, trang_thai: tt }}
+          loc={{ loai, q: qCho, ...dkCho, ...tim.loc, trang_thai: tt }}
           cot={cotDanhSach(loai, du, dk)}
           lamMoi={lan}
+          moSan={qSan && qCho === qSan ? qSan : undefined}
           file={khach ? 'khach-hang' : giao ? 'ben-giao-hang' : 'nha-cung-cap'}
           rong={`Chưa có ${TEN[loai]} nào ở đây. Bấm nút Thêm ở góc trên. Đang tìm hay lọc thì bỏ bớt điều kiện`}
           chonDong={

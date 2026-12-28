@@ -124,6 +124,7 @@ function DanhSach({ loai }: { loai: string }) {
   const nhap = ['PN', 'TN', 'DN'].includes(loai);
   const [ky, datKy] = useState<[string, string]>(() => (ts.get('tt') ? ['', ''] : KY.thang_nay![1]()));
   const [q, datQ] = useState('');
+  const qCho = useCho(q);
   const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '' });
   const [nhanh, datNhanh] = useState(false);
   const [lan, datLan] = useState(0);
@@ -185,7 +186,7 @@ function DanhSach({ loai }: { loai: string }) {
         </BoLoc>
         <Bang<DongDs>
           url="/api/chung-tu"
-          loc={{ loai, tu: ky[0], den: ky[1], q: useCho(q), ...loc, ...tim.loc, so_ngoai: useCho(loc.so_ngoai) }}
+          loc={{ loai, tu: ky[0], den: ky[1], q: qCho, ...loc, ...tim.loc, so_ngoai: useCho(loc.so_ngoai) }}
           cot={cotPhieu(loai, co('gia_von.xem'))}
           lamMoi={lan}
           file={c.ten.toLowerCase().replaceAll(' ', '-')}
@@ -194,7 +195,7 @@ function DanhSach({ loai }: { loai: string }) {
           nutThem={(l) => co('du_lieu.xuat') && <XuatChiTiet loai={loai} loc={l} von={co('gia_von.xem')} ten={c.ten} />}
           chonDong={{ nhan: (r) => r.ma, lam: (ds, bo) => <ViecNhieuPhieu loai={loai} ds={ds} xong={() => (bo(), datLan((n) => n + 1))} /> }}
           toanThoiGian={() => datKy(['', ''])}
-          moSan={q || undefined}
+          moSan={qCho || undefined}
           chiTiet={(r, lai) => <ChiTietPhieu id={r.id} lai={lai} />}
         />
       </div>

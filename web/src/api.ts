@@ -208,6 +208,9 @@ export const vnd = (n: number | string | null | undefined) =>
   n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN');
 export const soLe = (n: number | string | null | undefined, le = 3) =>
   n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: le });
+/** Mức giảm của một voucher, viết thành chữ. */
+export const giamVoucher = (v: { kieu: string; giam: number; giam_toi_da: number }) =>
+  v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`;
 export const gio = (s: string | null | undefined) =>
   s
     ? new Date(s).toLocaleString('vi-VN', {
@@ -263,6 +266,7 @@ export const LOAI_QUY: Record<string, string> = {
   luong: 'Trả lương',
   chuyen_quy: 'Chuyển tiền giữa các quỹ',
   ban_voucher: 'Bán voucher',
+  lech_ca: 'Tiền thừa, thiếu khi kết ca',
   khac: 'Thu chi khác',
 };
 export const DOI_TUONG: Record<string, string> = {

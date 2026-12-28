@@ -19,6 +19,7 @@ import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
 import BanHang from './trang/BanHang.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';
 import { DangNhap } from './trang/DangNhap.tsx';
+import { KhungNoi } from './trang/KhungNoi.tsx';
 import { MaMayMoi } from './trang/May.tsx';
 import { BatBuocHaiBuoc, TaiKhoanCuaToi } from './trang/TaiKhoan.tsx';
 import { KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
@@ -500,6 +501,7 @@ function App() {
           />
         </Route>
       </Routes>
+      <KhungNoi />
     </ToiCtx.Provider>
   );
 }

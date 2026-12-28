@@ -21,7 +21,7 @@ interface SoCa {
   dong: CaDaKet[];
 }
 
-const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
+export const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
 
 export function HopCa({ dong }: { dong: () => void }) {
   const { data, loi, lai } = useTai<SoCa>('/api/ca');

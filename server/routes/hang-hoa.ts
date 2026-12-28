@@ -546,6 +546,8 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const l = locHang(x, c);
+    // Gõ đủ mã thì hàng đó phải đứng đầu, dù mã của nhiều hàng khác cũng chứa các chữ đó.
+    const q = boDau(c.req.query('q') ?? '');
     const sx = sapXep(
       c,
       {
@@ -563,9 +565,9 @@ export function routeHangHoa(app: Hono<Bien>) {
         ton_min: 'h.ton_min',
         ton_max: 'h.ton_max',
       },
-      'h.tao_luc desc, h.id',
+      `${q ? `(lower(h.ma) = $${l.ts.length + 1}) desc, ` : ''}h.tao_luc desc, h.id`,
     );
-    const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, l.ts);
+    const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, q ? [...l.ts, q] : l.ts);
     const [s] = await x.db.q<{ tong_so: number; ton: string; gia_tri: string; dat_khach: string; dat_ncc: string }>(
       `select count(*)::int as tong_so, coalesce(sum(k.so_luong),0) as ton, coalesce(sum(k.gia_tri),0) as gia_tri, coalesce(sum(o.khach),0) as dat_khach, coalesce(sum(o.ncc),0) as dat_ncc ${TU} ${l.sql}`,
       l.ts,

@@ -6,11 +6,12 @@ import type { Quyen } from '../../../shared/quyen.ts';
 import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
 import { diaChiDu, taGoi } from '../giao.ts';
 import { baoGiaTu, inChungTu, type MauCo } from '../in.ts';
-import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, the, useCo, useToi, XacNhan } from '../ui.tsx';
 import { ChiTietDichVu } from './ChiTietDichVu.tsx';
 import { truocThue } from './dong-phieu.ts';
 import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
 import { ngayLo } from './Lo.tsx';
+import { NutHop } from './Noi.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: {
@@ -82,22 +83,14 @@ export const TEN_NGUOI: Record<string, string> = {
 /** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
 const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
   the((q.da_ve ?? 0) >= q.so_tien ? ['Đã thấy tiền về', 'xanh'] : q.da_ve ? [`Mới về ${vnd(q.da_ve)} đ`, 'vang'] : ['Chưa thấy tiền về', 'vang']);
-/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
-export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
-  const [mo, dat] = useState(false);
+/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. Có `loai` thì người không xem được loại phiếu đó chỉ thấy chữ. */
+export function NoiPhieu({ id, ma, loai }: { id: string; ma: string; loai?: string }) {
+  const co = useCo();
+  if (loai && !co(...LOAI[loai]!.quyen)) return ma;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
-    // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
-    <span onClick={(e) => e.stopPropagation()}>
-      <button type="button" className="nut trong" style={{ minHeight: 0, padding: 0, color: 'var(--accent)' }} onClick={() => dat(true)}>
-        {ma}
-      </button>
-      {mo && (
-        <Hop rong ten={`Phiếu ${ma}`} dong={() => dat(false)}>
-          <ChiTietPhieu id={id} lai={() => undefined} />
-        </Hop>
-      )}
-    </span>
+    <NutHop chu={ma} ten={`Phiếu ${ma}`}>
+      {() => <ChiTietPhieu id={id} lai={() => undefined} />}
+    </NutHop>
   );
 }
 

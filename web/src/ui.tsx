@@ -591,6 +591,7 @@ export function Bang<T = Dong>({
   file?: string;
   /** Tên để nhớ các cột đã chọn, khi tên file hay địa chỉ đổi theo từng món. */
   tenCot?: string;
+  /** Chữ đang tìm: chỉ còn một dòng, hoặc có dòng mang đúng mã này, thì mở luôn chi tiết của dòng đó. */
   moSan?: string;
   lamMoi?: number;
   toanThoiGian?: () => void;
@@ -610,6 +611,7 @@ export function Bang<T = Dong>({
   const [danhDau, datDanhDau] = useState<Map<string, T>>(new Map());
   const lucMo = useRef(0);
   const qCu = useRef(loc.q);
+  const daMoSan = useRef<string | undefined>(undefined);
   const batTat = (r: T) => {
     lucMo.current = Date.now();
     datMo(mo === maDong(r) ? null : maDong(r));
@@ -623,15 +625,23 @@ export function Bang<T = Dong>({
     // Ô tìm trễ một nhịp mới đổi bộ lọc: vừa gõ xong bấm luôn vào dòng thì đừng đóng mất phiếu người dùng vừa mở.
     const doTim = qCu.current !== loc.q && Date.now() - lucMo.current < 350;
     qCu.current = loc.q;
+    daMoSan.current = undefined;
     if (!doTim) datMo(null);
   }, [l]);
-  const { data, loi, dang, cu, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
+  const duong = `${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`;
+  const { data, loi, dang, cu, lai, url: daTai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(duong);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
+  // Mỗi lần tìm chỉ tự mở một lần: người dùng đã đóng, hoặc đã mở dòng khác, thì lần tải lại sau không giành mở nữa.
+  const dung = daTai === duong;
   // biome-ignore lint/correctness/useExhaustiveDependencies: khoa là hằng của từng bảng
   useEffect(() => {
-    if (moSan && data?.dong.length === 1) datMo(maDong(data.dong[0]!));
-  }, [data, moSan]);
+    if (!moSan || !data || !dung || daMoSan.current === moSan) return;
+    const r = data.dong.length === 1 ? data.dong[0] : data.dong.find((d) => (d as { ma?: unknown }).ma === moSan);
+    if (!r) return;
+    daMoSan.current = moSan;
+    datMo(maDong(r));
+  }, [data, dung, moSan]);
   const l2 = useLenh();
   const duocXuat = useCo();
   if (loi)

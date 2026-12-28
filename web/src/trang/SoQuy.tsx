@@ -1,11 +1,10 @@
-import { ArrowLeftRight, BookUser, Plus, Printer } from 'lucide-react';
+import { ArrowLeftRight, BookUser, Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { LoaiThuChi, PhieuQuyDayDu, PhieuQuyXem } from '../../../shared/kieu.ts';
-import { DOI_TUONG, gio, gui, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
-import { inPhieuQuy } from '../in-quy.ts';
+import type { LoaiThuChi, PhieuQuyXem } from '../../../shared/kieu.ts';
+import { DOI_TUONG, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, BoLoc, bao, type Cot, ChonKy as Ky, O, OTim, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { Bang, BoLoc, type Cot, ChonKy as Ky, O, OTim, useCho, useCo } from '../ui.tsx';
+import { ChiTietQuy, cotQuy } from './ChiTietQuy.tsx';
 import { FormQuy, HopChuyenQuy } from './FormQuy.tsx';
 import { DanhBa } from './NguoiNop.tsx';
 import { ONguoi, OSao, useTimTheoO } from './OChung.tsx';
@@ -20,39 +19,8 @@ const TIM_O: [string, string][] = [
   ['tim_noi_dung_ck', 'Nội dung chuyển khoản'],
 ];
 
-/** Tên loại hiện ra: phiếu lập tay lấy tên loại tự đặt, phiếu máy ghi thì thêm loại chi nếu có. */
-const tenLoai = (r: PhieuQuyXem) =>
-  r.loai === 'khac' ? (r.loai_thu_chi ?? LOAI_QUY.khac) : [LOAI_QUY[r.loai] ?? r.loai, r.loai_thu_chi].filter(Boolean).join(': ');
-
 const COT: Cot<PhieuQuyXem>[] = [
-  {
-    ten: 'Mã phiếu',
-    sap: 'ma',
-    ve: (r) => (
-      <>
-        {r.ma} {r.da_huy && <span className="the do">Đã hủy</span>}
-        {r.dao_cua_id && <span className="the vang">Phiếu hủy</span>}
-      </>
-    ),
-    csv: (r) => r.ma,
-  },
-  { ten: 'Thời gian', sap: 'thoi_gian', ve: (r) => gio(r.thoi_gian) },
-  { ten: 'Loại thu chi', ve: tenLoai },
-  { ten: 'Người nộp, nhận', ve: (r) => r.nguoi },
-  { ten: 'Nội dung', ve: (r) => r.dien_giai },
-  { ten: 'Tên tài khoản', ve: (r) => r.tai_khoan },
-  {
-    ten: 'Số tiền',
-    so: true,
-    sap: 'so_tien',
-    ve: (r) => (
-      <b className={r.chieu === 'chi' ? 'am' : 'duong'}>
-        {r.chieu === 'chi' ? '−' : '+'}
-        {vnd(r.so_tien)}
-      </b>
-    ),
-    csv: (r) => (r.chieu === 'chi' ? -r.so_tien : r.so_tien),
-  },
+  ...cotQuy(),
   { ten: 'Phương thức', an: true, ve: (r) => PHUONG_THUC[r.phuong_thuc] },
   { ten: 'Số tài khoản', an: true, ve: (r) => r.so_tai_khoan },
   { ten: 'Người tạo', an: true, ve: (r) => r.nguoi_tao },
@@ -105,7 +73,6 @@ export function SoQuy() {
   const [b, datB] = useState(LOC_TRONG);
   const [q, datQ] = useState('');
   const [hop, datHop] = useState<null | 'thu' | 'chi' | 'chuyen' | 'danh_ba'>(null);
-  const [huy, datHuy] = useState<PhieuQuyXem | null>(null);
   const [lan, datLan] = useState(0);
   const taiKhoan = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1').data ?? [];
   const loaiTu = useTai<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1').data ?? [];
@@ -247,74 +214,12 @@ export function SoQuy() {
           rong="Không có phiếu nào trong kỳ"
           toanThoiGian={() => datKy(['', ''])}
           cot={COT}
-          chiTiet={(r) => <ChiTiet r={r} huy={() => datHuy(r)} />}
+          chiTiet={(r) => <ChiTietQuy id={r.id} lai={nap} />}
         />
       </div>
       {(hop === 'thu' || hop === 'chi') && <FormQuy chieu={hop} dong={() => datHop(null)} xong={() => (datHop(null), nap())} />}
       {hop === 'chuyen' && <HopChuyenQuy dong={() => datHop(null)} xong={() => (datHop(null), nap())} />}
       {hop === 'danh_ba' && <DanhBa dong={() => datHop(null)} />}
-      {huy && (
-        <XacNhan
-          cau={`Hủy phiếu ${huy.ma}, ${vnd(huy.so_tien)} đ? Hệ thống ghi một phiếu ngược lại vào hôm nay.${
-            ['thu_no', 'tra_no'].includes(huy.loai) ? ' Công nợ trở lại như trước, kể cả phần chiết khấu đi cùng phiếu.' : ''
-          }${huy.loai === 'chuyen_quy' ? ' Phiếu kia của lần chuyển quỹ này cũng bị hủy theo.' : ''}`}
-          nut="Hủy phiếu"
-          dong={() => datHuy(null)}
-          lam={async () => (await gui(`/api/so-quy/${huy.id}/huy`), bao('Đã hủy phiếu'), nap())}
-        />
-      )}
     </main>
-  );
-}
-
-function ChiTiet({ r, huy }: { r: PhieuQuyXem; huy: () => void }) {
-  const co = useCo();
-  const toi = useToi();
-  const l = useLenh();
-  // Chi tiết đọc riêng từng phiếu, vì số điện thoại khách chỉ hiện đủ khi mở từng người.
-  const { data: p, loi } = useTai<PhieuQuyDayDu>(`/api/so-quy/${r.id}`);
-  if (loi) return <p className="loi">{loi}</p>;
-  if (!p) return <p className="mo">Đang tải</p>;
-  const thu = p.chieu === 'thu';
-  const o: [string, React.ReactNode][] = [
-    ['Người tạo', p.nguoi_tao],
-    [thu ? 'Nhân viên thu' : 'Nhân viên chi', p.nguoi_lam],
-    ['Phương thức', PHUONG_THUC[p.phuong_thuc]],
-    ['Tài khoản', [p.tai_khoan, p.so_tai_khoan].filter(Boolean).join(' ')],
-    ['Loại thu chi', tenLoai(p)],
-    ['Tính vào kết quả kinh doanh', p.hach_toan ? 'Có' : 'Không'],
-    ['Đối tượng', DOI_TUONG[p.nhom_nguoi]],
-    [thu ? 'Người nộp' : 'Người nhận', [p.ma_nguoi, p.nguoi].filter(Boolean).join(' ')],
-    ['Điện thoại', p.sdt_nguoi],
-    ['Địa chỉ', p.dia_chi_nguoi],
-    ['Chứng từ', p.ma_chung_tu && p.chung_tu_id && <NoiPhieu id={p.chung_tu_id} ma={p.ma_chung_tu} />],
-    ['Phiếu kia của lần chuyển', p.cap && `${p.cap.ma}, ${p.cap.tai_khoan}`],
-    ['Ghi chú', p.ghi_chu],
-  ];
-  return (
-    <>
-      <div className="luoi2">
-        {o
-          .filter(([, v]) => v)
-          .map(([t, v]) => (
-            <div key={t}>
-              <span className="mo nho">{t}</span>
-              <br />
-              {v}
-            </div>
-          ))}
-      </div>
-      <div className="hang-nut" style={{ marginTop: 12 }}>
-        <button type="button" className="nut" disabled={l.dang} onClick={() => l.chay(() => inPhieuQuy(p.id, toi.thiet_lap))}>
-          <Printer size={16} />
-          In
-        </button>
-        {co('quy.lap') && !p.chung_tu_id && !p.da_huy && !p.dao_cua_id && (
-          <button type="button" className="nut nguy" onClick={huy}>
-            Hủy phiếu
-          </button>
-        )}
-      </div>
-    </>
   );
 }

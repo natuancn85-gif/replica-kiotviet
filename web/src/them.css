@@ -540,3 +540,12 @@ ul.ds-voucher b {
 .o-ten {
   min-width: 160px;
 }
+/* Chữ bấm được nằm lẫn trong câu hay trong ô của bảng: mã phiếu, tên khách. */
+.nut.noi {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: var(--accent);
+  text-align: left;
+  white-space: normal;
+}

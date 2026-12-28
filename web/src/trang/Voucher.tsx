@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { DongVoucher } from '../../../shared/kieu.ts';
-import { gio, gui, ngayVN, vnd } from '../api.ts';
+import { giamVoucher, gio, gui, ngayVN, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, Hop, O, OSo, OTim, Tab, the, useCho, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
@@ -14,7 +14,6 @@ const TT_V = (v: DongVoucher): [string, string] => {
   if (v.dot_id && !v.phat_hanh_luc) return ['Chưa phát hành', 'vang'];
   return ['Còn dùng được', 'xanh'];
 };
-const giamV = (v: DongVoucher) => (v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`);
 const luot = (v: DongVoucher) => (v.so_lan === 1 ? (v.da_het ? '1/1' : '0/1') : `${v.da_dung}/${v.so_lan || 'không giới hạn'}`);
 const han = (v: DongVoucher) => (v.den_ngay ? ngay(v.den_ngay) : `${v.hieu_luc_ngay} ngày từ ngày phát hành`);
 const nguoiMua = (v: DongVoucher) => v.nguoi_mua ?? (v.co_khach ? 'Khách của chi nhánh khác' : v.da_ban ? 'Khách lẻ' : '');
@@ -94,7 +93,7 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
         cot={[
           { ten: 'Mã', sap: 'ma', ve: (v) => <b>{v.ma}</b>, csv: (v) => v.ma },
           { ten: 'Đợt', ve: (v) => v.dot },
-          { ten: 'Giảm', so: true, sap: 'giam', ve: giamV, csv: (v) => (v.kieu === 'tien' ? v.giam : giamV(v)) },
+          { ten: 'Giảm', so: true, sap: 'giam', ve: giamVoucher, csv: (v) => (v.kieu === 'tien' ? v.giam : giamVoucher(v)) },
           { ten: 'Hóa đơn từ', so: true, sap: 'don_tu', ve: (v) => vnd(v.don_tu), csv: (v) => v.don_tu },
           { ten: 'Hạn dùng', sap: 'den_ngay', ve: han },
           { ten: 'Tình trạng', ve: (v) => the(TT_V(v)), csv: (v) => TT_V(v)[0] },
