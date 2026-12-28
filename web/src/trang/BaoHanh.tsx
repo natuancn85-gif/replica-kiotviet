@@ -31,14 +31,18 @@ export function BaoHanh() {
         dang={tab}
         doi={(k) => di(`/bao-hanh/${k}`)}
       />
-      {tab === 'tra-cuu' ? <TraCuu nhan={datNhan} /> : <SuaChua key={ts.toString()} lan={lan} ttSan={ts.get('tt') ?? ''} qSan={ts.get('q') ?? ''} />}
+      {tab === 'tra-cuu' ? (
+        <TraCuu key={ts.toString()} nhan={datNhan} qSan={ts.get('q') ?? ''} />
+      ) : (
+        <SuaChua key={ts.toString()} lan={lan} ttSan={ts.get('tt') ?? ''} qSan={ts.get('q') ?? ''} />
+      )}
       {nhan && <FormSua mon={nhan} dong={() => datNhan(null)} xong={() => (datNhan(null), datLan((n) => n + 1), di('/bao-hanh/sua-chua'))} />}
     </main>
   );
 }
 
-function TraCuu({ nhan }: { nhan: (d: HangBaoHanh) => void }) {
-  const [q, datQ] = useState('');
+function TraCuu({ nhan, qSan }: { nhan: (d: HangBaoHanh) => void; qSan: string }) {
+  const [q, datQ] = useState(qSan);
   const [tt, datTt] = useState('');
   return (
     <>

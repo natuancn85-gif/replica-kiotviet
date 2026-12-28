@@ -94,20 +94,14 @@ export const gonSo = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') :
 
 export async function ghiNo(
   t: Tx,
-  d: { doiTac: string; loai: string; soTien: number; chungTu?: string; phieu?: string; ma?: string; ghiChu?: string },
+  d: { doiTac: string; loai: string; soTien: number; chungTu?: string; phieu?: string; suaChua?: string; ma?: string; ghiChu?: string },
 ) {
   if (!d.soTien) return;
   const [r] = await t.q<{ no: number }>('update doi_tac set no = no + $2 where id = $1 returning no', [d.doiTac, d.soTien]);
-  await t.q('insert into so_no (doi_tac_id, loai, chung_tu_id, phieu_id, ma, so_tien, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8)', [
-    d.doiTac,
-    d.loai,
-    d.chungTu ?? null,
-    d.phieu ?? null,
-    d.ma ?? '',
-    d.soTien,
-    r!.no,
-    d.ghiChu ?? '',
-  ]);
+  await t.q(
+    'insert into so_no (doi_tac_id, loai, chung_tu_id, phieu_id, sua_chua_id, ma, so_tien, du_cuoi, ghi_chu) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [d.doiTac, d.loai, d.chungTu ?? null, d.phieu ?? null, d.suaChua ?? null, d.ma ?? '', d.soTien, r!.no, d.ghiChu ?? ''],
+  );
 }
 
 export interface PhieuMoi {

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { soLe, useTai, vnd } from '../api.ts';
-import { Bang, Cuon, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
+import { Bang, Cuon, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
 import { LichSuLo } from './ChiTietLo.tsx';
 import { type LoCuaHang, ngayLo } from './Lo.tsx';
-import { NoiHang } from './Noi.tsx';
+import { NoiHang, NoiLo } from './Noi.tsx';
 
 interface LoTrongKho {
   id: string;
@@ -90,7 +90,6 @@ const tinhHan = (n: number | null): [string, string] =>
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
   const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);
-  const [mo, datMo] = useState<string | null>(null);
   if (loi) return <p className="loi">{loi}</p>;
   return (
     <>
@@ -105,36 +104,27 @@ export const DsLo = ({ hang }: { hang: string }) => {
               <th>Số lô, serial</th>
               <th>Hạn dùng</th>
               <th className="so">Còn</th>
-              <th>Lịch sử</th>
             </tr>
           </thead>
           <tbody>
             {data?.map((l) => (
               <tr key={l.id}>
                 <td>
-                  <b>{l.so_lo}</b>
+                  <b>
+                    <NoiLo id={l.id} ma={l.so_lo} />
+                  </b>
                 </td>
                 <td>
                   {ngayLo(l.han_dung)}
                   {l.het_han && <span className="the do"> Hết hạn</span>}
                 </td>
                 <td className="so">{soLe(l.ton)}</td>
-                <td>
-                  <button type="button" className="nut" onClick={() => datMo(l.id)}>
-                    Xem
-                  </button>
-                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </Cuon>
       {data?.length === 0 && <p className="mo">Chưa có lô nào</p>}
-      {mo && (
-        <Hop rong ten="Lịch sử lô" dong={() => datMo(null)}>
-          <LichSuLo id={mo} />
-        </Hop>
-      )}
     </>
   );
 };

@@ -17,12 +17,13 @@ import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi, useTai } from './api.ts';
 import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
 import BanHang from './trang/BanHang.tsx';
+import { CauCoMa } from './trang/CauCoMa.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';
 import { DangNhap } from './trang/DangNhap.tsx';
 import { KhungNoi } from './trang/KhungNoi.tsx';
 import { MaMayMoi } from './trang/May.tsx';
 import { BatBuocHaiBuoc, TaiKhoanCuaToi } from './trang/TaiKhoan.tsx';
-import { KhungBao, ToiCtx, useCo, useToi } from './ui.tsx';
+import { KhungBao, ToiCtx, useCo, useToi, VeCauCtx } from './ui.tsx';
 
 // Màn bán hàng nằm trong gói đầu để mất mạng vẫn mở được; các màn còn lại chỉ tải khi mở.
 const tre = <M, K extends keyof M>(nap: () => Promise<M>, ten: K) => lazy(async () => ({ default: (await nap())[ten] as ComponentType }));
@@ -147,7 +148,7 @@ const MENU: [string, Muc[]][] = [
       ['Nhân viên', '/bao-cao/nhan-vien', ['bao_cao.xem']],
       ['Công nợ', '/bao-cao/cong-no', ['bao_cao.xem']],
       ['Kết quả kinh doanh', '/bao-cao/tai-chinh', ['gia_von.xem']],
-      ['Thuế bán ra', '/bao-cao/thue', ['bao_cao.xem'], 'dung_thue'],
+      ['Thuế', '/bao-cao/thue', ['bao_cao.xem'], 'dung_thue'],
       ['Đối soát sổ sách', '/bao-cao/doi-soat', ['gia_von.xem']],
       ['Phân tích', '/phan-tich/kinh-doanh', ['gia_von.xem']],
     ],
@@ -311,6 +312,9 @@ const CanQuyen = ({ q, children }: { q: Quyen[]; children: ReactNode }) =>
     </main>
   );
 
+const veCau = (cau: string) => <CauCoMa cau={cau} />;
+const chiChu = (cau: string) => cau;
+
 function App() {
   const [toi, datToi] = useState<Toi | null | undefined>(undefined);
   const [loi, datLoi] = useState('');
@@ -339,28 +343,39 @@ function App() {
     addEventListener('het-phien', f);
     return () => removeEventListener('het-phien', f);
   }, [nap]);
-  if (loi)
-    return (
-      <main className="trang">
-        <p className="loi">{loi}</p>
-        <div>
-          <button type="button" className="nut" onClick={() => void nap()}>
-            Thử lại
-          </button>
-        </div>
-      </main>
-    );
-  if (toi === undefined) return <p className="trong-rong">Đang mở</p>;
-  if (toi === null) return <DangNhap xong={nap} />;
-  if (toi.can_ma2)
-    return (
-      <ToiCtx.Provider value={{ toi, lai: nap }}>
-        <BatBuocHaiBuoc />
-      </ToiCtx.Provider>
-    );
+  const vao = !!toi && !toi.can_ma2 && !loi;
   return (
-    <ToiCtx.Provider value={{ toi, lai: nap }}>
-      {toi.vai_tro === 'chu' && <MaMayMoi />}
+    <ToiCtx.Provider value={toi ? { toi, lai: nap } : null!}>
+      <VeCauCtx.Provider value={vao ? veCau : chiChu}>
+        {loi ? (
+          <main className="trang">
+            <p className="loi">{loi}</p>
+            <div>
+              <button type="button" className="nut" onClick={() => void nap()}>
+                Thử lại
+              </button>
+            </div>
+          </main>
+        ) : toi === undefined ? (
+          <p className="trong-rong">Đang mở</p>
+        ) : toi === null ? (
+          <DangNhap xong={nap} />
+        ) : toi.can_ma2 ? (
+          <BatBuocHaiBuoc />
+        ) : (
+          <TrongApp />
+        )}
+        <KhungBao />
+      </VeCauCtx.Provider>
+    </ToiCtx.Provider>
+  );
+}
+
+/** Các màn hình sau khi đã đăng nhập. */
+function TrongApp() {
+  return (
+    <>
+      {useToi().vai_tro === 'chu' && <MaMayMoi />}
       <Routes>
         <Route
           path="/ban-hang"
@@ -517,7 +532,7 @@ function App() {
         </Route>
       </Routes>
       <KhungNoi />
-    </ToiCtx.Provider>
+    </>
   );
 }
 
@@ -559,7 +574,6 @@ createRoot(document.getElementById('goc')!).render(
   <ChanLoi>
     <BrowserRouter>
       <App />
-      <KhungBao />
     </BrowserRouter>
   </ChanLoi>,
 );

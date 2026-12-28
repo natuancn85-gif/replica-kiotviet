@@ -84,19 +84,19 @@ export function routePhanTich(app: Hono<Bien>) {
       l.ts,
     );
     const nhomHang = x.db.q(
-      `select coalesce(n.ten, 'Chưa có nhóm') as ten, ${COT} from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id ${l.sql} group by 1 order by doanh_thu desc limit 10`,
+      `select n.id, coalesce(n.ten, 'Chưa có nhóm') as ten, ${COT} from v_ban_hang v left join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id ${l.sql} group by n.id order by doanh_thu desc limit 10`,
       l.ts,
     );
     // Chi phí theo loại phiếu quỹ có hạch toán. Phiếu hủy trừ vào đúng khoản của phiếu gốc, để tổng bằng dòng chi phí ở báo cáo Kết quả kinh doanh.
     // Phiếu mua dịch vụ tính theo số cần thanh toán, gộp chung dòng với phiếu chi cùng loại.
     const p = new Loc().them('u.chi_nhanh_id = ?', x.cn);
     locNgay(p, c, 'u.luc');
-    const chiPhi = await x.db.q<{ ten: string; so_tien: number }>(
-      `select u.ten, sum(u.tien)::bigint as so_tien from (
-         select p.chi_nhanh_id, p.thoi_gian as luc, case p.chieu when 'chi' then p.so_tien else -p.so_tien end as tien, case p.loai when 'khac' then coalesce(l.ten, g.dien_giai, p.dien_giai) else p.loai end as ten
+    const chiPhi = await x.db.q<{ ten: string; khoa: string; so_tien: number }>(
+      `select u.ten, u.khoa, sum(u.tien)::bigint as so_tien from (
+         select p.chi_nhanh_id, p.thoi_gian as luc, case p.chieu when 'chi' then p.so_tien else -p.so_tien end as tien, case p.loai when 'khac' then coalesce(l.ten, g.dien_giai, p.dien_giai) else p.loai end as ten, case when p.loai <> 'khac' then p.loai when l.id is null then 'khac' else 'tu:' || l.id end as khoa
            from phieu_quy p left join phieu_quy g on g.id = p.dao_cua_id left join loai_thu_chi l on l.id = p.loai_thu_chi_id where p.hach_toan and ((p.chieu = 'chi') = (p.dao_cua_id is null))
-         union all select v.chi_nhanh_id, v.luc, v.tien, v.ten from ${CHI_PHI_DV} v) u ${p.sql}
-       group by 1 having sum(u.tien) <> 0 order by 2 desc`,
+         union all select v.chi_nhanh_id, v.luc, v.tien, v.ten, 'tu:' || v.loai_id from ${CHI_PHI_DV} v) u ${p.sql}
+       group by 1, 2 having sum(u.tien) <> 0 order by 3 desc`,
       p.ts,
     );
     // Mười hai khoản lớn nhất, còn lại gộp một dòng. Khoản âm là phiếu của kỳ trước bị hủy trong kỳ này.
@@ -120,7 +120,7 @@ export function routePhanTich(app: Hono<Bien>) {
       kenh: lay('kenh', 20),
       nhom: await nhomHang,
       nhan_vien: lay('nguoi', 10),
-      chi_phi: [...chiPhi.slice(0, 12), ...(conLai ? [{ ten: 'Các khoản nhỏ khác', so_tien: conLai }] : [])],
+      chi_phi: [...chiPhi.slice(0, 12), ...(conLai ? [{ ten: 'Các khoản nhỏ khác', khoa: '', so_tien: conLai }] : [])],
     });
   });
 
@@ -133,7 +133,7 @@ export function routePhanTich(app: Hono<Bien>) {
       ten: string;
       don_vi: string;
       ton: string;
-      gia_tri: number;
+      gia_tri: string;
       ban30: string;
       ban_cuoi: Date | null;
       con_ngay: number | null;
@@ -141,7 +141,7 @@ export function routePhanTich(app: Hono<Bien>) {
     }>(
       `with b as (select k.hang_hoa_id, greatest(-sum(k.so_luong) filter (where k.thoi_gian >= now() - interval '30 days'), 0) as ban30, max(k.thoi_gian) filter (where k.loai = 'ban') as ban_cuoi
           from the_kho k left join chung_tu c on c.id = k.chung_tu_id where k.chi_nhanh_id = $1 and (k.loai in ('ban','tra_hang') or (k.loai = 'huy' and c.loai in ('HD','TH'))) group by 1)
-      select h.id, h.ma, h.ten, d.ten as don_vi, k.so_luong as ton, round(k.gia_tri)::bigint as gia_tri, coalesce(b.ban30, 0) as ban30, b.ban_cuoi,
+      select h.id, h.ma, h.ten, d.ten as don_vi, k.so_luong as ton, k.gia_tri, coalesce(b.ban30, 0) as ban30, b.ban_cuoi,
           case when coalesce(b.ban30, 0) > 0 then floor(k.so_luong * 30 / b.ban30)::int end as con_ngay, ${NAY} - (coalesce(b.ban_cuoi, h.tao_luc) ${VN})::date as nam_yen
         from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id and h.hoat_dong join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join b on b.hang_hoa_id = h.id where k.chi_nhanh_id = $1`,
       [x.cn],
@@ -161,17 +161,19 @@ export function routePhanTich(app: Hono<Bien>) {
       loai: b.so_luong >= sl ? (b.lai >= lai ? 'ngoi_sao' : 'ban_chay') : b.lai >= lai ? 'tiem_nang' : 'can_xem',
     }));
     const sapHet = r.filter((h) => h.con_ngay !== null && h.con_ngay <= 30).sort((a, b) => a.con_ngay! - b.con_ngay!);
-    const namYen = co.filter((h) => h.nam_yen >= 30).sort((a, b) => b.nam_yen - a.nam_yen || b.gia_tri - a.gia_tri);
+    const namYen = co.filter((h) => h.nam_yen >= 30).sort((a, b) => b.nam_yen - a.nam_yen || Number(b.gia_tri) - Number(a.gia_tri));
     const tonNhieu = co.filter((h) => h.con_ngay !== null && h.con_ngay > 90).sort((a, b) => b.con_ngay! - a.con_ngay!);
+    const gui = (ds: typeof r) => ds.slice(0, 200).map((h) => ({ ...h, gia_tri: Math.round(Number(h.gia_tri)) }));
     return c.json({
       so_mat_hang: co.length,
       tong_ton: co.reduce((a, h) => a + Number(h.ton), 0),
-      gia_tri: co.reduce((a, h) => a + h.gia_tri, 0),
+      // Cộng xong mới làm tròn, cho bằng đúng dòng tổng của danh sách hàng hóa mà số này bấm sang.
+      gia_tri: Math.round(co.reduce((a, h) => a + Number(h.gia_tri), 0)),
       // Danh sách gửi đi có hạn, nên số đếm phải gửi riêng.
       so: { sap_het: sapHet.length, nam_yen: namYen.length, ton_nhieu: tonNhieu.length, phan_loai: phanLoai.length, ...demLoai(phanLoai) },
-      sap_het: sapHet.slice(0, 200),
-      nam_yen: namYen.slice(0, 200),
-      ton_nhieu: tonNhieu.slice(0, 200),
+      sap_het: gui(sapHet),
+      nam_yen: gui(namYen),
+      ton_nhieu: gui(tonNhieu),
       phan_loai: phanLoai.slice(0, 1000),
     });
   });
@@ -233,6 +235,8 @@ export function routePhanTich(app: Hono<Bien>) {
         so: no.length,
         tuoi: moc.map(([ten, a, b]) => ({
           ten,
+          tu: a,
+          den: b < 1e9 ? b : null,
           so: no.filter((n) => n.tuoi >= a && n.tuoi <= b).length,
           tien: no.filter((n) => n.tuoi >= a && n.tuoi <= b).reduce((s, n) => s + n.no, 0),
         })),

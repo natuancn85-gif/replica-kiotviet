@@ -1,10 +1,13 @@
 // Báo cáo hàng hóa: giá trị kho, xuất nhập tồn theo loại phiếu, xuất hủy, và ai mua, ai bán, ai cung cấp từng hàng.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { type DongGiaTriKho, type DongKhoChiTiet, type DongXuatHuy, LOAI_NHAP, LOAI_XUAT } from '../../../../shared/kieu.ts';
-import { ngayVN, vnd } from '../../api.ts';
+import { ngayVN, soLe, vnd } from '../../api.ts';
 import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { type CoO, cotMaHang, luong, type PKy, tien } from './chung.tsx';
+import { NoiNhomHang } from '../Noi.tsx';
+import { type CoO, cotMaHang, cotTenHang, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, type TenO, useLoc } from './LocBaoCao.tsx';
+import { MoKho, MoPhieuKy } from './nguon.tsx';
 import { HangBan, HangNhap } from './TheoNguoi.tsx';
 
 type Loc = Record<string, unknown>;
@@ -30,7 +33,8 @@ const LOC: Record<Xem, TenO[]> = {
 
 export function HangHoa({ ky }: PKy) {
   const co = useCo();
-  const [xem, dat] = useState<Xem>('gia-tri');
+  const san = useSearchParams()[0].get('xem');
+  const [xem, dat] = useState<Xem>(XEM.find(([k]) => k === san)?.[0] ?? 'gia-tri');
   const { loc, khung } = useLoc({ o: LOC[xem], ky, chiLayGia: xem === 'gia-tri' });
   const l = { tu: ky[0], den: ky[1], ...loc };
   const ds = XEM.filter(([k]) => k !== 'ncc' || co('gia_von.xem', 'nhap.tao'));
@@ -69,11 +73,7 @@ const tienKho = <K extends string>(ten: string, k: K, o: Partial<Cot<CoO<K>>> = 
   csv: (r) => Number(r[k]),
   ...o,
 });
-const MA_TEN: Cot<{ ma: string; ten: string; don_vi: string }>[] = [
-  cotMaHang(),
-  { ten: 'Tên hàng', sap: 'ten', ve: (r) => r.ten },
-  { ten: 'Đơn vị', ve: (r) => r.don_vi },
-];
+const MA_TEN: Cot<{ ma: string; ten: string; don_vi: string }>[] = [cotMaHang(), cotTenHang({ sap: 'ten' }), { ten: 'Đơn vị', ve: (r) => r.don_vi }];
 
 function GiaTriKho({ loc, den }: { loc: Loc; den: string }) {
   const von = useCo()('gia_von.xem');
@@ -91,7 +91,7 @@ function GiaTriKho({ loc, den }: { loc: Loc; den: string }) {
         rong="Kho chưa có hàng nào"
         cot={[
           ...MA_TEN,
-          { ten: 'Nhóm hàng', an: true, ve: (r) => r.nhom },
+          { ten: 'Nhóm hàng', an: true, ve: (r) => <NoiNhomHang id={r.nhom_id} ten={r.nhom} />, csv: (r) => r.nhom },
           { ...luong('Tồn', 'so_luong'), sap: 'so_luong' },
           ...(von ? [{ ten: 'Giá vốn', so: true, ve: (r: DongGiaTriKho) => (r.gia_von ? vnd(r.gia_von) : ''), csv: (r: DongGiaTriKho) => Number(r.gia_von) }, tienKho('Giá trị kho', 'gt_kho', { sap: 'gt_kho' })] : []), // biome-ignore format: gọn
           { ten: 'Giá bán', so: true, ve: (r) => (r.gia_ban === null ? 'Nhiều giá' : vnd(r.gia_ban)), csv: (r) => r.gia_ban },
@@ -124,8 +124,33 @@ const HAY_DUNG = new Set<string>(['nhap', 'khach_tra', 'chuyen_den', 'ban', 'tra
 
 function KhoChiTiet({ loc }: { loc: Loc }) {
   const von = useCo()('gia_von.xem');
+  const mo = (o: (typeof LOAI_NHAP | typeof LOAI_XUAT)[number] | '', chu: ReactNode, co: boolean, r?: DongKhoChiTiet) => (
+    <MoKho
+      o={o}
+      ra={LOAI_XUAT.some((k) => k === o)}
+      chu={chu}
+      co={co}
+      mon={!!r && !loc.gop}
+      ten={[o ? TEN_KHO[o] : 'Thẻ kho', r?.ten].filter(Boolean).join(' ')}
+      loc={{ ...loc, ...(r && { hang: r.id }) }}
+      tren={
+        o || !r
+          ? undefined
+          : [
+              ['Tồn đầu kỳ', soLe(r.dau)],
+              ['Tồn cuối kỳ', soLe(r.cuoi)],
+            ]
+      }
+    />
+  );
   const o = (k: (typeof LOAI_NHAP | typeof LOAI_XUAT)[number], dau: string): Cot<DongKhoChiTiet>[] => [
-    { ...luong(`${dau}${TEN_KHO[k]}`, k), sap: k, an: !HAY_DUNG.has(k) },
+    {
+      ...luong(`${dau}${TEN_KHO[k]}`, k),
+      sap: k,
+      an: !HAY_DUNG.has(k),
+      ve: (r) => mo(k, soLe(r[k]), !!Number(r[k]), r),
+      tong: (t) => mo(k, soLe(t[k]), !!Number(t[k])),
+    },
     ...(von ? [tienKho(`Giá trị ${TEN_KHO[k].toLowerCase()}`, `gt_${k}`, { an: true })] : []),
   ];
   return (
@@ -145,7 +170,17 @@ function KhoChiTiet({ loc }: { loc: Loc }) {
           ...LOAI_NHAP.flatMap((k) => o(k, '+ ')),
           ...LOAI_XUAT.flatMap((k) => o(k, '− ')),
           ...(von ? [tienKho('Chênh giá vốn do bán lúc kho âm', 'gt_dieu_chinh', { an: true })] : []),
-          { ...luong('Tồn cuối', 'cuoi'), sap: 'cuoi' },
+          {
+            ...luong('Tồn cuối', 'cuoi'),
+            sap: 'cuoi',
+            ve: (r: DongKhoChiTiet) =>
+              mo(
+                '',
+                soLe(r.cuoi),
+                [...LOAI_NHAP, ...LOAI_XUAT].some((k) => Number(r[k])),
+                r,
+              ),
+          },
           ...(von ? [tienKho('Giá trị cuối', 'gt_cuoi')] : []),
         ]}
       />
@@ -155,6 +190,10 @@ function KhoChiTiet({ loc }: { loc: Loc }) {
 
 function XuatHuy({ loc }: { loc: Loc }) {
   const von = useCo()('gia_von.xem');
+  const rieng = loc.loai_xuat === 'noi_bo' ? 'XN' : loc.loai_xuat === 'huy' ? 'XH' : null;
+  const mo = (loai: 'XH' | 'XN', r: DongXuatHuy, chu: ReactNode, so: number) => (
+    <MoPhieuKy loai={loai} chu={chu} co={!!so} loc={{ ...loc, loai_xuat: '', hang: r.id }} them={`có ${r.ten}`} />
+  );
   return (
     <Bang<DongXuatHuy>
       url="/api/bao-cao/xuat-huy"
@@ -163,10 +202,21 @@ function XuatHuy({ loc }: { loc: Loc }) {
       rong="Không xuất hủy, xuất dùng hàng nào trong kỳ"
       cot={[
         ...MA_TEN,
-        { ten: 'Số phiếu', so: true, ve: (r) => r.so_phieu, tong: (t) => t.so_phieu },
-        ...(loc.loai_xuat === 'noi_bo' ? [] : [{ ...luong('Xuất hủy', 'huy'), sap: 'huy' }]),
+        // Xuất hủy và xuất dùng là hai loại phiếu, nên chỉ mở danh sách khi đang xem riêng một loại; xem chung thì bấm ở hai cột số lượng.
+        {
+          ten: 'Số phiếu',
+          so: true,
+          ve: (r) => (rieng ? mo(rieng, r, r.so_phieu, r.so_phieu) : r.so_phieu),
+          csv: (r) => r.so_phieu,
+          tong: (t) => t.so_phieu,
+        },
+        ...(loc.loai_xuat === 'noi_bo'
+          ? []
+          : [{ ...luong('Xuất hủy', 'huy'), sap: 'huy', ve: (r: DongXuatHuy) => mo('XH', r, soLe(r.huy), Number(r.huy)) }]),
         ...(von && loc.loai_xuat !== 'noi_bo' ? [tienKho('Giá trị hủy', 'gt_huy', { sap: 'gt_huy' })] : []),
-        ...(loc.loai_xuat === 'huy' ? [] : [{ ...luong('Xuất dùng nội bộ', 'dung'), sap: 'dung' }]),
+        ...(loc.loai_xuat === 'huy'
+          ? []
+          : [{ ...luong('Xuất dùng nội bộ', 'dung'), sap: 'dung', ve: (r: DongXuatHuy) => mo('XN', r, soLe(r.dung), Number(r.dung)) }]),
         ...(von && loc.loai_xuat !== 'huy' ? [tienKho('Giá trị dùng', 'gt_dung', { sap: 'gt_dung' })] : []),
       ]}
     />

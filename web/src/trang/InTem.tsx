@@ -1,10 +1,10 @@
 import { Printer, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import type { Hang } from '../../../shared/kieu.ts';
+import type { Hang, HangCuaPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { svgMaVach } from '../../../shared/ma-vach.ts';
 import { XemGiay } from '../anh-svg.tsx';
-import { lay, thamSo, vnd } from '../api.ts';
+import { gui, lay, thamSo, vnd } from '../api.ts';
 import { an, inPhieu } from '../in.ts';
 import { baoLoi, Cuon, GoiY, type HangTim, O, OSo, Tich, useToi, veHang } from '../ui.tsx';
 
@@ -19,6 +19,17 @@ type HangTem = Pick<HangTim, 'don_vi_id' | 'ma' | 'ten' | 'don_vi' | 'gia_ban'> 
 interface Tem {
   h: HangTem;
   so: number;
+}
+/** Hàng của một phiếu nhập, mỗi món đủ số tem dán cho số vừa nhập. Hàng cân lẻ thì làm tròn lên. */
+async function temCuaPhieu(id: string): Promise<Tem[]> {
+  const { dong } = await lay<PhieuDayDu>(`/api/chung-tu/${id}`);
+  const hang = await gui<HangCuaPhieu[]>('/api/phieu/hang', { hang: [...new Set(dong.map((d) => d.hang_hoa_id))] });
+  const so = new Map<string, number>();
+  for (const d of dong) so.set(d.don_vi_id, (so.get(d.don_vi_id) ?? 0) + Number(d.so_luong));
+  return hang.flatMap((h) => {
+    const n = so.get(h.don_vi_id);
+    return n ? [{ h, so: Math.min(1000, Math.ceil(n)) }] : [];
+  });
 }
 /** Phần của một mặt hàng cần để in tem, khi mang nhiều hàng từ trang Hàng hóa sang. */
 export const choTem = ({ don_vi_id, ma, ten, don_vi, gia_ban, ma_vach }: Hang): HangTem => ({ don_vi_id, ma, ten, don_vi, gia_ban, ma_vach });
@@ -64,6 +75,10 @@ export function InTem() {
         if (h) dat((x) => (x.some((t) => t.h.don_vi_id === h.don_vi_id) ? x : [{ h, so: 1 }, ...x]));
       }, baoLoi);
   }, [san]);
+  const phieu = ts.get('phieu');
+  useEffect(() => {
+    if (phieu) temCuaPhieu(phieu).then((r) => dat((x) => [...r.filter((t) => !x.some((y) => y.h.don_vi_id === t.h.don_vi_id)), ...x]), baoLoi);
+  }, [phieu]);
   const tong = ds.reduce((a, t) => a + t.so, 0);
   const g = KHO[kho]!;
   return (

@@ -390,6 +390,8 @@ function locHang(x: NguCanh, c: Context<Bien>) {
     );
   if (c.req.query('thuong_hieu')) l.them('h.thuong_hieu = ?', c.req.query('thuong_hieu'));
   if (c.req.query('vi_tri')) l.them('h.vi_tri = ?', c.req.query('vi_tri'));
+  if (c.req.query('don_vi'))
+    l.them('exists (select 1 from don_vi_tinh v where v.hang_hoa_id = h.id and v.hoat_dong and v.ten = ?)', c.req.query('don_vi'));
   if (c.req.query('nhom')) l.them(`h.nhom_id in ${CAY_NHOM}`, zId.parse(c.req.query('nhom')));
   locThem(l, x, c);
   locNgay(l, c, 'h.tao_luc');
@@ -449,17 +451,19 @@ const DOI: Record<Exclude<Viec, 'xoa'>, [string, string]> = {
 interface KqNhieu {
   cau: string;
   xong: { ma: string }[];
-  bo_qua: { ten: string; ly_do: string }[];
+  bo_qua: { ma: string; ten: string; ly_do: string }[];
 }
 /** Món nào xóa không được thì để nguyên và ghi lại vì sao. */
 async function xoaNhieu(t: Tx, ids: string[]): Promise<KqNhieu> {
   const kq: KqNhieu = { cau: 'Xóa', xong: [], bo_qua: [] };
-  for (const h of await t.q<{ id: string; ten: string }>('select id, ten from hang_hoa where id = any($1::uuid[]) order by id', [ids]))
+  for (const h of await t.q<{ id: string; ma: string; ten: string }>('select id, ma, ten from hang_hoa where id = any($1::uuid[]) order by id', [
+    ids,
+  ]))
     try {
       kq.xong.push(await xoaHang(t, h.id));
     } catch (e) {
       if (!(e instanceof Loi)) throw e;
-      kq.bo_qua.push({ ten: h.ten, ly_do: e.message });
+      kq.bo_qua.push({ ma: h.ma, ten: h.ten, ly_do: e.message });
     }
   return kq;
 }

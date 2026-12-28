@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { DoiTacTrongDanhSach } from '../../../shared/kieu.ts';
 import { gio, soLe, vnd } from '../api.ts';
+import { CauCoMa } from './CauCoMa.tsx';
 import { anhDoiTac } from './FormDoiTac.tsx';
-import { LinkNoi, NoiBangGia } from './Noi.tsx';
+import { LinkNoi, NoiBangGia, NoiNguoi } from './Noi.tsx';
 
 export const GIOI_TINH: Record<string, string> = { nam: 'Nam', nu: 'Nữ' };
 export const LOAI_KHACH: Record<string, string> = { ca_nhan: 'Cá nhân', cong_ty: 'Công ty' };
@@ -45,7 +46,7 @@ export function ThongTinDoiTac({ r }: { r: DoiTacTrongDanhSach }) {
           ...(r.nhom_bang_gia_ten ? [['Bảng giá theo nhóm', <NoiBangGia key="bg" id={r.nhom_bang_gia} ten={r.nhom_bang_gia_ten} />]] : []),
         ]
       : []) as [string, ReactNode][]),
-    ['Ghi chú', r.ghi_chu],
+    ['Ghi chú', r.ghi_chu && <CauCoMa cau={r.ghi_chu} />],
     ['Ngày tạo', gio(r.tao_luc)],
   ];
   const them: [string, ReactNode][] = [
@@ -59,8 +60,8 @@ export function ThongTinDoiTac({ r }: { r: DoiTacTrongDanhSach }) {
     ['Loại khách', r.loai_khach === 'cong_ty' ? 'Công ty' : ''],
     ['Tên công ty', r.ten_cong_ty],
     ['Số căn cước', r.cccd],
-    ['Người phụ trách', r.phu_trach ?? ''],
-    ['Người tạo', r.nguoi_tao ?? ''],
+    ['Người phụ trách', r.phu_trach && <NoiNguoi ten={r.phu_trach} />],
+    ['Người tạo', r.nguoi_tao && <NoiNguoi ten={r.nguoi_tao} />],
     ['Ngày giao dịch cuối', gio(r.gd_cuoi)],
     ['Số ngày nợ', r.so_ngay_no === null ? '' : `${r.so_ngay_no} ngày`],
   ];

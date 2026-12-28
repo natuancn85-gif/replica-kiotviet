@@ -22,7 +22,7 @@ import type { MaTen } from '../../../shared/kieu.ts';
 import { gio, layChiNhanh, vnd } from '../api.ts';
 import { dangXuat, sangChiNhanh } from '../giu-trang.tsx';
 import { boCho, type Cho, type ChoDuyet, choTheoCN, demCho } from '../mat-mang.ts';
-import { Hop, useCo, useLenh, useToi } from '../ui.tsx';
+import { CauMay, Hop, useCo, useLenh, useToi } from '../ui.tsx';
 import { ChoDuyetGui } from './BanThem.tsx';
 import type { HoaDon } from './gio-hang.ts';
 
@@ -219,7 +219,7 @@ export function HopCho({
             <b>{vnd(c.tong)} đ</b> <span className="mo">{gio(c.luc)}</span>
             {c.loi && (
               <p className="loi" style={{ margin: 0 }}>
-                {c.loi}
+                <CauMay cau={c.loi} />
               </p>
             )}
           </div>

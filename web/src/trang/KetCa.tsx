@@ -1,12 +1,13 @@
 // Kết ca: từng ca so tiền đếm được với tiền mặt phải có trên sổ, và phiếu đã ghi tiền thừa, thiếu của ca vào sổ quỹ.
-import { useContext, useState } from 'react';
+import { type ReactNode, useContext, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { CaBan } from '../../../shared/kieu-noi.ts';
 import { gio, KY, vnd } from '../api.ts';
 import { Bang, BoLoc, ChonKy, type Cot, LamMoiCtx, O, the, useCo } from '../ui.tsx';
 import { chuLech, HopCa, NutGhiLech } from './Ca.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { DsQuy } from './DsNoi.tsx';
-import { NoiQuy } from './Noi.tsx';
+import { NoiNguoi, NoiQuy } from './Noi.tsx';
 import { ONguoi } from './OChung.tsx';
 
 const TT_CA: [string, string][] = [
@@ -26,9 +27,12 @@ function OPhieuLech({ r }: { r: CaBan }) {
   if (!r.lech) return null;
   return ghi ? <NutGhiLech id={r.id} nguoi={r.nguoi} lech={r.lech} xong={lamMoi} /> : the(['Chưa ghi', 'vang']);
 }
-/** Các cột của bảng ca. `nguoi`: có cột người giữ ca, bỏ đi khi đang đứng ở hồ sơ của người đó. */
-export const cotCa = (nguoi = true): Cot<CaBan>[] => [
-  ...(nguoi ? [{ ten: 'Người giữ ca', ve: (r: CaBan) => r.nguoi }] : []),
+/**
+ * Các cột của bảng ca. `nguoi`: có cột người giữ ca, bỏ đi khi đang đứng ở hồ sơ của người đó.
+ * `noi`: dòng không bấm mở ra được, nên tên người và mã trong lý do phải bấm được ngay trên dòng.
+ */
+export const cotCa = ({ nguoi = true, noi = false }: { nguoi?: boolean; noi?: boolean } = {}): Cot<CaBan>[] => [
+  ...(nguoi ? [{ ten: 'Người giữ ca', ve: (r: CaBan) => (noi ? <NoiNguoi ten={r.nguoi} /> : r.nguoi), csv: (r: CaBan) => r.nguoi }] : []),
   { ten: 'Mở ca', sap: 'mo_luc', ve: (r) => gio(r.mo_luc) },
   {
     ten: 'Kết ca',
@@ -46,19 +50,19 @@ export const cotCa = (nguoi = true): Cot<CaBan>[] => [
     ve: (r) => r.lech !== null && <span className={r.lech ? 'am' : 'mo'}>{chuLech(r.lech)}</span>,
     csv: (r) => r.lech,
   },
-  { ten: 'Lý do', ve: (r) => r.ly_do },
+  { ten: 'Lý do', ve: (r) => (noi ? <CauCoMa cau={r.ly_do} /> : r.ly_do), csv: (r) => r.ly_do },
   { ten: 'Phiếu trên sổ quỹ', ve: (r) => <OPhieuLech r={r} />, csv: (r) => r.phieu_lech?.ma },
 ];
 
 function ChiTietCa({ r }: { r: CaBan }) {
-  const o: [string, string][] = [
-    ['Người giữ ca', r.nguoi],
+  const o: [string, ReactNode][] = [
+    ['Người giữ ca', <NoiNguoi key="nguoi" ten={r.nguoi} />],
     ['Tiền đầu ca', vnd(r.tien_dau_ca)],
     ['Thu trừ chi tiền mặt trong ca', vnd(r.tien_phai_co - r.tien_dau_ca)],
     ['Tiền mặt phải có', vnd(r.tien_phai_co)],
   ];
   if (r.tien_dem !== null) o.push(['Tiền đếm được', vnd(r.tien_dem)], ['Lệch', chuLech(r.lech ?? 0)]);
-  if (r.ly_do) o.push(['Lý do', r.ly_do]);
+  if (r.ly_do) o.push(['Lý do', <CauCoMa key="ly-do" cau={r.ly_do} />]);
   return (
     <div className="cot">
       <div className="luoi2">
@@ -99,7 +103,7 @@ export const DsCa = ({
     url="/api/ca/danh-sach"
     tenCot={nguoi === false ? 'ca-cua-nguoi' : 'ket-ca'}
     loc={loc}
-    cot={cotCa(nguoi)}
+    cot={cotCa({ nguoi })}
     file={file}
     lamMoi={lan}
     toanThoiGian={moHet}
@@ -118,7 +122,7 @@ function Trang() {
   const ngay = ts.get('ngay');
   const [ky, datKy] = useState<[string, string]>(() => (ngay ? [ngay, ngay] : KY.ba_muoi_ngay![1]()));
   const [tt, datTt] = useState(ts.get('trang_thai') ?? '');
-  const [nguoi, datNguoi] = useState('');
+  const [nguoi, datNguoi] = useState(ts.get('nguoi') ?? '');
   const [mo, datMo] = useState(false);
   const [lan, datLan] = useState(0);
   return (

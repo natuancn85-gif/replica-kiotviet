@@ -303,7 +303,9 @@ describe('chạy thật qua máy chủ', () => {
   it('tặng voucher kèm hóa đơn: phát cho khách, sửa giữ mã, hủy thì ngừng, đã dùng thì không hủy được', async () => {
     const dot = await taoDot({ ten: 'Quà lần sau', giam: 30_000, so_luong: 2 });
     const { id } = await taoKm({ ten: 'Mua 200 tặng voucher', hinh_thuc: 'tang_voucher', bac: [{ tien_tu: 200_000, dot_id: dot.id }] });
-    expect(cho<any>(await chu.get('/api/khuyen-mai/dang-chay'), (x) => x.id === id).dot).toEqual([{ id: dot.id, ten: 'Quà lần sau' }]);
+    expect(cho<any>(await chu.get('/api/khuyen-mai/dang-chay'), (x) => x.id === id).dot).toEqual([
+      { id: dot.id, ma: dot.ma_dot, ten: 'Quà lần sau' },
+    ]);
     const k = await khachMoi('Khách được tặng');
     const ban = (sl: number, o: object = {}) =>
       chu.thu('POST', '/api/ban-hang', hd([d1(a, sl, 100_000)], { khach_id: k, thanh_toan: tm(sl * 100_000), ...o }));

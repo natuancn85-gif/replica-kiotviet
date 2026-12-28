@@ -65,7 +65,10 @@ const zCongThuc = z.object({
 const TEN_GOC = { chung: 'giá chung', bang: 'giá của bảng này', von: 'giá vốn', nhap_cuoi: 'giá nhập cuối' };
 
 export function routeBangGia(app: Hono<Bien>) {
-  app.get('/api/bang-gia', async (c) => c.json(await c.get('ctx').db.q('select * from bang_gia where hoat_dong order by ten')));
+  /** `tat_ca`: kể cả bảng đã ngừng dùng, cho màn Thiết lập. Nơi chọn bảng giá thì chỉ thấy bảng đang dùng. */
+  app.get('/api/bang-gia', async (c) =>
+    c.json(await c.get('ctx').db.q(`select * from bang_gia ${c.req.query('tat_ca') ? '' : 'where hoat_dong'} order by hoat_dong desc, ten`)),
+  );
   app.post('/api/bang-gia', async (c) => {
     const x = c.get('ctx');
     can(x, 'gia.sua');
@@ -84,14 +87,12 @@ export function routeBangGia(app: Hono<Bien>) {
     const b = await body(c, z.object({ ten: z.string().trim().min(1, 'Chưa nhập tên bảng giá').max(100), hoat_dong: z.boolean().default(true) }));
     return c.json(
       await motLan(x, async (t) => {
-        const [r] = await t.q('update bang_gia set ten = $2, hoat_dong = $3 where id = $1 returning id', [
-          zId.parse(c.req.param('id')),
-          b.ten,
-          b.hoat_dong,
-        ]);
-        if (!r) throw new Loi(404, 'Không thấy bảng giá');
-        await nhatKy(t, x, 'bang_gia', `${b.hoat_dong ? 'Sửa' : 'Ngừng dùng'} bảng giá ${b.ten}`);
-        return r;
+        const id = zId.parse(c.req.param('id'));
+        const [cu] = await t.q<{ hoat_dong: boolean }>('select hoat_dong from bang_gia where id = $1 for update', [id]);
+        if (!cu) throw new Loi(404, 'Không thấy bảng giá');
+        await t.q('update bang_gia set ten = $2, hoat_dong = $3 where id = $1', [id, b.ten, b.hoat_dong]);
+        await nhatKy(t, x, 'bang_gia', `${!b.hoat_dong ? 'Ngừng dùng' : cu.hoat_dong ? 'Sửa' : 'Dùng lại'} bảng giá ${b.ten}`);
+        return { id };
       }),
     );
   });

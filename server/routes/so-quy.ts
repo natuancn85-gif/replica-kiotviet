@@ -23,11 +23,13 @@ import {
   kiemLoai,
   kiemNguoi,
   kiemNguoiLam,
+  locLoaiQuy,
   NHOM_NGUOI,
   NOI_NGUOI,
   quyDaGhi,
   zChu,
   zChuyenQuy,
+  zLoaiQuy,
   zNguoi,
 } from '../thu-chi.ts';
 import { xemKhach } from '../xem-khach.ts';
@@ -52,11 +54,7 @@ const zLoc = z.object({
   quy: z.enum(['tat_ca', 'tien_mat', 'ngan_hang', 'vi']).optional(),
   tai_khoan: zId.optional(),
   chieu: z.enum(['thu', 'chi']).optional(),
-  /** Loại máy ghi (ban_hang, thu_no...) hoặc `tu:` kèm mã loại tự đặt. `khac` là phiếu lập tay chưa ghi loại. */
-  loai: z
-    .string()
-    .regex(/^([a-z][a-z_]{0,19}|tu:[0-9a-f-]{36})$/)
-    .optional(),
+  loai: zLoaiQuy.optional(),
   trang_thai: z.enum(['con', 'da_huy', 'phieu_huy']).optional(),
   hach_toan: z.enum(['1', '0']).optional(),
   nguoi_tao: zId.optional(),
@@ -82,15 +80,10 @@ const phamVi = (x: NguCanh, b: LocQuy) => {
   if (b.tai_khoan) l.them('p.tai_khoan_id = ?', b.tai_khoan);
   return l;
 };
-function locLoai(l: Loc, loai: string) {
-  if (loai.startsWith('tu:')) l.them('p.loai_thu_chi_id = ?', zId.parse(loai.slice(3)));
-  else if (loai === 'khac') l.them(`p.loai = 'khac' and p.loai_thu_chi_id is null`);
-  else l.them('p.loai = ?', loai);
-}
 /** Lọc hẹp trong phạm vi quỹ. Không dùng để tính tồn. */
 function locHep(l: Loc, b: LocQuy, q: string) {
   if (b.chieu) l.them('p.chieu = ?', b.chieu);
-  if (b.loai) locLoai(l, b.loai);
+  if (b.loai) locLoaiQuy(l, b.loai);
   if (b.trang_thai) l.them(TRANG_THAI[b.trang_thai]);
   if (b.hach_toan) l.them('p.hach_toan = ?', b.hach_toan === '1');
   if (b.nguoi_tao) l.them('p.nguoi_tao_id = ?', b.nguoi_tao);
@@ -150,7 +143,7 @@ async function motPhieu(x: NguCanh, id: string): Promise<PhieuQuyDayDu> {
   can(x, 'quy.xem');
   const [r] = await x.db.q<PhieuQuyDayDu & { tim: string }>(
     `select h.*, cn.ten as chi_nhanh, cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt,
-       (select row_to_json(e) from (select g.id, g.ma, y.ten as tai_khoan from phieu_quy g join tai_khoan_quy y on y.id = g.tai_khoan_id where g.chuyen_tu_id = h.id or g.id = h.chuyen_tu_id limit 1) e) as cap
+       (select row_to_json(e) from (select g.id, g.ma, y.id as tai_khoan_id, y.ten as tai_khoan from phieu_quy g join tai_khoan_quy y on y.id = g.tai_khoan_id where g.chuyen_tu_id = h.id or g.id = h.chuyen_tu_id limit 1) e) as cap
      from (select ${COT} where p.id = $1 and p.chi_nhanh_id = $2) h join chi_nhanh cn on cn.id = h.chi_nhanh_id`,
     [id, x.cn],
   );
@@ -408,6 +401,16 @@ function routeNguoi(app: Hono<Bien>) {
     const dong = await x.db.q<NguoiNop>(`select ${COT_NOP} from nguoi_nop_nhan ${l.sql} ${theo} ${trang(c)}`, l.ts);
     const [n] = await x.db.q<{ n: number }>(`select count(*)::int as n from nguoi_nop_nhan ${l.sql}`, l.ts);
     return c.json({ dong, tong_so: n!.n });
+  });
+  app.get('/api/nguoi-nop-nhan/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'quy.xem');
+    const [r] = await x.db.q<NguoiNop>(`select ${COT_NOP} from nguoi_nop_nhan where id = $1 and chi_nhanh_id = $2`, [
+      zId.parse(c.req.param('id')),
+      x.cn,
+    ]);
+    if (!r) throw new Loi(404, 'Không thấy người này ở chi nhánh này');
+    return c.json(r);
   });
   app.post('/api/nguoi-nop-nhan', async (c) => {
     const x = c.get('ctx');

@@ -2,7 +2,7 @@ import { ArrowLeftRight, BookUser, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { LoaiThuChi, PhieuQuyXem } from '../../../shared/kieu.ts';
-import { DOI_TUONG, KY, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
+import { DOI_TUONG, kyTuDuong, LOAI_QUY, PHUONG_THUC, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, BoLoc, type Cot, ChonKy as Ky, O, OTim, useCho, useCo } from '../ui.tsx';
 import { ChiTietQuy, cotQuy } from './ChiTietQuy.tsx';
@@ -68,12 +68,12 @@ export function SoQuy() {
 }
 function Trang() {
   const co = useCo();
-  // Mở từ dòng báo quỹ âm, từ một tài khoản hay một loại thu chi thì xem thẳng phần đó. Loại thu chi xem mọi ngày, để thấy đủ các phiếu đã ghi loại này.
+  // Mở từ dòng báo quỹ âm, từ một tài khoản hay một loại thu chi thì xem thẳng phần đó. Loại thu chi mà nơi bấm không ghi khoảng ngày thì xem mọi ngày, để thấy đủ các phiếu đã ghi loại này.
   const [ts] = useSearchParams();
-  const [tkSan, loaiSan] = [ts.get('tai_khoan') ?? '', ts.get('loai') ?? ''];
-  const [quy, datQuy] = useState(tkSan || loaiSan ? 'tat_ca' : 'tien_mat');
+  const [tkSan, loaiSan, quySan] = [ts.get('tai_khoan') ?? '', ts.get('loai') ?? '', ts.get('quy') ?? ''];
+  const [quy, datQuy] = useState(Object.hasOwn(TEN_QUY, quySan) ? quySan : tkSan || loaiSan ? 'tat_ca' : 'tien_mat');
   const [tk, datTk] = useState(tkSan);
-  const [ky, datKy] = useState<[string, string]>(() => (loaiSan ? ['', ''] : KY.thang_nay![1]()));
+  const [ky, datKy] = useState<[string, string]>(() => kyTuDuong(ts, loaiSan ? 'tat_ca' : 'thang_nay'));
   const [b, datB] = useState({ ...LOC_TRONG, loai: loaiSan });
   const [q, datQ] = useState('');
   const [hop, datHop] = useState<null | 'thu' | 'chi' | 'chuyen' | 'danh_ba'>(null);

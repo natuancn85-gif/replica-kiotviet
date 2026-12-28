@@ -15,7 +15,7 @@ export interface ChuongTrinh {
   hinh_thuc: HinhThuc;
   bac: BacKM[];
   mon: MonKm[];
-  dot: MaTen[];
+  dot: (MaTen & { ma: string })[];
   pham_vi: 'hoa_don' | 'nhom' | 'hang';
   nhom_id: string | null;
   nhom: string | null;

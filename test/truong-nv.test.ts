@@ -263,9 +263,11 @@ describe('bảng lương theo kỳ', () => {
     expect(await ky(kia)).toMatchObject({ ma: 'BL2025-02-CN2', ten: 'Bảng lương tháng 02/2025, Hai' });
     await chu.post(`/api/nhan-vien/${id}/chot-luong`, { thang: '2025-02' });
     await chu.post(`/api/nhan-vien/${id}/bo-chot`, { thang: '2025-02' });
-    expect((await ky()).lich_su.map((d) => [d.viec, d.ten, d.nguoi, d.thuc_nhan])).toEqual([
-      ['bo_chot', 'Lan tháng 01/2020', 'chu', ''],
-      ['chot', 'Lan tháng 01/2020', 'chu', '300.000 đ'],
+    // Tên kèm mã nhân viên: hai người trùng tên vẫn phân biệt được, và từ dòng lịch sử mở được đúng người.
+    const { ma } = await mot(id);
+    expect((await ky()).lich_su.map((d) => [d.viec, d.ten, d.ma, d.nguoi, d.thuc_nhan])).toEqual([
+      ['bo_chot', `Lan tháng 01/2020 (${ma})`, ma, 'chu', ''],
+      ['chot', `Lan tháng 01/2020 (${ma})`, ma, 'chu', '300.000 đ'],
     ]);
     expect((await ky(chu, '2025-01')).lich_su).toEqual([]);
     expect((await ky(chu, '2020-01')).lich_su).toEqual([]);

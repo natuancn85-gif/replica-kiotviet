@@ -80,6 +80,7 @@ import {
   zGoiHang,
 } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
+import { type HoaDonCu, nhoHoaDonCu, theoHoaDonMoi } from './theo-phieu-moi.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
 
@@ -429,10 +430,12 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       b.dong.map((d) => d.don_vi_id),
     );
     let ma: string;
+    let hoaDonCu: HoaDonCu | undefined;
     if (goc) {
       const cu2 = await t.q<{ hang_hoa_id: string }>('select distinct hang_hoa_id from the_kho where chung_tu_id = $1', [goc.id]);
       await khoaVoucherCua(t, goc.id);
       await khoaTon(t, c.cn, [...hangKho(dv.values()), ...cu2.map((d) => d.hang_hoa_id)]);
+      hoaDonCu = await nhoHoaDonCu(t, goc.id);
       await huyTrong(t, c, goc, tl.cho_ban_am, 'Sửa hóa đơn', true);
       khach = await kiemDoiTac(t, c, b.khach_id, 'khach'); // nợ và điểm vừa được trả lại
       const [n] = await t.q<{ n: number }>(
@@ -595,7 +598,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       kenh: b.kenh || don?.kenh || tl.kenh_ban[0],
       voucher_id: vc.length === 1 ? vc[0]!.id : null,
       diem_dung: b.diem_dung,
-      doi_cung_id: doiCung,
+      doi_cung_id: doiCung ?? goc?.doi_cung_id,
     });
     const bang = await khoaTon(t, c.cn, hangKho(dv.values()));
     const roi: Tp[] = [];
@@ -658,6 +661,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         nguoiTao: c.nd.id,
       });
     }
+    if (hoaDonCu) await theoHoaDonMoi(t, hoaDonCu, id);
     await nhatKy(
       t,
       c,

@@ -6,7 +6,8 @@ import { veDong } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { CHI_PHI_DV } from './dich-vu.ts';
 import { CAY_NHOM } from './hang.ts';
-import { co, type NguCanh } from './ngu-canh.ts';
+import { Loi } from './loi.ts';
+import { can, co, type NguCanh } from './ngu-canh.ts';
 
 export const VN = `at time zone 'Asia/Ho_Chi_Minh'`;
 /** Đầu ngày của tham số `$n`, và lúc ngày đó khép lại. */
@@ -42,6 +43,12 @@ export const boVon = <T extends { doanh_thu: number; gia_von: string }>(x: NguCa
 export const boGiaTri = <T extends object>(x: NguCanh, r: T): Partial<T> =>
   co(x, 'gia_von.xem') ? r : (Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('gt_') && k !== 'gia_von')) as Partial<T>);
 
+/** Giá nhập lộ ra giá vốn, nên cần quyền xem giá vốn hoặc quyền nhập hàng (người nhập hàng đã thấy giá trên phiếu). */
+export const canGiaNhap = (x: NguCanh) => {
+  can(x, 'bao_cao.xem');
+  if (!co(x, 'gia_von.xem') && !co(x, 'nhap.tao')) throw new Loi(403, 'Bạn không có quyền xem giá nhập hàng');
+};
+
 /** `het` là lúc kỳ báo cáo khép lại: hóa đơn, phiếu trả đã hủy trước lúc đó thì không đếm nữa. */
 export const soBan = (het: string) => `coalesce(sum(v.doanh_thu),0)::bigint as doanh_thu, coalesce(sum(v.gia_von),0) as gia_von,
   coalesce(sum(v.doanh_thu) filter (where v.loai='HD'),0)::bigint as tien_ban, coalesce(-sum(v.doanh_thu) filter (where v.loai='TH'),0)::bigint as tien_tra,
@@ -60,6 +67,8 @@ export async function bangBan<T extends SoBan>(
   loc: { sql: string; ts: unknown[] },
   o: {
     het: string;
+    /** Lúc khép lại của riêng từng dòng, khi mỗi dòng là một ngày hay một tháng trong kỳ. */
+    hetDong?: string;
     cot: string[] /** Cột chỉ dùng để xếp, không gửi đi. */;
     them?: string;
     noi: string;
@@ -70,14 +79,14 @@ export async function bangBan<T extends SoBan>(
   },
 ): Promise<{ dong: T[]; tong_so: number; tong: SoBan; thu_khac: number }> {
   const DK = o.chiHang ? 'where v.hang_hoa_id is not null' : '';
-  const COT = `sum(v.so_luong) as so_luong, ${soBan(o.het)}`;
+  const cot = (het: string) => `sum(v.so_luong) as so_luong, ${soBan(het)}`;
   const TEN = o.cot.map((c) => `z.${c.split(' as ').pop()!.split('.').pop()!}`).join(', ');
   const [r] = await t.q<{ dong: T[]; tong_so: number; tong: SoBan; thu_khac: number }>(
     `with v as materialized (select ${COT_BAN} from v_ban_hang v ${loc.sql}),
-        t as materialized (select ${[...o.cot, ...(o.them ? [o.them] : [])].join(', ')}, ${COT} from v ${o.noi} ${DK} group by ${o.nhom})
+        t as materialized (select ${[...o.cot, ...(o.them ? [o.them] : [])].join(', ')}, ${cot(o.hetDong ?? o.het)} from v ${o.noi} ${DK} group by ${o.nhom})
       select (select count(*)::int from t) as tong_so,
         (select coalesce(json_agg(y), '[]') from (select ${TEN}, ${SO_BAN} from t z ${o.xep} ${o.trang}) y) as dong,
-        (select row_to_json(y) from (select ${SO_BAN} from (select ${COT} from v ${DK}) z) y) as tong,
+        (select row_to_json(y) from (select ${SO_BAN} from (select ${cot(o.het)} from v ${DK}) z) y) as tong,
         (select coalesce(sum(v.doanh_thu),0)::bigint from v where v.hang_hoa_id is null) as thu_khac`,
     loc.ts,
   );
@@ -120,6 +129,10 @@ export const zLoc = z
   .object({
     q: chu,
     nhom: zId,
+    /** Đúng một nhóm, không kể nhóm con; `trong` là hàng chưa có nhóm. Dùng khi mở từ một dòng của bảng chia theo nhóm. */
+    nhom_dung: z.union([zId, z.literal('trong')]),
+    /** Đúng một mặt hàng. Đi cùng `gop` thì kể cả các hàng khác của mẫu đó. */
+    hang: zId,
     loai_hang: z.enum(['hang', 'dich_vu', 'combo']),
     thuong_hieu: chu,
     thuoc_tinh: chu,
@@ -134,7 +147,8 @@ export const zLoc = z
     phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']),
     nguoi_ban: zId,
     nguoi_tao: zId,
-    khach: zId,
+    /** Mã hồ sơ của khách hay nhà cung cấp, tùy báo cáo. `le` là phiếu không ghi ai. */
+    khach: z.union([zId, z.literal('le')]),
     nhom_dt: chu,
     q_dt: chu,
   })
@@ -149,6 +163,10 @@ interface BoGom {
 /** Điều kiện trên hàng hóa `h`. `tim` là các từ của ô tìm, đã bỏ dấu. */
 export function locHang(l: BoGom, b: LocBaoCao, tim: string[]) {
   if (b.nhom) l.them(`h.nhom_id in ${CAY_NHOM}`, b.nhom);
+  if (b.nhom_dung === 'trong') l.them('h.nhom_id is null');
+  else if (b.nhom_dung) l.them('h.nhom_id = ?', b.nhom_dung);
+  if (b.hang && b.gop) l.them('h.id = ? or h.cung_loai = ?', b.hang, b.hang);
+  else if (b.hang) l.them('h.id = ?', b.hang);
   if (b.loai_hang) l.them('h.loai = ?', b.loai_hang);
   if (b.thuong_hieu) l.them('h.thuong_hieu = ?', b.thuong_hieu);
   if (b.thuoc_tinh)
@@ -157,7 +175,8 @@ export function locHang(l: BoGom, b: LocBaoCao, tim: string[]) {
 }
 /** Điều kiện trên khách, nhà cung cấp `d`. Khách thuộc nhóm phụ cũng tính là trong nhóm. */
 export function locDoiTac(l: BoGom, b: LocBaoCao, tim: string[]) {
-  if (b.khach) l.them('d.id = ?', b.khach);
+  if (b.khach === 'le') l.them('false');
+  else if (b.khach) l.them('d.id = ?', b.khach);
   if (b.nhom_dt) l.them('d.nhom = ? or ? = any(d.nhom_phu)', b.nhom_dt, b.nhom_dt);
   if (tim.length) l.them('d.ten_tim like all (?::text[])', tim);
 }
@@ -181,7 +200,13 @@ export function locTheoHang(l: BoGom, cot: string, b: LocBaoCao, tim: string[]) 
   if (m) l.them(`${cot} in ${m.sql}`, ...m.ts);
 }
 export function locTheoDoiTac(l: BoGom, cot: string, b: LocBaoCao, tim: string[]) {
+  if (b.khach === 'le') return void l.them(`${cot} is null`);
   const m = maCua('d.id from doi_tac d', (o) => locDoiTac(o, b, tim));
+  if (m) l.them(`${cot} in ${m.sql}`, ...m.ts);
+}
+/** Chỉ lấy phiếu có bán, có nhập ít nhất một món hàng qua được ô lọc hàng. */
+export function locPhieuCoHang(l: BoGom, cot: string, b: LocBaoCao, tim: string[]) {
+  const m = maCua('y.chung_tu_id from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id', (o) => locHang(o, b, tim));
   if (m) l.them(`${cot} in ${m.sql}`, ...m.ts);
 }
 /**
@@ -229,20 +254,24 @@ export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string
   const phi = await mot<{ n: number }>(
     `select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id where d.chi_nhanh_id = $1 and s.loai = 'phi_giao' and ${ky('s.thoi_gian')}`,
   );
-  const kho = await t.q<{ loai: string; chi_phi: string; noi_bo: string }>(
-    `select c.loai, -sum(k.gia_tri) as chi_phi, coalesce(-sum(k.gia_tri) filter (where c.loai_xuat = 'noi_bo'), 0) as noi_bo from the_kho k join chung_tu c on c.id = k.chung_tu_id
-      where k.chi_nhanh_id = $1 and c.loai in ('XH','KK') and ${ky('k.thoi_gian')} group by 1`,
-    ts,
+  const kho = await mot<{ huy: string; noi_bo: string; kiem: string }>(
+    `select ${[`c.loai = 'XH' and c.loai_xuat <> 'noi_bo'`, `c.loai = 'XH' and c.loai_xuat = 'noi_bo'`, `c.loai = 'KK'`].map((dk, i) => `coalesce(-sum(k.gia_tri) filter (where ${dk}), 0) as ${['huy', 'noi_bo', 'kiem'][i]}`).join(', ')}
+      from the_kho k join chung_tu c on c.id = k.chung_tu_id where k.chi_nhanh_id = $1 and c.loai in ('XH','KK') and ${ky('k.thoi_gian')}`,
   );
   // Bán lúc kho âm rồi nhập bù với giá khác: sổ kho ghi phần chênh, và phần đó là chi phí của kỳ.
   const chenh = await mot<{ n: string }>(
     `select -coalesce(sum(k.dieu_chinh), 0) as n from the_kho k where k.chi_nhanh_id = $1 and ${ky('k.thoi_gian')}`,
   );
   // Phiếu đảo ghi ngược chiều, nên trừ vào đúng phía của phiếu gốc.
-  const q = await mot<{ thu: number; chi: number }>(
-    `select coalesce(sum(case when p.chieu='thu' and p.dao_cua_id is null then p.so_tien when p.chieu='chi' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as thu,
+  const THU = `case when p.chieu='thu' and p.dao_cua_id is null then p.so_tien when p.chieu='chi' and p.dao_cua_id is not null then -p.so_tien end`;
+  const q = await mot<{ thu: number; sua: number; chi: number }>(
+    `select coalesce(sum(${THU}) filter (where p.loai <> 'sua_chua'),0)::bigint as thu, coalesce(sum(${THU}) filter (where p.loai = 'sua_chua'),0)::bigint as sua,
         coalesce(sum(case when p.chieu='chi' and p.dao_cua_id is null then p.so_tien when p.chieu='thu' and p.dao_cua_id is not null then -p.so_tien end),0)::bigint as chi
       from phieu_quy p where p.chi_nhanh_id = $1 and p.hach_toan and ${ky('p.thoi_gian')}`,
+  );
+  // Khách lấy máy mà ghi nợ tiền sửa: tính vào kỳ trả máy, vì lúc thu nợ về sau chỉ là đòi lại số này.
+  const suaNo = await mot<{ n: number }>(
+    `select coalesce(sum(s.so_tien),0)::bigint as n from so_no s join doi_tac d on d.id = s.doi_tac_id where d.chi_nhanh_id = $1 and s.loai = 'sua_chua' and ${ky('s.thoi_gian')}`,
   );
   const dv = await mot<{ n: number }>(
     `select coalesce(sum(v.tien),0)::bigint as n from ${CHI_PHI_DV} v where v.chi_nhanh_id = $1 and ${ky('v.luc')}`,
@@ -251,22 +280,24 @@ export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string
     `select coalesce(-sum(s.so_tien) filter (where d.loai='khach'),0)::bigint as cho_khach, coalesce(-sum(s.so_tien) filter (where d.loai='ncc'),0)::bigint as duoc_huong
       from so_no s join doi_tac d on d.id = s.doi_tac_id where d.chi_nhanh_id = $1 and s.loai = 'chiet_khau' and ${ky('s.thoi_gian')}`,
   );
-  const lay = (loai: string) => veDong(kho.find((r) => r.loai === loai)?.chi_phi ?? '0');
+  const noiBo = veDong(kho.noi_bo);
   const r = {
     doanh_thu: b.doanh_thu,
     tien_ban: b.tien_ban,
     tien_tra: b.tien_tra,
     gia_von: b.gia_von,
     lai_gop: b.loi_nhuan,
-    xuat_huy: lay('XH'),
+    // Làm tròn riêng hủy và dùng nội bộ rồi mới cộng, để mỗi dòng đúng bằng tổng các phiếu của nó.
+    xuat_huy: veDong(kho.huy) + noiBo,
     // Nằm trong số xuất hủy ở trên, tách ra chỉ để hiện riêng.
-    xuat_noi_bo: veDong(kho.find((r) => r.loai === 'XH')?.noi_bo ?? '0'),
-    lech_kiem_kho: lay('KK'),
+    xuat_noi_bo: noiBo,
+    lech_kiem_kho: veDong(kho.kiem),
     chenh_gia_von: veDong(chenh.n),
     chiet_khau_cho_khach: ck.cho_khach,
     phi_giao: phi.n,
     chi_phi: q.chi,
     mua_dich_vu: dv.n,
+    tien_sua: q.sua + suaNo.n,
     thu_khac: q.thu,
     chiet_khau_duoc_huong: ck.duoc_huong,
   };
@@ -281,6 +312,7 @@ export async function ketQuaKinhDoanh(t: Tx, cn: string, tu: string, den: string
       r.phi_giao -
       r.chi_phi -
       r.mua_dich_vu +
+      r.tien_sua +
       r.thu_khac +
       r.chiet_khau_duoc_huong,
   };

@@ -28,6 +28,7 @@ GET /api/bao-cao/ban-hang: chu quan_ly ke_toan
 GET /api/bao-cao/cong-no: chu quan_ly ke_toan
 GET /api/bao-cao/cuoi-ngay: chu quan_ly thu_ngan ke_toan
 GET /api/bao-cao/dat-hang: chu quan_ly ke_toan
+GET /api/bao-cao/dong-kho: chu quan_ly ke_toan
 GET /api/bao-cao/gia-tri-kho: chu quan_ly ke_toan
 GET /api/bao-cao/hang-ban: chu quan_ly ke_toan
 GET /api/bao-cao/hang-nhap: chu quan_ly ke_toan
@@ -35,7 +36,9 @@ GET /api/bao-cao/hang-trong-ngay: chu quan_ly thu_ngan ke_toan
 GET /api/bao-cao/kho: chu quan_ly ke_toan
 GET /api/bao-cao/kho-chi-tiet: chu quan_ly ke_toan
 GET /api/bao-cao/nhap-hang: chu quan_ly ke_toan
+GET /api/bao-cao/no-ky: chu quan_ly ke_toan
 GET /api/bao-cao/phieu-ban: chu quan_ly thu_ngan ke_toan
+GET /api/bao-cao/phieu-ky: chu quan_ly ke_toan
 GET /api/bao-cao/tai-chinh: chu quan_ly ke_toan
 GET /api/bao-cao/tai-chinh/so-sanh: chu quan_ly ke_toan
 GET /api/bao-cao/thu-chi: chu quan_ly thu_ngan ke_toan
@@ -86,9 +89,12 @@ GET /api/mau-in: chu quan_ly thu_ngan ke_toan kho
 GET /api/mau-luong: chu ke_toan
 GET /api/may: chu
 GET /api/may/xin: chu
+GET /api/nguoi: chu quan_ly ke_toan kho
 GET /api/nguoi-dung: chu
 GET /api/nguoi-dung/ten: chu quan_ly thu_ngan ke_toan kho
 GET /api/nguoi-nop-nhan: chu quan_ly ke_toan
+GET /api/nguoi-nop-nhan/:id: chu quan_ly ke_toan
+GET /api/nguoi/:id/phieu: chu quan_ly ke_toan kho
 GET /api/nhan-hang: chu quan_ly thu_ngan ke_toan kho
 GET /api/nhan-vien: chu quan_ly ke_toan
 GET /api/nhan-vien-thu-chi: chu quan_ly ke_toan
@@ -114,11 +120,13 @@ GET /api/sua-chua/:id: chu quan_ly thu_ngan
 GET /api/tai-khoan-quy: chu quan_ly thu_ngan ke_toan kho
 GET /api/thue/bang-ke: chu quan_ly ke_toan
 GET /api/thue/dieu-chinh: chu quan_ly ke_toan
+GET /api/thue/mua-vao: chu quan_ly ke_toan
 GET /api/tien-ve: chu quan_ly ke_toan
 GET /api/tien-ve/:id/goi-y: chu quan_ly ke_toan
 GET /api/tien-ve/canh-bao: chu quan_ly ke_toan
 GET /api/tien-ve/cau-hinh: chu
 GET /api/tien-ve/dem: chu quan_ly ke_toan
+GET /api/tim-ma: chu quan_ly thu_ngan ke_toan kho
 GET /api/toi: chu quan_ly thu_ngan ke_toan kho
 GET /api/toi/phien: chu quan_ly thu_ngan ke_toan kho
 GET /api/vai-tro: chu

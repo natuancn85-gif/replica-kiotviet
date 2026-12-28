@@ -1,8 +1,12 @@
 // Xuất nhập tồn gộp một cột nhập, một cột xuất; công nợ trong kỳ.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import type { DongTong } from '../../../../shared/kieu.ts';
+import { soLe, vnd } from '../../api.ts';
 import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { type CoO, cotMaHang, cotNguoi, luong, type PKy, tien } from './chung.tsx';
+import { NoiDoiTac } from '../Noi.tsx';
+import { type CoO, cotMaHang, cotNguoi, cotTenHang, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, useLoc } from './LocBaoCao.tsx';
+import { MoKho, MoNo } from './nguon.tsx';
 
 interface DongKho {
   id: string;
@@ -35,25 +39,55 @@ export function Kho({ ky }: PKy) {
     ...(sl ? luong(ten, k) : tien(ten, k)),
     csv: (r) => Number(r[k]),
   });
+  const l = { tu: ky[0], den: ky[1], ...loc };
+  const mo = (o: 'vao' | 'ra' | '', ten: string, chu: ReactNode, co: boolean, r?: DongKho) => (
+    <MoKho
+      o={o}
+      ra={o === 'ra'}
+      chu={chu}
+      co={co}
+      mon={!!r && !l.gop}
+      ten={r ? `${ten} ${r.ten}` : ten}
+      loc={{ ...l, ...(r && { hang: r.id }) }}
+      tren={
+        o || !r
+          ? undefined
+          : [
+              ['Tồn đầu kỳ', soLe(r.dau)],
+              ['Nhập', soLe(r.nhap)],
+              ['Xuất', soLe(r.xuat)],
+              ['Tồn cuối kỳ', soLe(r.cuoi)],
+            ]
+      }
+    />
+  );
+  /** Bấm số nhập, số xuất thì thấy từng dòng thẻ kho của kỳ; bấm tồn cuối thì thấy mọi dòng, dòng trên cùng là tồn mới nhất. */
+  const so = (ten: string, k: 'nhap' | 'xuat', o: 'vao' | 'ra'): Cot<DongKho> => ({
+    ten,
+    so: true,
+    ve: (r) => mo(o, `${ten} kho`, soLe(r[k]), !!Number(r[k]), r),
+    csv: (r) => Number(r[k]),
+    tong: (t: DongTong) => mo(o, `${ten} kho`, soLe(t[k]), !!Number(t[k])),
+  });
   return (
     <>
       {khung}
       <Bang<DongKho>
         url="/api/bao-cao/kho"
-        loc={{ tu: ky[0], den: ky[1], ...loc }}
+        loc={l}
         file="xuat-nhap-ton"
         rong="Không có số liệu trong kỳ"
         cot={[
           cotMaHang(),
-          { ten: 'Tên hàng', ve: (r) => r.ten },
+          cotTenHang(),
           { ten: 'Đơn vị', ve: (r) => r.don_vi },
           c('Tồn đầu', 'dau', true),
           ...(von ? [c('Giá trị đầu', 'gt_dau')] : []),
-          c('Nhập', 'nhap', true),
+          so('Nhập', 'nhap', 'vao'),
           ...(von ? [c('Giá trị nhập', 'gt_nhap')] : []),
-          c('Xuất', 'xuat', true),
+          so('Xuất', 'xuat', 'ra'),
           ...(von ? [c('Giá trị xuất', 'gt_xuat')] : []),
-          c('Tồn cuối', 'cuoi', true),
+          { ...c('Tồn cuối', 'cuoi', true), ve: (r) => mo('', 'Thẻ kho', soLe(r.cuoi), !!(Number(r.nhap) || Number(r.xuat)), r) },
           ...(von ? [c('Giá trị cuối', 'gt_cuoi')] : []),
         ]}
       />
@@ -64,6 +98,33 @@ export function CongNo({ ky }: PKy) {
   const [loai, dat] = useState('khach');
   const { loc, khung } = useLoc({ o: loai === 'khach' ? ['nhom_khach', 'q_dt'] : loai === 'ncc' ? ['nhom_ncc', 'q_dt'] : ['q_dt'], ky });
   const c = <K extends string>(ten: string, k: K): Cot<CoO<K>> => ({ ...tien(ten, k), csv: (r) => Number(r[k]) });
+  const l = { tu: ky[0], den: ky[1], ...loc };
+  const mo = (phia: 'tang' | 'giam' | '', n: number, co: boolean, r?: DongCongNo) => (
+    <MoNo
+      phia={phia}
+      cua={r?.ten}
+      chu={vnd(n)}
+      co={co}
+      loc={{ ...l, doi_tuong: loai, ...(r && { khach: r.id }) }}
+      tren={
+        phia || !r
+          ? undefined
+          : [
+              ['Nợ đầu kỳ', vnd(r.dau)],
+              ['Nợ tăng', vnd(r.tang)],
+              ['Nợ giảm', vnd(r.giam)],
+              ['Nợ cuối kỳ', vnd(r.cuoi)],
+            ]
+      }
+    />
+  );
+  const so = (ten: string, k: 'tang' | 'giam'): Cot<DongCongNo> => ({
+    ten,
+    so: true,
+    ve: (r) => mo(k, r[k], !!r[k], r),
+    csv: (r) => r[k],
+    tong: (t: DongTong) => mo(k, Number(t[k]), !!t[k]),
+  });
   return (
     <>
       <div className="o-bao-cao khong-in">
@@ -79,16 +140,16 @@ export function CongNo({ ky }: PKy) {
       <Bang<DongCongNo>
         key={loai}
         url="/api/bao-cao/cong-no"
-        loc={{ tu: ky[0], den: ky[1], loai, ...loc }}
+        loc={{ ...l, loai }}
         rong="Không có số liệu trong kỳ"
         file={`cong-no-${loai}`}
         cot={[
-          { ten: 'Mã', ve: (r) => r.ma },
+          { ten: 'Mã', ve: (r) => <NoiDoiTac loai={loai} ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
           cotNguoi('Tên', loai, (r) => r),
           c('Nợ đầu kỳ', 'dau'),
-          c('Nợ tăng', 'tang'),
-          c('Nợ giảm', 'giam'),
-          c('Nợ cuối kỳ', 'cuoi'),
+          so('Nợ tăng', 'tang'),
+          so('Nợ giảm', 'giam'),
+          { ...c('Nợ cuối kỳ', 'cuoi'), ve: (r) => mo('', r.cuoi, !!(r.tang || r.giam), r) },
         ]}
       />
     </>

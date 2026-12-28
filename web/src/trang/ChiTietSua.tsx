@@ -7,8 +7,10 @@ import type { PhieuSuaDayDu } from '../../../shared/kieu-noi.ts';
 import { gio, gui, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiQuy, NoiSua } from './Noi.tsx';
+import { NutNo } from './HopNo.tsx';
+import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiNguoi, NoiQuy, NoiSua } from './Noi.tsx';
 import { useTraBang } from './TraBang.tsx';
 
 const KE: Record<string, [string, string][]> = {
@@ -120,16 +122,16 @@ const ThongTin = ({ r }: { r: PhieuSuaDayDu }) => {
     ['Tình trạng', the(TT_SUA[r.trang_thai]!)],
     ['Khách', <NoiDoiTac key="k" loai="khach" ma={r.khach_ma} ten={r.khach ?? 'Khách lẻ'} />],
     ['Điện thoại', r.sdt],
-    ['Hàng cần sửa', r.ten_hang],
+    ['Hàng cần sửa', <NoiHang key="h" ma={r.ma_hang} ten={r.ten_hang} />],
     ['Serial, IMEI', r.serial && soMay(r)],
     ['Hóa đơn mua', r.hoa_don_id && r.ma_hoa_don && <NoiPhieu id={r.hoa_don_id} ma={r.ma_hoa_don} loai="HD" />],
     ['Hàng đã bán', r.ma_hang && <NoiHang ma={r.ma_hang} ten={r.ma_hang} />],
-    ['Khách báo lỗi', r.tinh_trang],
+    ['Khách báo lỗi', <CauCoMa key="loi" cau={r.tinh_trang} />],
     ['Bảo hành', r.trong_bao_hanh ? 'Trong bảo hành' : 'Ngoài bảo hành'],
-    ['Thợ', r.ky_thuat],
-    ['Kết quả', r.ket_qua],
+    ['Thợ', r.ky_thuat && <NoiNguoi ten={r.ky_thuat} />],
+    ['Kết quả', r.ket_qua && <CauCoMa cau={r.ket_qua} />],
     ['Nhận lúc', gio(r.tao_luc)],
-    ['Người nhận', r.nguoi_tao],
+    ['Người nhận', r.nguoi_tao && <NoiNguoi ten={r.nguoi_tao} />],
     [
       'Hẹn trả',
       r.hen_tra && (
@@ -141,6 +143,7 @@ const ThongTin = ({ r }: { r: PhieuSuaDayDu }) => {
     ],
     ['Tiền sửa thu khách', `${vnd(r.phi)} đ`],
     ['Phiếu thu', r.phieu_id && r.ma_phieu && <NoiQuy id={r.phieu_id} ma={r.ma_phieu} />],
+    ...((r.ghi_no ? [['Ghi vào công nợ của khách', `${vnd(r.ghi_no)} đ`]] : []) as [string, ReactNode][]),
   ];
   return (
     <div className="luoi2">
@@ -161,18 +164,21 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
   const l = useLenh();
   const { data: r, loi, lai: nap } = useTai<PhieuSuaDayDu>(`/api/sua-chua/${id}`);
   const [hop, datHop] = useState<null | 'sua' | 'tra' | 'huy'>(null);
-  const tra = useTraBang('tien_mat');
   if (loi) return <p className="loi">{loi}</p>;
   if (!r) return <p className="mo">Đang tải</p>;
   const xong = () => (datHop(null), nap(), lai());
-  const doi = async (tt: string) => {
-    const k = await gui<{ ma_phieu: string | null }>(`/api/sua-chua/${r.id}/trang-thai`, { trang_thai: tt, ...tra.gui });
+  const doi = async (tt: string, tra = {}) => {
+    const k = await gui<{ ma_phieu: string | null }>(`/api/sua-chua/${r.id}/trang-thai`, { trang_thai: tt, ...tra });
     bao(`${r.ma}: ${TT_SUA[tt]![0].toLowerCase()}${k.ma_phieu ? `, phiếu thu ${k.ma_phieu}` : ''}`);
     xong();
   };
+  const tienIn =
+    r.trang_thai === 'da_tra'
+      ? `<p>Tiền sửa: ${vnd(r.phi)} đ</p>${r.ghi_no ? `<p>Đã trả: ${vnd(r.phi - r.ghi_no)} đ</p><p>Còn nợ: <b>${vnd(r.ghi_no)} đ</b></p>` : ''}<p class="g c">Khách đã nhận lại hàng</p>`
+      : `<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g c">Mang theo giấy này khi đến lấy</p>`;
   const inBn = () =>
     inPhieu(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:${CUON.K80};margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}.c{margin-top:12px}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngaySua(r.hen_tra)}</b></p>` : ''}<p>Tiền sửa dự kiến: ${vnd(r.phi)} đ</p><p class="g c">Mang theo giấy này khi đến lấy</p></body></html>`,
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${an(r.ma)}</title><style>@page{size:${CUON.K80};margin:3mm}body{font:12px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:16px;text-align:center;margin:8px 0}p{margin:3px 0}.g{text-align:center}.c{margin-top:12px}</style></head><body><p class="g"><b>${an(tl.ten_cua_hang)}</b><br>${an(tl.dia_chi)}<br>${an(tl.sdt)}</p><h1>BIÊN NHẬN SỬA CHỮA</h1><p class="g">${an(r.ma)}<br>${gio(r.tao_luc)}</p><p>Khách: ${an(r.khach ?? 'Khách lẻ')} ${an(r.sdt ?? '')}</p><p>Hàng: <b>${an(r.ten_hang)}</b>${r.serial ? `<br>Serial: ${an(r.serial)}` : ''}</p><p>Tình trạng: ${an(r.tinh_trang)}</p><p>${r.trong_bao_hanh ? 'Trong thời gian bảo hành' : 'Ngoài bảo hành'}</p>${r.hen_tra ? `<p>Hẹn trả: <b>${ngaySua(r.hen_tra)}</b></p>` : ''}${tienIn}</body></html>`,
     );
   const dangMo = !['da_tra', 'huy'].includes(r.trang_thai);
   return (
@@ -208,6 +214,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
             {t}
           </button>
         ))}
+        {r.ghi_no > 0 && r.doi_tac_id && <NutNo id={r.doi_tac_id} loai="khach" tu={{ ma: r.ma, so: r.ghi_no }} xong={xong} />}
         {r.trang_thai !== 'huy' && co('kho.xuat_huy') && (
           <Link className="nut" to={`/phieu/XN/lap?sua=${r.id}`}>
             <PackageMinus size={16} />
@@ -231,20 +238,54 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
       </div>
       {hop === 'sua' && <FormSua cu={r} mon={{}} dong={() => datHop(null)} xong={xong} />}
       {hop === 'huy' && <XacNhan cau={`Hủy phiếu sửa chữa ${r.ma}?`} nut="Hủy phiếu" dong={() => datHop(null)} lam={() => doi('huy')} />}
-      {hop === 'tra' && (
-        <Hop
-          ten={`Trả hàng cho khách, ${r.ma}`}
-          dong={() => datHop(null)}
-          duoi={
-            <button type="button" className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => doi('da_tra'))}>
-              {r.phi ? `Thu ${vnd(r.phi)} đ và trả hàng` : 'Trả hàng'}
-            </button>
-          }
-        >
-          {r.phi ? <div className="luoi2">{tra.o('Khách trả bằng')}</div> : <p>Phiếu này không thu tiền.</p>}
-        </Hop>
-      )}
+      {hop === 'tra' && <HopTraMay r={r} dong={() => datHop(null)} lam={(tra) => doi('da_tra', tra)} />}
     </LamMoiCtx.Provider>
+  );
+}
+
+/** Khách tới lấy máy: thu đủ tiền sửa, thu một phần rồi ghi nợ phần còn lại, hoặc ghi nợ hết. */
+function HopTraMay({ r, dong, lam }: { r: PhieuSuaDayDu; dong: () => void; lam: (tra: object) => Promise<void> }) {
+  const tra = useTraBang('tien_mat');
+  const [thu, datThu] = useState(r.phi);
+  const l = useLenh();
+  const duocNo = useCo()('ban.no');
+  const no = r.phi - thu;
+  const nut = [thu && `thu ${vnd(thu)} đ`, no && `ghi nợ ${vnd(no)} đ`, 'trả hàng'].filter(Boolean).join(', ').replace(/, trả/, ' và trả');
+  return (
+    <Hop
+      ten={`Trả hàng cho khách, ${r.ma}`}
+      dong={dong}
+      duoi={
+        <button type="button" className="nut chinh" disabled={l.dang} onClick={() => l.chay(() => lam({ khach_tra: thu, ...tra.gui }))}>
+          {nut[0]!.toUpperCase() + nut.slice(1)}
+        </button>
+      }
+    >
+      {r.phi ? (
+        <>
+          <div className="luoi2">
+            {r.doi_tac_id && duocNo && (
+              <O ten="Khách trả ngay">
+                <OSo gt={thu} toiDa={r.phi} doi={datThu} />
+              </O>
+            )}
+            {thu > 0 && tra.o('Khách trả bằng')}
+          </div>
+          {no > 0 && (
+            <p style={{ margin: 0 }}>
+              Còn {vnd(no)} đ ghi vào công nợ của {r.khach}. Khi khách trả thì mở lại phiếu này, hoặc mở hồ sơ khách, rồi bấm Thu nợ.
+            </p>
+          )}
+          {!r.doi_tac_id && duocNo && (
+            <p className="mo" style={{ margin: 0 }}>
+              Phiếu này của khách lẻ nên phải thu đủ. Muốn cho nợ thì bấm Sửa phiếu, chọn khách hàng trước.
+            </p>
+          )}
+        </>
+      ) : (
+        <p>Phiếu này không thu tiền.</p>
+      )}
+    </Hop>
   );
 }
 

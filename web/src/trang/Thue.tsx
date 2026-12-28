@@ -1,11 +1,14 @@
-// Báo cáo thuế đầu ra và đối soát sổ sách.
+// Báo cáo thuế bán ra, thuế mua vào và đối soát sổ sách.
 import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { CaBan } from '../../../shared/kieu-noi.ts';
-import { gio, KY, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
-import { bao, ChonKy, type Cot, Cuon, Hop, LamMoiCtx, O, taiBang, the, useCo, useLenh } from '../ui.tsx';
+import { gio, KY, kyTuDuong, ngayVN, soLe, sua, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
+import { bao, ChonKy, type Cot, Cuon, Hop, LamMoiCtx, O, Tab, Tich, taiBang, the, useCo, useLenh } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotCa } from './KetCa.tsx';
+import { NoiDoiTac, NoiTkQuy } from './Noi.tsx';
 
 type TienThue = { tong: number; thue: number; chua_thue: number };
 /** Ba ô của hóa đơn điện tử trống khi chưa ghi số. */
@@ -16,32 +19,67 @@ interface PhieuGhiSo {
   so: string | null;
   ngay_hd: string | null;
 }
-interface DongKe extends PhieuGhiSo, TienThue {
+/** Một phiếu, một thuế suất. Phiếu bị hủy thì có thêm một dòng trừ lại ở ngày hủy. */
+interface DongThue extends TienThue {
+  id: string;
+  ma: string;
   loai: string;
-  trang_thai: string;
   luc: string;
   la_huy: boolean | null;
   thue_suat: string;
-  khach: string | null;
   ma_so_thue: string | null;
+}
+interface DongKe extends DongThue, PhieuGhiSo {
+  trang_thai: string;
+  khach: string | null;
+  khach_ma: string | null;
+  huy_ky_hieu: string | null;
+  huy_so: string | null;
+}
+interface DongMua extends DongThue {
+  ncc: string | null;
+  ncc_ma: string | null;
+  /** Số hóa đơn của nhà cung cấp, gõ lúc lập phiếu nhập. */
+  so_ngoai: string;
+}
+interface SoBangKe<T> {
+  dong: T[];
+  con_nua: boolean;
+  theo_thue_suat: (TienThue & { thue_suat: string })[];
+  tong: TienThue;
 }
 interface DongDieuChinh extends PhieuGhiSo {
   loai: string;
   trang_thai: string;
   thoi_gian: string;
+  khach: string | null;
+  khach_ma: string | null;
+  goc_id: string;
   ma_goc: string;
   ky_hieu_goc: string;
   so_goc: string;
   ngay_goc: string;
   tong: number;
   thue: number;
+  /** Số lập sau khi phiếu này bị hủy. */
+  huy_ky_hieu: string | null;
+  huy_so: string | null;
+  huy_ngay: string | null;
+  /** Hóa đơn thay cho hóa đơn đã hủy. */
+  thay: (PhieuGhiSo & { trang_thai: string }) | null;
+  chua: boolean;
 }
 interface SoDoiSoat {
   muc: { ma: string; ten: string; so_sach: number; chung_tu: number; lech: { ten: string; so_sach: string; chung_tu: string }[] }[];
-  quy: { ten: string; thu: number; chi: number; ton: number }[];
+  quy: { id: string; ten: string; thu: number; chi: number; ton: number }[];
   ca: CaBan[];
 }
 
+const cotKhach: Cot<{ khach: string | null; khach_ma: string | null }> = {
+  ten: 'Khách',
+  ve: (r) => (r.khach ? <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'),
+  csv: (r) => r.khach ?? 'Khách lẻ',
+};
 const tenThue = (m: string) => THUE_SUAT[m] ?? 'Chưa ghi thuế suất';
 const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
 
@@ -75,19 +113,23 @@ function BangTinh<T extends { khoa: string }>({ cot, dong, rong }: { cot: Cot<T>
   );
 }
 
-function GhiSo({ d, dong, xong }: { d: PhieuGhiSo; dong: () => void; xong: () => void }) {
+/** Số đang ghi thuộc về phiếu này, hoặc là hóa đơn điều chỉnh lập sau khi nó bị hủy. */
+type DangGhi = PhieuGhiSo & { sau_huy?: boolean };
+function GhiSo({ d, dong, xong }: { d: DangGhi; dong: () => void; xong: () => void }) {
   const [b, dat] = useState({ ky_hieu: d.ky_hieu ?? '', so: d.so ?? '', ngay: d.ngay_hd ?? ngayVN() });
   const l = useLenh();
   return (
     <Hop
-      ten={`Số hóa đơn điện tử của ${d.ma}`}
+      ten={d.sau_huy ? `Số hóa đơn điều chỉnh sau khi hủy ${d.ma}` : `Số hóa đơn điện tử của ${d.ma}`}
       dong={dong}
       duoi={
         <button
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.ky_hieu.trim() || !b.so.trim() || !b.ngay}
-          onClick={() => l.chay(async () => (await sua(`/api/thue/hoa-don/${d.id}`, b), bao('Đã ghi số hóa đơn'), xong()))}
+          onClick={() =>
+            l.chay(async () => (await sua(`/api/thue/hoa-don/${d.id}`, { ...b, sau_huy: !!d.sau_huy }), bao('Đã ghi số hóa đơn'), xong()))
+          }
         >
           Lưu
         </button>
@@ -110,105 +152,220 @@ function GhiSo({ d, dong, xong }: { d: PhieuGhiSo; dong: () => void; xong: () =>
 const tien = <K extends string>(ten: string, k: K): Cot<Record<K, number>> => ({ ten, so: true, ve: (r) => vnd(r[k]), csv: (r) => r[k] });
 
 const KY_THUE = ['hom_nay', 'hom_qua', 'bay_ngay', 'thang_nay', 'thang_truoc'];
+const soHd = (r: Pick<PhieuGhiSo, 'ky_hieu' | 'so'>, giua = ' số ') => (r.so ? `${r.ky_hieu}${giua}${r.so}` : '');
+/** Dòng trừ lại của hóa đơn đã hủy ứng với hóa đơn điều chỉnh lập sau khi hủy, nếu đã ghi. */
+const hdCuaDong = (r: DongKe) => (r.la_huy && r.huy_so ? { ky_hieu: r.huy_ky_hieu, so: r.huy_so } : r);
+/** Ô Hóa đơn điều chỉnh: hóa đơn thay thế nếu có, rồi số của nó, hoặc số lập sau khi hủy. */
+function DaDieuChinh({ r }: { r: DongDieuChinh }) {
+  const sauHuy = soHd({ ky_hieu: r.huy_ky_hieu, so: r.huy_so });
+  if (r.loai === 'TH')
+    return (
+      <>
+        {soHd(r)}
+        {sauHuy && `, hủy phiếu trả nên lập lại ${sauHuy}`} {r.chua && the(r.so ? ['Phiếu trả đã hủy, phải lập lại', 'do'] : ['Chưa lập', 'vang'])}
+      </>
+    );
+  return (
+    <>
+      {r.thay && (
+        <>
+          Thay bằng <NoiPhieu id={r.thay.id} ma={r.thay.ma} />{' '}
+        </>
+      )}
+      {sauHuy || (r.thay && soHd(r.thay))} {r.chua && the([r.thay?.trang_thai === 'hoan_thanh' ? 'Hóa đơn thay chưa có số' : 'Chưa lập', 'vang'])}
+    </>
+  );
+}
+/** Dòng này thì ghi số vào phiếu nào: phiếu trả, hóa đơn thay thế, hoặc chính phiếu đã hủy khi không còn gì thay cho nó. */
+function phieuGhiSo(r: DongDieuChinh): DangGhi | null {
+  if (r.trang_thai !== 'huy') return r;
+  if (r.thay && !r.huy_so) {
+    if (r.thay.trang_thai === 'hoan_thanh') return r.thay;
+    if (r.thay.so) return null;
+  }
+  return { id: r.id, ma: r.ma, ky_hieu: r.huy_ky_hieu, so: r.huy_so, ngay_hd: r.huy_ngay, sau_huy: true };
+}
+
+/** Ba cột tiền, giống nhau ở bảng tổng và bảng từng phiếu, ở bán ra và mua vào. */
+const COT_TIEN = [tien('Chưa thuế', 'chua_thue'), tien('Tiền thuế', 'thue'), tien('Tổng tiền', 'tong')];
+
+/** Bảng tổng theo thuế suất rồi từng phiếu, dùng cho cả bán ra lẫn mua vào. */
+function BangKe<T extends DongThue>({
+  t,
+  chonKy,
+  cot,
+  file,
+  chu,
+}: {
+  /** Chưa chọn đủ ngày thì không có gì để hiện. */
+  t: ReturnType<typeof useTai<SoBangKe<T>>> | null;
+  chonKy: ReactNode;
+  cot: Cot<T>[];
+  file: string;
+  chu: { tong: string; tung: string; rong: string; loai: string };
+}) {
+  const co = useCo();
+  const data = t?.data;
+  const dang = !!t?.dang;
+  const lop = `khoi cot ${t?.cu ? 'so-cu' : ''}`;
+  const rong = !t ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? chu.rong : 'Đang tải';
+  const dong = data?.dong.map((d) => ({ ...d, khoa: `${d.id}${d.luc}${d.thue_suat}` })) ?? [];
+  return (
+    <>
+      <section className={lop} aria-busy={dang}>
+        <div className="loc-ngang">
+          {chonKy}
+          {co('du_lieu.xuat') && dong.length > 0 && (
+            <button type="button" className="nut day" disabled={dang} onClick={() => void taiBang(file, cot, dong)}>
+              <Download size={16} />
+              Xuất file
+            </button>
+          )}
+        </div>
+        {t?.loi && <p className="loi">{t.loi}</p>}
+        <BangTinh
+          rong={rong}
+          dong={[
+            ...(data?.theo_thue_suat.map((d) => ({ ...d, khoa: d.thue_suat, ten: tenThue(d.thue_suat) })) ?? []),
+            ...(data?.dong.length ? [{ ...data.tong, khoa: 'tong', ten: chu.tong }] : []),
+          ]}
+          cot={[{ ten: 'Thuế suất', ve: (r) => (r.khoa === 'tong' ? <b>{r.ten}</b> : r.ten) }, ...COT_TIEN]}
+        />
+      </section>
+      <section className={lop}>
+        <h2>{chu.tung}</h2>
+        {data?.con_nua && (
+          <p className="loi" role="alert">
+            Kỳ này nhiều {chu.loai} quá, chỉ hiện và xuất được {soLe(dong.length)} dòng đầu. Bảng tổng ở trên vẫn tính đủ. Hãy chọn kỳ ngắn hơn để có
+            đủ từng {chu.loai}.
+          </p>
+        )}
+        <BangTinh rong={rong} dong={dong} cot={cot} />
+      </section>
+    </>
+  );
+}
+const cotDau = (loai: (r: DongThue) => string): Cot<DongThue>[] => [
+  { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} loai={r.loai} />, csv: (r) => r.ma },
+  { ten: 'Ngày', ve: (r) => gio(r.luc), csv: (r) => gio(r.luc) },
+  { ten: 'Loại', ve: loai },
+];
+
+const COT_MUA: Cot<DongMua>[] = [
+  ...cotDau((r) => (r.loai === 'TN' ? (r.la_huy ? 'Hủy phiếu trả' : 'Trả nhà cung cấp') : r.la_huy ? 'Hủy phiếu nhập' : 'Nhập hàng')),
+  {
+    ten: 'Nhà cung cấp',
+    ve: (r) => (r.ncc ? <NoiDoiTac loai="ncc" ma={r.ncc_ma} ten={r.ncc} /> : 'Không ghi'),
+    csv: (r) => r.ncc ?? '',
+  },
+  { ten: 'Mã số thuế', ve: (r) => r.ma_so_thue ?? '' },
+  { ten: 'Số hóa đơn đầu vào', ve: (r) => r.so_ngoai },
+  { ten: 'Thuế suất', ve: (r) => tenThue(r.thue_suat) },
+  ...COT_TIEN,
+];
+const CHU_MUA = {
+  tong: 'Tổng thuế mua vào, đã trừ hàng trả nhà cung cấp',
+  tung: 'Từng phiếu nhập, phiếu trả',
+  rong: 'Kỳ này chưa có phiếu nhập nào ghi thuế suất',
+  loai: 'phiếu',
+};
+const CHU_BAN = {
+  tong: 'Tổng, bằng doanh thu trong báo cáo bán hàng',
+  tung: 'Từng hóa đơn',
+  rong: 'Chưa có hóa đơn nào trong kỳ này',
+  loai: 'hóa đơn',
+};
+
 export function BaoCaoThue() {
   const co = useCo();
-  const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay?.[1]() ?? ['', '']);
+  const [ts] = useSearchParams();
+  const [ky, datKy] = useState(() => kyTuDuong(ts, 'thang_nay'));
+  const xemMua = co('gia_von.xem', 'nhap.tao');
+  const [mua, datMua] = useState(xemMua && ts.get('xem') === 'mua');
   const du = !!(ky[0] && ky[1]);
-  const t = useTai<{ dong: DongKe[]; con_nua: boolean; theo_thue_suat: (TienThue & { thue_suat: string })[]; tong: TienThue }>(
-    du ? `/api/thue/bang-ke?${thamSo({ tu: ky[0], den: ky[1] })}` : null,
-  );
-  const { loi, dang, cu, lai } = t;
-  const data = du ? t.data : undefined;
-  const lop = `khoi cot ${cu ? 'so-cu' : ''}`;
-  const rong = !du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Chưa có hóa đơn nào trong kỳ này' : 'Đang tải';
-  const dc = useTai<DongDieuChinh[]>('/api/thue/dieu-chinh');
-  const [ghi, datGhi] = useState<PhieuGhiSo | null>(null);
-  const nut = (r: PhieuGhiSo & { la_huy?: boolean | null; trang_thai?: string }) =>
-    co('thue.sua') && !r.la_huy && r.trang_thai !== 'huy' ? (
+  const loc = thamSo({ tu: ky[0], den: ky[1] });
+  const banRa = useTai<SoBangKe<DongKe>>(du && !mua ? `/api/thue/bang-ke?${loc}` : null);
+  const muaVao = useTai<SoBangKe<DongMua>>(du && mua ? `/api/thue/mua-vao?${loc}` : null);
+  // Bấm ở Tổng quan sang thì chỉ hiện phần còn phải làm, và đặt lên đầu.
+  const tuNhac = ts.get('chua') === '1';
+  const [chua, datChua] = useState(tuNhac);
+  const dc = useTai<DongDieuChinh[]>(mua ? null : `/api/thue/dieu-chinh${chua ? '?chua=1' : ''}`);
+  const [ghi, datGhi] = useState<DangGhi | null>(null);
+  const nut = (r: DangGhi | null) =>
+    r && co('thue.sua') ? (
       <button type="button" className="nut" onClick={() => datGhi(r)}>
         {r.so ? 'Sửa số' : 'Ghi số'}
       </button>
     ) : (
       ''
     );
-  const cot: Cot<DongKe>[] = [
-    { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
-    { ten: 'Ngày', ve: (r) => gio(r.luc), csv: (r) => gio(r.luc) },
-    { ten: 'Loại', ve: (r) => (r.la_huy ? 'Hủy hóa đơn' : r.loai === 'TH' ? 'Trả hàng' : 'Bán hàng') },
-    { ten: 'Khách', ve: (r) => r.khach ?? 'Khách lẻ' },
+  const cotBan: Cot<DongKe>[] = [
+    ...cotDau((r) => (r.la_huy ? 'Hủy hóa đơn' : r.loai === 'TH' ? 'Trả hàng' : 'Bán hàng')),
+    cotKhach,
     { ten: 'Mã số thuế', ve: (r) => r.ma_so_thue ?? '' },
     { ten: 'Thuế suất', ve: (r) => tenThue(r.thue_suat) },
-    tien('Chưa thuế', 'chua_thue'),
-    tien('Tiền thuế', 'thue'),
-    tien('Tổng tiền', 'tong'),
-    { ten: 'Hóa đơn điện tử', ve: (r) => (r.so ? `${r.ky_hieu} số ${r.so}` : ''), csv: (r) => (r.so ? `${r.ky_hieu} ${r.so}` : '') },
-    { ten: 'Thao tác', ve: nut, csv: () => '' },
+    ...COT_TIEN,
+    { ten: 'Hóa đơn điện tử', ve: (r) => soHd(hdCuaDong(r)), csv: (r) => soHd(hdCuaDong(r), ' ') },
+    { ten: 'Thao tác', ve: (r) => (r.la_huy || r.trang_thai === 'huy' ? '' : nut(r)), csv: () => '' },
   ];
-  const dong = data?.dong.map((d) => ({ ...d, khoa: `${d.id}${d.luc}${d.thue_suat}` })) ?? [];
+  const dieuChinh = (
+    <section className="khoi cot">
+      <div className="hang-nut">
+        <h2>Phải lập hóa đơn điều chỉnh</h2>
+        <Tich ten="Chỉ hiện dòng chưa ghi số" co={chua} doi={datChua} />
+      </div>
+      <p className="mo">Hóa đơn điện tử đã phát hành nhưng sau đó khách trả hàng, hóa đơn bị hủy hoặc được sửa thành hóa đơn khác.</p>
+      {(dc.data?.length ?? 0) >= 1000 && <p className="mo">Bảng này chỉ hiện 1.000 phiếu mới nhất.</p>}
+      <BangTinh
+        rong={dc.data ? `Không có hóa đơn nào phải điều chỉnh${chua ? ' mà chưa ghi số' : ''}` : 'Đang tải'}
+        dong={dc.data?.map((d) => ({ ...d, khoa: d.id })) ?? []}
+        cot={[
+          { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} /> },
+          { ten: 'Ngày', ve: (r) => gio(r.thoi_gian) },
+          cotKhach,
+          {
+            ten: 'Hóa đơn gốc',
+            ve: (r) => (
+              <>
+                <NoiPhieu id={r.goc_id} ma={r.ma_goc} />, {r.ky_hieu_goc} số {r.so_goc} ngày {ngay(r.ngay_goc)}
+              </>
+            ),
+          },
+          tien('Tiền thuế', 'thue'),
+          tien('Tổng tiền', 'tong'),
+          { ten: 'Hóa đơn điều chỉnh', ve: (r) => <DaDieuChinh r={r} /> },
+          { ten: 'Thao tác', ve: (r) => nut(phieuGhiSo(r)) },
+        ]}
+      />
+    </section>
+  );
+  const chonKy = <ChonKy ky={ky} doi={datKy} macDinh={KY_THUE} />;
   return (
     <>
-      <section className={lop} aria-busy={dang}>
-        <div className="loc-ngang">
-          <ChonKy ky={ky} doi={datKy} macDinh={KY_THUE} />
-          {co('du_lieu.xuat') && dong.length > 0 && (
-            <button type="button" className="nut day" disabled={dang} onClick={() => void taiBang('bang-ke-thue-ban-ra', cot, dong)}>
-              <Download size={16} />
-              Xuất file
-            </button>
-          )}
-        </div>
-        {loi && <p className="loi">{loi}</p>}
-        <BangTinh
-          rong={rong}
-          dong={[
-            ...(data?.theo_thue_suat.map((d) => ({ ...d, khoa: d.thue_suat, ten: tenThue(d.thue_suat) })) ?? []),
-            ...(data?.dong.length ? [{ ...data.tong, khoa: 'tong', ten: 'Tổng, bằng doanh thu trong báo cáo bán hàng' }] : []),
+      {tuNhac && !mua && dieuChinh}
+      {xemMua && (
+        <Tab
+          ds={[
+            ['ban', 'Bán ra'],
+            ['mua', 'Mua vào'],
           ]}
-          cot={[
-            { ten: 'Thuế suất', ve: (r) => (r.khoa === 'tong' ? <b>{r.ten}</b> : r.ten) },
-            tien('Chưa thuế', 'chua_thue'),
-            tien('Tiền thuế', 'thue'),
-            tien('Tổng tiền', 'tong'),
-          ]}
+          dang={mua ? 'mua' : 'ban'}
+          doi={(k) => datMua(k === 'mua')}
         />
-      </section>
-      <section className={lop}>
-        <h2>Từng hóa đơn</h2>
-        {data?.con_nua && (
-          <p className="loi" role="alert">
-            Kỳ này nhiều hóa đơn quá, chỉ hiện và xuất được {soLe(dong.length)} dòng đầu. Bảng tổng ở trên vẫn tính đủ. Hãy chọn kỳ ngắn hơn để có đủ
-            từng hóa đơn.
+      )}
+      {mua ? (
+        <>
+          <p className="mo" style={{ margin: 0 }}>
+            Chỉ có hàng ghi thuế suất trên phiếu nhập. Muốn ghi thì lúc lập phiếu nhập mở Thông tin thêm, đánh dấu Ghi thuế GTGT của nhà cung cấp trên
+            từng dòng.
           </p>
-        )}
-        <BangTinh rong={rong} dong={dong} cot={cot} />
-      </section>
-      <section className="khoi cot">
-        <h2>Phải lập hóa đơn điều chỉnh</h2>
-        <p className="mo">Hóa đơn điện tử đã phát hành nhưng sau đó khách trả hàng hoặc hóa đơn bị hủy.</p>
-        {(dc.data?.length ?? 0) >= 1000 && <p className="mo">Bảng này chỉ hiện 1.000 phiếu mới nhất.</p>}
-        <BangTinh
-          rong={dc.data ? 'Không có hóa đơn nào phải điều chỉnh' : 'Đang tải'}
-          dong={dc.data?.map((d) => ({ ...d, khoa: d.id })) ?? []}
-          cot={[
-            { ten: 'Chứng từ', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} /> },
-            { ten: 'Ngày', ve: (r) => gio(r.thoi_gian) },
-            { ten: 'Hóa đơn gốc', ve: (r) => `${r.ma_goc}, ${r.ky_hieu_goc} số ${r.so_goc} ngày ${ngay(r.ngay_goc)}` },
-            tien('Tiền thuế', 'thue'),
-            tien('Tổng tiền', 'tong'),
-            {
-              ten: 'Hóa đơn điều chỉnh',
-              ve: (r) => (
-                <>
-                  {r.so ? `${r.ky_hieu} số ${r.so} ` : the(['Chưa lập', 'vang'])}
-                  {r.so && r.trang_thai === 'huy' && the(['Phiếu trả đã hủy, phải lập lại', 'do'])}
-                </>
-              ),
-            },
-            { ten: 'Thao tác', ve: (r) => (r.loai === 'TH' ? nut(r) : '') },
-          ]}
-        />
-      </section>
-      {ghi && <GhiSo d={ghi} dong={() => datGhi(null)} xong={() => (datGhi(null), lai(), dc.lai())} />}
+          <BangKe t={du ? muaVao : null} chonKy={chonKy} cot={COT_MUA} file="bang-ke-thue-mua-vao" chu={CHU_MUA} />
+        </>
+      ) : (
+        <BangKe t={du ? banRa : null} chonKy={chonKy} cot={cotBan} file="bang-ke-thue-ban-ra" chu={CHU_BAN} />
+      )}
+      {!tuNhac && !mua && dieuChinh}
+      {ghi && <GhiSo d={ghi} dong={() => datGhi(null)} xong={() => (datGhi(null), banRa.lai(), dc.lai())} />}
     </>
   );
 }
@@ -254,7 +411,7 @@ export function DoiSoat() {
               <ul>
                 {m.lech.map((x) => (
                   <li key={x.ten}>
-                    {x.ten}: sổ {soLe(x.so_sach)}, chứng từ {soLe(x.chung_tu)}
+                    <CauCoMa cau={x.ten} />: sổ {soLe(x.so_sach)}, chứng từ {soLe(x.chung_tu)}
                   </li>
                 ))}
               </ul>
@@ -266,8 +423,13 @@ export function DoiSoat() {
         <p className="mo">Hãy so cột Còn lại với tiền thật trong két và số dư tài khoản ngân hàng.</p>
         <BangTinh
           rong={data ? 'Chưa có quỹ nào' : 'Đang tính'}
-          dong={data?.quy.map((q) => ({ ...q, khoa: q.ten })) ?? []}
-          cot={[{ ten: 'Quỹ', ve: (r) => r.ten }, tien('Tổng thu', 'thu'), tien('Tổng chi', 'chi'), tien('Còn lại', 'ton')]}
+          dong={data?.quy.map((q) => ({ ...q, khoa: q.id })) ?? []}
+          cot={[
+            { ten: 'Quỹ', ve: (r) => <NoiTkQuy id={r.id} ten={r.ten} ky={{ ky: 'tat_ca' }} /> },
+            tien('Tổng thu', 'thu'),
+            tien('Tổng chi', 'chi'),
+            tien('Còn lại', 'ton'),
+          ]}
         />
       </section>
       <section className={`khoi cot ${cu ? 'so-cu' : ''}`}>
@@ -280,7 +442,7 @@ export function DoiSoat() {
           <BangTinh
             rong={!du ? 'Chọn đủ ngày bắt đầu và ngày kết thúc' : data ? 'Không có ca nào lệch tiền' : 'Đang tính'}
             dong={(du && data?.ca.map((c) => ({ ...c, khoa: c.id }))) || []}
-            cot={cotCa().filter((c) => !c.an)}
+            cot={cotCa({ noi: true }).filter((c) => !c.an)}
           />
         </LamMoiCtx.Provider>
       </section>

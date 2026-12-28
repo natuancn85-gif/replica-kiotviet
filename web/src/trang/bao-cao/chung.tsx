@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { DongTong } from '../../../../shared/kieu.ts';
 import { lay, soLe, thamSo, useTai, vnd } from '../../api.ts';
-import { baoLoi, type Cot, Cuon, taiBang, useCo, useLenh } from '../../ui.tsx';
+import { baoLoi, type Cot, Cuon, LamMoiCtx, taiBang, useCo, useLenh } from '../../ui.tsx';
 import { NoiDoiTac, NoiHang } from '../Noi.tsx';
 
 export type PKy = { ky: [string, string] };
@@ -79,7 +79,7 @@ export const DangTai = () => (
 );
 
 /** Bảng hiện hết các dòng của kỳ, có dòng tổng ở đầu, in ra được đủ. `xuat` là cách lấy đủ dòng khi ghi ra file, không có thì ghi những dòng đang hiện. */
-export function BangTinh<T extends { ten?: string; ma?: string; id?: string }>({
+export function BangTinh<T extends { ten?: string; ma?: string; id?: string | null }>({
   cot,
   d,
   loi,
@@ -126,7 +126,7 @@ export function BangTinh<T extends { ten?: string; ma?: string; id?: string }>({
             <tr className="tong">
               {hien.map((c, i) => (
                 <td key={c.ten} className={c.so ? 'so' : 'ca-dong'} data-ten={c.ten}>
-                  {c.so ? c.tong?.(d.tong) : i ? '' : 'Tổng'}
+                  {c.tong ? c.tong(d.tong) : i ? '' : 'Tổng'}
                 </td>
               ))}
             </tr>
@@ -180,7 +180,7 @@ export function BangCaKy<T extends { id: string }>({
   tren?: (d: CaKy<T> & Record<string, unknown>) => ReactNode;
 }) {
   const goc = `${url}?${thamSo(loc)}`;
-  const { data, loi, cu, url: daTai } = useTai<CaKy<T> & Record<string, unknown>>(`${goc}&co=${MOT_LAN}`);
+  const { data, loi, cu, lai, url: daTai } = useTai<CaKy<T> & Record<string, unknown>>(`${goc}&co=${MOT_LAN}`);
   const [them, datThem] = useState<{ goc: string; dong: T[] }>({ goc: '', dong: [] });
   const dung = data && daTai === `${goc}&co=${MOT_LAN}` ? data : undefined;
   useEffect(() => {
@@ -206,7 +206,7 @@ export function BangCaKy<T extends { id: string }>({
   // Đang kéo tiếp các dòng sau thì cả khối mang aria-busy, nút In chờ tới khi đủ.
   const dangKeo = !dung || (dung.tong_so > MOT_LAN && them.goc !== goc);
   return (
-    <>
+    <LamMoiCtx.Provider value={lai}>
       {tren?.(data)}
       <BangTinh<T>
         cot={cot}
@@ -226,7 +226,7 @@ export function BangCaKy<T extends { id: string }>({
             : undefined
         }
       />
-    </>
+    </LamMoiCtx.Provider>
   );
 }
 /** Dãy ô số lớn ở đầu báo cáo. */
@@ -255,6 +255,12 @@ export const cotMaHang = (o: { an?: boolean } = {}): Cot<{ ma?: string | null }>
   ten: 'Mã hàng',
   ve: (r) => <NoiHang ma={r.ma} ten={r.ma} />,
   csv: (r) => r.ma,
+  ...o,
+});
+export const cotTenHang = (o: Partial<Cot<{ ma?: string | null; ten: string }>> = {}): Cot<{ ma?: string | null; ten: string }> => ({
+  ten: 'Tên hàng',
+  ve: (r) => <NoiHang ma={r.ma} ten={r.ten} />,
+  csv: (r) => r.ten,
   ...o,
 });
 export const cotNguoi = <T,>(ten: string, loai: string, doc: (r: T) => { ma?: string | null; ten: string }, o: Partial<Cot<T>> = {}): Cot<T> => ({

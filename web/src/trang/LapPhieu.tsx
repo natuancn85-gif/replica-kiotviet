@@ -258,6 +258,7 @@ export function LapPhieu() {
       dat={ts.get('dat')}
       cho={loai === 'DN' ? ts.get('cho') : null}
       suaChua={loai === 'XN' ? ts.get('sua') : null}
+      nccSan={loai === 'PN' || loai === 'DN' ? ts.get('ncc') : null}
       hang={mot ? [mot] : (nhieu ?? [])}
     />
   );
@@ -271,12 +272,14 @@ interface ThamSoLap {
   cho: string | null;
   /** Lấy phụ tùng cho phiếu sửa chữa này. */
   suaChua: string | null;
+  /** Mở từ hồ sơ nhà cung cấp này. */
+  nccSan: string | null;
   hang: string[];
   daXong: boolean;
   khiXong: () => void;
 }
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
-function Lap({ loai, mo, chep, dat: tuDon, cho, suaChua, hang, daXong, khiXong }: ThamSoLap) {
+function Lap({ loai, mo, chep, dat: tuDon, cho, suaChua, nccSan, hang, daXong, khiXong }: ThamSoLap) {
   const co = useCo();
   const toi = useToi();
   const di = useNavigate();
@@ -417,6 +420,11 @@ function Lap({ loai, mo, chep, dat: tuDon, cho, suaChua, hang, daXong, khiXong }
       datSan(true);
     };
     nap().catch((e) => (baoLoi(e), di(`/phieu/${loai}`)));
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chọn sẵn một lần lúc mở trang, chạy lại sẽ đè người vừa chọn
+  useEffect(() => {
+    if (nccSan)
+      lay<{ dong: DoiTacChon[] }>(`/api/doi-tac?${thamSo({ loai: 'ncc', id: nccSan })}`).then((r) => r.dong[0] && datNcc(r.dong[0]), baoLoi);
   }, []);
   // Khoản chi phí khai là tự đưa vào phiếu mới. Phiếu tạm và phiếu chép giữ đúng các khoản đang có.
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ lấy một lần lúc mở phiếu mới, chạy lại sẽ thêm trùng

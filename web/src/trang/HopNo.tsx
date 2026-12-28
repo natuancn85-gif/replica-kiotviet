@@ -1,19 +1,31 @@
+import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
-import { gui, vnd } from '../api.ts';
+import { gui, lay, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 
+interface NguoiNo {
+  id: string;
+  ten: string;
+  no: number;
+  loai: string;
+}
+/** Phiếu mà người dùng đang đứng khi bấm thu nợ, trả nợ. `so`: phần phiếu đó ghi nợ, lấy làm số tiền điền sẵn. */
+interface TuPhieu {
+  ma: string;
+  so: number;
+}
 /** Thu nợ của khách hoặc trả nợ nhà cung cấp. */
-export function HopNo({ d, dong, xong }: { d: { id: string; ten: string; no: number; loai: string }; dong: () => void; xong: () => void }) {
+export function HopNo({ d, tu, dong, xong }: { d: NguoiNo; tu?: TuPhieu; dong: () => void; xong: () => void }) {
   const khach = d.loai === 'khach';
   const duocGiam = useCo()('no.dieu_chinh');
   const [ck, datCk] = useState(0);
   // Chưa ai sửa ô số tiền thì nó luôn là phần nợ còn lại sau chiết khấu.
   const [soTay, dat] = useState<number | null>(null);
-  const so = soTay ?? Math.max(d.no - ck, 0);
+  const so = soTay ?? Math.max(Math.min(d.no, tu?.so ?? d.no) - ck, 0);
   const tra = useTraBang('tien_mat');
-  const [ghi, datGhi] = useState('');
+  const [ghi, datGhi] = useState(tu ? `${khach ? 'Thu nợ' : 'Trả nợ'} ${tu.ma}` : '');
   const [khoa] = useState(() => khoaNgau());
   const con = d.no - so - ck;
   const [choDu, datChoDu] = useState(false);
@@ -71,5 +83,27 @@ export function HopNo({ d, dong, xong }: { d: { id: string; ten: string; no: num
       </div>
       {con < 0 && <Tich ten="Số tiền lớn hơn nợ. Ghi phần dư là trả trước" co={choDu} doi={datChoDu} />}
     </Hop>
+  );
+}
+
+/** Nút thu nợ, trả nợ ngay trên phiếu còn ghi nợ. Lúc bấm mới hỏi máy chủ người đó đang nợ bao nhiêu. */
+export function NutNo({ id, loai, tu, xong }: { id: string; loai: 'khach' | 'ncc'; tu: TuPhieu; xong: () => void }) {
+  const co = useCo();
+  const l = useLenh();
+  const [d, dat] = useState<NguoiNo | null>(null);
+  if (!co(loai === 'khach' ? 'khach.no' : 'ncc.sua')) return null;
+  const mo = async () => {
+    const { doi_tac: n } = await lay<{ doi_tac: NguoiNo }>(`/api/doi-tac/${id}/so-no?co=1`);
+    if (n.no > 0) dat(n);
+    else bao(loai === 'khach' ? `${n.ten} không còn nợ` : `Không còn nợ ${n.ten}`);
+  };
+  return (
+    <>
+      <button type="button" className="nut" disabled={l.dang} onClick={() => l.chay(mo)}>
+        <HandCoins size={16} />
+        {loai === 'khach' ? 'Thu nợ' : 'Trả nợ'}
+      </button>
+      {d && <HopNo d={d} tu={tu} dong={() => dat(null)} xong={() => (dat(null), xong())} />}
+    </>
   );
 }

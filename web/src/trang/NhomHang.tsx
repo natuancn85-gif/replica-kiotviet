@@ -31,12 +31,14 @@ interface HangBang {
   ten: string;
   cap: number;
   so_hang: number;
-  /** Điều kiện lọc để mở đúng số hàng này ở trang Hàng hóa. Không có thì chỉ hiện số. */
-  loc?: Record<string, string>;
+  /** Điều kiện lọc để mở đúng số hàng này ở trang Hàng hóa. */
+  loc: Record<string, string>;
   sua: () => void;
   xoa?: () => void;
 }
 
+const moHang = (n: HangBang, chu: string) =>
+  n.so_hang ? <LinkNoi toi={`/hang-hoa?${thamSo({ ...n.loc, trang_thai: 'tat_ca' })}`}>{chu}</LinkNoi> : chu;
 function BangTen({ ds, trong }: { ds: HangBang[] | undefined; trong: string }) {
   return (
     <Cuon>
@@ -51,14 +53,8 @@ function BangTen({ ds, trong }: { ds: HangBang[] | undefined; trong: string }) {
         <tbody>
           {ds?.map((n) => (
             <tr key={n.khoa}>
-              <td style={{ paddingLeft: 10 + (n.cap - 1) * 22 }}>{n.cap === 1 ? <b>{n.ten}</b> : n.ten}</td>
-              <td className="so">
-                {n.loc && n.so_hang ? (
-                  <LinkNoi toi={`/hang-hoa?${thamSo({ ...n.loc, trang_thai: 'tat_ca' })}`}>{vnd(n.so_hang)}</LinkNoi>
-                ) : (
-                  vnd(n.so_hang)
-                )}
-              </td>
+              <td style={{ paddingLeft: 10 + (n.cap - 1) * 22 }}>{n.cap === 1 ? <b>{moHang(n, n.ten)}</b> : moHang(n, n.ten)}</td>
+              <td className="so">{moHang(n, vnd(n.so_hang))}</td>
               <td>
                 <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
                   <button type="button" className="nut" onClick={n.sua}>
@@ -100,8 +96,7 @@ export function NhomHang() {
       ten: n.ten,
       cap: 1,
       so_hang: n.so_hang,
-      // Lọc hàng theo đơn vị tính thì chưa có, nên đơn vị chỉ hiện số.
-      loc: loai === 'don_vi' ? undefined : loai === 'gia_tri' ? { thuoc_tinh: cua!, gia_tri: n.ten } : { [loai]: n.ten },
+      loc: loai === 'gia_tri' ? { thuoc_tinh: cua!, gia_tri: n.ten } : { [loai]: n.ten },
       sua: () => datHop({ loai, cu: n.ten, ten: n.ten, cha: '', cua }),
       // Hàng nào cũng phải có đơn vị nên chỉ đổi tên hoặc gộp được.
       xoa:

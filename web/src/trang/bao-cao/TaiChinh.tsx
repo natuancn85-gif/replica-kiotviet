@@ -1,30 +1,47 @@
 // Kết quả kinh doanh: một kỳ, hoặc nhiều tháng, quý, năm đặt cạnh nhau.
 import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { CotTaiChinh, SoTaiChinh } from '../../../../shared/kieu.ts';
 import { thamSo, useTai, vnd } from '../../api.ts';
-import { Cuon, O, taiBang } from '../../ui.tsx';
+import { Cuon, LamMoiCtx, O, taiBang } from '../../ui.tsx';
+import { LinkNoi } from '../Noi.tsx';
 import { CotDung, DangTai, type PKy } from './chung.tsx';
+import { MoChietKhau, MoPhieuBan, MoPhieuKy, MoPhiGiao, MoThuChi, MoTienSua } from './nguon.tsx';
 
-/** `an`: chỉ hiện khi có số. */
-const DONG: { ten: string; so: (d: SoTaiChinh) => number; dam?: boolean; an?: boolean }[] = [
-  { ten: 'Tiền bán hàng', so: (d) => d.tien_ban },
-  { ten: 'Trừ tiền hàng trả lại', so: (d) => -d.tien_tra },
-  { ten: 'Doanh thu thuần', so: (d) => d.doanh_thu, dam: true },
-  { ten: 'Trừ giá vốn hàng bán', so: (d) => -d.gia_von },
-  { ten: 'Lợi nhuận gộp', so: (d) => d.lai_gop, dam: true },
-  { ten: 'Trừ hàng xuất hủy', so: (d) => d.xuat_noi_bo - d.xuat_huy },
-  { ten: 'Trừ hàng xuất dùng nội bộ', so: (d) => -d.xuat_noi_bo, an: true },
-  { ten: 'Cộng, trừ chênh lệch kiểm kho', so: (d) => -d.lech_kiem_kho },
-  { ten: 'Trừ chênh giá vốn do bán lúc kho âm', so: (d) => -d.chenh_gia_von, an: true },
-  { ten: 'Trừ chiết khấu cho khách trả nợ', so: (d) => -d.chiet_khau_cho_khach },
-  { ten: 'Cộng chiết khấu nhà cung cấp cho', so: (d) => d.chiet_khau_duoc_huong },
-  { ten: 'Trừ phí trả bên giao hàng', so: (d) => -d.phi_giao, an: true },
-  { ten: 'Trừ chi phí trong sổ quỹ', so: (d) => -d.chi_phi },
-  { ten: 'Trừ chi phí mua dịch vụ', so: (d) => -d.mua_dich_vu, an: true },
-  { ten: 'Cộng thu nhập khác', so: (d) => d.thu_khac },
+type Mo = (o: { chu: string; co: boolean; loc: { tu: string; den: string } }) => ReactNode;
+const toiBaoCao =
+  (toi: string, them: Record<string, string> = {}): Mo =>
+  ({ chu, co, loc }) =>
+    co ? <LinkNoi toi={`/bao-cao/${toi}?${thamSo({ ...them, ...loc })}`}>{chu}</LinkNoi> : chu;
+/** `an`: chỉ hiện khi có số. `mo`: bấm vào số thì thấy các phiếu tạo ra số đó, hoặc báo cáo chia nhỏ số đó. */
+const DONG: { ten: string; so: (d: SoTaiChinh) => number; dam?: boolean; an?: boolean; mo?: Mo }[] = [
+  { ten: 'Tiền bán hàng', so: (d) => d.tien_ban, mo: (o) => <MoPhieuBan loai="HD" {...o} /> },
+  { ten: 'Trừ tiền hàng trả lại', so: (d) => -d.tien_tra, mo: (o) => <MoPhieuBan loai="TH" {...o} /> },
+  { ten: 'Doanh thu thuần', so: (d) => d.doanh_thu, dam: true, mo: toiBaoCao('ban-hang') },
+  { ten: 'Trừ giá vốn hàng bán', so: (d) => -d.gia_von, mo: toiBaoCao('ban-hang', { theo: 'hang' }) },
+  // Bảng theo hàng hóa không có thu khác và phí trả hàng, nên lợi nhuận gộp phải xem ở bảng theo ngày mới ra đúng số này.
+  { ten: 'Lợi nhuận gộp', so: (d) => d.lai_gop, dam: true, mo: toiBaoCao('ban-hang') },
+  { ten: 'Trừ hàng xuất hủy', so: (d) => d.xuat_noi_bo - d.xuat_huy, mo: (o) => <MoPhieuKy loai="XH" {...o} /> },
+  { ten: 'Trừ hàng xuất dùng nội bộ', so: (d) => -d.xuat_noi_bo, an: true, mo: (o) => <MoPhieuKy loai="XN" {...o} /> },
+  { ten: 'Cộng, trừ chênh lệch kiểm kho', so: (d) => -d.lech_kiem_kho, mo: (o) => <MoPhieuKy loai="KK" {...o} /> },
+  { ten: 'Trừ chênh giá vốn do bán lúc kho âm', so: (d) => -d.chenh_gia_von, an: true, mo: (o) => <MoPhieuKy loai="chenh" {...o} /> },
+  { ten: 'Trừ chiết khấu cho khách trả nợ', so: (d) => -d.chiet_khau_cho_khach, mo: (o) => <MoChietKhau cua="khach" {...o} /> },
+  { ten: 'Cộng chiết khấu nhà cung cấp cho', so: (d) => d.chiet_khau_duoc_huong, mo: (o) => <MoChietKhau cua="ncc" {...o} /> },
+  { ten: 'Trừ phí trả bên giao hàng', so: (d) => -d.phi_giao, an: true, mo: (o) => <MoPhiGiao {...o} /> },
+  { ten: 'Trừ chi phí trong sổ quỹ', so: (d) => -d.chi_phi, mo: (o) => <MoQuy phia="chi" {...o} /> },
+  { ten: 'Trừ chi phí mua dịch vụ', so: (d) => -d.mua_dich_vu, an: true, mo: (o) => <MoPhieuKy loai="DV" {...o} /> },
+  { ten: 'Cộng tiền sửa chữa', so: (d) => d.tien_sua, an: true, mo: (o) => <MoTienSua {...o} /> },
+  { ten: 'Cộng thu nhập khác', so: (d) => d.thu_khac, mo: (o) => <MoQuy phia="thu" {...o} /> },
   { ten: 'Lợi nhuận', so: (d) => d.loi_nhuan, dam: true },
 ];
+/** Tiền sửa chữa có dòng riêng nên không nằm trong thu nhập khác. */
+const MoQuy = ({ phia, loc, ...o }: { phia: 'thu' | 'chi' } & Parameters<Mo>[0]) => (
+  <MoThuChi
+    {...o}
+    ten={phia === 'chi' ? 'Chi phí trong sổ quỹ' : 'Thu nhập khác'}
+    loc={{ ...loc, phia, hach_toan: 1, ...(phia === 'thu' && { bo_loai: 'sua_chua' }) }}
+  />
+);
 const XEM: [string, string][] = [
   ['', 'Kỳ đang chọn'],
   ['thang', 'Các tháng cạnh nhau'],
@@ -64,7 +81,16 @@ export function TaiChinh({ ky }: PKy) {
         )}
       </div>
       {kieu && <p className="mo">Kỳ cuối là kỳ có ngày {ky[1].split('-').reverse().join('/')}. Mỗi cột tính trọn tháng, quý hoặc năm.</p>}
-      {t.loi ? <p className="loi">{t.loi}</p> : !cot ? <DangTai /> : <BangKetQua cot={cot} nhieu={!!kieu} cu={t.cu} dang={t.dang} />}
+      {t.loi ? (
+        <p className="loi">{t.loi}</p>
+      ) : !cot ? (
+        <DangTai />
+      ) : (
+        <LamMoiCtx.Provider value={t.lai}>
+          <p className="mo khong-in">Bấm vào từng số để xem các phiếu tạo ra số đó.</p>
+          <BangKetQua cot={cot} nhieu={!!kieu} cu={t.cu} dang={t.dang} />
+        </LamMoiCtx.Provider>
+      )}
     </>
   );
 }
@@ -100,7 +126,7 @@ function BangKetQua({ cot, nhieu, cu, dang }: { cot: CotTaiChinh[]; nhieu: boole
                   <td>{h.ten}</td>
                   {cot.map((c) => (
                     <td key={c.ten} className={`so ${h.so(c) < 0 ? 'am' : ''}`}>
-                      {vnd(h.so(c))}
+                      {h.mo?.({ chu: vnd(h.so(c)), co: h.so(c) !== 0, loc: { tu: c.tu, den: c.den } }) ?? vnd(h.so(c))}
                     </td>
                   ))}
                 </tr>

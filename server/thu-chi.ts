@@ -24,6 +24,14 @@ const TEN_DT: Record<DoiTuong, string> = {
   nhan_vien: 'Nhân viên',
   khac: 'Người nộp, nhận',
 };
+/** Ô lọc loại thu chi: loại máy ghi (ban_hang, thu_no...) hoặc `tu:` kèm mã loại tự đặt. `khac` là phiếu lập tay chưa ghi loại. */
+export const zLoaiQuy = z.string().regex(/^([a-z][a-z_]{0,19}|tu:[0-9a-f-]{36})$/);
+export function locLoaiQuy(l: { them(sql: string, ...v: unknown[]): unknown }, loai: string) {
+  if (loai.startsWith('tu:')) l.them('p.loai_thu_chi_id = ?', zId.parse(loai.slice(3)));
+  else if (loai === 'khac') l.them(`p.loai = 'khac' and p.loai_thu_chi_id is null`);
+  else l.them('p.loai = ?', loai);
+}
+
 export interface NguoiDaKiem {
   ten: string;
   doiTac: string | null;

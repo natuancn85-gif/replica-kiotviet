@@ -77,7 +77,7 @@ Khách phải giữ nguyên nội dung chuyển khoản trong mã QR, ví dụ `
 
 Máy chỉ tự khớp khi đủ cả bốn điều: nội dung có mã của đúng một hóa đơn, đúng số tiền, đúng tài khoản, và hóa đơn đó chưa nhận tiền lần nào. Các trường hợp sau chờ người xem: không có mã, chuyển thiếu, chuyển thừa, chuyển hai lần, một lần chuyển cho nhiều hóa đơn, tiền vào tài khoản khác, tiền hoàn, hóa đơn đã hủy.
 
-Khớp chỉ là đối chiếu. **Sổ quỹ và công nợ không thay đổi**, vì tiền đã được ghi lúc lập hóa đơn. Hủy hoặc sửa hóa đơn thì khoản tiền tự quay về danh sách chờ.
+Khớp chỉ là đối chiếu. **Sổ quỹ và công nợ không thay đổi**, vì tiền đã được ghi lúc lập hóa đơn. Hủy hóa đơn thì khoản tiền tự quay về danh sách chờ. Sửa hóa đơn mà số tiền chuyển khoản và tài khoản vẫn như cũ thì khoản tiền đi theo hóa đơn mới; đã đổi một trong hai thì cũng quay về danh sách chờ.
 
 Người có quyền xem sổ quỹ mới thấy menu này. Người có quyền lập phiếu thu chi mới khớp và thôi cảnh báo được. Thu ngân không có hai quyền đó, nên không tự gạt được cảnh báo của hóa đơn mình lập.
 

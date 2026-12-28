@@ -8,7 +8,7 @@ import { Bang, type Cot, OTim, the, useCho, useCo } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotQuy } from './ChiTietQuy.tsx';
 import { FormSua, ngaySua } from './ChiTietSua.tsx';
-import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiSua, NutHop } from './Noi.tsx';
+import { cachPhay, NoiDoiTac, NoiHang, NoiLo, NoiNguoi, NoiNhomKhach, NoiQuy, NoiSua, NutHop } from './Noi.tsx';
 
 type Loc = Record<string, string | undefined>;
 const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
@@ -76,9 +76,9 @@ export const DsKhach = ({ loc, rong }: { loc: Loc; rong: string }) => (
     rong={rong}
     cot={[
       { ten: 'Mã', ve: (r) => <NoiDoiTac loai="khach" ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
-      { ten: 'Tên', sap: 'ten', ve: (r) => r.ten },
+      { ten: 'Tên', sap: 'ten', ve: (r) => <NoiDoiTac loai="khach" ma={r.ma} ten={r.ten} />, csv: (r) => r.ten },
       { ten: 'Điện thoại', ve: (r) => r.sdt },
-      { ten: 'Nhóm', ve: (r) => r.nhom },
+      { ten: 'Nhóm', ve: (r) => r.nhom && <NoiNhomKhach ten={r.nhom} />, csv: (r) => r.nhom },
       { ten: 'Đang nợ', so: true, sap: 'no', ve: (r) => vnd(r.no), csv: (r) => r.no },
     ]}
   />
@@ -88,6 +88,29 @@ export const DsKhach = ({ loc, rong }: { loc: Loc; rong: string }) => (
 export const DsQuy = ({ loc, rong = 'Chưa có phiếu thu chi nào' }: { loc: Loc; rong?: string }) => (
   <Bang<PhieuQuyXem> url="/api/so-quy" tenCot="noi-quy" loc={{ quy: 'tat_ca', ...loc }} cot={cotQuy(true)} rong={rong} />
 );
+
+/** Dòng nợ sinh ra từ đâu. Dòng sổ nợ nào cũng có mã, còn mở được phiếu nào thì tùy loại. */
+export interface NguonNo {
+  ma: string;
+  /** Phiếu mua bán sinh ra dòng nợ này. Dòng thu hộ, phí giao thì là hóa đơn được giao. */
+  mo_phieu_id: string | null;
+  /** Phiếu thu, phiếu chi sinh ra dòng nợ này. */
+  phieu_id: string | null;
+  /** Phiếu sửa chữa mà khách lấy máy khi chưa trả đủ tiền. */
+  sua_chua_id: string | null;
+  da_huy: boolean | null;
+}
+export function NoiDongNo({ d }: { d: NguonNo }) {
+  if (d.sua_chua_id) return <NoiSua id={d.sua_chua_id} ma={d.ma} />;
+  if (d.mo_phieu_id) return <NoiPhieu id={d.mo_phieu_id} ma={d.ma} />;
+  if (!d.phieu_id) return d.ma;
+  return (
+    <>
+      <NoiQuy id={d.phieu_id} ma={d.ma} />
+      {d.da_huy && ', đã hủy'}
+    </>
+  );
+}
 
 interface DonGiaoNoi extends GiaoCuaPhieu {
   id: string;
@@ -134,7 +157,7 @@ export const cotSua = (noi: boolean, coKhach = true): Cot<PhieuSua>[] => [
     ten: 'Hàng',
     ve: (r) => (
       <>
-        {r.ten_hang}
+        {noi ? <NoiHang ma={r.ma_hang} ten={r.ten_hang} /> : r.ten_hang}
         {r.serial && <div className="mo nho">Serial {r.serial}</div>}
       </>
     ),
@@ -156,7 +179,7 @@ export const cotSua = (noi: boolean, coKhach = true): Cot<PhieuSua>[] => [
     : []),
   { ten: 'Lỗi', ve: (r) => r.tinh_trang },
   { ten: 'Nhận lúc', an: !noi, ve: (r) => gio(r.tao_luc) },
-  { ten: 'Thợ', an: true, ve: (r) => r.ky_thuat },
+  { ten: 'Thợ', an: true, ve: (r) => (noi ? <NoiNguoi ten={r.ky_thuat} /> : r.ky_thuat), csv: (r) => r.ky_thuat },
   {
     ten: 'Hẹn trả',
     ve: (r) => (

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DongGia, MaTen, NhomHang } from '../../../shared/kieu.ts';
 import { gui, soLe, sua, useTai, vnd } from '../api.ts';
-import { Bang, BoLoc, bao, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import type { NhomKhachDong } from './NhomKhach.tsx';
@@ -352,11 +352,7 @@ function DoiHangLoat({
           </select>
         </O>
       </div>
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
-      )}
+      <CauLoi cau={l.loi} />
       {kq && (
         <>
           <p>

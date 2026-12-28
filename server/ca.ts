@@ -1,4 +1,5 @@
 // Ca bán hàng: tiền mặt phải có trong két, và ghi tiền thừa, thiếu lúc kết ca vào sổ quỹ.
+import type { CaCuaPhieu } from '../shared/kieu-noi.ts';
 import type { Tx } from './db.ts';
 import { Loi, vuong } from './loi.ts';
 import { co, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
@@ -16,6 +17,16 @@ export const PHIEU_CUA_CA = `exists (select 1 from ca_lam a where a.id = ? and $
 
 /** Người xem được báo cáo thì xem ca của mọi người ở chi nhánh, còn lại chỉ xem ca của mình. */
 export const xemMoiCa = (x: NguCanh) => co(x, 'bao_cao.xem');
+
+/** Phiếu tiền mặt này nằm trong ca nào, theo đúng luật cộng Tiền mặt phải có. Không có: phiếu không phải tiền mặt, lập ngoài ca, hoặc ca của người khác mà người hỏi không được xem. */
+export async function caCuaPhieu(x: NguCanh, phieu: string): Promise<CaCuaPhieu | null> {
+  const [a] = await x.db.q<CaCuaPhieu>(
+    `select a.nguoi_dung_id, u.ten as nguoi, a.mo_luc, a.ket_luc from phieu_quy p join ca_lam a on ${CUA_CA} and p.thoi_gian <= coalesce(a.ket_luc, now())
+       join nguoi_dung u on u.id = a.nguoi_dung_id where p.id = $1 and ($2 or a.nguoi_dung_id = $3) order by a.mo_luc desc limit 1`,
+    [phieu, xemMoiCa(x), x.nd.id],
+  );
+  return a ?? null;
+}
 
 /** Phiếu đang ghi tiền thừa, thiếu của ca `a`. Phiếu đã hủy thì ca coi như chưa ghi. */
 const PHIEU_LECH = `select p.id, p.ma from phieu_quy p where p.ca_lech_id = a.id and not p.da_huy`;

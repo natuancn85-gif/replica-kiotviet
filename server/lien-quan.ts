@@ -1,5 +1,6 @@
 // Đứng ở một phiếu, một phiếu thu chi, một khách mà thấy mọi thứ liên quan tới nó. Chỉ đọc, không giữ con số riêng nào.
 import type { DangCo, NoiCuaPhieu, NoiCuaQuy, VoucherCuaKhach } from '../shared/kieu-noi.ts';
+import { caCuaPhieu } from './ca.ts';
 import { HAN_CHO } from './dot-voucher.ts';
 import { HO_DON } from './hang.ts';
 import { HD_VOUCHER, VOUCHER_CON, VOUCHER_HET_LUOT, voucherTangHet } from './khuyen-mai-ban.ts';
@@ -32,6 +33,7 @@ export async function noiPhieu(x: NguCanh, id: string): Promise<NoiCuaPhieu> {
       (select ${goi('t')} from chung_tu t where t.id = c.cho_don_id) as cho_don,
       ${mang(`from chung_tu t where t.trang_thai <> 'huy' and t.cho_don_id in ${HO_DON('c.id')}`, 't', 't.thoi_gian, t.ma', 'trang_thai')} as dat_ncc,
       (select coalesce(sum(p.diem), 0)::int from so_diem p where p.chung_tu_id = c.id and not p.dung) as diem_cong,
+      ${co(x, 'khach.sua') ? `(select json_build_object('trang_thai', z.trang_thai, 'luc', coalesce(z.gui_luc, z.luc), 'ghi_chu', z.ghi_chu) from tin_zalo z where c.loai = 'HD' and z.so_goc = split_part(c.ma, '.', 1))` : 'null'} as tin_zalo,
       ${mang('from chung_tu_khuyen_mai m join khuyen_mai k on k.id = m.khuyen_mai_id where m.chung_tu_id = c.id', 'k', 'k.ten, k.id', 'ten')} as khuyen_mai_ds
      from chung_tu c where c.id = $1`,
     [id],
@@ -45,14 +47,14 @@ export async function noiQuy(x: NguCanh, id: string): Promise<NoiCuaQuy> {
     `select (select ${goi('s')} from sua_chua s where s.phieu_id = p.id) as sua_chua,
       (select json_build_object('ky', to_char(b.thang, 'MM/YYYY')) from bang_luong b where b.id = p.bang_luong_id) as bang_luong,
       coalesce((select json_agg(json_build_object('ma', v.ma) order by v.ma) from voucher v where v.phieu_id = p.id), '[]') as voucher,
-      (select json_build_object('id', a.id, 'nguoi', u.ten, 'ket_luc', a.ket_luc, 'lech', a.tien_dem - a.tien_phai_co) from ca_lam a join nguoi_dung u on u.id = a.nguoi_dung_id where a.id = p.ca_lech_id) as ca,
+      (select json_build_object('id', a.id, 'nguoi_dung_id', u.id, 'nguoi', u.ten, 'ket_luc', a.ket_luc, 'lech', a.tien_dem - a.tien_phai_co) from ca_lam a join nguoi_dung u on u.id = a.nguoi_dung_id where a.id = p.ca_lech_id) as ca,
       (select case when h.bat_tu is not null and ${PHIEU_CK} then ${DA_VE} end from cau_hinh_tien_ve h) as da_ve,
       coalesce((select json_agg(json_build_object('id', v.id, 'luc', coalesce(v.luc_ngan_hang, v.thoi_gian), 'so_tien', v.so_tien) order by k.tao_luc) from khop_tien k join tien_ve v on v.id = k.tien_ve_id where k.phieu_id = p.id and k.go_luc is null), '[]') as tien_ve,
       (select ${goi('g')} from phieu_quy g where g.id = p.dao_cua_id) as huy_cua, (select ${goi('g')} from phieu_quy g where g.dao_cua_id = p.id) as huy_boi
      from phieu_quy p where p.id = $1`,
     [id],
   );
-  return { ...r!, voucher: r!.voucher.map((v) => ({ ma: cheMa(x, v.ma) })) };
+  return { ...r!, trong_ca: await caCuaPhieu(x, id), voucher: r!.voucher.map((v) => ({ ma: cheMa(x, v.ma) })) };
 }
 
 /** Mã voucher dùng được như tiền, nên người không được làm khuyến mại chỉ thấy đủ để đối chiếu với tờ phiếu khách cầm. */

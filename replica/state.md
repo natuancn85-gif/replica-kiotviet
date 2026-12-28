@@ -83,6 +83,15 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D66 ASSUMED: thứ đang được nơi khác dùng mà nơi đó còn hiệu lực thì không xóa được, app nói rõ đang dùng ở đâu
 - D67 ASSUMED: người không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ. Phiếu của người khác thì mã ở thẻ kho, sổ nợ vẫn bấm được và mở ra câu nói rõ là chỉ xem được phiếu của mình; danh sách chỉ gồm phiếu của mình thì ghi rõ như vậy. Bảng mà bấm vào dòng là mở chi tiết thì trên dòng không có đường dẫn sang trang khác, đường dẫn nằm trong phần mở ra
 - D68 ASSUMED: Tổng quan nhắc ca lệch chưa ghi sổ trong 30 ngày gần đây, và ca mở quá 24 giờ mà chưa quá 30 ngày
+- D69: 28/12 chủ dự án yêu cầu rà lại lần nữa mọi nút, mọi chỗ nối, thiếu thì viết -> đi mọi trang bằng năm loại tài khoản, bấm từng nút, từng con số; các chỗ còn thiếu viết ở 1.7.1
+- D70 ASSUMED: khách lấy máy chưa trả đủ tiền sửa thì phần thiếu là nợ của khách, cùng luật cho nợ và hạn mức như lúc bán; khách lẻ phải trả đủ. Tiền sửa tính vào kết quả kinh doanh ở ngày trả máy, gồm phần thu và phần nợ; thu nợ về sau không tính lần nữa
+- D71 ASSUMED: sửa hóa đơn, gộp đơn thì dấu sao, phiếu sửa máy, phiếu đổi hàng, khoản tiền đã khớp, trạng thái đang giao đi theo phiếu mới. Khoản tiền chỉ đi theo khi phiếu thu mới cùng tài khoản, cùng số tiền; đang giao chỉ giữ khi vẫn bên giao, người giao đó. Hủy hẳn thì mọi thứ đứng yên ở phiếu đã hủy
+- D72 ASSUMED: tên người trên phiếu không kèm mã, nên bấm vào thì tìm người có đúng tên đó ở chi nhánh đang làm; trùng tên thì cho chọn
+- D73 ASSUMED: bấm vào một con số trong báo cáo thì danh sách mở ra gồm đúng những phiếu đã cộng thành số đó. Dòng theo ngày, theo tháng đếm hóa đơn tới hết ngày đó, tháng đó, nên hóa đơn hủy về sau vẫn được đếm ở ngày bán. `test/noi-so-lieu.test.ts` giữ luật này
+- D74 ASSUMED: mã nằm trong câu ghi chú, lịch sử, câu app báo thì bấm được khi người xem mở được mã đó; câu báo có mã để lâu 8 giây cho kịp bấm. Tên chi nhánh, tên ca trong lịch, mã vận đơn, chức danh, và tên hàng đứng cạnh mã đã bấm được thì để chữ thường
+- D75 ASSUMED: hóa đơn điện tử đã phát hành mà hóa đơn bị sửa thì coi là xong khi hóa đơn thay cho nó có số; bị hủy hẳn, hoặc phiếu trả đã có số bị hủy, thì xong khi ghi số của hóa đơn điều chỉnh lập sau khi hủy (`huy_so`). Số cũ không bao giờ bị ghi đè. Con số nhắc ở Tổng quan và danh sách ở trang thuế dùng chung một điều kiện trong `server/canh-bao.ts`
+- D76 ASSUMED: phiếu tiền mặt thuộc ca nào là theo đúng luật cộng Tiền mặt phải có; người không xem được báo cáo chỉ thấy ca của mình. Doanh thu trên phiếu lương mở ra hóa đơn và phiếu trả cả tháng; lương đã chốt thì ghi rõ số đó tính đến lúc chốt
+- D77 ASSUMED: thuế mua vào chỉ cộng dòng hàng có ghi thuế suất trên phiếu nhập, trừ hàng trả nhà cung cấp, kỳ tính như báo cáo nhập hàng. Phiếu mua dịch vụ không ghi thuế nên không có trong bảng kê; tiền sửa chữa cũng không có trong bảng kê bán ra
 
 ## open
 
@@ -116,3 +125,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6
 - 2026-12-24 rà lại toàn bộ mã (D49 đến D61), bản 1.6.7
 - 2026-12-28 so từng đường nối dữ liệu với sơ đồ chủ dự án gửi (D62 đến D68), nối các chỗ còn thiếu, bản 1.7.0
+- 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D76), bản 1.7.1

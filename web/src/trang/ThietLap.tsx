@@ -5,17 +5,18 @@ import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, gio, goi, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, goi, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
-import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { cotViec, type DongViec } from './DsViec.tsx';
 import { KhachBatBuoc } from './KhachBatBuoc.tsx';
 import { KhoanChi, KhoanThu } from './KhoanPhu.tsx';
 import { LoaiThuChiTrang } from './LoaiThuChi.tsx';
 import { MauInTrang } from './MauIn.tsx';
 import { NguoiDung, VaiTro } from './NguoiDung.tsx';
 import { NhomHang } from './NhomHang.tsx';
+import { LinkNoi, NoiBangGia } from './Noi.tsx';
 import { OPhamVi, tenPhamVi } from './OChung.tsx';
 import { Zalo } from './Zalo.tsx';
 
@@ -29,17 +30,6 @@ interface DongChiNhanh {
   hoat_dong: boolean;
   khoa_so: string | null;
   so_nguoi_dung?: number;
-}
-interface DongNhatKy {
-  stt: number;
-  viec: string;
-  mo_ta: string;
-  thoi_gian: string;
-  chung_tu_id: string | null;
-  /** Phiếu mở được ở chi nhánh đang làm. */
-  o_day: boolean;
-  nguoi: string | null;
-  chi_nhanh: string | null;
 }
 
 const MUC: [string, [string, string, () => ReactNode][]][] = [
@@ -492,7 +482,7 @@ function ChiNhanh() {
                 <td data-ten="Địa chỉ">{c.dia_chi}</td>
                 <td data-ten="Số điện thoại">{c.sdt}</td>
                 <td className="so" data-ten="Người dùng">
-                  {c.so_nguoi_dung}
+                  {c.so_nguoi_dung ? <LinkNoi toi={`/thiet-lap/nguoi-dung?chi_nhanh=${c.id}`}>{c.so_nguoi_dung}</LinkNoi> : 0}
                 </td>
                 <td data-ten="Trạng thái">{the(c.hoat_dong ? ['Đang hoạt động', 'xanh'] : ['Đã ngừng', 'do'])}</td>
                 <td className="ca-dong">
@@ -648,16 +638,24 @@ function KhoaSo() {
   );
 }
 
+interface DongBangGia extends MaTen {
+  hoat_dong: boolean;
+}
 function BangGiaDs() {
-  const { data, lai } = useTai<MaTen[]>('/api/bang-gia');
+  const { data, lai } = useTai<DongBangGia[]>('/api/bang-gia?tat_ca=1');
   const di = useNavigate();
-  const [hop, datHop] = useState<Them<MaTen> | null>(null);
-  const [xoa, datXoa] = useState<MaTen | null>(null);
+  const [hop, datHop] = useState<Them<DongBangGia> | null>(null);
+  const [xoa, datXoa] = useState<DongBangGia | null>(null);
   const l = useLenh();
+  const dung = async (b: DongBangGia, hoat_dong: boolean) => {
+    await sua(`/api/bang-gia/${b.id}`, { ten: b.ten, hoat_dong });
+    lai();
+    bao(hoat_dong ? 'Đã dùng lại bảng giá' : 'Đã ngừng dùng bảng giá');
+  };
   return (
     <Khoi ten="Bảng giá" mo="Mỗi bảng giá là một mức bán riêng, ví dụ giá sỉ. Gắn được vào nhóm khách để tự áp khi bán.">
       <div className="hang-nut">
-        <button type="button" className="nut chinh" onClick={() => datHop({ ten: '' })}>
+        <button type="button" className="nut chinh" onClick={() => datHop({ ten: '', hoat_dong: true })}>
           <Plus size={16} />
           Thêm bảng giá
         </button>
@@ -677,16 +675,22 @@ function BangGiaDs() {
             {data?.map((b) => (
               <tr key={b.id}>
                 <td>
-                  <b>{b.ten}</b>
+                  <b>{b.hoat_dong ? <NoiBangGia id={b.id} ten={b.ten} /> : b.ten}</b> {!b.hoat_dong && <span className="the">Đã ngừng dùng</span>}
                 </td>
                 <td>
                   <span className="hang-nut">
                     <button type="button" className="nut" onClick={() => datHop(b)}>
                       Đổi tên
                     </button>
-                    <button type="button" className="nut nguy" onClick={() => datXoa(b)}>
-                      Ngừng dùng
-                    </button>
+                    {b.hoat_dong ? (
+                      <button type="button" className="nut nguy" onClick={() => datXoa(b)}>
+                        Ngừng dùng
+                      </button>
+                    ) : (
+                      <button type="button" className="nut" disabled={l.dang} onClick={() => l.chay(() => dung(b, true))}>
+                        Dùng lại
+                      </button>
+                    )}
                   </span>
                 </td>
               </tr>
@@ -712,7 +716,7 @@ function BangGiaDs() {
               if (hop.ten.trim())
                 void l.chay(
                   async () => (
-                    await goi(hop.id ? 'PUT' : 'POST', `/api/bang-gia${hop.id ? `/${hop.id}` : ''}`, { ten: hop.ten }),
+                    await goi(hop.id ? 'PUT' : 'POST', `/api/bang-gia${hop.id ? `/${hop.id}` : ''}`, { ten: hop.ten, hoat_dong: hop.hoat_dong }),
                     datHop(null),
                     lai(),
                     bao('Đã lưu bảng giá')
@@ -728,10 +732,10 @@ function BangGiaDs() {
       )}
       {xoa && (
         <XacNhan
-          cau={`Ngừng dùng bảng giá ${xoa.ten}? Hóa đơn cũ không đổi.`}
+          cau={`Ngừng dùng bảng giá ${xoa.ten}? Hóa đơn cũ không đổi. Muốn dùng lại thì bấm Dùng lại ở đây, giá đã nhập vẫn còn.`}
           nut="Ngừng dùng"
           dong={() => datXoa(null)}
-          lam={async () => (await sua(`/api/bang-gia/${xoa.id}`, { ten: xoa.ten, hoat_dong: false }), lai(), bao('Đã ngừng dùng bảng giá'))}
+          lam={() => dung(xoa, false)}
         />
       )}
     </Khoi>
@@ -851,22 +855,18 @@ function NhatKy() {
           {toi.chi_nhanh.length > 1 && <Tich ten="Mọi chi nhánh" co={tatCa} doi={datTatCa} />}
         </div>
       </section>
-      <Bang<DongNhatKy>
+      <Bang<DongViec>
         khoa="stt"
         url="/api/nhat-ky"
         loc={{ tu: ky[0], den: ky[1], q: useCho(q), nguoi, viec, tat_ca: tatCa ? 1 : '' }}
         file="lich-su-thao-tac"
         rong="Không có thao tác nào khớp"
         cot={[
-          { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
-          { ten: 'Người làm', ve: (r) => r.nguoi },
-          ...(tatCa ? [{ ten: 'Chi nhánh', ve: (r: DongNhatKy) => r.chi_nhanh }] : []),
-          { ten: 'Nội dung', ve: (r) => r.mo_ta },
-          {
-            ten: 'Phiếu',
-            ve: (r) => r.chung_tu_id && (r.o_day ? <NoiPhieu id={r.chung_tu_id} ma="Xem phiếu" /> : 'Ở chi nhánh khác'),
-            csv: () => '',
-          },
+          cotViec.luc,
+          cotViec.nguoi,
+          ...(tatCa ? [{ ten: 'Chi nhánh', ve: (r: DongViec) => r.chi_nhanh }] : []),
+          cotViec.noi_dung,
+          cotViec.phieu,
         ]}
       />
     </>

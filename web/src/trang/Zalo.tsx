@@ -1,11 +1,12 @@
 // Nhắn Zalo cảm ơn khách: màn thiết lập của chủ cửa hàng, ô khách đồng ý nhận tin, mã QR để khách tự xem điểm.
 import { type ReactNode, useState } from 'react';
 import { AnhSvg } from '../anh-svg.tsx';
-import { bo, gio, gui, sua, useTai, vnd } from '../api.ts';
+import { bo, gio, gui, sua, TT_TIN, useTai, vnd } from '../api.ts';
 import { svgQr } from '../qr.ts';
 import { Bang, bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { NoiDoiTac } from './Noi.tsx';
+import { LinkNoi, NoiDoiTac, NutHop } from './Noi.tsx';
 
 interface TrangThaiZalo {
   bat: boolean;
@@ -19,6 +20,8 @@ interface TrangThaiZalo {
   hom_nay: number;
   thang_nay: number;
   khach_dong_y: number;
+  /** Trong số đó, khách đang dùng ở chi nhánh đang chọn. */
+  khach_o_day: number;
   tham_so: { ten: string; nghia: string; co: boolean }[];
   chay_thu: boolean;
 }
@@ -33,14 +36,6 @@ interface DongTin {
   khach: string;
   khach_ma: string;
 }
-const TT_TIN: Record<string, [string, string]> = {
-  cho: ['Đang chờ', 'vang'],
-  dang_gui: ['Đang gửi', 'vang'],
-  da_gui: ['Zalo đã nhận', 'xanh'],
-  khong_ro: ['Không rõ khách nhận chưa', 'vang'],
-  bo: ['Không gửi', ''],
-  loi: ['Zalo không nhận', 'do'],
-};
 interface Phan {
   z: TrangThaiZalo;
   lai: () => void;
@@ -59,6 +54,25 @@ const Khoi = ({ ten, mo, children }: { ten: string; mo?: ReactNode; children: Re
   </section>
 );
 
+/** Các tin đã nhắn. `khach`: chỉ tin của một khách. */
+const BangTin = ({ khach }: { khach?: string }) => (
+  <Bang<DongTin>
+    url="/api/zalo/tin"
+    loc={{ khach }}
+    tenCot={khach ? 'tin-cua-khach' : undefined}
+    rong="Chưa có tin nào"
+    cot={[
+      { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.chung_tu_id} ma={r.ma} />, csv: (r) => r.ma },
+      ...(khach
+        ? []
+        : [{ ten: 'Khách', ve: (r: DongTin) => <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} />, csv: (r: DongTin) => r.khach }]),
+      { ten: 'Thời gian', ve: (r) => gio(r.gui_luc ?? r.luc) },
+      { ten: 'Kết quả', ve: (r) => the(TT_TIN[r.trang_thai] ?? [r.trang_thai, '']) },
+      { ten: 'Lý do', ve: (r) => <CauCoMa cau={r.ghi_chu} />, csv: (r) => r.ghi_chu },
+    ]}
+  />
+);
+
 export function Zalo() {
   const chu = useToi().vai_tro === 'chu';
   const { data: z, loi, lai } = useTai<TrangThaiZalo>(chu ? '/api/zalo' : null);
@@ -68,20 +82,6 @@ export function Zalo() {
   // Đã nối xong thì việc hằng ngày là xem tin nào không gửi được: đưa danh sách lên đầu, các bước cài gập lại.
   const xong = z.da_noi && !!z.mau_tin;
   const gap = xong && z.bat && !z.loi;
-  const bangTin = (
-    <Bang<DongTin>
-      url="/api/zalo/tin"
-      loc={{}}
-      rong="Chưa có tin nào"
-      cot={[
-        { ten: 'Hóa đơn', ve: (r) => <NoiPhieu id={r.chung_tu_id} ma={r.ma} /> },
-        { ten: 'Khách', ve: (r) => <NoiDoiTac loai="khach" ma={r.khach_ma} ten={r.khach} />, csv: (r) => r.khach },
-        { ten: 'Thời gian', ve: (r) => gio(r.gui_luc ?? r.luc) },
-        { ten: 'Kết quả', ve: (r) => the(TT_TIN[r.trang_thai] ?? [r.trang_thai, '']) },
-        { ten: 'Lý do', ve: (r) => r.ghi_chu },
-      ]}
-    />
-  );
   return (
     <>
       <Khoi
@@ -90,12 +90,14 @@ export function Zalo() {
       >
         <p style={{ margin: 0 }}>
           {the(z.bat ? ['Đang bật', 'xanh'] : ['Đang tắt', 'vang'])} Hôm nay {vnd(z.hom_nay)} tin, tháng này {vnd(z.thang_nay)} tin, khoảng{' '}
-          {vnd(z.thang_nay * z.gia_tin)} đ chưa thuế. {vnd(z.khach_dong_y)} khách đã đồng ý nhận tin.
+          {vnd(z.thang_nay * z.gia_tin)} đ chưa thuế.{' '}
+          {z.khach_o_day ? <LinkNoi toi="/doi-tac/khach?zalo=co">{vnd(z.khach_o_day)} khách</LinkNoi> : '0 khách'} ở chi nhánh này đã đồng ý nhận tin
+          {z.khach_dong_y > z.khach_o_day && `, cả cửa hàng ${vnd(z.khach_dong_y)}`}.
         </p>
         {z.chay_thu && <p style={{ margin: 0 }}>Đây là bản chạy thử: mọi bước đều làm được nhưng không có tin nào đi ra ngoài.</p>}
         {z.loi && <p className="loi">Tin đang dừng: {z.loi}. App tự thử lại sau mỗi giờ.</p>}
       </Khoi>
-      {xong && bangTin}
+      {xong && <BangTin />}
       <details key={String(gap)} className="cai-zalo" open={!gap}>
         <summary className={xong ? 'khoi' : 'an'}>Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin</summary>
         <Noi z={z} lai={lai} />
@@ -103,7 +105,7 @@ export function Zalo() {
         {xong && <GuiThu />}
         {xong && <BatGui key={`${z.bat}${z.moi_ngay}`} z={z} lai={lai} />}
       </details>
-      {!xong && bangTin}
+      {!xong && <BangTin />}
     </>
   );
 }
@@ -300,6 +302,7 @@ function BatGui({ z, lai }: Phan) {
 interface KhachZalo {
   bat: boolean;
   dong_y: boolean | null;
+  so_tin: number;
 }
 /** Ô khách đồng ý nhận tin. Ở quầy (`gon`) chỉ hiện khi đang bật nhắn tin. Không đọc được thì ẩn đi, không cản việc bán. */
 export function DongYZalo({ id, gon }: { id: string; gon?: boolean }) {
@@ -307,7 +310,7 @@ export function DongYZalo({ id, gon }: { id: string; gon?: boolean }) {
   const { data, lai } = useTai<KhachZalo>(duoc ? `/api/zalo/khach/${id}` : null);
   const l = useLenh();
   if (!data || (gon && !data.bat)) return null;
-  return (
+  const tich = (
     <Tich
       ten="Khách đồng ý nhận tin Zalo"
       co={!!data.dong_y}
@@ -320,6 +323,15 @@ export function DongYZalo({ id, gon }: { id: string; gon?: boolean }) {
         )
       }
     />
+  );
+  if (gon || !data.so_tin) return tich;
+  return (
+    <>
+      {tich}
+      <NutHop chu={`Xem ${vnd(data.so_tin)} tin Zalo của khách này`} ten="Tin Zalo của khách này">
+        {() => <BangTin khach={id} />}
+      </NutHop>
+    </>
   );
 }
 

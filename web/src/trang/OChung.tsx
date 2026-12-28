@@ -2,7 +2,8 @@ import { type ReactNode, useId, useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { TINH_THANH } from '../../../shared/tinh-thanh.ts';
 import { useTai } from '../api.ts';
-import { Hop, O, Tich, useCho, useToi } from '../ui.tsx';
+import { CauMay, Hop, O, Tich, useCho, useToi } from '../ui.tsx';
+import { NoiHang } from './Noi.tsx';
 
 /** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. `loc` đưa vào tham số của danh sách, `o` đặt trong khung lọc. */
 export function useTimTheoO(ds: [string, string][]): { loc: Record<string, string>; o: ReactNode; dang: boolean; xoa: () => void } {
@@ -41,6 +42,8 @@ export const OSao = ({ gt, doi }: { gt: string; doi: (v: string) => void }) => (
 
 export interface BoQua {
   ten: string;
+  /** Mã hàng, khi `ten` là tên hàng. Hóa đơn thì `ten` đã là mã. */
+  ma?: string;
   ly_do: string;
 }
 /** Làm một việc cho nhiều dòng: kể ra dòng nào chưa làm được và vì sao. */
@@ -49,7 +52,7 @@ export const HopBoQua = ({ ds, ten, dong }: { ds: BoQua[]; ten: string; dong: ()
     <ul>
       {ds.map((s, i) => (
         <li key={i}>
-          <b>{s.ten}</b>: {s.ly_do}
+          <b>{s.ma ? <NoiHang ma={s.ma} ten={s.ten} /> : <CauMay cau={s.ten} />}</b>: <CauMay cau={s.ly_do} />
         </li>
       ))}
     </ul>

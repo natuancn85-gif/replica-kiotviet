@@ -44,6 +44,7 @@ const docDieuKien = (c: C) =>
     mua_trong_ngay: c.req.query('mua_trong_ngay') || undefined,
     vang_ngay: c.req.query('vang_ngay') || undefined,
     moi_trong_ngay: c.req.query('moi_trong_ngay') || undefined,
+    zalo: c.req.query('zalo') || undefined,
   });
 
 /** Bên giao hàng: số dương là mình trả phí, số âm là họ nộp tiền thu hộ. */

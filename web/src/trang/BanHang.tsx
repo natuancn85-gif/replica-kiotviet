@@ -53,6 +53,7 @@ import { HopDat, HopGhi, HopGia, HopGiam, HopThuKhac, Luoi } from './HopBan.tsx'
 import { HopNo } from './HopNo.tsx';
 import { KhachQuay } from './KhachQuay.tsx';
 import { guiChon, NutLo, tongLo } from './Lo.tsx';
+import { NoiPhieuMa } from './Noi.tsx';
 import { cauTang, GoiYKm, HopVoucher, OVoucher, useKm } from './QuaKm.tsx';
 import { BanExcel, ThemNhanh } from './ThemVaoGio.tsx';
 import { ChonTaiKhoan, roTaiKhoan } from './TraBang.tsx';
@@ -60,6 +61,9 @@ import { veHangBan } from './VeHangBan.tsx';
 
 /** Máy chủ trả lời sau khi ghi hóa đơn. `choGui`: mất mạng, hóa đơn còn nằm trên máy này. */
 type Xong = { id?: string; ma: string; da_co?: boolean; choGui?: boolean } & Parameters<typeof cauTang>[0];
+
+/** Khách lấy thẳng từ máy chủ để có đủ điểm, nhóm, hạn mức nợ. */
+const layKhach = async (id: string) => (await lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', trang_thai: 'tat_ca', id })}`)).dong[0];
 
 /** Lần gần nhất tải bản lưu danh mục để bán lúc mất mạng. */
 let napCuoi = { khoa: '', luc: 0 };
@@ -108,6 +112,15 @@ function Quay({ kho }: { kho: string }) {
     if (khoa !== khoaGhi.current) datDs((a) => a.map((x) => (x.khoa === khoa ? f(x) : x)));
   };
   useEffect(() => localStorage.setItem(kho, JSON.stringify(ds)), [ds, kho]);
+  /** Mở thêm một hóa đơn mang từ nơi khác tới. Hóa đơn còn trắng thì bỏ; đơn đặt, hay khách chưa chọn món nào, đang mở sẵn thì thay bằng bản mới. */
+  const moThem = (x: HoaDon) => {
+    const thay = (y: HoaDon) => (x.don ? y.don?.id === x.don.id : !!x.khach && y.khach?.id === x.khach.id && !y.dong.length && !y.doi);
+    datDs((a) => {
+      const con = a.filter((y) => (y.dong.length || y.khach || y.doi) && !thay(y));
+      return [...con, { ...x, so: Math.max(0, ...con.map((y) => y.so)) + 1 }];
+    });
+    datDang(x.khoa);
+  };
 
   const oTim = useRef<HTMLInputElement>(null);
   /** Số mã vừa quét mà máy chủ chưa trả lời. */
@@ -216,10 +229,21 @@ function Quay({ kho }: { kho: string }) {
     return () => clearTimeout(t);
   }, [traGia, h.choGia, canTra, mang]);
 
-  // Mở hóa đơn cũ để sửa hoặc sao chép: /ban-hang?sua=id | ?chep=id
+  // Mở hóa đơn cũ để sửa hoặc sao chép: /ban-hang?sua=id | ?chep=id. Bán cho một khách mở từ hồ sơ: ?khach=id
   const [ts, datTs] = useSearchParams();
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ mở hóa đơn cũ khi địa chỉ đổi, chạy lại sẽ nạp đè lên hóa đơn đang sửa
   useEffect(() => {
+    const khach = ts.get('khach');
+    if (khach) {
+      datTs({}, { replace: true });
+      layKhach(khach)
+        .then((k) => {
+          if (!k) throw new Error('Không thấy khách này ở chi nhánh đang làm');
+          moThem(doiKhach(moi(0), tuKhach(k)));
+        })
+        .catch(baoLoi);
+      return;
+    }
     const id = ts.get('sua') ?? ts.get('chep') ?? ts.get('don') ?? ts.get('doi');
     if (!id) return;
     const laSua = !!ts.get('sua');
@@ -229,14 +253,7 @@ function Quay({ kho }: { kho: string }) {
     lay<PhieuDayDu>(`/api/chung-tu/${id}`)
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (c) => {
-        // Khách lấy lại từ danh sách để có đủ điểm, nhóm, hạn mức nợ.
-        const k = c.doi_tac_id
-          ? (
-              await lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', q: c.doi_tac_ma, trang_thai: 'tat_ca', co: 50 })}`).catch(
-                () => null,
-              )
-            )?.dong.find((d) => d.id === c.doi_tac_id)
-          : undefined;
+        const k = c.doi_tac_id ? await layKhach(c.doi_tac_id).catch(() => undefined) : undefined;
         const giamCu = giamConLai({ ...c, tien_hang: c.tien_hang ?? 0 }, tl.diem_gia);
         // Phần giảm nhờ chương trình thì để máy tính lại theo số lượng mới, phần người bán tự gõ thì giữ nguyên.
         const tuTinh = laSua
@@ -307,11 +324,7 @@ function Quay({ kho }: { kho: string }) {
           x.giam = Math.max(0, c.giam_gia - c.tra.filter((t) => t.trang_thai !== 'huy').reduce((a, t) => a + t.giam_gia, 0));
           x.giamTay = x.giam > 0;
         }
-        datDs((a) => {
-          const con = a.filter((y) => (y.dong.length || y.khach || y.doi) && !(x.don && y.don?.id === x.don.id));
-          return [...con, { ...x, so: Math.max(0, ...con.map((y) => y.so)) + 1 }];
-        });
-        datDang(x.khoa);
+        moThem(x);
       })
       .catch(baoLoi);
   }, [ts]);
@@ -395,9 +408,8 @@ function Quay({ kho }: { kho: string }) {
   };
   /** Vừa thu nợ xong: lấy lại số nợ của khách cho mọi hóa đơn đang mở. */
   const napKhach = async (id: string) => {
-    const { dong } = await lay<{ dong: DoiTac[] }>(`/api/doi-tac?${thamSo({ loai: 'khach', trang_thai: 'tat_ca', id })}`);
-    if (dong[0])
-      datDs((a) => a.map((x) => (x.khach?.id === id ? { ...x, khach: { ...x.khach, no: dong[0]!.no, choThuHo: dong[0]!.cho_thu_ho } } : x)));
+    const k = await layKhach(id);
+    if (k) datDs((a) => a.map((x) => (x.khach?.id === id ? { ...x, khach: { ...x.khach, no: k.no, choThuHo: k.cho_thu_ho } } : x)));
   };
   const chonKhach = (k: DongKhach) => doi((x) => doiKhach(x, tuKhach(k)));
   const suaDong = (k: string, o: Partial<DongGio>) => doi((x) => ({ ...x, dong: x.dong.map((d) => (d.k === k ? { ...d, ...o } : d)) }));
@@ -905,6 +917,7 @@ function Quay({ kho }: { kho: string }) {
             bo={() => doi((x) => doiKhach(x, null))}
             them={(ten) => (datTenKhach(ten), datHop('khach'))}
             thuNo={() => datHop('thu_no')}
+            lai={(k) => void napKhach(k.id).catch(baoLoi)}
           />
           <div className="luoi2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <O ten="Người bán">
@@ -1178,7 +1191,12 @@ function Quay({ kho }: { kho: string }) {
           {(kq.loi || loiTra) && <p className="loi">{kq.loi || loiTra}</p>}
           {h.thayCho && (
             <p className="the vang" style={{ whiteSpace: 'normal' }}>
-              Đang sửa {h.thayCho.ma}. Khi thanh toán, hóa đơn cũ bị hủy và thay bằng hóa đơn này.
+              Đang sửa <NoiPhieuMa id={h.thayCho.id} ma={h.thayCho.ma} />. Khi thanh toán, hóa đơn cũ bị hủy và thay bằng hóa đơn này.
+            </p>
+          )}
+          {h.don && (
+            <p className="the vang" style={{ whiteSpace: 'normal' }}>
+              Đang giao hàng cho đơn <NoiPhieuMa id={h.don.id} ma={h.don.ma} />.
             </p>
           )}
           {nutTra}

@@ -486,12 +486,15 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
   ...Object.fromEntries(
     [
       '/api/bao-cao/ban-hang', '/api/bao-cao/kho', '/api/bao-cao/cong-no', '/api/bao-cao/tai-chinh', '/api/bao-cao/tong-quan', '/api/doi-soat', '/api/lich-lam', '/api/lich-lam/du-kien', '/api/phan-tich/hang-hoa',
-      '/api/phan-tich/khach-hang', '/api/phan-tich/kinh-doanh', '/api/thue/bang-ke', '/api/thue/dieu-chinh',
+      '/api/phan-tich/khach-hang', '/api/phan-tich/kinh-doanh', '/api/thue/bang-ke', '/api/thue/mua-vao', '/api/thue/dieu-chinh',
       '/api/bao-cao/phieu-ban', '/api/bao-cao/thu-chi', '/api/bao-cao/hang-trong-ngay', '/api/bao-cao/hang-ban', '/api/bao-cao/nhap-hang', '/api/bao-cao/hang-nhap',
       '/api/bao-cao/kho-chi-tiet', '/api/bao-cao/xuat-huy', '/api/bao-cao/dat-hang',
     ].map((u) => [`GET ${u}`, () => `${u}?tu=${homNay()}&den=${homNay()}`]), // biome-ignore format: gọn
   ),
   'GET /api/bao-cao/gia-tri-kho': () => `/api/bao-cao/gia-tri-kho?den=${homNay()}`,
+  'GET /api/bao-cao/phieu-ky': () => `/api/bao-cao/phieu-ky?loai=XH&tu=${homNay()}&den=${homNay()}`,
+  'GET /api/bao-cao/no-ky': () => `/api/bao-cao/no-ky?doi_tuong=khach&phia=tang&tu=${homNay()}&den=${homNay()}`,
+  'GET /api/bao-cao/dong-kho': () => `/api/bao-cao/dong-kho?o=vao&tu=${homNay()}&den=${homNay()}`,
   'GET /api/bao-cao/tai-chinh/so-sanh': () => `/api/bao-cao/tai-chinh/so-sanh?kieu=thang&so=12&den=${homNay()}`,
   'GET /api/bao-cao/cuoi-ngay': () => `/api/bao-cao/cuoi-ngay?tu=${homNay()}&den=${homNay()}`,
   'GET /api/nhan-vien/cham-cong': () => `/api/nhan-vien/cham-cong?thang=${THANG()}`,
@@ -509,6 +512,11 @@ export const XEM: Record<string, (b: Bo) => Promise<string> | string> = {
     `/api/so-quy/${(await b.chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'thu', so_tien: 1000, dien_giai: 'Xem một phiếu' })).id}`,
   'GET /api/doi-tac/:id/anh': async (b) =>
     `/api/doi-tac/${(await b.chu.post('/api/doi-tac', { loai: 'khach', ten: `Có ảnh ${so()}`, anh: ANH })).id}/anh`,
+  'GET /api/tim-ma': async (b) =>
+    `/api/tim-ma?ma=${(await b.m.db.q<{ ma: string }>('select ma from doi_tac where id = any($1::uuid[]) order by ma', [[b.n.khach, b.n.ncc]])).map((d) => d.ma)}`,
+  'GET /api/nguoi': () => `/api/nguoi?ten=${encodeURIComponent('Chủ cửa hàng')}`,
+  'GET /api/nguoi/:id/phieu': async (b) => `/api/nguoi/${(await b.m.db.q(`select id from nguoi_dung where ten_dang_nhap = 'chu'`))[0]!.id}/phieu`,
+  'GET /api/nguoi-nop-nhan/:id': async (b) => `/api/nguoi-nop-nhan/${(await b.chu.post('/api/nguoi-nop-nhan', { ten: `Người nộp ${so()}` })).id}`,
   'GET /api/doi-tac/:id/so-diem': (b) => `/api/doi-tac/${b.n.khach}/so-diem`,
   'GET /api/ban-hang/no-qua-han/:id': (b) => `/api/ban-hang/no-qua-han/${b.n.khach}`,
   'GET /api/doi-tac/:id/so-no': (b) => `/api/doi-tac/${b.n.khach}/so-no`,

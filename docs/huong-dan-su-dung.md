@@ -28,11 +28,14 @@ Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **L�
 
 ## Từ một chỗ mở sang chỗ liên quan
 
-Chữ màu xanh trên màn hình là chỗ bấm được: mã phiếu, tên khách, tên hàng, số máy, các con số ở **Tổng quan**.
+Chữ màu xanh trên màn hình là chỗ bấm được: mã phiếu, tên khách, tên hàng, tên người, số máy, các con số ở **Tổng quan** và trong báo cáo.
 
 - **Muốn biết mọi thứ về một khách:** mở **Khách hàng, Danh sách khách**, bấm vào tên khách. Các thẻ ở trên cùng là hóa đơn, đơn đặt, hàng đã mua, công nợ, phiếu thu chi, giao hàng, sửa chữa, voucher. Nhà cung cấp, bên giao, nhân viên cũng xem như vậy.
 - **Muốn biết một món hàng đang ở đâu:** mở **Hàng hóa, Danh sách hàng**, bấm vào món đó. Thẻ **Đơn đang chờ** cho biết ai đang đặt, thẻ **Khách đã mua** cho biết đã bán cho ai, thẻ **Dùng ở đâu** cho biết món đó đang nằm trong combo, khuyến mại nào.
 - **Đang xem một phiếu:** bấm vào tên, mã trên phiếu là mở thêm một hộp hoặc sang trang của tên đó. Đóng hộp thì về lại chỗ cũ.
+- **Muốn làm việc tiếp theo:** các nút nằm ngay trong phần mở ra, tên khách và tên hàng đã điền sẵn. Khách có **Bán hàng**, **Nhận sửa chữa**. Nhà cung cấp có **Nhập hàng**, **Đặt hàng nhập**. Món hàng có **Kiểm kho**, **Chuyển hàng**, **Xuất hủy**. Hóa đơn còn thiếu tiền có **Thu nợ**.
+- **Thấy một con số lạ trong báo cáo:** bấm vào số đó, app liệt kê đúng những phiếu đã cộng thành số đó.
+- **App báo một câu có mã phiếu,** ví dụ phải hủy phiếu khác trước: bấm vào mã ngay trong câu đó để mở. Câu báo ở góc màn hình tự mất sau khoảng 8 giây.
 
 Chữ không đổi màu thì không bấm được: tài khoản của bạn không được mở mục đó, hoặc phiếu thuộc chi nhánh khác.
 
@@ -66,7 +69,7 @@ Hóa đơn có giá khác giá cửa hàng, bán nhiều hơn số trong kho ho�
 
 **Lỡ tải lại trang:** đơn đang nhập dở vẫn còn.
 
-**Sửa hóa đơn đã bán:** đổi số lượng thì phần giảm nhờ khuyến mại và nhờ nhóm khách tự tính lại. Mức giảm do người bán tự gõ thì giữ nguyên, nên nhớ xem lại.
+**Sửa hóa đơn đã bán:** đổi số lượng thì phần giảm nhờ khuyến mại và nhờ nhóm khách tự tính lại. Mức giảm do người bán tự gõ thì giữ nguyên, nên nhớ xem lại. Hóa đơn sửa xong mang số mới, ví dụ HD000123.01. Dấu sao, phiếu sửa máy, đơn đang giao của số cũ tự đi theo số mới. Đổi số tiền chuyển khoản thì vào **Chuyển khoản, Tiền về** khớp lại.
 
 **Khách có hạn mức nợ:** tiền nhờ bên giao thu hộ không tính vào hạn mức. Hàng bị khách trả về thì khoản đó tính lại vào hạn mức. Khi bấm Đã hoàn mà vẫn giữ hóa đơn, nếu khách nợ quá hạn mức thì app hỏi người có quyền điều chỉnh công nợ; hàng về đủ thì chọn hủy luôn hóa đơn. Đơn giao để Chờ giao mãi thì tiền thu hộ mãi không tính vào hạn mức, nên thỉnh thoảng hãy mở Giao hàng xem các đơn cũ.
 
@@ -119,6 +122,7 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 - **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành. Trả ngay nhiều hơn tiền trong quỹ thì app hỏi lại, giống phiếu chi.
 - **Khách đặt mà kho thiếu:** mở **Đơn hàng, Đặt hàng**, bấm vào đơn, bấm **Đặt nhà cung cấp**. App điền sẵn số còn thiếu. Chọn nhà cung cấp, xem lại số lượng và giá, bấm **Gửi đơn đặt**. Hàng về thì mở đơn đặt đó, bấm **Nhập hàng về**.
 - **Lấy phụ tùng để sửa máy:** mở **Đơn hàng, Bảo hành, sửa chữa**, bấm vào phiếu sửa, bấm **Xuất phụ tùng**, chọn hàng và số lượng. Kho trừ ngay, phiếu sửa ghi lại món đã lấy. Tiền thu của khách thì bấm **Sửa phiếu** để ghi.
+- **Khách lấy máy đã sửa:** mở phiếu sửa, bấm **Trả khách**. Khách trả chưa đủ thì gõ số trả ngay vào ô **Khách trả ngay**, phần còn thiếu tự vào công nợ của khách. Khách lẻ, không chọn tên, thì phải trả đủ. Bấm nhầm thì mở lại phiếu sửa: tiền và nợ đều rút ra.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
 - **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
 
@@ -230,7 +234,7 @@ Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
 | Trả lương | Bấm **Phiếu lương** rồi in cho nhân viên. Phiếu ghi số giờ làm thêm và cách tính | Nhân viên, Bảng lương |
 | Cuối tháng | Xem sổ có lệch không, in ra | Báo cáo, Đối soát sổ sách |
 | Sau khi chốt tháng | Khóa sổ | Thiết lập, Khóa sổ |
-| Cuối quý | Lấy bảng kê thuế | Báo cáo, Thuế bán ra |
+| Cuối quý | Lấy bảng kê thuế bán ra, mua vào | Báo cáo, Thuế |
 | Khách yêu cầu xóa thông tin | Bấm **Xóa dữ liệu cá nhân** | Khách hàng, bấm vào tên khách |
 
 ### Bật nhắn Zalo cảm ơn khách
@@ -246,3 +250,7 @@ Cần có trước: OA đã xác thực và đã mua gói có quyền gửi qua 
 Nối xong, bảng ở đầu mục cho biết từng hóa đơn đã nhắn chưa, chưa nhắn thì vì sao. Zalo hết tiền hoặc mất kết nối thì tin tự dừng, chủ thấy báo động ở **Thiết lập, An ninh**. Muốn dừng ngay thì mở phần **Cách nối, mẫu tin, mức mỗi ngày, tắt nhắn tin** rồi bấm **Tắt nhắn tin**.
 
 Phần thuế trong app là bảng kê để kế toán dùng. App **chưa** tự phát hành hóa đơn điện tử.
+
+**Thuế mua vào:** lúc lập phiếu nhập, gõ **Số hóa đơn của nhà cung cấp**, mở **Thông tin thêm**, đánh dấu **Ghi thuế GTGT của nhà cung cấp trên từng dòng** rồi chọn thuế suất cho từng món. Cuối kỳ mở **Báo cáo, Thuế**, bấm **Mua vào** là thấy tổng tiền thuế và từng phiếu nhập. Hàng mua không có hóa đơn thuế thì để trống thuế suất, app không tính vào đây.
+
+**Hóa đơn thuế đã phát hành mà khách trả hàng, hoặc hóa đơn bị sửa, bị hủy:** Tổng quan có dòng **Hóa đơn thuế phải điều chỉnh, chưa ghi số**. Bấm vào dòng đó, lập hóa đơn điều chỉnh hoặc thay thế trên phần mềm hóa đơn điện tử, rồi bấm **Ghi số** và chép ba ô vào. Hóa đơn đã sửa thì app chỉ sẵn hóa đơn thay cho nó. Ghi đủ thì dòng nhắc tự mất.

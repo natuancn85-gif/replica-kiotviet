@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { KhachNoLau, NhomKhachMua } from '../../../shared/kieu.ts';
 import { phanTramCua, trungBinh } from '../../../shared/tinh.ts';
 import { gio, KY, LOAI_QUY, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { ChonKy, Cuon, Tab, the } from '../ui.tsx';
+import { ChonKy, Cuon, LamMoiCtx, Tab, the, useCo } from '../ui.tsx';
 import { CotDung, lapMoc } from './bao-cao/chung.tsx';
-import { NoiDoiTac, NoiHang } from './Noi.tsx';
+import { MoChiPhi, MoPhieuBan } from './bao-cao/nguon.tsx';
+import { LinkNoi, NoiDoiTac, NoiHang, NoiLoaiQuy, NoiNguoi, NoiNhomHang } from './Noi.tsx';
 
 interface SoKy {
   doanh_thu: number;
@@ -24,9 +25,11 @@ interface SoKinhDoanh {
   theo_thu: SoTheo<number>[];
   theo_gio: SoTheo<number>[];
   kenh: SoTheo[];
-  nhom: SoTheo[];
+  /** `id` trống là hàng chưa có nhóm. */
+  nhom: (SoTheo & { id: string | null })[];
   nhan_vien: SoTheo[];
-  chi_phi: { ten: string; so_tien: number }[];
+  /** `khoa` viết như ô lọc loại thu chi của Sổ quỹ; trống là dòng gộp các khoản nhỏ. */
+  chi_phi: { ten: string; khoa: string; so_tien: number }[];
 }
 /** `con_ngay` trống khi 30 ngày nay không bán. */
 interface HangTon {
@@ -66,7 +69,8 @@ interface SoKhachHang {
   no: {
     tong: number;
     so: number;
-    tuoi: (SoTien & { ten: string })[];
+    /** `den` trống là nợ lâu hơn `tu` ngày, không có mức trên. */
+    tuoi: (SoTien & { ten: string; tu: number; den: number | null })[];
     khach: { id: string; ma: string; ten: string; no: number; tuoi: number }[];
   };
 }
@@ -83,7 +87,7 @@ export function PhanTich() {
   const di = useNavigate();
   const [ky, datKy] = useState<[string, string]>(() => KY.thang_nay![1]());
   const url = ky[0] && ky[1] ? `/api/phan-tich/${ten}?${thamSo({ tu: ky[0], den: ky[1] })}` : null;
-  const { data: d, loi, url: cua } = useTai<SoKinhDoanh | SoHangHoa | SoKhachHang>(TRANG.some(([k]) => k === ten) ? url : null);
+  const { data: d, loi, url: cua, lai } = useTai<SoKinhDoanh | SoHangHoa | SoKhachHang>(TRANG.some(([k]) => k === ten) ? url : null);
   const moi = d && cua === url ? d : null;
   return (
     <main className="trang">
@@ -103,7 +107,9 @@ export function PhanTich() {
       ) : !moi ? (
         <p className="mo">Đang tính</p>
       ) : 'theo_ngay' in moi ? (
-        <KinhDoanh d={moi} ky={ky} />
+        <LamMoiCtx.Provider value={lai}>
+          <KinhDoanh d={moi} ky={ky} />
+        </LamMoiCtx.Provider>
       ) : 'phan_loai' in moi ? (
         <HangHoa d={moi} />
       ) : (
@@ -113,14 +119,13 @@ export function PhanTich() {
   );
 }
 
-const The = ({ ten, so, cu, dv = 'đ' }: { ten: string; so: number; cu?: number; dv?: string }) => {
+/** `mo` nhận chữ của con số, trả về chỗ bấm để xem số đó từ đâu ra. */
+const The = ({ ten, so, cu, dv = 'đ', mo }: { ten: string; so: number; cu?: number; dv?: string; mo?: (chu: string) => ReactNode }) => {
   const pt = cu ? Math.round(((so - cu) / Math.abs(cu)) * 100) : null;
   return (
     <div className="khoi">
       <span className="mo">{ten}</span>
-      <b>
-        {vnd(so)} {dv}
-      </b>
+      <b>{so && mo ? mo(`${vnd(so)} ${dv}`.trim()) : `${vnd(so)} ${dv}`}</b>
       {cu !== undefined &&
         (pt === null ? (
           <span className="mo nho">Kỳ trước chưa có</span>
@@ -133,7 +138,17 @@ const The = ({ ten, so, cu, dv = 'đ' }: { ten: string; so: number; cu?: number;
   );
 };
 /** Thanh ngang kèm số: đọc được cả khi không phân biệt màu. */
-function Thanh({ ten, ds }: { ten: string; ds: { ten: string; gt: number; phu?: string }[] }) {
+interface DongThanh {
+  /** Khóa của dòng khi hai dòng có thể trùng tên. */
+  id?: string;
+  ten: string;
+  gt: number;
+  phu?: string;
+  /** Tên, con số ở dạng bấm được. Không có thì hiện chữ. */
+  noi?: ReactNode;
+  so?: ReactNode;
+}
+function Thanh({ ten, ds }: { ten: string; ds: DongThanh[] }) {
   const max = Math.max(...ds.map((x) => Math.abs(x.gt)), 1);
   const tong = ds.reduce((a, x) => a + x.gt, 0);
   return (
@@ -142,14 +157,14 @@ function Thanh({ ten, ds }: { ten: string; ds: { ten: string; gt: number; phu?: 
       {!ds.length && <p className="mo">Chưa có số liệu trong kỳ</p>}
       <div className="cot" style={{ gap: 10 }}>
         {ds.map((x) => (
-          <div key={x.ten}>
+          <div key={x.id ?? x.ten}>
             <div style={{ display: 'flex', gap: 12 }}>
               <span>
-                {x.ten}
+                {x.noi ?? x.ten}
                 {x.phu && <span className="mo nho"> · {x.phu}</span>}
               </span>
               <b className="day" style={{ whiteSpace: 'nowrap' }}>
-                {vnd(x.gt)}
+                {x.so ?? vnd(x.gt)}
                 {tong > 0 && <span className="mo nho"> {phanTramCua(x.gt, tong)}%</span>}
               </b>
             </div>
@@ -225,10 +240,27 @@ const Bang = <T extends { id: string }>({
   </section>
 );
 
+/** Máy chủ ghi chữ này cho hóa đơn chưa chọn kênh bán. */
+const CHUA_KENH = 'Chưa ghi kênh';
+/** Bấm tên thì sang sổ quỹ xem mọi phiếu ghi loại đó; bấm số tiền thì thấy đúng các phiếu cộng thành số đó. Phiếu chưa ghi loại chia theo nội dung nên chỉ bấm được tên. */
+const chiPhi = (x: SoKinhDoanh['chi_phi'][number], loc: { tu: string; den: string }): DongThanh => {
+  const ten = LOAI_QUY[x.ten] ?? x.ten;
+  return {
+    id: `${x.khoa}${x.ten}`,
+    ten,
+    gt: x.so_tien,
+    noi: x.khoa && <NoiLoaiQuy loai={x.khoa} ten={ten} ky={loc} />,
+    so: x.khoa && x.khoa !== 'khac' && <MoChiPhi loai={x.khoa} ten={ten} chu={vnd(x.so_tien)} co loc={loc} />,
+  };
+};
 function KinhDoanh({ d, ky }: { d: SoKinhDoanh; ky: [string, string] }) {
   const lai = (x: SoKy) => x.doanh_thu - x.gia_von;
   const tb = (x: SoKy) => trungBinh(x.doanh_thu + x.tien_tra, x.so_hoa_don);
-  const thanh = (ds: SoTheo[]) => ds.map((x) => ({ ten: x.ten, gt: x.doanh_thu, phu: `lãi gộp ${vnd(lai(x))}` }));
+  const thanh = <T extends SoTheo>(ds: T[], noi: (x: T) => ReactNode) =>
+    ds.map((x) => ({ ten: x.ten, gt: x.doanh_thu, phu: `lãi gộp ${vnd(lai(x))}`, noi: noi(x) }));
+  const loc = { tu: ky[0], den: ky[1] };
+  const phieu = (loai: 'HD' | 'TH') => (chu: string) => <MoPhieuBan loai={loai} chu={chu} co loc={loc} />;
+  const banHang = (chu: string) => <LinkNoi toi={`/bao-cao/ban-hang?${thamSo(loc)}`}>{chu}</LinkNoi>;
   const gioB = d.theo_gio;
   const cao = [...gioB].sort((a, b) => b.doanh_thu - a.doanh_thu)[0];
   const thu = [...d.theo_thu].sort((a, b) => b.doanh_thu - a.doanh_thu)[0];
@@ -236,11 +268,11 @@ function KinhDoanh({ d, ky }: { d: SoKinhDoanh; ky: [string, string] }) {
   return (
     <>
       <div className="the-so">
-        <The ten="Doanh thu" so={d.nay.doanh_thu} cu={d.truoc.doanh_thu} />
-        <The ten="Lãi gộp" so={lai(d.nay)} cu={lai(d.truoc)} />
-        <The ten="Số hóa đơn" so={d.nay.so_hoa_don} cu={d.truoc.so_hoa_don} dv="" />
+        <The ten="Doanh thu" so={d.nay.doanh_thu} cu={d.truoc.doanh_thu} mo={banHang} />
+        <The ten="Lãi gộp" so={lai(d.nay)} cu={lai(d.truoc)} mo={banHang} />
+        <The ten="Số hóa đơn" so={d.nay.so_hoa_don} cu={d.truoc.so_hoa_don} dv="" mo={phieu('HD')} />
         <The ten="Trung bình một hóa đơn" so={tb(d.nay)} cu={tb(d.truoc)} />
-        <The ten="Tiền hàng trả lại" so={d.nay.tien_tra} cu={d.truoc.tien_tra} />
+        <The ten="Tiền hàng trả lại" so={d.nay.tien_tra} cu={d.truoc.tien_tra} mo={phieu('TH')} />
       </div>
       {cao && thu && (
         <p className="khoi" style={{ margin: 0 }}>
@@ -295,10 +327,21 @@ function KinhDoanh({ d, ky }: { d: SoKinhDoanh; ky: [string, string] }) {
         </section>
       </div>
       <div className="luoi2">
-        <Thanh ten="Nhóm hàng" ds={thanh(d.nhom)} />
-        <Thanh ten="Kênh bán" ds={thanh(d.kenh)} />
-        <Thanh ten="Nhân viên bán" ds={thanh(d.nhan_vien)} />
-        <Thanh ten={`Chi phí, tổng ${vnd(chi)} đ`} ds={d.chi_phi.map((x) => ({ ten: LOAI_QUY[x.ten] ?? x.ten, gt: x.so_tien }))} />
+        <Thanh ten="Nhóm hàng" ds={thanh(d.nhom, (x) => <NoiNhomHang id={x.id} ten={x.ten} />)} />
+        <Thanh
+          ten="Kênh bán"
+          ds={thanh(d.kenh, (x) => (
+            <MoPhieuBan
+              loai="HD"
+              them={`kênh ${x.ten}`}
+              chu={x.ten}
+              co={x.so_hoa_don > 0}
+              loc={{ ...loc, kenh: x.ten === CHUA_KENH ? ':trong' : x.ten }}
+            />
+          ))}
+        />
+        <Thanh ten="Nhân viên bán" ds={thanh(d.nhan_vien, (x) => <NoiNguoi ten={x.ten} />)} />
+        <Thanh ten={`Chi phí, tổng ${vnd(chi)} đ`} ds={d.chi_phi.map((x) => chiPhi(x, loc))} />
       </div>
     </>
   );
@@ -311,6 +354,9 @@ const LOAI_HANG: Record<string, [string, string, string]> = {
   can_xem: ['Bán ít, lãi ít', 'do', 'Cân nhắc nhập ít lại'],
 };
 function HangHoa({ d }: { d: SoHangHoa }) {
+  const xemHang = useCo()('hang.xem');
+  /** Danh sách hàng lọc sẵn, có đúng số mặt hàng vừa bấm. */
+  const hangHoa = (loc: string) => (chu: string) => (xemHang ? <LinkNoi toi={`/hang-hoa?${loc}`}>{chu}</LinkNoi> : chu);
   const [loai, dat] = useState('');
   const dem = (k: string) => d.phan_loai.filter((x) => x.loai === k);
   const hang: CotBang<{ ten: string; ma: string }> = [
@@ -328,9 +374,9 @@ function HangHoa({ d }: { d: SoHangHoa }) {
   return (
     <>
       <div className="the-so">
-        <The ten="Mặt hàng còn tồn" so={d.so_mat_hang} dv="" />
-        <The ten="Tiền nằm trong kho" so={d.gia_tri} />
-        <The ten="Sắp hết trong 30 ngày" so={d.so.sap_het!} dv="mặt hàng" />
+        <The ten="Mặt hàng còn tồn" so={d.so_mat_hang} dv="" mo={hangHoa('ton=con&loai=hang')} />
+        <The ten="Tiền nằm trong kho" so={d.gia_tri} mo={hangHoa('ton=con&loai=hang')} />
+        <The ten="Sắp hết trong 30 ngày" so={d.so.sap_het!} dv="mặt hàng" mo={hangHoa('du_kien=30')} />
         <The ten="Không bán được từ 30 ngày" so={d.so.nam_yen!} dv="mặt hàng" />
       </div>
       <div className="luoi2">
@@ -407,6 +453,10 @@ const LOAI_KHACH: Record<string, [string, string, string]> = {
 };
 const nhomKhach = (ds: NhomKhachMua[]) => ds.map((x) => ({ ten: x.ten, gt: x.tien, phu: `${vnd(x.so)} khách` }));
 function Khach({ d }: { d: SoKhachHang }) {
+  const xemNo = useCo()('khach.no');
+  /** Danh sách khách nợ lọc sẵn theo số ngày nợ; hai nơi tính tuổi nợ theo cùng một cách nên cùng số khách. */
+  const noiNo = (x: SoKhachHang['no']['tuoi'][number]) =>
+    xemNo ? <LinkNoi toi={`/doi-tac/khach?${thamSo({ no: 'co', ngay_no_tu: x.tu || '', ngay_no_den: x.den })}`}>{x.ten}</LinkNoi> : x.ten;
   const [loai, dat] = useState('');
   const cua = (k: string) => d.khach.filter((x) => x.loai === k);
   return (
@@ -482,7 +532,7 @@ function Khach({ d }: { d: SoKhachHang }) {
       <div className="luoi2">
         <Thanh
           ten={`Tuổi nợ, tổng ${vnd(d.no.tong)} đ của ${d.no.so} khách`}
-          ds={d.no.tuoi.filter((x) => x.so).map((x) => ({ ten: x.ten, gt: x.tien, phu: `${x.so} khách` }))}
+          ds={d.no.tuoi.filter((x) => x.so).map((x) => ({ ten: x.ten, gt: x.tien, phu: `${x.so} khách`, noi: noiNo(x) }))}
         />
         <Bang
           ten="Khách nợ nhiều"

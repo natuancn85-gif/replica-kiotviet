@@ -280,10 +280,13 @@ describe('Tổng quan', () => {
   test('hoạt động gần đây mở được phiếu; loại phiếu người xem không được mở thì chỉ còn chữ', async () => {
     const h = await ban(chu, 1);
     const pn = await chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, cho_quy_am: true, da_tra: 30_000, dong: [{ don_vi_id: gao.dv, so_luong: 1, don_gia: 30_000 }] }); // biome-ignore format: gọn
-    const gan = async (n: Nguoi) =>
-      (await n.get(`/api/bao-cao/tong-quan?tu=${homNay()}&den=${homNay()}`)).gan_day.map((g: { phieu: { id: string } | null }) => g.phieu?.id);
-    expect((await gan(chu)).slice(0, 2)).toEqual([pn.id, h.id]);
-    expect((await gan(ketoan)).slice(0, 2)).toEqual([undefined, h.id]);
+    const mo = async (n: Nguoi) => {
+      const { gan_day } = await n.get(`/api/bao-cao/tong-quan?tu=${homNay()}&den=${homNay()}`);
+      expect([gan_day[0].mo_ta, gan_day[1].mo_ta]).toEqual([expect.stringContaining(pn.ma), expect.stringContaining(h.ma)]);
+      return (await n.get(`/api/tim-ma?ma=${pn.ma},${h.ma}`)).map((t: { id: string }) => t.id).sort();
+    };
+    expect(await mo(chu)).toEqual([pn.id, h.id].sort());
+    expect(await mo(ketoan)).toEqual([h.id]);
   });
 });
 

@@ -4,11 +4,11 @@ import type { PhieuSua, PhieuSuaDayDu, PhuTung } from '../../shared/kieu-noi.ts'
 import { boDau } from '../../shared/tinh.ts';
 import { SUA_TRE } from '../canh-bao.ts';
 import { zTien } from '../chung-tu.ts';
-import type { BangQuy, Tx } from '../db.ts';
-import { Loi, vuong } from '../loi.ts';
+import type { BangDoiTac, BangQuy, Tx } from '../db.ts';
+import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
-import { nguoiLam } from '../quay.ts';
-import { daoQuy, ghiQuy, layMa } from '../so-cai.ts';
+import { nguoiLam, soatHanMuc } from '../quay.ts';
+import { daoQuy, ghiNo, ghiQuy, layMa } from '../so-cai.ts';
 import { xemKhach } from '../xem-khach.ts';
 import { body, Loc, locNgay, tenNguoi, trang, tuTim, zId } from './chung.ts';
 
@@ -27,6 +27,7 @@ interface BangSua {
   ma: string;
   chi_nhanh_id: string;
   doi_tac_id: string | null;
+  ten_hang: string;
   phi: number;
   phieu_id: string | null;
   ky_thuat_id: string | null;
@@ -36,6 +37,7 @@ const TU_SUA = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left 
   left join hang_hoa h on h.id = y.hang_hoa_id left join phieu_quy p on p.id = s.phieu_id`;
 const COT_SUA = `s.id, s.ma, s.doi_tac_id, s.dong_id, s.ten_hang, s.serial, s.tinh_trang, s.ket_qua, s.trong_bao_hanh, s.ky_thuat_id, s.hen_tra::text, s.phi, s.trang_thai, s.tao_luc, s.phieu_id,
   ${SUA_TRE} as qua_hen, k.ma as khach_ma, k.ten as khach, k.sdt, n.ten as ky_thuat, c.id as hoa_don_id, c.ma as ma_hoa_don, y.hang_hoa_id, h.ma as ma_hang, p.ma as ma_phieu,
+  coalesce((select sum(z.so_tien) from so_no z where z.sua_chua_id = s.id), 0)::bigint as ghi_no,
   (select count(*)::int from chung_tu w where w.sua_chua_id = s.id and w.trang_thai = 'hoan_thanh') as so_phieu_xuat`;
 /**
  * Serial `o` là một trong các số máy ghi ở phiếu sửa `s`, một phiếu có thể ghi nhiều số.
@@ -51,6 +53,58 @@ const LOC_SUA: Record<string, string> = {
   ky_thuat: 's.ky_thuat_id = ?',
   lo: `exists (select 1 from lo_hang o where o.id = ? and ${MAY_SUA})`,
 };
+
+const zDoi = z.object({
+  trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']),
+  phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'),
+  tai_khoan_id: zId.nullish(),
+  /** Khách trả ngay bao nhiêu, phần còn thiếu ghi nợ. Không gửi là trả đủ. */
+  khach_tra: zTien.optional(),
+});
+/** Khách lấy máy: thu phần trả ngay, phần còn thiếu ghi vào công nợ của khách, cùng luật cho nợ như lúc bán hàng. */
+async function thuTienSua(t: Tx, x: NguCanh, s: BangSua, b: z.infer<typeof zDoi>) {
+  const thu = b.khach_tra ?? s.phi;
+  const no = s.phi - thu;
+  if (no < 0) throw sai(`Tiền khách trả lớn hơn tiền sửa ${tien(s.phi)}`);
+  const [k] = s.doi_tac_id ? await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [s.doi_tac_id]) : [];
+  if (no) {
+    if (!k) throw vuong('Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì bấm Sửa phiếu rồi chọn khách hàng');
+    can(x, 'ban.no', 'Bạn không có quyền cho khách nợ');
+    await soatHanMuc(t, k, no);
+  }
+  const phieu = thu
+    ? await ghiQuy(t, {
+        chiNhanh: x.cn,
+        chieu: 'thu',
+        soTien: thu,
+        loai: 'sua_chua',
+        phuongThuc: b.phuong_thuc,
+        taiKhoan: b.tai_khoan_id,
+        doiTac: s.doi_tac_id,
+        nguoi: k?.ten ?? 'Khách lẻ',
+        dienGiai: `Tiền sửa chữa ${s.ma}`,
+        hachToan: true,
+        nguoiTao: x.nd.id,
+      })
+    : null;
+  if (no) await ghiNo(t, { doiTac: k!.id, loai: 'sua_chua', soTien: no, suaChua: s.id, ma: s.ma, ghiChu: `Tiền sửa ${s.ten_hang}` });
+  return { phieu, cau: `${thu ? `, thu ${tien(thu)}` : ''}${no ? `, ghi nợ ${tien(no)}` : ''}` };
+}
+/** Mở lại phiếu đã trả khách: hủy phiếu thu và bỏ phần nợ đã ghi. */
+async function hoanTienSua(t: Tx, x: NguCanh, s: BangSua) {
+  const [n] = await t.q<{ doi_tac_id: string; no: number }>(
+    'select doi_tac_id, sum(so_tien)::bigint as no from so_no where sua_chua_id = $1 group by doi_tac_id having sum(so_tien) <> 0',
+    [s.id],
+  );
+  if (!s.phieu_id && !n) return;
+  can(x, 'chung_tu.huy', 'Phiếu đã thu tiền hoặc ghi nợ. Cần người có quyền hủy chứng từ để mở lại');
+  // Khách trước, quỹ sau, cùng thứ tự khóa với lúc thu tiền.
+  if (n) await ghiNo(t, { doiTac: n.doi_tac_id, loai: 'sua_chua', soTien: -n.no, suaChua: s.id, ma: s.ma, ghiChu: `Mở lại ${s.ma}` });
+  if (s.phieu_id) {
+    const [p] = await t.q<BangQuy>('select * from phieu_quy where id = $1 for update', [s.phieu_id]);
+    await daoQuy(t, p!, x.nd.id);
+  }
+}
 
 export function routeBaoHanh(app: Hono<Bien>) {
   // Phiếu bảo hành suy ra từ dòng hóa đơn đã bán, trừ phần khách đã trả lại.
@@ -241,56 +295,21 @@ export function routeBaoHanh(app: Hono<Bien>) {
     });
     return c.json({ ok: true });
   });
-  /** Trả khách có phí thì thu tiền ngay; mở lại thì hủy phiếu thu đó. */
+  /** Trả khách có phí thì thu tiền, thiếu thì ghi nợ; mở lại thì hủy cả hai. */
   app.post('/api/sua-chua/:id/trang-thai', async (c) => {
     const x = c.get('ctx');
     can(x, 'bao_hanh.sua');
-    const b = await body(
-      c,
-      z.object({
-        trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']),
-        phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'),
-        tai_khoan_id: zId.nullish(),
-      }),
-    );
+    const b = await body(c, zDoi);
     return c.json(
       await motLan(x, async (t) => {
         const s = await khoa(t, x, c.req.param('id'));
         if (s.trang_thai === b.trang_thai) return { ma_phieu: null };
         if (b.trang_thai === 'huy') await soatPhuTung(t, s.id);
-        let phieu: string | null = null;
-        let maPhieu: string | null = null;
-        if (s.trang_thai === 'da_tra' && s.phieu_id) {
-          can(x, 'chung_tu.huy', 'Phiếu đã thu tiền. Cần người có quyền hủy chứng từ để mở lại');
-          const [p] = await t.q<BangQuy>('select * from phieu_quy where id = $1 for update', [s.phieu_id]);
-          await daoQuy(t, p!, x.nd.id);
-        }
-        if (b.trang_thai === 'da_tra' && s.phi) {
-          const [k] = s.doi_tac_id ? await t.q<{ ten: string }>('select ten from doi_tac where id = $1', [s.doi_tac_id]) : [];
-          const p = await ghiQuy(t, {
-            chiNhanh: x.cn,
-            chieu: 'thu',
-            soTien: s.phi,
-            loai: 'sua_chua',
-            phuongThuc: b.phuong_thuc,
-            taiKhoan: b.tai_khoan_id,
-            doiTac: s.doi_tac_id,
-            nguoi: k?.ten ?? 'Khách lẻ',
-            dienGiai: `Tiền sửa chữa ${s.ma}`,
-            hachToan: true,
-            nguoiTao: x.nd.id,
-          });
-          phieu = p.id;
-          maPhieu = p.ma;
-        }
-        await t.q('update sua_chua set trang_thai = $2, phieu_id = $3 where id = $1', [s.id, b.trang_thai, phieu]);
-        await nhatKy(
-          t,
-          x,
-          'bao_hanh',
-          `Phiếu sửa chữa ${s.ma}: ${TRANG_THAI[s.trang_thai]} thành ${TRANG_THAI[b.trang_thai]}${maPhieu ? `, thu ${tien(s.phi)}` : ''}`,
-        );
-        return { ma_phieu: maPhieu };
+        if (s.trang_thai === 'da_tra') await hoanTienSua(t, x, s);
+        const { phieu, cau } = b.trang_thai === 'da_tra' && s.phi ? await thuTienSua(t, x, s, b) : { phieu: null, cau: '' };
+        await t.q('update sua_chua set trang_thai = $2, phieu_id = $3 where id = $1', [s.id, b.trang_thai, phieu?.id ?? null]);
+        await nhatKy(t, x, 'bao_hanh', `Phiếu sửa chữa ${s.ma}: ${TRANG_THAI[s.trang_thai]} thành ${TRANG_THAI[b.trang_thai]}${cau}`);
+        return { ma_phieu: phieu?.ma ?? null };
       }),
     );
   });

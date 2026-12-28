@@ -4,7 +4,8 @@ import type { DongDatHang, DongDonDat } from '../../../../shared/kieu.ts';
 import { gio, TRANG_THAI, vnd } from '../../api.ts';
 import { Bang, type Cot, O, the } from '../../ui.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
-import { type CoO, cotMaHang, luong, type PKy, tien } from './chung.tsx';
+import { NoiNguoi, NutHop } from '../Noi.tsx';
+import { type CoO, cotMaHang, cotNguoi, cotTenHang, luong, type PKy, tien } from './chung.tsx';
 import { LOC_HANG, useLoc } from './LocBaoCao.tsx';
 
 type SoDat = CoO<'dat' | 'da_giao' | 'con_lai' | 'thoi' | 'gia_tri' | 'tien_giao' | 'tien_con'>;
@@ -17,6 +18,27 @@ const COT_SO: Cot<SoDat>[] = [
   { ...tien('Giá trị đã giao', 'tien_giao'), sap: 'tien_giao', an: true },
   { ...tien('Giá trị còn phải giao', 'tien_con'), sap: 'tien_con' },
 ];
+
+/** Mỗi đơn một dòng. Lọc theo hàng thì số lượng, giá trị chỉ tính phần hàng đó trong đơn. */
+const BangDon = ({ loc, file }: { loc: Record<string, unknown>; file: string }) => (
+  <Bang<DongDonDat>
+    url="/api/bao-cao/dat-hang"
+    loc={loc}
+    file={file}
+    rong="Không có đơn đặt nào trong kỳ"
+    cot={[
+      { ten: 'Mã đơn', sap: 'ma', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
+      { ten: 'Thời gian', sap: 'thoi_gian', ve: (r) => gio(r.thoi_gian) },
+      cotNguoi('Khách', 'khach', (r) => ({ ma: r.doi_tac_ma, ten: r.doi_tac })),
+      { ten: 'Nhân viên', ve: (r) => <NoiNguoi ten={r.nguoi_ban} />, csv: (r) => r.nguoi_ban ?? '' },
+      { ten: 'Trạng thái', ve: (r) => the(TRANG_THAI[r.trang_thai]!), csv: (r) => TRANG_THAI[r.trang_thai]![0] },
+      { ten: 'Hẹn giao', an: true, ve: (r) => r.hen_ngay?.split('-').reverse().join('/') ?? '' },
+      ...COT_SO,
+      { ten: 'Tổng tiền của đơn', so: true, sap: 'tong', an: true, ve: (r) => vnd(r.tong), csv: (r) => r.tong },
+      { ten: 'Cọc còn giữ', so: true, an: true, ve: (r) => vnd(r.coc_con), csv: (r) => r.coc_con },
+    ]}
+  />
+);
 
 export function DatHang({ ky }: PKy) {
   const [theo, dat] = useState('hang');
@@ -46,31 +68,24 @@ export function DatHang({ ky }: PKy) {
           rong="Không có đơn đặt nào trong kỳ"
           cot={[
             cotMaHang(),
-            { ten: 'Tên hàng', sap: 'ten', ve: (r) => r.ten },
+            cotTenHang({ sap: 'ten' }),
             { ten: 'Đơn vị', ve: (r) => r.don_vi },
-            { ten: 'Số đơn', so: true, ve: (r) => r.so_don, tong: (t) => t.so_don },
+            {
+              ten: 'Số đơn',
+              so: true,
+              ve: (r) => (
+                <NutHop chu={r.so_don} ten={`Đơn đặt có ${r.ten}`}>
+                  {() => <BangDon loc={{ ...l, theo: 'don', hang: r.id }} file="dat-hang-cua-mot-hang" />}
+                </NutHop>
+              ),
+              csv: (r) => r.so_don,
+              tong: (t) => t.so_don,
+            },
             ...COT_SO,
           ]}
         />
       ) : (
-        <Bang<DongDonDat>
-          key="don"
-          url="/api/bao-cao/dat-hang"
-          loc={l}
-          file="dat-hang-theo-don"
-          rong="Không có đơn đặt nào trong kỳ"
-          cot={[
-            { ten: 'Mã đơn', sap: 'ma', ve: (r) => <NoiPhieu id={r.id} ma={r.ma} />, csv: (r) => r.ma },
-            { ten: 'Thời gian', sap: 'thoi_gian', ve: (r) => gio(r.thoi_gian) },
-            { ten: 'Khách', ve: (r) => r.doi_tac },
-            { ten: 'Nhân viên', ve: (r) => r.nguoi_ban ?? '' },
-            { ten: 'Trạng thái', ve: (r) => the(TRANG_THAI[r.trang_thai]!), csv: (r) => TRANG_THAI[r.trang_thai]![0] },
-            { ten: 'Hẹn giao', an: true, ve: (r) => r.hen_ngay?.split('-').reverse().join('/') ?? '' },
-            ...COT_SO,
-            { ten: 'Tổng tiền của đơn', so: true, sap: 'tong', an: true, ve: (r) => vnd(r.tong), csv: (r) => r.tong },
-            { ten: 'Cọc còn giữ', so: true, an: true, ve: (r) => vnd(r.coc_con), csv: (r) => r.coc_con },
-          ]}
-        />
+        <BangDon key="don" loc={l} file="dat-hang-theo-don" />
       )}
     </>
   );

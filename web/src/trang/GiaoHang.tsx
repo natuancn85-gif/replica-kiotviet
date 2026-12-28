@@ -4,6 +4,7 @@ import type { DoiTac, GiaoCuaPhieu, MaTen } from '../../../shared/kieu.ts';
 import { gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
 import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, tuGoi, tuNgayGio } from '../giao.ts';
 import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { dongGoi, NoiDoiTac } from './Noi.tsx';
 import { OKhuVuc } from './OChung.tsx';
@@ -51,8 +52,9 @@ export function GiaoHang() {
   return <Trang key={useLocation().key} />;
 }
 function Trang() {
-  const [q, datQ] = useState('');
   const [ts] = useSearchParams();
+  const [q, datQ] = useState(ts.get('q') ?? '');
+  const qCho = useCho(q);
   const [tt, datTt] = useState(ts.get('tt') ?? '');
   const [ky, datKy] = useState<[string, string]>(['', '']);
   const [ben, datBen] = useState('');
@@ -117,7 +119,7 @@ function Trang() {
         <Bang<DonGiao>
           url="/api/giao-hang"
           loc={{
-            q: useCho(q),
+            q: qCho,
             trang_thai: tt === 'cho_xu_ly' ? '' : tt,
             cho_xu_ly: tt === 'cho_xu_ly' ? '1' : '',
             doi_tac: ben,
@@ -128,6 +130,7 @@ function Trang() {
             den: ky[1],
           }}
           file="giao-hang"
+          moSan={qCho || undefined}
           rong="Chưa có đơn giao nào. Lúc bán hàng, bấm Giao hàng tận nơi để tạo"
           toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}
           cot={[
@@ -211,7 +214,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
             ['Địa chỉ', diaChiDu(r)],
             ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
             ['Mã vận đơn', r.ma_van_don],
-            ['Ghi chú', r.ghi_chu],
+            ['Ghi chú', r.ghi_chu && <CauCoMa key="gc" cau={r.ghi_chu} />],
             ...dongGoi(r),
             ...(r.trang_thai === 'da_giao' ? [['Giao xong lúc', gio(r.giao_luc)] as [string, string]] : []),
           ] as [string, ReactNode][]
@@ -225,8 +228,8 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
       </div>
       {r.cho_xu_ly && (
         <p className="the vang" style={{ whiteSpace: 'normal', marginTop: 10 }}>
-          Hàng đã về cửa hàng nhưng kho chưa cộng lại và khách chưa được trừ nợ. Về đủ thì hủy hóa đơn. Về thiếu hoặc hỏng thì mở {r.ma}, bấm Trả hàng
-          và nhập đúng số nhận lại.
+          Hàng đã về cửa hàng nhưng kho chưa cộng lại và khách chưa được trừ nợ. Về đủ thì hủy hóa đơn. Về thiếu hoặc hỏng thì mở{' '}
+          <NoiPhieu id={r.id} ma={r.ma} />, bấm Trả hàng và nhập đúng số nhận lại.
         </p>
       )}
       <div className="hang-nut" style={{ marginTop: 12 }}>

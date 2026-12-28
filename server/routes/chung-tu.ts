@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { GiaoDat } from '../../shared/kieu.ts';
 import { boDau } from '../../shared/tinh.ts';
-import { DON_TRE } from '../canh-bao.ts';
+import { CHUA_DIEU_CHINH, DON_TRE, PHAI_DIEU_CHINH, TU_DIEU_CHINH } from '../canh-bao.ts';
 import {
   banHang,
   datHang,
@@ -322,7 +322,8 @@ export function routeChungTu(app: Hono<Bien>) {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
     const [dau] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
-      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, cn.ten as chi_nhanh,
+      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text, huy_ky_hieu, huy_so, huy_ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt,
+        exists(select 1 ${TU_DIEU_CHINH} where t.id = c.id and ${PHAI_DIEU_CHINH} and ${CHUA_DIEU_CHINH}) as phai_dieu_chinh, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, cn.ten as chi_nhanh,
         cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, g.ma as ma_goc, ${tenNguoi('c.huy_boi_id')} as huy_boi, ${tenNguoi('c.nhan_boi_id')} as nhan_boi, ${COT_TEN}, ${COT_TEN_THEM},
         ${LAP_LUC} as lap_luc, (select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia
         ${TU} where c.id = $1`,
@@ -365,7 +366,11 @@ export function routeChungTu(app: Hono<Bien>) {
         : [];
     const [voucher] = ct.voucher_id ? await x.db.q('select ma, kieu, giam, giam_toi_da, don_tu from voucher where id = $1', [ct.voucher_id]) : [];
     const vc = ct.loai === 'HD' ? await voucherCuaHoaDon(x.db, x.cn, id) : { voucher_ds: [], voucher_tang: [] };
-    const [doi] = await x.db.q('select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 limit 1', [ct.doi_cung_id, id]);
+    // Hóa đơn đổi hàng đã sửa thì nhiều số cùng chỉ về một phiếu trả: lấy số đang dùng.
+    const [doi] = await x.db.q(
+      `select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 order by trang_thai = 'huy', tao_luc desc limit 1`,
+      [ct.doi_cung_id, id],
+    );
     const [khach] = await xemKhach(x, [{ id: ct.doi_tac_id, sdt: ct.doi_tac_sdt }], (k) => k.id);
     return c.json({
       ...anVon(x, { ...ct, doi_tac_sdt: khach!.sdt }),

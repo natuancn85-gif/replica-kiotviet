@@ -5,6 +5,7 @@ import {
   type DongGiaTriKho,
   type DongHangBan,
   type DongKhoChiTiet,
+  type DongKhoKy,
   type DongNhapHang,
   type DongNhapNcc,
   type DongXuatHuy,
@@ -16,6 +17,7 @@ import {
   bangHang,
   boGiaTri,
   boVon,
+  canGiaNhap,
   dauNgay,
   hetNgay,
   locBan,
@@ -29,8 +31,7 @@ import {
   trongKy,
 } from '../bao-cao.ts';
 import type { Dong } from '../db.ts';
-import { Loi } from '../loi.ts';
-import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
+import { type Bien, can, co } from '../ngu-canh.ts';
 import { docKy, docLoc, Loc, locKy, sapXep, trang } from './chung.ts';
 
 const [TU, DEN] = [dauNgay(2), hetNgay(3)];
@@ -38,11 +39,6 @@ const ky = (cot: string) => `${cot} >= ${TU} and ${cot} < ${DEN}`;
 const cong = (ds: readonly string[], bang: string) => ds.map((o) => `coalesce(sum(${bang}.${o}),0) as ${o}`).join(', ');
 const congTien = (ds: readonly string[], bang: string) => ds.map((o) => `coalesce(sum(${bang}.${o}),0)::bigint as ${o}`).join(', ');
 const NOI_DV = 'join don_vi_tinh d on d.hang_hoa_id = g.id and d.la_goc';
-/** Giá nhập lộ ra giá vốn, nên cần quyền xem giá vốn hoặc quyền nhập hàng (người nhập hàng đã thấy giá trên phiếu). */
-const canGiaNhap = (x: NguCanh) => {
-  can(x, 'bao_cao.xem');
-  if (!co(x, 'gia_von.xem') && !co(x, 'nhap.tao')) throw new Loi(403, 'Bạn không có quyền xem giá nhập hàng');
-};
 
 const NGUOI = {
   khach: { noi: 'left join doi_tac p on p.id = v.doi_tac_id', ma: 'p.ma', trong: 'Khách lẻ', xep: 'p.ten_tim' },
@@ -183,6 +179,34 @@ function routeKho(app: Hono<Bien>) {
     return c.json({ dong: dong.map((r) => boGiaTri(x, r)), tong_so, tong: boGiaTri(x, tong) });
   });
 
+  // Những dòng thẻ kho đã cộng thành một ô của hai bảng xuất nhập tồn. `o` là tên cột ở bảng trên, còn `vao`, `ra` là cả phần nhập, cả phần xuất.
+  app.get('/api/bao-cao/dong-kho', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'bao_cao.xem');
+    const { tu, den } = docKy(c);
+    const { b, tim } = docLoc(c);
+    const o = z
+      .enum(['vao', 'ra', ...LOAI_NHAP, ...LOAI_XUAT])
+      .optional()
+      .parse(c.req.query('o') || undefined);
+    const l = locKy(x.cn, tu, den).them(`k.chi_nhanh_id = $1 and ${ky('k.thoi_gian')}`);
+    if (o) l.them(`k.so_luong ${o === 'ra' || LOAI_XUAT.some((k) => k === o) ? '<' : '>'} 0`);
+    if (o && o !== 'vao' && o !== 'ra') l.them(O_KHO[o]);
+    locTheoHang(l, 'k.hang_hoa_id', b, tim.hang);
+    const TU_KHO = 'from the_kho k join hang_hoa h on h.id = k.hang_hoa_id left join chung_tu c on c.id = k.chung_tu_id';
+    const [s] = await x.db.q(
+      `select count(*)::int as tong_so, coalesce(sum(k.so_luong),0)::text as so_luong, coalesce(sum(k.gia_tri),0)::text as gt_kho ${TU_KHO} ${l.sql}`,
+      l.ts,
+    );
+    const dong = await x.db.q<DongKhoKy>(
+      `select k.stt as id, k.thoi_gian, k.loai, k.chung_tu_id, k.ma_chung_tu, d.loai as doi_tac_loai, d.ma as doi_tac_ma, d.ten as doi_tac, h.ma, h.ten, k.so_luong::text as so_luong, k.gia_tri::text as gt_kho, k.ton_cuoi::text as ton_cuoi
+        ${TU_KHO} left join doi_tac d on d.id = c.doi_tac_id ${l.sql} ${sapXep(c, { thoi_gian: 'k.thoi_gian', so_luong: 'k.so_luong' }, 'k.stt desc')} ${trang(c)}`,
+      l.ts,
+    );
+    const { tong_so, ...tong } = s!;
+    return c.json({ dong: dong.map((r) => boGiaTri(x, r)), tong_so, tong: boGiaTri(x, tong as Dong) });
+  });
+
   // Không gửi ngày thì lấy thẳng sổ tồn đang có. Có ngày thì cộng thẻ kho tới hết ngày đó.
   app.get('/api/bao-cao/gia-tri-kho', async (c) => {
     const x = c.get('ctx');
@@ -204,7 +228,7 @@ function routeKho(app: Hono<Bien>) {
     const nen = `with t as (select g.id, sum(k.so_luong) as so_luong, sum(k.gia_tri) as gt_kho, sum(k.so_luong * ${gia}) as tien_ban, case when count(*) = 1 then min(${gia}) end as gia_ban
         from ${ton} k join hang_hoa h on h.id = k.hang_hoa_id join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc ${NOI_GOP(b)} ${l.sql} group by g.id)`;
     const dong = await x.db.q<DongGiaTriKho>(
-      `${nen} select t.*, case when t.so_luong > 0 then round(t.gt_kho / t.so_luong, 4) end as gia_von, g.ma, g.ten, d.ten as don_vi, n.ten as nhom
+      `${nen} select t.*, case when t.so_luong > 0 then round(t.gt_kho / t.so_luong, 4) end as gia_von, g.ma, g.ten, d.ten as don_vi, g.nhom_id, n.ten as nhom
         from t join hang_hoa g on g.id = t.id ${NOI_DV} left join nhom_hang n on n.id = g.nhom_id
         ${sapXep(c, { ten: 'g.ten_tim', so_luong: 't.so_luong', tien_ban: 't.tien_ban', ...(co(x, 'gia_von.xem') && { gt_kho: 't.gt_kho' }) }, 'g.ten_tim, g.id')} ${trang(c)}`,
       l.ts,
@@ -277,7 +301,7 @@ function routeDatHang(app: Hono<Bien>) {
             l.ts,
           )
         : await x.db.q(
-            `select t.*, c.ma, c.thoi_gian, c.trang_thai, c.hen_ngay::text, c.tong, c.coc_con, p.ten as doi_tac, u.ten as nguoi_ban
+            `select t.*, c.ma, c.thoi_gian, c.trang_thai, c.hen_ngay::text, c.tong, c.coc_con, p.ten as doi_tac, p.ma as doi_tac_ma, u.ten as nguoi_ban
               from (select c.id, ${O_DAT} ${TU_DON} ${l.sql} group by c.id) t join chung_tu c on c.id = t.id left join doi_tac p on p.id = c.doi_tac_id left join nguoi_dung u on u.id = c.nguoi_ban_id
               ${sapXep(c, { ma: 'c.ma', thoi_gian: 'c.thoi_gian', tong: 'c.tong', ...SAP }, 'c.thoi_gian desc, c.ma desc')} ${trang(c)}`,
             l.ts,

@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { docExcel, taiExcel } from '../excel.ts';
-import { Cuon, Hop, useLenh } from '../ui.tsx';
+import { CauMay, Cuon, Hop, useLenh } from '../ui.tsx';
 
 /** Kết quả đọc tệp: các dòng dùng được, và các dòng sai kèm lý do. */
 export interface DocTep<T> {
@@ -96,7 +96,9 @@ export function HopExcel<T>({
                   <tr key={x.so}>
                     <td>{x.so}</td>
                     <td>{x.ma}</td>
-                    <td className="am">{x.loi}</td>
+                    <td className="am">
+                      <CauMay cau={x.loi} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

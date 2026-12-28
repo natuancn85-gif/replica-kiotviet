@@ -1,16 +1,19 @@
 // Báo cáo bán hàng: doanh thu theo nhiều cách chia, giảm giá hóa đơn, trả hàng.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { DongTong, PhieuBaoCao, SoBanKy } from '../../../../shared/kieu.ts';
 import { phanTramCua } from '../../../../shared/tinh.ts';
-import { soLe, thamSo, useTai, vnd } from '../../api.ts';
-import { Bang, type Cot, O, useCo } from '../../ui.tsx';
-import { BangTinh, CotDung, cotMaHang, cotNguoi, kyCua, lapMoc, luong, type PKy, TheSo, tien } from './chung.tsx';
+import { cuoiThang, soLe, thamSo, useTai, vnd } from '../../api.ts';
+import { Bang, type Cot, LamMoiCtx, O, useCo } from '../../ui.tsx';
+import { LinkNoi, NoiDoiTac, NoiHang, NoiNguoi, NoiNhomHang } from '../Noi.tsx';
+import { BangTinh, CotDung, cotMaHang, kyCua, lapMoc, luong, type PKy, TheSo, tien } from './chung.tsx';
 import { LOC_HANG, type TenO, useLoc } from './LocBaoCao.tsx';
+import { MoPhieuBan } from './nguon.tsx';
 import { cotPhieu } from './phieu-ban.tsx';
 
-/** Mã chỉ có khi xem theo hàng hóa, theo khách. */
+/** Mã người đọc được chỉ có khi xem theo hàng hóa, theo khách. Xem theo ngày, tháng, kênh thì không có `id`. */
 interface DongBan extends SoBanKy {
-  id?: string;
+  id?: string | null;
   ten: string;
   ma?: string;
   so_luong: string | null;
@@ -31,7 +34,8 @@ const XEM: Record<string, string> = {
 const LOC_PHIEU: TenO[] = ['bang_gia', 'kieu_ban', 'kenh', 'nguoi_ban', 'nhom_khach'];
 
 export function BanHang({ ky }: PKy) {
-  const [theo, dat] = useState('ngay');
+  const san = useSearchParams()[0].get('theo') ?? '';
+  const [theo, dat] = useState(Object.hasOwn(XEM, san) ? san : 'ngay');
   const theoPhieu = theo === 'giam_gia' || theo === 'tra_hang';
   const { loc, khung } = useLoc({
     o: [...LOC_PHIEU, ...(theoPhieu ? [] : LOC_HANG), ...(theo === 'hang' ? (['gop'] as const) : [])],
@@ -59,22 +63,62 @@ export function BanHang({ ky }: PKy) {
 }
 
 type Loc = Record<string, unknown>;
+/** Ô lọc để ra đúng các phiếu của một dòng. Dòng chi nhánh thì không có, vì phiếu của chi nhánh khác phải sang chi nhánh đó mới mở được. */
+const LOC_DONG: Record<string, (r: DongBan, l: Loc) => Loc> = {
+  ngay: (r) => ({ tu: r.ten, den: r.ten }),
+  // Tháng đầu, tháng cuối của kỳ có thể chỉ tính một phần.
+  thang: (r, l) => ({ tu: [`${r.ten}-01`, String(l.tu)].sort()[1], den: [cuoiThang(r.ten), String(l.den)].sort()[0] }),
+  hang: (r) => ({ hang: r.id }),
+  nhom: (r) => ({ nhom_dung: r.id ?? 'trong' }),
+  nhan_vien: (r) => ({ nguoi_ban: r.id }),
+  khach: (r) => ({ khach: r.id }),
+  kenh: (r) => ({ kenh: r.ten === 'Chưa ghi kênh' ? ':trong' : r.ten }),
+};
+const ngayViet = (s: string) => s.split('-').reverse().join('/');
+/** Tên ở cột đầu: người, hàng, nhóm thì mở hồ sơ; ngày thì mở báo cáo cuối ngày, tháng thì mở từng ngày của tháng. */
+const TEN_DONG: Record<string, (r: DongBan, l: Loc) => ReactNode> = {
+  ngay: (r) => <LinkNoi toi={`/bao-cao/cuoi-ngay?${thamSo({ tu: r.ten, den: r.ten })}`}>{ngayViet(r.ten)}</LinkNoi>,
+  thang: (r, l) => <LinkNoi toi={`/bao-cao/ban-hang?${thamSo({ theo: 'ngay', ...LOC_DONG.thang!(r, l) })}`}>{ngayViet(r.ten)}</LinkNoi>,
+  hang: (r) => <NoiHang ma={r.ma} ten={r.ten} />,
+  nhom: (r) => <NoiNhomHang id={r.id} ten={r.ten} />,
+  nhan_vien: (r) => <NoiNguoi ten={r.ten} />,
+  khach: (r) => <NoiDoiTac loai="khach" ma={r.ma} ten={r.ten} />,
+};
+/** Mở từ dòng nào thì hộp ghi tên dòng đó; ngày và tháng đã có trong khoảng ngày của hộp. */
+const CUA_DONG: Record<string, string> = { hang: 'có bán', nhom: 'có hàng nhóm', nhan_vien: 'của', khach: 'của', kenh: 'kênh' };
+
 function DoanhThu({ theo, loc }: { theo: string; loc: Loc }) {
   const von = useCo()('gia_von.xem');
   const dai = theo === 'hang' || theo === 'khach';
   const goc = `/api/bao-cao/ban-hang?${thamSo({ ...loc, theo })}`;
-  const { data, loi, cu, url } = useTai<{ dong: DongBan[]; tong: DongTong }>(dai ? null : goc);
+  const { data, loi, cu, url, lai } = useTai<{ dong: DongBan[]; tong: DongTong }>(dai ? null : goc);
   const thoi = theo === 'ngay' || theo === 'thang';
+  const phieu = (loai: 'HD' | 'TH', r: DongBan, chu: ReactNode, so: number) =>
+    LOC_DONG[theo] ? (
+      <MoPhieuBan loai={loai} chu={chu} co={!!so} loc={{ ...loc, ...LOC_DONG[theo](r, loc) }} them={CUA_DONG[theo] && `${CUA_DONG[theo]} ${r.ten}`} />
+    ) : (
+      chu
+    );
+  const caKy = (loai: 'HD' | 'TH', chu: ReactNode, so: unknown) =>
+    theo === 'chi_nhanh' ? chu : <MoPhieuBan loai={loai} chu={chu} co={!!so} loc={loc} />;
   const cot: Cot<DongBan>[] = [
     ...(theo === 'hang' ? [cotMaHang()] : []),
-    theo === 'khach'
-      ? cotNguoi(XEM.khach!, 'khach', (r) => r)
-      : { ten: XEM[theo]!, ve: (r) => (thoi && r.ten ? r.ten.split('-').reverse().join('/') : r.ten) },
+    { ten: XEM[theo]!, ve: (r) => TEN_DONG[theo]?.(r, loc) ?? r.ten, csv: (r) => (thoi ? ngayViet(r.ten) : r.ten) },
     ...(theo === 'khach' ? [{ ten: 'Mã khách', an: true, ve: (r: DongBan) => r.ma }] : []),
     ...(theo === 'hang' || theo === 'nhom' ? [luong('Số lượng', 'so_luong')] : []),
-    { ten: 'Hóa đơn', so: true, ve: (r) => r.so_hoa_don, tong: (t) => t.so_hoa_don },
+    {
+      ten: 'Hóa đơn',
+      so: true,
+      ve: (r) => phieu('HD', r, r.so_hoa_don, r.so_hoa_don || r.tien_ban),
+      csv: (r) => r.so_hoa_don,
+      tong: (t) => caKy('HD', t.so_hoa_don, t.so_hoa_don),
+    },
     tien('Tiền bán', 'tien_ban'),
-    tien('Tiền trả lại', 'tien_tra'),
+    {
+      ...tien('Tiền trả lại', 'tien_tra'),
+      ve: (r) => phieu('TH', r, vnd(r.tien_tra), r.tien_tra),
+      tong: (t) => caKy('TH', vnd(t.tien_tra), t.tien_tra),
+    },
     tien('Doanh thu', 'doanh_thu'),
     ...(von ? [tien('Giá vốn', 'gia_von'), tien('Lợi nhuận', 'loi_nhuan')] : []),
   ];
@@ -92,7 +136,7 @@ function DoanhThu({ theo, loc }: { theo: string; loc: Loc }) {
     );
   const dung = url?.includes(`theo=${theo}`) ? data : undefined;
   return (
-    <>
+    <LamMoiCtx.Provider value={lai}>
       {dung && thoi && dung.dong.length > 1 && (
         <section className={`khoi ${cu ? 'so-cu' : ''}`}>
           <h2>Doanh thu</h2>
@@ -109,7 +153,7 @@ function DoanhThu({ theo, loc }: { theo: string; loc: Loc }) {
         </section>
       )}
       <BangTinh cot={cot} d={dung} loi={loi} cu={cu} file={`ban-hang-theo-${theo}`} />
-    </>
+    </LamMoiCtx.Provider>
   );
 }
 

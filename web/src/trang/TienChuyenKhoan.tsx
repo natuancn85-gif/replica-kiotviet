@@ -6,8 +6,9 @@ import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts'
 import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { NoiDoiTac, NoiQuy } from './Noi.tsx';
+import { cachPhay, NoiDoiTac, NoiNguoi, NoiQuy, NoiTkQuy } from './Noi.tsx';
 
 /** Báo cho dải cảnh báo ở đầu trang xem lại. */
 const daDoi = () => dispatchEvent(new Event('tien-ve'));
@@ -101,12 +102,17 @@ function CanhBao() {
                   <NoiQuy id={r.id} ma={r.ma} />, {LOAI_QUY[r.loai]}
                 </Muc>
                 <Muc ten="Khách">{r.khach ? <NoiDoiTac loai={r.khach_loai ?? ''} ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'}</Muc>
-                <Muc ten="Tài khoản nhận">{r.tai_khoan}</Muc>
+                <Muc ten="Người lập">
+                  <NoiNguoi ten={r.nguoi_tao} />
+                </Muc>
+                <Muc ten="Tài khoản nhận">
+                  <NoiTkQuy id={r.tai_khoan_id} ten={r.tai_khoan} />
+                </Muc>
                 <Muc ten="Đã thấy về">{vnd(r.da_ve)} đ</Muc>
                 <Muc ten="Chứng từ">{r.chung_tu_id && r.ma_chung_tu ? <NoiPhieu id={r.chung_tu_id} ma={r.ma_chung_tu} /> : 'Không có'}</Muc>
                 {r.xem_luc && (
                   <Muc ten="Đã xem">
-                    {r.xem_boi}, {gio(r.xem_luc)}: {r.xem_ly_do}
+                    <NoiNguoi ten={r.xem_boi} />, {gio(r.xem_luc)}: <CauCoMa cau={r.xem_ly_do} />
                   </Muc>
                 )}
               </div>
@@ -215,29 +221,78 @@ function TienVe() {
             { ten: 'Nội dung', ve: (r) => r.noi_dung || <span className="mo">Không có nội dung</span> },
             {
               ten: 'Khớp với',
-              ve: (r) => r.khop.map((k) => k.ma_chung_tu ?? k.ma).join(', ') || <span className="mo">{r.bo_qua_ly_do || r.ly_do}</span>,
+              ve: (r) =>
+                r.khop.length ? (
+                  cachPhay(
+                    r.khop.map((k) =>
+                      k.chung_tu_id && k.ma_chung_tu ? (
+                        <NoiPhieu key={k.phieu_id} id={k.chung_tu_id} ma={k.ma_chung_tu} />
+                      ) : (
+                        <NoiQuy key={k.phieu_id} id={k.phieu_id} ma={k.ma} />
+                      ),
+                    ),
+                  )
+                ) : (
+                  <span className="mo">
+                    <CauCoMa cau={r.bo_qua_ly_do || r.ly_do} />
+                  </span>
+                ),
             },
             { ten: 'Tình trạng', ve: (r) => the(ttTien(r)) },
           ]}
           chiTiet={(r) => (
             <>
               <div className="luoi2">
-                <Muc ten="Tài khoản nhận">{r.tai_khoan ?? (r.duoi_tai_khoan ? `Chưa khai, đuôi ${r.duoi_tai_khoan}` : 'Tin không ghi')}</Muc>
-                <Muc ten="Nguồn">{r.nguon === 'sms' ? 'Tin nhắn trên máy chủ' : `${r.nguoi_tao} dán tay`}</Muc>
+                <Muc ten="Tài khoản nhận">
+                  {r.tai_khoan ? (
+                    <NoiTkQuy id={r.tai_khoan_id} ten={r.tai_khoan} />
+                  ) : r.duoi_tai_khoan ? (
+                    `Chưa khai, đuôi ${r.duoi_tai_khoan}`
+                  ) : (
+                    'Tin không ghi'
+                  )}
+                </Muc>
+                <Muc ten="Nguồn">
+                  {r.nguon === 'sms' ? (
+                    'Tin nhắn trên máy chủ'
+                  ) : (
+                    <>
+                      <NoiNguoi ten={r.nguoi_tao} /> dán tay
+                    </>
+                  )}
+                </Muc>
+                {r.noi_dung && (
+                  <Muc ten="Nội dung">
+                    <CauCoMa cau={r.noi_dung} />
+                  </Muc>
+                )}
                 {r.con > 0 && <Muc ten="Chưa khớp">{vnd(r.con)} đ</Muc>}
                 {r.khop.map((k) => (
-                  <Muc key={k.phieu_id} ten={k.nguoi ? `${k.nguoi} khớp tay, ${gio(k.luc)}` : `Máy tự khớp, ${gio(k.luc)}`}>
-                    {k.chung_tu_id && k.ma_chung_tu ? <NoiPhieu id={k.chung_tu_id} ma={k.ma_chung_tu} /> : <NoiQuy id={k.phieu_id} ma={k.ma} />},{' '}
-                    {vnd(k.so_tien)} đ
+                  <Muc key={k.phieu_id} ten={k.nguoi ? `Khớp tay, ${gio(k.luc)}` : `Máy tự khớp, ${gio(k.luc)}`}>
+                    {k.chung_tu_id && k.ma_chung_tu && (
+                      <>
+                        <NoiPhieu id={k.chung_tu_id} ma={k.ma_chung_tu} />,{' '}
+                      </>
+                    )}
+                    phiếu thu <NoiQuy id={k.phieu_id} ma={k.ma} />, {vnd(k.so_tien)} đ
+                    {k.nguoi && (
+                      <>
+                        , người khớp <NoiNguoi ten={k.nguoi} />
+                      </>
+                    )}
                   </Muc>
                 ))}
                 {r.bo_qua_ly_do && (
                   <Muc ten="Bỏ qua">
-                    {r.bo_qua_boi}: {r.bo_qua_ly_do}
+                    <NoiNguoi ten={r.bo_qua_boi} />: <CauCoMa cau={r.bo_qua_ly_do} />
                   </Muc>
                 )}
               </div>
-              {r.ly_do && <p>{r.ly_do}.</p>}
+              {r.ly_do && (
+                <p>
+                  <CauCoMa cau={`${r.ly_do}.`} />
+                </p>
+              )}
               {co('quy.lap') && (
                 <div className="hang-nut" style={{ marginTop: 12 }}>
                   {r.con > 0 && !r.bo_qua_ly_do && (
@@ -386,9 +441,14 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
     >
       <p>
         Tiền về <b>{vnd(v.con)} đ</b>
-        {v.noi_dung && `, nội dung: ${v.noi_dung}`}
+        {v.noi_dung && ', nội dung: '}
+        <CauCoMa cau={v.noi_dung} />
       </p>
-      {data?.ly_do && <p className="mo">{data.ly_do}.</p>}
+      {data?.ly_do && (
+        <p className="mo">
+          <CauCoMa cau={`${data.ly_do}.`} />
+        </p>
+      )}
       <OTim gt={q} doi={datQ} goiY="Tìm mã hóa đơn, tên khách" />
       {loi && <p className="loi">{loi}</p>}
       <Cuon>
@@ -396,6 +456,7 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
           <thead>
             <tr>
               <th>Chọn</th>
+              <th>Phiếu thu</th>
               <th>Thời gian</th>
               <th>Khách</th>
               <th>Tài khoản</th>
@@ -410,6 +471,9 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
                 <tr key={p.id}>
                   <td data-ten="Chọn">
                     <Tich ten={p.ma_chung_tu ?? p.ma} co={co} doi={(c) => datChon(c ? [...chon, p] : chon.filter((x) => x.id !== p.id))} />
+                  </td>
+                  <td data-ten="Phiếu thu">
+                    <NoiQuy id={p.id} ma={p.ma} />
                   </td>
                   <td data-ten="Thời gian">{gio(p.thoi_gian)}</td>
                   <td data-ten="Khách">{p.khach || 'Khách lẻ'}</td>

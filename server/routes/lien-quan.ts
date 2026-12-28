@@ -10,10 +10,13 @@ import { canXem } from '../ho-so.ts';
 import { dangCo, voucherCuaKhach } from '../lien-quan.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, type NguCanh } from '../ngu-canh.ts';
+import { nguoiTen, soPhieuDaLap, timMa } from '../tim-ma.ts';
 import { canLoai, canXemPhieu, duocLoai } from '../xem-phieu.ts';
 import { type C, Loc, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+/** Màn hình gom các mã của cả trang rồi hỏi một lần, nhiều hơn mức này thì chia ra. */
+const MA_MOI_LAN = 100;
 const maSo = (c: C) => zId.parse(c.req.param('id'));
 const hangCua = (c: C) => {
   const x = c.get('ctx');
@@ -90,6 +93,16 @@ async function muaBan(c: C, o: { ban: boolean; hang?: string; nguoi?: string }) 
 }
 
 export function routeLienQuan(app: Hono<Bien>) {
+  /** Trong các mã này, mã nào mở được và mở ra thứ gì. Mã không có hoặc không được xem thì không nhắc tới. */
+  app.get('/api/tim-ma', async (c) => {
+    const ma = z
+      .array(z.string().max(60))
+      .max(MA_MOI_LAN)
+      .parse([...new Set((c.req.query('ma') ?? '').split(',').filter(Boolean))]);
+    return c.json(ma.length ? await timMa(c.get('ctx'), ma) : []);
+  });
+  app.get('/api/nguoi/:id/phieu', async (c) => c.json(await soPhieuDaLap(c.get('ctx'), maSo(c))));
+  app.get('/api/nguoi', async (c) => c.json(await nguoiTen(c.get('ctx'), z.string().trim().min(1).max(200).parse(c.req.query('ten')))));
   app.get('/api/hang-hoa/:id/don-cho', async (c) => c.json(await donCho(c.get('ctx'), await hangCua(c))));
   app.get('/api/hang-hoa/:id/dung-o', async (c) => c.json(await dungCuaHang(c.get('ctx'), await hangCua(c))));
   /** Ai đã mua hàng này, hoặc đã nhập hàng này của ai. */

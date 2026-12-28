@@ -45,6 +45,8 @@ export interface PhieuSua {
   ma_hang: string | null;
   phieu_id: string | null;
   ma_phieu: string | null;
+  /** Phần tiền sửa khách chưa trả lúc lấy máy, đã ghi vào công nợ. */
+  ghi_no: number;
   /** Số phiếu xuất phụ tùng còn hiệu lực. */
   so_phieu_xuat: number;
 }
@@ -226,8 +228,11 @@ export interface NoiCuaPhieu {
   dat_ncc: PhieuNoiTt[];
   /** Điểm khách được cộng, đã dùng ở hóa đơn này. */
   diem_cong: number;
+  /** Tin Zalo cảm ơn của lần mua này. Sửa hóa đơn thì vẫn là tin cũ, không gửi lại. */
+  tin_zalo: { trang_thai: string; luc: string; ghi_chu: string } | null;
   khuyen_mai_ds: { id: string; ma: string; ten: string }[];
 }
+export type CaCuaPhieu = Pick<CaBan, 'nguoi_dung_id' | 'nguoi' | 'mo_luc' | 'ket_luc'>;
 export interface NoiCuaQuy {
   sua_chua: PhieuNoi | null;
   bang_luong: { ky: string } | null;
@@ -236,7 +241,9 @@ export interface NoiCuaQuy {
   da_ve: number | null;
   /** Các khoản tiền về đã khớp với phiếu này. */
   tien_ve: { id: string; luc: string; so_tien: number }[];
-  ca: Pick<CaBan, 'id' | 'nguoi' | 'ket_luc' | 'lech'> | null;
+  ca: Pick<CaBan, 'id' | 'nguoi_dung_id' | 'nguoi' | 'ket_luc' | 'lech'> | null;
+  /** Phiếu tiền mặt nằm trong ca nào. */
+  trong_ca: CaCuaPhieu | null;
   /** Phiếu này hủy phiếu nào, bị phiếu nào hủy. */
   huy_cua: PhieuNoi | null;
   huy_boi: PhieuNoi | null;
@@ -251,7 +258,28 @@ export interface CanhBaoViec {
   no_lau?: number;
   ca_lech?: number;
   ca_mo_lau?: number;
+  /** Hóa đơn điện tử đã phát hành phải điều chỉnh mà chưa ghi số. */
+  thue_dieu_chinh?: number;
   luong_chua_tra?: number;
   /** Tháng lâu nhất còn lương đã chốt mà chưa trả đủ. */
   luong_thang?: string | null;
+}
+
+// ---------------------------------------------------------------- mã và tên nằm trong câu
+/** Một mã đọc được trong câu và thứ nó chỉ tới. `loai`: loại phiếu (HD, PN...), `quy`, `sua`, `hang`, loại đối tác, `nhan_vien`, `km`, `dot`, `voucher`. */
+export interface MaMo {
+  ma: string;
+  loai: string;
+  id: string;
+}
+/** Người đứng tên trên phiếu, tra theo tên. */
+export interface NguoiLam {
+  id: string;
+  ten: string;
+  vai_tro: string;
+  hoat_dong: boolean;
+  /** Chỉ có khi người xem mở được trang Người dùng. */
+  ten_dang_nhap: string | null;
+  /** Mã hồ sơ nhân viên, chỉ có khi người xem mở được hồ sơ. */
+  ma_nv: string | null;
 }

@@ -277,8 +277,8 @@ Nhà cung cấp,o,Mã số thuế,web/src/trang/DoiTac.tsx,Mã số thuế,/doi-
 Nhà cung cấp,o,Ghi chú,web/src/trang/DoiTac.tsx,Ghi chú,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
 Nhà cung cấp,o,Điện thoại 2,web/src/trang/DoiTac.tsx,Điện thoại 2,/doi-tac/nha-cung-cap,nút Thêm nhà cung cấp
 Nhà cung cấp,xem,Nợ cần trả,web/src/trang/DoiTac.tsx,Nợ cần trả,/doi-tac/nha-cung-cap,dòng NCCTHU
-Nhà cung cấp,xem,Lịch sử nhập,web/src/trang/DoiTac.tsx,Nhập hàng,/doi-tac/nha-cung-cap,dòng NCCTHU
-Nhà cung cấp,xem,Lịch sử trả,web/src/trang/DoiTac.tsx,Trả hàng nhập,/doi-tac/nha-cung-cap,dòng NCCTHU
+Nhà cung cấp,xem,Lịch sử nhập,web/src/trang/DoiTacNoi.tsx,Nhập hàng,/doi-tac/nha-cung-cap,dòng NCCTHU
+Nhà cung cấp,xem,Lịch sử trả,web/src/trang/DoiTacNoi.tsx,Trả hàng nhập,/doi-tac/nha-cung-cap,dòng NCCTHU
 Khách hàng,cot,Loại khách,web/src/trang/DoiTac.tsx,Loại khách,/doi-tac/khach,
 Khách hàng,cot,Giới tính,web/src/trang/DoiTac.tsx,Giới tính,/doi-tac/khach,
 Khách hàng,cot,Ngày sinh,web/src/trang/DoiTac.tsx,Ngày sinh,/doi-tac/khach,
@@ -856,8 +856,8 @@ Hàng hóa: danh sách,loc,"Tìm theo từng ô: Số lô, serial",web/src/trang
 Hàng hóa: danh sách,loc,"Tìm theo từng ô: Mô tả, mẫu ghi chú",web/src/trang/HangHoa.tsx,"Mô tả, mẫu ghi chú",/hang-hoa,
 Hàng hóa: danh sách,loc,Đánh dấu sao,web/src/trang/OChung.tsx,Chỉ xem dòng có dấu sao,/hang-hoa,
 Hàng hóa: danh sách,viec,In tem nhiều hàng đã chọn,web/src/trang/HangHoa.tsx,In tem mã,/hang-hoa,tích Chọn XOTHU
-Hàng hóa: danh sách,viec,Nhập hàng từ các hàng đã chọn,web/src/trang/HangHoa.tsx,Nhập hàng,/hang-hoa,tích Chọn XOTHU
-Hàng hóa: danh sách,viec,Đặt hàng nhập từ một hàng,web/src/trang/HangHoa.tsx,Đặt hàng nhập,/hang-hoa,dòng XOTHU
+Hàng hóa: danh sách,viec,Nhập hàng từ các hàng đã chọn,web/src/trang/ChiTietPhieu.tsx,Nhập hàng,/hang-hoa,tích Chọn XOTHU
+Hàng hóa: danh sách,viec,Đặt hàng nhập từ một hàng,web/src/trang/ChiTietPhieu.tsx,Đặt hàng nhập,/hang-hoa,dòng XOTHU
 Hóa đơn,loc,Tìm theo từng ô: Mã phiếu,web/src/trang/ViecPhieu.tsx,Mã phiếu,/phieu/HD,mọi thời gian
 Hóa đơn,loc,"Tìm theo từng ô: Mã, tên hàng",web/src/trang/ViecPhieu.tsx,"Mã, tên hàng",/phieu/HD,mọi thời gian
 Hóa đơn,loc,"Tìm theo từng ô: Mã, tên, điện thoại khách",web/src/trang/ViecPhieu.tsx,"Mã, tên, điện thoại khách",/phieu/HD,mọi thời gian

@@ -1,13 +1,14 @@
 // Ô bấm để đi từ chỗ đang xem sang chỗ có liên quan. Người không có quyền mở thì chỉ thấy chữ, không thấy ô bấm.
 import { Fragment, type ReactNode, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Quyen } from '../../../shared/quyen.ts';
+import { type Quyen, XEM_NGUOI } from '../../../shared/quyen.ts';
+import { type kyVaoDuong, thamSo } from '../api.ts';
 import { taGoi } from '../giao.ts';
 import { Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 
-/** Hộp chi tiết mở chồng lên màn đang xem. */
+/** Hộp chi tiết mở chồng lên màn đang xem. Người thì phiếu chỉ hiện tên, nên `ma` là tên và `id` để trống. */
 export interface HopNoi {
-  loai: 'sua' | 'quy' | 'lo';
+  loai: 'sua' | 'quy' | 'lo' | 'phieu' | 'nguoi' | 'nop' | 'khach';
   id: string;
   ma: string;
   /** Tải lại màn bên dưới. Chỉ gọi khi đóng một hộp đã ghi gì đó. */
@@ -73,6 +74,27 @@ export const NoiSua = (o: { id: string; ma: string }) => <NoiHop loai="sua" quye
 export const NoiQuy = (o: { id: string; ma: string }) => <NoiHop loai="quy" quyen="quy.xem" {...o} />;
 /** Số lô, serial: bấm vào thấy nó nhập từ ai, bán cho ai, ở phiếu nào. */
 export const NoiLo = (o: { id: string; ma: string }) => <NoiHop loai="lo" quyen="hang.xem" {...o} />;
+/** Mã phiếu đọc được trong câu, máy chủ đã xét quyền xem loại phiếu đó. Nơi biết sẵn loại phiếu thì dùng NoiPhieu. */
+export function NoiPhieuMa({ id, ma }: { id: string; ma: string }) {
+  const lamMoi = useContext(LamMoiCtx);
+  return <NutNoi bam={() => moHop({ loai: 'phieu', id, ma, lamMoi })}>{ma}</NutNoi>;
+}
+/** Tên người lập phiếu, người bán, thợ: bấm vào thấy người đó là ai và mọi việc họ đã làm. Ai cũng mở được phần của chính mình. */
+export function NoiNguoi({ ten }: { ten: string | null | undefined }) {
+  const lamMoi = useContext(LamMoiCtx);
+  const toi = useToi();
+  const duoc = useCo()(...XEM_NGUOI) || ten === toi.ten;
+  return ten && duoc ? <NutNoi bam={() => moHop({ loai: 'nguoi', id: '', ma: ten, lamMoi })}>{ten}</NutNoi> : ten;
+}
+
+/** Người nộp, nhận tiền ghi trong danh bạ, như chủ nhà, thợ sửa. */
+export const NoiNguoiNop = ({ id, ten }: { id: string; ten: string }) => <NoiHop loai="nop" quyen="quy.xem" id={id} ma={ten} />;
+/** Người nộp, nhận trên phiếu thu chi, phiếu mua dịch vụ: có hồ sơ thì mở hồ sơ, người trong danh bạ thì mở danh bạ, chỉ gõ tên thì là chữ. */
+export const NoiNguoiQuy = ({ loai, ma, nop, ten }: { loai: string; ma: string | null; nop: string | null; ten: string }) =>
+  nop ? <NoiNguoiNop id={nop} ten={ten} /> : <NoiDoiTac loai={loai} ma={ma} ten={ten} />;
+
+/** Tên khách ở quầy: bấm vào xem họ đã mua gì, còn đơn nào, mà không rời màn bán hàng. */
+export const NoiKhachQuay = ({ id, ten }: { id: string; ten: string }) => <NoiHop loai="khach" quyen="ban.tao" id={id} ma={ten} />;
 
 export type LoaiNguoi = 'khach' | 'ncc' | 'giao_hang';
 /** Trang giữ hồ sơ của từng loại người, và quyền mở trang đó. */
@@ -108,6 +130,11 @@ export function NoiNhomKhach({ ten }: { ten: string }) {
 /** Trang của một chương trình khuyến mại, một đợt voucher: tìm theo mã, chưa đặt mã thì theo tên. */
 export const duongUuDai = (loai: 'km' | 'dot', u: { ma: string; ten: string }) =>
   `/${loai === 'km' ? 'khuyen-mai?q' : 'voucher?dot'}=${encodeURIComponent(u.ma || u.ten)}`;
+/** Chương trình khuyến mại, đợt voucher, tìm theo mã, chưa đặt mã thì theo tên. */
+const NoiUuDai = ({ loai, ma = '', ten }: { loai: 'km' | 'dot'; ma?: string | null; ten: string }) =>
+  useCo()('khuyen_mai.sua') && ten ? <LinkNoi toi={duongUuDai(loai, { ma: ma ?? '', ten })}>{ten}</LinkNoi> : ten;
+export const NoiKm = (o: { ma?: string | null; ten: string }) => <NoiUuDai loai="km" {...o} />;
+export const NoiDot = (o: { ma?: string | null; ten: string }) => <NoiUuDai loai="dot" {...o} />;
 /** Nhiều ô bấm trong một ô của bảng, cách nhau bằng dấu phẩy. */
 export const cachPhay = (ds: ReactNode[]) =>
   ds.map((o, i) => (
@@ -123,6 +150,17 @@ export function NoiBangGia({ id, ten }: { id: string | null | undefined; ten: Re
 export function NoiVoucher({ ma }: { ma: string }) {
   return useCo()('khuyen_mai.sua') ? <LinkNoi toi={`/voucher?ma=${encodeURIComponent(ma)}`}>{ma}</LinkNoi> : ma;
 }
+/** Trang Sổ quỹ đã lọc sẵn. Người không xem được sổ quỹ thì chỉ thấy chữ. */
+function NoiSoQuy({ loc, children }: { loc: Record<string, string | undefined>; children: ReactNode }) {
+  return useCo()('quy.xem') ? <LinkNoi toi={`/so-quy?${thamSo(loc)}`}>{children}</LinkNoi> : children;
+}
+/** Khoảng ngày đang xem ở nơi bấm. Không gửi thì trang mở ra lấy khoảng ngày thường dùng của nó. */
+export type KyXem = ReturnType<typeof kyVaoDuong>;
+/** Tên quỹ, tài khoản ngân hàng: bấm vào thấy tiền ra vào quỹ đó. */
+export const NoiTkQuy = ({ id, ten, ky }: { id: string | null | undefined; ten: ReactNode; ky?: KyXem }) =>
+  id ? <NoiSoQuy loc={{ tai_khoan: id, ...ky }}>{ten}</NoiSoQuy> : ten;
+/** Loại thu chi: bấm vào thấy mọi phiếu ghi loại đó. `loai` viết như ô lọc của Sổ quỹ: tên loại máy ghi, `tu:` kèm mã loại tự đặt, hoặc `khac`. */
+export const NoiLoaiQuy = ({ loai, ten, ky }: { loai: string; ten: ReactNode; ky?: KyXem }) => <NoiSoQuy loc={{ loai, ...ky }}>{ten}</NoiSoQuy>;
 /** Tài khoản đăng nhập, tìm theo tên người hoặc tên đăng nhập. */
 export function NoiTaiKhoan({ ten }: { ten: string }) {
   return useCo()('thiet_lap.sua') ? <LinkNoi toi={`/thiet-lap/nguoi-dung?q=${encodeURIComponent(ten)}`}>{ten}</LinkNoi> : ten;

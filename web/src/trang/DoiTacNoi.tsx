@@ -1,12 +1,15 @@
 // Từ hồ sơ một khách, nhà cung cấp, bên giao mở sang mọi thứ liên quan tới họ: đơn đặt, hàng đã mua, phiếu thu chi, giao hàng, sửa chữa, voucher.
-import { useEffect } from 'react';
+import { ClipboardList, PackagePlus, ShoppingCart, Wrench } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { DangCo, VoucherCuaKhach } from '../../../shared/kieu-noi.ts';
 import { giamVoucher, useTai, vnd } from '../api.ts';
-import { Cuon, the, useCo, useToi } from '../ui.tsx';
+import { Cuon, Hop, LamMoiCtx, Tab, the, useCo, useToi } from '../ui.tsx';
 import { LOAI, NoiPhieu } from './ChiTietPhieu.tsx';
+import { FormSua } from './ChiTietSua.tsx';
 import { BaoHanhCuaKhach, DsGiao, DsMuaBan, DsPhieu, DsQuy } from './DsNoi.tsx';
 import type { LoaiDoiTac } from './FormDoiTac.tsx';
-import { type LoaiNguoi, NoiQuy, NoiVoucher, NutNoi } from './Noi.tsx';
+import { type LoaiNguoi, NoiDot, NoiQuy, NoiVoucher, NutNoi, useDungSua } from './Noi.tsx';
 
 type Muc = [string, string][];
 /** Mục nào hiện: cửa hàng có dùng và người xem mở được. `truoc`, `sau`: đứng trước hay sau mục công nợ. */
@@ -61,6 +64,63 @@ export function NoiDungNoi({ tab, r }: { tab: string; r: { id: string; loai: Loa
     default:
       return null;
   }
+}
+
+/** Đang đứng ở hồ sơ một người thì làm luôn việc tiếp theo với họ, khỏi vào màn kia rồi tìm lại tên. */
+export function ViecTiep({ r, xong }: { r: { id: string; ten: string; loai: LoaiNguoi; hoat_dong: boolean }; xong: () => void }) {
+  const co = useCo();
+  const sua = useDungSua();
+  const [nhan, datNhan] = useState(false);
+  if (!r.hoat_dong || r.loai === 'giao_hang') return null;
+  if (r.loai === 'ncc')
+    return (
+      co('nhap.tao') && (
+        <>
+          <Link className="nut" to={`/phieu/PN/lap?ncc=${r.id}`}>
+            <PackagePlus size={16} />
+            Nhập hàng
+          </Link>
+          <Link className="nut" to={`/phieu/DN/lap?ncc=${r.id}`}>
+            <ClipboardList size={16} />
+            Đặt hàng nhập
+          </Link>
+        </>
+      )
+    );
+  return (
+    <>
+      {co('ban.tao') && (
+        <Link className="nut" to={`/ban-hang?khach=${r.id}`}>
+          <ShoppingCart size={16} />
+          Bán hàng
+        </Link>
+      )}
+      {sua && (
+        <button type="button" className="nut" onClick={() => datNhan(true)}>
+          <Wrench size={16} />
+          Nhận sửa chữa
+        </button>
+      )}
+      {nhan && <FormSua mon={{ khach_id: r.id, khach: r.ten }} dong={() => datNhan(false)} xong={() => (datNhan(false), xong())} />}
+    </>
+  );
+}
+
+/** Bấm tên khách ở quầy: xem ngay đơn còn dở, hàng đã mua, máy đang sửa của khách, không phải rời màn bán hàng. */
+export function HopKhach({ id, ma: ten, dong, daDoi }: { id: string; ma: string; dong: () => void; daDoi: () => void }) {
+  const noi = useMucNoi('khach');
+  const muc = [...noi.truoc, ...noi.sau];
+  const [tab, datTab] = useState(muc[0]?.[0] ?? '');
+  const r = { id, loai: 'khach' as const };
+  return (
+    <Hop rong ten={`Khách ${ten}`} dong={dong}>
+      <LamMoiCtx.Provider value={daDoi}>
+        <DangCoCua r={r} muc={muc} sang={datTab} lan={0} />
+        <Tab ds={muc} dang={tab} doi={datTab} />
+        <NoiDungNoi key={tab} tab={tab} r={r} />
+      </LamMoiCtx.Provider>
+    </Hop>
+  );
 }
 
 /** Việc còn dở với người này. Bấm vào thì sang đúng mục, để không phải mở từng mục ra tìm. */
@@ -125,7 +185,9 @@ function VoucherCua({ khach }: { khach: string }) {
                   <NoiVoucher ma={v.ma} />
                 </b>
               </td>
-              <td data-ten="Đợt">{v.dot}</td>
+              <td data-ten="Đợt">
+                <NoiDot ten={v.dot} />
+              </td>
               <td className="so" data-ten="Giảm">
                 {giamVoucher(v)}
               </td>

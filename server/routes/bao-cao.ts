@@ -15,6 +15,7 @@ import {
   type LocBaoCao,
   locBan,
   locDoiTac,
+  locPhieuCoHang,
   locTheoDoiTac,
   locTheoHang,
   locTheoHoaDon,
@@ -30,7 +31,7 @@ import { COT_CA } from '../ca.ts';
 import { canhBaoViec } from '../canh-bao.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
-import { duocLoai } from '../xem-phieu.ts';
+import { locLoaiQuy, NHOM_NGUOI, NOI_NGUOI, zLoaiQuy } from '../thu-chi.ts';
 import { CHO_XU_LY, docKy, docLoc, Loc, locKy, locNgay, sapXep, trang } from './chung.ts';
 
 /** Người không có quyền báo cáo chỉ thấy phần của mình. */
@@ -53,7 +54,8 @@ const QUY_CUA = 'coalesce((select c.nguoi_ban_id from chung_tu c where c.id = p.
 function locQuy(l: Loc, b: LocBaoCao) {
   if (b.nguoi_ban) l.them(`${QUY_CUA} = ?`, b.nguoi_ban);
   if (b.nguoi_tao) l.them('p.nguoi_tao_id = ?', b.nguoi_tao);
-  if (b.khach) l.them('p.doi_tac_id = ?', b.khach);
+  if (b.khach === 'le') l.them('p.doi_tac_id is null');
+  else if (b.khach) l.them('p.doi_tac_id = ?', b.khach);
   if (b.phuong_thuc) l.them('p.phuong_thuc = ?', b.phuong_thuc);
   locTheoHoaDon(l, 'p.chung_tu_id', b);
   return l;
@@ -73,6 +75,7 @@ function locPhieu(l: Loc, b: LocBaoCao, tim: { hang: string[]; doiTac: string[] 
   if (b.kenh) l.them('c.kenh = ?', b.kenh === ':trong' ? '' : b.kenh);
   if (b.phuong_thuc) l.them(CO_PHUONG_THUC('c.id'), b.phuong_thuc);
   locTheoDoiTac(l, 'c.doi_tac_id', b, tim.doiTac);
+  locPhieuCoHang(l, 'c.id', b, tim.hang);
   if (!don) return locTheoHoaDon(l, 'c.id', b);
   // Đơn đặt chưa có phiếu giao hàng: có ghi sẵn nơi giao là đơn cần giao.
   if (b.kieu_ban) l.them({ giao_hang: 'c.giao_dat is not null', tai_quay: 'c.giao_dat is null', khong_ro: 'false' }[b.kieu_ban]);
@@ -93,6 +96,8 @@ function routeCuoiNgay(app: Hono<Bien>) {
     else l.them(trongKy(TU, DEN));
     locPhieu(l, b, tim, loai === 'DH');
     const dau = loai === 'DH' ? `(c.trang_thai <> 'huy')::int` : phanKy(TU, DEN);
+    // Mở từ một con số thì bỏ phiếu vừa lập vừa hủy trong kỳ, vì nó không góp gì vào số đó.
+    if (c.req.query('co_tinh') === '1') l.them(`${dau} <> 0`);
     const W = `left join chung_tu w on w.id = case c.loai when 'TH' then c.goc_id else c.id end`;
     const cong = `count(*)::int as tong_so, coalesce(sum(greatest(z.dau, 0)),0)::int as so_phieu, coalesce(sum(greatest(z.dau, 0)) filter (where c.giam_gia > 0),0)::int as so_giam,
         ${['tien_hang', 'giam_gia', 'phu_phi', 'thu_khac_hoan', 'tong', 'da_tra'].map((k) => `coalesce(sum(z.dau * c.${k}),0)::bigint as ${k}`).join(', ')},
@@ -111,7 +116,7 @@ function routeCuoiNgay(app: Hono<Bien>) {
       'c.thoi_gian desc, c.ma desc',
     );
     const dong = await x.db.q<PhieuBaoCao>(
-      `select c.id, c.ma, c.loai, c.thoi_gian, c.trang_thai, c.huy_luc, ${dau} as dau, d.ten as doi_tac, u.ten as nguoi_ban, n.ten as nguoi_tao, (select g.ten from bang_gia g where g.id = w.bang_gia_id) as bang_gia,
+      `select c.id, c.ma, c.loai, c.thoi_gian, c.trang_thai, c.huy_luc, ${dau} as dau, d.ten as doi_tac, d.ma as doi_tac_ma, u.ten as nguoi_ban, n.ten as nguoi_tao, w.bang_gia_id, (select g.ten from bang_gia g where g.id = w.bang_gia_id) as bang_gia,
           c.kenh, c.goc_id, (select g.ma from chung_tu g where g.id = c.goc_id) as ma_goc,
           case when c.loai = 'DH' then c.giao_dat is not null when w.id is not null then exists (select 1 from giao_hang z where z.chung_tu_id = w.id) end as giao,
           (select coalesce(sum(y.so_luong * y.quy_doi),0) from chung_tu_dong y where y.chung_tu_id = c.id) as so_luong,
@@ -123,6 +128,8 @@ function routeCuoiNgay(app: Hono<Bien>) {
     return c.json({ dong, tong_so: giam ? tong_so : caSo, tong, tat_ca: tatCa });
   });
 
+  /** Ô lọc riêng của bảng này, dùng khi mở từ một con số. `phia`: phiếu hủy ghi ngược chiều nên đứng cùng phía với phiếu gốc, như ở Kết quả kinh doanh. */
+  const zLocQuy = z.object({ loai: zLoaiQuy, bo_loai: zLoaiQuy, phia: z.enum(['thu', 'chi']), hach_toan: z.literal('1') }).partial();
   // Từng phiếu thu, chi. Tổng theo phương thức thì ai xem báo cáo cũng thấy; từng phiếu của người khác thì cần quyền xem sổ quỹ.
   app.get('/api/bao-cao/thu-chi', async (c) => {
     const x = c.get('ctx');
@@ -133,19 +140,24 @@ function routeCuoiNgay(app: Hono<Bien>) {
     const l = locKy(x.cn, tu, den).them(`p.chi_nhanh_id = $1 and ${ky('p.thoi_gian')}`);
     if (!caQuy) l.them('coalesce(p.ca_cua_id, p.nguoi_tao_id) = ?', x.nd.id);
     locQuy(l, b);
+    const r = zLocQuy.parse(Object.fromEntries(Object.entries(c.req.query()).filter(([, v]) => v !== '')));
+    if (r.loai) locLoaiQuy(l, r.loai);
+    if (r.bo_loai) l.them('p.loai <> ?', r.bo_loai);
+    if (r.phia) l.them('(p.chieu = ?) = (p.dao_cua_id is null)', r.phia);
+    if (r.hach_toan) l.them('p.hach_toan');
     const [s] = await x.db.q<{ tong_so: number; thu: number; chi: number }>(
       `select count(*)::int as tong_so, coalesce(sum(p.so_tien) filter (where p.chieu='thu'),0)::bigint as thu, coalesce(sum(p.so_tien) filter (where p.chieu='chi'),0)::bigint as chi from phieu_quy p ${l.sql}`,
       l.ts,
     );
     const { tong_so, ...tong } = s!;
     const dong = await x.db.q<PhieuQuyBaoCao>(
-      `select p.id, p.ma, p.thoi_gian, p.chieu, p.so_tien, p.loai, t.ten as loai_thu_chi, p.phuong_thuc, k.ten as tai_khoan, p.nguoi, p.dien_giai, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam,
-          p.da_huy, p.dao_cua_id is not null as la_huy
-        from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id join nguoi_dung n on n.id = p.nguoi_tao_id left join nguoi_dung m on m.id = p.nguoi_lam_id left join loai_thu_chi t on t.id = p.loai_thu_chi_id
+      `select p.id, p.ma, p.thoi_gian, p.chieu, p.so_tien, p.loai, p.loai_thu_chi_id, t.ten as loai_thu_chi, p.phuong_thuc, p.tai_khoan_id, k.ten as tai_khoan, p.nguoi, p.nguoi_nop_id, ${NHOM_NGUOI} as nhom_nguoi, coalesce(w.ma, v.ma, d.ma) as ma_nguoi,
+          p.dien_giai, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam, p.da_huy, p.dao_cua_id is not null as la_huy
+        from phieu_quy p ${NOI_NGUOI('p')} join tai_khoan_quy k on k.id = p.tai_khoan_id join nguoi_dung n on n.id = p.nguoi_tao_id left join nguoi_dung m on m.id = p.nguoi_lam_id left join loai_thu_chi t on t.id = p.loai_thu_chi_id
         ${l.sql} ${sapXep(c, { ma: 'p.ma', thoi_gian: 'p.thoi_gian', so_tien: `case p.chieu when 'thu' then p.so_tien else -p.so_tien end` }, 'p.thoi_gian desc, p.ma desc')} ${trang(c)}`,
       l.ts,
     );
-    const dau = caQuy && !locHep(b) ? await quyDau(x, tu) : null;
+    const dau = caQuy && !locHep(b) && !Object.keys(r).length ? await quyDau(x, tu) : null;
     return c.json({ dong, tong_so, tong, quy: dau === null ? null : { dau, ton: dau + tong.thu - tong.chi }, chi_cua_minh: !caQuy });
   });
 
@@ -213,9 +225,9 @@ export function routeBaoCao(app: Hono<Bien>) {
     const t = nen().them(`v.luc >= (?::date - (?::date - ?::date + 1))::timestamp ${VN} and v.luc < (?::date)::timestamp ${VN}`, tu, den, tu, tu);
     const [truoc] = await x.db.q<SoBan>(`select ${soBan(`($${t.ts.length}::date)::timestamp ${VN}`)} from v_ban_hang v ${t.sql}`, t.ts);
     const xem = co(x, 'bao_cao.xem');
-    const gan = await x.db.q<{ phieu: { id: string; ma: string; loai: string } | null }>(
-      `select k.mo_ta, k.thoi_gian, n.ten as nguoi, (select json_build_object('id', c.id, 'ma', c.ma, 'loai', c.loai) from chung_tu c where c.id = k.chung_tu_id) as phieu
-         from nhat_ky k join nguoi_dung n on n.id = k.nguoi_dung_id where k.chi_nhanh_id = $1 and ($2 or k.nguoi_dung_id = $3) order by k.stt desc limit 12`,
+    const gan = await x.db.q(
+      `select k.mo_ta, k.thoi_gian, n.ten as nguoi from nhat_ky k join nguoi_dung n on n.id = k.nguoi_dung_id
+        where k.chi_nhanh_id = $1 and ($2 or k.nguoi_dung_id = $3) order by k.stt desc limit 12`,
       [x.cn, xem, x.nd.id],
     );
     const tl = await docThietLap(x.db);
@@ -240,7 +252,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       bieu_do: bieuDo,
       top_hang: topHang,
       top_khach: topKhach,
-      gan_day: gan.map((g) => ({ ...g, phieu: g.phieu && duocLoai(x, g.phieu.loai) ? g.phieu : null })),
+      gan_day: gan,
       canh_bao: canh ? { ...canh, ...(co(x, 'quy.xem') ? {} : { quy_am: [] }), ...(await canhBaoViec(x, tl)) } : null,
     });
   });
@@ -277,7 +289,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     locNgay(h, c, 'c.thoi_gian');
     locPhieu(h, b, tim, false);
     const phieu = await x.db.q(
-      `select c.id, c.loai, c.ma, c.thoi_gian, c.trang_thai, c.tong, c.da_tra, d.ten as doi_tac from chung_tu c left join doi_tac d on d.id = c.doi_tac_id ${h.sql} order by c.thoi_gian desc limit 1000`,
+      `select c.id, c.loai, c.ma, c.thoi_gian, c.trang_thai, c.tong, c.da_tra, d.ten as doi_tac, d.ma as doi_tac_ma from chung_tu c left join doi_tac d on d.id = c.doi_tac_id ${h.sql} order by c.thoi_gian desc limit 1000`,
       h.ts,
     );
     const dau = co(x, 'bao_cao.xem') && co(x, 'quy.xem') && !locHep(b) ? await quyDau(x, tu) : null;
@@ -305,25 +317,31 @@ export function routeBaoCao(app: Hono<Bien>) {
     noi: string;
     khoa?: string;
     chiHang?: boolean;
+    het?: (kyHet: string) => string;
   }
+  // Tiền của một ngày tính theo sổ ngày đó, hóa đơn ngày sau mới hủy vẫn nằm trong tiền ngày bán. Số hóa đơn cũng phải đếm tới hết ngày đó, để bằng báo cáo của riêng ngày ấy.
   const CHIEU: Record<string, Chieu> = {
-    ngay: { cot: [`to_char(v.luc ${VN}, 'YYYY-MM-DD') as ten`], noi: '' },
-    thang: { cot: [`to_char(v.luc ${VN}, 'YYYY-MM') as ten`], noi: '' },
+    ngay: { cot: [`to_char(v.luc ${VN}, 'YYYY-MM-DD') as ten`], noi: '', het: () => `(date_trunc('day', v.luc ${VN}) + interval '1 day') ${VN}` },
+    thang: {
+      cot: [`to_char(v.luc ${VN}, 'YYYY-MM') as ten`],
+      noi: '',
+      het: (kyHet) => `least((date_trunc('month', v.luc ${VN}) + interval '1 month') ${VN}, ${kyHet})`,
+    },
     hang: { cot: ['g.id', 'g.ten', 'g.ma'], noi: '', khoa: 'g.id', chiHang: true },
     nhom: {
-      cot: [`coalesce(n.ten, 'Chưa có nhóm') as ten`],
+      cot: ['n.id', `coalesce(n.ten, 'Chưa có nhóm') as ten`],
       noi: 'join hang_hoa h on h.id = v.hang_hoa_id left join nhom_hang n on n.id = h.nhom_id',
       khoa: 'n.id',
       chiHang: true,
     },
-    nhan_vien: { cot: ['u.ten'], noi: 'join nguoi_dung u on u.id = v.nguoi_ban_id', khoa: 'u.id' },
+    nhan_vien: { cot: ['u.id', 'u.ten'], noi: 'join nguoi_dung u on u.id = v.nguoi_ban_id', khoa: 'u.id' },
     khach: {
       cot: [`coalesce(d.id::text, 'le') as id`, 'd.ma', `coalesce(d.ten, 'Khách lẻ') as ten`],
       noi: 'left join doi_tac d on d.id = v.doi_tac_id',
       khoa: 'd.id',
     },
     kenh: { cot: [`coalesce(nullif(v.kenh, ''), 'Chưa ghi kênh') as ten`], noi: '' },
-    chi_nhanh: { cot: ['cn.ten'], noi: 'join chi_nhanh cn on cn.id = v.chi_nhanh_id', khoa: 'cn.id' },
+    chi_nhanh: { cot: ['cn.id', 'cn.ten'], noi: 'join chi_nhanh cn on cn.id = v.chi_nhanh_id', khoa: 'cn.id' },
   };
   app.get('/api/bao-cao/ban-hang', async (c) => {
     const x = c.get('ctx');
@@ -345,6 +363,7 @@ export function routeBaoCao(app: Hono<Bien>) {
     locBan(l, b, tim);
     const r = await bangBan(x.db, l, {
       het,
+      hetDong: k.het?.(het),
       cot: k.cot,
       them: k.khoa && `${k.khoa} as khoa`,
       noi: theo === 'hang' ? NOI_HANG_BAN(b) : k.noi,

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { HopLo } from './ChiTietLo.tsx';
+import { HopPhieu } from './ChiTietPhieu.tsx';
 import { HopQuy } from './ChiTietQuy.tsx';
 import { HopSua } from './ChiTietSua.tsx';
+import { HopKhach } from './DoiTacNoi.tsx';
+import { HopNguoi } from './HopNguoi.tsx';
+import { HopNop } from './NguoiNop.tsx';
 import { type HopNoi, nhanMoHop } from './Noi.tsx';
 
 // Nằm sẵn trong gói đầu, không tải khi mở: tải khi mở thì lần bấm đầu phải một phần ba giây hộp mới hiện, bấm tiếp nút khác là hộp đè lên nhau.
-const HOP = { sua: HopSua, quy: HopQuy, lo: HopLo };
+const HOP = { sua: HopSua, quy: HopQuy, lo: HopLo, phieu: HopPhieu, nguoi: HopNguoi, nop: HopNop, khach: HopKhach };
 
 function MotHop({ h, dong }: { h: HopNoi; dong: () => void }) {
   const co = useRef(false);

@@ -204,12 +204,13 @@ export function HoSo() {
   const co = useCo();
   const { data, loi, lai } = useTai<NhanVien[]>('/api/nhan-vien');
   // Mở từ tên một người ở nơi khác thì mở sẵn hồ sơ đó, kể cả khi người ấy đã nghỉ.
-  const qSan = useSearchParams()[0].get('q') ?? '';
+  const [ts] = useSearchParams();
+  const qSan = ts.get('q') ?? '';
   const [q, datQ] = useState(qSan);
   const [tt, datTt] = useState(qSan ? 'tat_ca' : 'lam');
   const [bamMo, datMo] = useState<string | null | undefined>(undefined);
   const mo = bamMo === undefined ? data?.find((n) => n.ma === qSan)?.id : bamMo;
-  const [loc, datLoc] = useState(LOC_TRONG);
+  const [loc, datLoc] = useState({ ...LOC_TRONG, phong_ban: ts.get('phong_ban') ?? '', chuc_danh: ts.get('chuc_danh') ?? '' });
   const [b, dat] = useState<HoSoNhap | null>(null);
   const [muc, datMuc] = useState<NguoiCoMuc | null>(null);
   const [xoa, datXoa] = useState<MaTen | null>(null);

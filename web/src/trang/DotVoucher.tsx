@@ -5,10 +5,11 @@ import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
 import { giamVoucher, gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
-import { cachPhay, NoiHang, NoiNhomHang, NoiNhomKhach, NutHop } from './Noi.tsx';
+import { cachPhay, NoiHang, NoiNguoi, NoiNhomHang, NoiNhomKhach, NutHop, NutNoi } from './Noi.tsx';
 import { OPhamVi, tenPhamVi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
 
@@ -36,7 +37,9 @@ export function HoaDonDung({ chu, ten, loc }: { chu: ReactNode; ten: string; loc
   );
 }
 
-export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id: string; ten: string }) => void }) {
+/** Đợt đang xem mã, và tình trạng mã cần xem; không ghi là mọi mã của đợt. */
+export type DotXem = { id: string; ten: string; tt?: string };
+export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: DotXem) => void }) {
   const toi = useToi();
   const [q, datQ] = useState(qSan);
   const [tt, datTt] = useState('');
@@ -104,7 +107,12 @@ export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id
             ve: (d) => (d.da_dung ? <HoaDonDung chu={vnd(d.da_dung)} ten={`voucher đợt ${d.ten}`} loc={{ dot_voucher: d.id }} /> : 0),
             csv: (d) => d.da_dung,
           },
-          { ten: 'Còn phát được', so: true, ve: (d) => vnd(d.con_lai), csv: (d) => d.con_lai },
+          {
+            ten: 'Còn phát được',
+            so: true,
+            ve: (d) => (d.con_lai ? <NutNoi bam={() => xemMa({ id: d.id, ten: d.ten, tt: 'chua_phat' })}>{vnd(d.con_lai)}</NutNoi> : 0),
+            csv: (d) => d.con_lai,
+          },
           { ten: 'Trạng thái', ve: (d) => the(tinhTrangDot(d.hoat_dong, d.het_han)), csv: (d) => tinhTrangDot(d.hoat_dong, d.het_han)[0] },
           {
             ten: 'Việc',
@@ -140,8 +148,8 @@ export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id
           },
           { ten: 'Chi nhánh', an: true, ve: (d) => tenPhamVi(d.chi_nhanh_ids, toi.chi_nhanh) },
           { ten: 'Cho gộp', an: true, ve: (d) => (d.gop ? 'Có' : 'Không') },
-          { ten: 'Người tạo', an: true, ve: (d) => d.nguoi_tao },
-          { ten: 'Ghi chú', an: true, ve: (d) => d.ghi_chu },
+          { ten: 'Người tạo', an: true, ve: (d) => <NoiNguoi ten={d.nguoi_tao} />, csv: (d) => d.nguoi_tao },
+          { ten: 'Ghi chú', an: true, ve: (d) => <CauCoMa cau={d.ghi_chu} />, csv: (d) => d.ghi_chu },
         ]}
       />
       {hop?.viec === 'sua' && <FormDot d={hop.d} dong={dong} xong={xong} />}

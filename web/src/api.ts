@@ -222,6 +222,10 @@ export const gio = (s: string | null | undefined) =>
         minute: '2-digit',
       })
     : '';
+/** Ngày cuối của tháng `t`, dạng 2026-12. */
+export const cuoiThang = (t: string) => new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)), 0)).toISOString().slice(0, 10);
+/** Ngày ở Việt Nam của một thời điểm. */
+export const ngayCua = (luc: string) => new Date(Date.parse(luc) + 7 * 3600_000).toISOString().slice(0, 10);
 export const ngayVN = (lui = 0) => new Date(Date.now() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);
 export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
@@ -238,6 +242,13 @@ export const KY: Record<string, [string, () => [string, string]]> = {
     },
   ],
   tat_ca: ['Toàn thời gian', () => ['', '']],
+};
+/** Khoảng ngày viết vào đường dẫn sang trang khác, để trang đó mở ra đúng khoảng đang xem. */
+export const kyVaoDuong = ([tu, den]: [string, string]) => (tu || den ? { tu, den } : { ky: 'tat_ca' });
+/** Khoảng ngày đọc từ đường dẫn. Đường dẫn không ghi thì lấy khoảng `macDinh`. */
+export const kyTuDuong = (ts: URLSearchParams, macDinh: string): [string, string] => {
+  const [tu, den] = ['tu', 'den'].map((k) => (/^\d{4}-\d{2}-\d{2}$/.test(ts.get(k) ?? '') ? ts.get(k)! : ''));
+  return tu || den ? [tu!, den!] : KY[ts.get('ky') === 'tat_ca' ? 'tat_ca' : macDinh]![1]();
 };
 export const PHUONG_THUC: Record<string, string> = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', the: 'Thẻ', vi: 'Ví' };
 export const TRANG_THAI: Record<string, [string, string]> = {
@@ -269,6 +280,46 @@ export const LOAI_QUY: Record<string, string> = {
   ban_voucher: 'Bán voucher',
   lech_ca: 'Tiền thừa, thiếu khi kết ca',
   khac: 'Thu chi khác',
+};
+/** Kết quả của một tin Zalo cảm ơn khách. */
+export const TT_TIN: Record<string, [string, string]> = {
+  cho: ['Đang chờ', 'vang'],
+  dang_gui: ['Đang gửi', 'vang'],
+  da_gui: ['Zalo đã nhận', 'xanh'],
+  khong_ro: ['Không rõ khách nhận chưa', 'vang'],
+  bo: ['Không gửi', ''],
+  loi: ['Zalo không nhận', 'do'],
+};
+/** Việc sinh ra một dòng nợ. */
+/** Loại dòng thẻ kho. */
+export const LOAI_KHO: Record<string, string> = {
+  dau_ky: 'Tồn đầu',
+  ban: 'Bán hàng',
+  tra_hang: 'Khách trả',
+  nhap: 'Nhập hàng',
+  tra_nhap: 'Trả hàng nhập',
+  kiem_kho: 'Kiểm kho',
+  chuyen_di: 'Chuyển đi',
+  chuyen_den: 'Chuyển đến',
+  san_xuat: 'Sản xuất',
+  xuat_huy: 'Xuất hủy',
+  huy: 'Hủy phiếu',
+};
+export const LOAI_NO: Record<string, string> = {
+  ban_hang: 'Bán hàng',
+  tra_hang: 'Trả hàng',
+  nhap_hang: 'Nhập hàng',
+  tra_nhap: 'Trả hàng nhập',
+  mua_dich_vu: 'Mua dịch vụ',
+  sua_chua: 'Tiền sửa chữa',
+  thu_no: 'Thu nợ',
+  tra_no: 'Trả nợ',
+  dieu_chinh: 'Điều chỉnh',
+  chiet_khau: 'Chiết khấu',
+  thu_ho: 'Thu hộ',
+  phi_giao: 'Phí giao hàng',
+  can_tru: 'Cấn trừ nợ',
+  huy: 'Hủy',
 };
 export const DOI_TUONG: Record<string, string> = {
   khach: 'Khách hàng',

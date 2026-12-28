@@ -47,7 +47,8 @@ test('tiền chuyển khoản: bật, dán tin, tự khớp, khớp tay phần t
     await dan(tin('50,000', du.qr));
     await expect(page.getByRole('row').filter({ hasText: du.qr })).toContainText(du.ma);
     await dan(tin('30,000', thieu.qr));
-    const dongThieu = page.getByRole('row').filter({ hasText: thieu.qr });
+    // Dòng đang mở thì phần chi tiết bên dưới cũng ghi nội dung tin, nên lấy dòng đầu.
+    const dongThieu = page.getByRole('row').filter({ hasText: thieu.qr }).first();
     await expect(dongThieu).toContainText(`Khách chuyển thiếu 20.000 đ so với ${thieu.ma}`);
     await dongThieu.click();
     await page.getByRole('button', { name: 'Chọn hóa đơn để khớp' }).click();
@@ -139,7 +140,7 @@ test('bỏ qua, mở lại, gỡ khớp; chương trình trên máy chủ gọi 
     await expect(page.getByText('Chương trình trên máy chủ đang chạy')).toBeVisible();
 
     await page.goto('/tien-chuyen-khoan/tien-ve');
-    const d = page.getByRole('row').filter({ hasText: nd });
+    const d = page.getByRole('row').filter({ hasText: nd }).first();
     await expect(d).toContainText('Nội dung không có mã hóa đơn');
     await d.click();
     await page.getByRole('button', { name: 'Không phải tiền bán hàng' }).click();

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { gio, gui, useTai, vnd } from '../api.ts';
 import { demCho } from '../mat-mang.ts';
 import { bao, Cuon, Hop, O, OSo, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { KhungBam } from './Noi.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
+import { KhungBam, NoiNguoi } from './Noi.tsx';
 
 interface CaDang {
   id: string;
@@ -91,7 +92,11 @@ export function HopCa({ dong }: { dong: () => void }) {
             <span>Lệch</span>
             <b className={xong.tien_dem === xong.tien_phai_co ? 'duong' : 'am'}>{chuLech(xong.tien_dem - xong.tien_phai_co)}</b>
           </div>
-          {xong.ly_do && <p>Lý do: {xong.ly_do}</p>}
+          {xong.ly_do && (
+            <p>
+              Lý do: <CauCoMa cau={xong.ly_do} />
+            </p>
+          )}
           {xong.tien_dem !== xong.tien_phai_co && (
             <p className="mo">
               {daGhi === xong.id
@@ -182,7 +187,7 @@ export function HopCa({ dong }: { dong: () => void }) {
               {data.dong.slice(0, 20).map((r) => (
                 <tr key={r.id}>
                   <td className="ca-dong" data-ten="Người">
-                    {r.nguoi}
+                    <NoiNguoi ten={r.nguoi} />
                   </td>
                   <td data-ten="Mở ca">{gio(r.mo_luc)}</td>
                   <td data-ten="Kết ca">{gio(r.ket_luc)}</td>
@@ -194,7 +199,11 @@ export function HopCa({ dong }: { dong: () => void }) {
                   </td>
                   <td className="ca-dong so" data-ten="Lệch">
                     <span className={r.tien_dem !== r.tien_phai_co ? 'am' : ''}>{vnd(r.tien_dem - r.tien_phai_co)}</span>
-                    {r.ly_do && <div className="mo nho">{r.ly_do}</div>}
+                    {r.ly_do && (
+                      <div className="mo nho">
+                        <CauCoMa cau={r.ly_do} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

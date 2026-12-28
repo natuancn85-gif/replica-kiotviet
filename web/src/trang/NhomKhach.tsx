@@ -3,8 +3,9 @@ import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
-import { cachPhay, duongUuDai, LinkNoi, NoiBangGia } from './Noi.tsx';
+import { cachPhay, duongUuDai, LinkNoi, NoiBangGia, NoiNhomKhach } from './Noi.tsx';
 
 export interface NhomKhachDong {
   id: string;
@@ -74,7 +75,9 @@ export function NhomKhach() {
               {data?.map((n) => (
                 <tr key={n.id}>
                   <td className="ca-dong" data-ten="Tên nhóm">
-                    <b>{n.ten}</b>
+                    <b>
+                      <NoiNhomKhach ten={n.ten} />
+                    </b>
                   </td>
                   <td className="so" data-ten="Giảm giá">
                     {soLe(n.giam)}%
@@ -97,7 +100,9 @@ export function NhomKhach() {
                       )),
                     )}
                   </td>
-                  <td data-ten="Ghi chú">{n.ghi_chu}</td>
+                  <td data-ten="Ghi chú">
+                    <CauCoMa cau={n.ghi_chu} />
+                  </td>
                   <td className="ca-dong">
                     <span className="hang-nut">
                       <button type="button" className="nut" onClick={() => dat({ ...n, giam: Number(n.giam) })}>

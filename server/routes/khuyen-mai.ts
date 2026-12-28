@@ -118,7 +118,7 @@ function chuanBac(b: Km) {
 /** Tên các món được tặng, được giảm và tên đợt voucher của chương trình `k`, để màn hình khỏi phải hỏi lại từng món. */
 const COT_MON = `(select coalesce(json_agg(json_build_object('don_vi_id', d.id, 'hang_hoa_id', h.id, 'ma', h.ma, 'ten', h.ten, 'don_vi', d.ten, 'con_ban', h.hoat_dong and d.hoat_dong) order by h.ten), '[]') from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id
     where d.id in (select x::uuid from jsonb_array_elements(k.bac) m, jsonb_array_elements_text(coalesce(m->'qua', '[]')) x)) as mon,
-  (select coalesce(json_agg(json_build_object('id', o.id, 'ten', o.ten)), '[]') from dot_voucher o where o.id in (select (m->>'dot_id')::uuid from jsonb_array_elements(k.bac) m)) as dot`;
+  (select coalesce(json_agg(json_build_object('id', o.id, 'ma', o.ma, 'ten', o.ten)), '[]') from dot_voucher o where o.id in (select (m->>'dot_id')::uuid from jsonb_array_elements(k.bac) m)) as dot`;
 
 async function kiemThamChieu(t: Tx, b: Km) {
   await coDu(

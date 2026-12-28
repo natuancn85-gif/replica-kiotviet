@@ -549,6 +549,11 @@ ul.ds-voucher b {
   text-align: left;
   white-space: normal;
 }
+/* Con số lớn ở Tổng quan: nơi mở trang, nơi mở hộp, nhưng trông phải như nhau. */
+.the-so b .noi {
+  font-weight: inherit;
+  text-decoration: underline;
+}
 .ds-noi {
   margin: 4px 0 0;
   padding-left: 18px;
@@ -567,4 +572,19 @@ ul.ds-voucher b {
 }
 .khung-noi .hang-nut {
   flex-wrap: nowrap;
+}
+/* Hộp mở từ một con số thì không lấy kiểu chữ của ô chứa số đó: ô số trong bảng cấm xuống dòng, số ở Tổng quan to và đậm. */
+dialog {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: normal;
+  cursor: auto;
+}
+/* Bảng rộng hơn hộp thì cuộn trong khung của bảng, không đẩy cả hộp. */
+dialog .than {
+  grid-template-columns: minmax(0, 1fr);
 }

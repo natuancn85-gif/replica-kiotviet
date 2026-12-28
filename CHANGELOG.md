@@ -2,6 +2,51 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.7.1 (chưa phát hành)
+
+Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn hình bằng năm loại tài khoản, nối nốt các chỗ còn là chữ thường. Có thay đổi cơ sở dữ liệu (0023, 0024): chỉ thêm bốn cột trống và một loại dòng công nợ, không sửa số liệu cũ.
+
+**Sửa hóa đơn, gộp đơn không làm đứt liên kết**
+
+- Sửa hóa đơn thì app ghi ra số mới và hủy số cũ. Từ bản này các thứ gắn với số cũ đi theo số mới: dấu sao, phiếu sửa máy của món đã bán, phiếu trả của lần đổi hàng. Hàng đang trên đường thì vẫn là **Đang giao**, trừ khi đổi bên giao hoặc người giao.
+- Tiền chuyển khoản đã khớp tay cũng đi theo hóa đơn đã sửa, nếu số tiền chuyển khoản và tài khoản vẫn như cũ. Số tiền đã khác thì khoản đó về lại danh sách chờ để xem lại. Cảnh báo chưa thấy tiền mà đã xem rồi thì không báo lại.
+- Gộp đơn đặt hàng thì dấu sao trên các đơn cũ chuyển sang đơn mới.
+
+**Sửa chữa nối với công nợ và doanh thu**
+
+- Khách lấy máy mà chưa trả đủ tiền sửa: gõ số khách trả ngay, phần còn thiếu tự vào công nợ của khách. Bấm vào dòng nợ là mở đúng phiếu sửa. Mở lại phiếu sửa thì phần tiền và phần nợ đều rút ra.
+- Báo cáo tài chính có dòng **Cộng tiền sửa chữa**, gồm phần đã thu và phần khách còn nợ.
+
+**Sang việc tiếp theo mà không phải tìm lại**
+
+- Mở một khách: có nút **Bán hàng**, **Nhận sửa chữa**. Mở một nhà cung cấp: có nút **Nhập hàng**, **Đặt hàng nhập**. Mở một món hàng: có nút **Nhập hàng**, **Kiểm kho**, **Chuyển hàng**, **Xuất hủy**, in tem. Tên khách, tên hàng đã điền sẵn ở màn kế.
+- Mở một hóa đơn: có nút **Thu nợ** điền sẵn phần hóa đơn đó còn thiếu, nút sang đơn giao, nút sang bảo hành. Mở một phiếu nhập: có nút **Trả nợ** và in tem đúng số vừa nhập.
+- Bảng giá đã ngừng dùng thì bấm **Dùng lại** được, giá đã nhập vẫn còn.
+- Bấm **Ngừng bán** mà món đó còn nằm trong combo, khuyến mại, đợt voucher đang chạy thì app nói rõ ở đâu.
+
+**Tên, mã, con số đều bấm được**
+
+- Tên người lập, người bán, người giao, nhân viên bấm vào là thấy đó là ai và đã lập những phiếu nào. Hai người trùng tên thì app cho chọn.
+- Mã phiếu, mã khách, mã hàng nằm giữa một câu ghi chú, một dòng lịch sử hay một câu app vừa báo cũng bấm mở được. Ví dụ app báo phải hủy phiếu khác trước thì bấm thẳng vào mã trong câu đó.
+- Tên quỹ, loại thu chi, nhóm hàng, nhóm khách, thương hiệu, bảng hoa hồng, vai trò bấm vào là ra danh sách của nó.
+- Các con số ở Tổng quan, mọi báo cáo và trang Phân tích bấm vào là ra đúng những phiếu đã cộng thành số đó. Báo cáo Xuất nhập tồn và Công nợ cũng vậy.
+- Hồ sơ khách và hóa đơn cho biết tin Zalo cảm ơn đã gửi chưa, chưa gửi thì vì sao.
+- Từ một ca làm việc xem được ai làm ca đó. Từ danh sách người dùng xem được máy và báo động của từng người.
+- Mở một phiếu thu, phiếu chi tiền mặt thì thấy tiền đó nằm trong ca của ai, bấm vào là sang đúng ca. Phiếu lương có hoa hồng thì bấm mở được các hóa đơn, các phiếu khách trả đã tính vào doanh thu của người đó.
+- Danh sách chi nhánh: bấm số người dùng là thấy những ai vào được chi nhánh đó. Trang Zalo: bấm số khách đã đồng ý nhận tin là ra danh sách khách, và lọc khách theo ô **Tin Zalo cảm ơn** được.
+
+**Thuế: hóa đơn phải điều chỉnh, thuế mua vào**
+
+- Hóa đơn đã ghi số hóa đơn điện tử mà sau đó được sửa thì danh sách **Phải lập hóa đơn điều chỉnh** chỉ ra hóa đơn thay cho nó, và ghi số cho hóa đơn đó ngay tại dòng. Hủy hẳn thì ghi được số của hóa đơn điều chỉnh, số cũ vẫn giữ. Trước đây các dòng hóa đơn hủy cứ nằm mãi ở **Chưa lập**.
+- Tổng quan nhắc còn bao nhiêu hóa đơn phải điều chỉnh mà chưa ghi số, bấm vào là tới đúng những dòng đó. Chỉ hiện khi bật Thuế GTGT.
+- Số hóa đơn điện tử ghi trên hóa đơn, phiếu trả bấm vào là sang bảng kê thuế đúng ngày đó.
+- Báo cáo **Thuế** (trước tên là Thuế bán ra) có thêm phần **Mua vào**: cộng tiền thuế đã ghi trên các phiếu nhập, trừ hàng trả nhà cung cấp, kèm mã số thuế và số hóa đơn của từng nhà cung cấp, xuất file được. Trước đây thuế gõ trên phiếu nhập chỉ nằm ở phiếu đó. Bấm tiền thuế trên một phiếu nhập hay một hóa đơn là sang đúng bảng kê ngày đó.
+
+**Sửa sai**
+
+- Báo cáo bán hàng theo ngày, theo tháng đếm thiếu hóa đơn bị hủy vào ngày khác, tháng khác. Tiền vẫn đúng, chỉ số hóa đơn bị thiếu.
+- Trang Phân tích có chỗ lệch 1 đồng do làm tròn từng dòng.
+
 ## 1.7.0 (chưa phát hành)
 
 Nối các phần của app với nhau: đứng ở một khách, một món hàng, một phiếu hay một ca là bấm sang được mọi thứ liên quan. Có thay đổi cơ sở dữ liệu (0022): chỉ thêm ba cột trống và một loại phiếu thu chi, không sửa số liệu cũ.

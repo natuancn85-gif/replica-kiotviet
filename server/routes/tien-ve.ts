@@ -118,7 +118,7 @@ export function routeTienVe(app: Hono<Bien>, ch: CauHinh) {
     const tu = `from phieu_quy p cross join cau_hinh_tien_ve h join tai_khoan_quy k on k.id = p.tai_khoan_id left join chung_tu ct on ct.id = p.chung_tu_id left join doi_tac d on d.id = p.doi_tac_id
       left join nguoi_dung n on n.id = p.nguoi_tao_id left join canh_bao_da_xem x on x.phieu_id = p.id left join nguoi_dung nx on nx.id = x.nguoi_tao_id ${l.sql}`;
     const dong = await x.db.q<CanhBaoTien>(
-      `select p.id, p.ma, p.loai, p.thoi_gian, p.so_tien, ${DA_VE} as da_ve, k.ten as tai_khoan, p.chung_tu_id, ct.ma as ma_chung_tu, coalesce(d.ten, p.nguoi) as khach, d.ma as khach_ma, d.loai as khach_loai, n.ten as nguoi_tao,
+      `select p.id, p.ma, p.loai, p.thoi_gian, p.so_tien, ${DA_VE} as da_ve, k.ten as tai_khoan, p.tai_khoan_id, p.chung_tu_id, ct.ma as ma_chung_tu, coalesce(d.ten, p.nguoi) as khach, d.ma as khach_ma, d.loai as khach_loai, n.ten as nguoi_tao,
         case when ${DA_VE} > 0 then 'thieu' when ${QUA_HAN} then 'chua_ve' else 'cho' end as trang_thai, x.ly_do as xem_ly_do, nx.ten as xem_boi, x.luc as xem_luc
        ${tu} order by p.thoi_gian desc, p.id ${trang(c)}`,
       l.ts,

@@ -5,6 +5,7 @@ import type { DongTong } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { type Dong, KY, lay, soLe, sua, type Toi, thamSo, useTai, vnd } from './api.ts';
 import { taiExcel } from './excel.ts';
+import { cacManh } from './tim-ma.ts';
 
 export const ToiCtx = createContext<{ toi: Toi; lai: () => Promise<void> }>(null!);
 export const useToi = () => useContext(ToiCtx).toi;
@@ -15,6 +16,17 @@ export const useCo = () => {
 
 /** Cách tải lại số đang hiện ở bảng, ở trang bên dưới. Hộp chi tiết mở từ đó mà có ghi gì thì đóng hộp xong gọi tới, để số bên dưới không cũ. */
 export const LamMoiCtx = createContext<() => void>(() => undefined);
+
+/** Cách vẽ câu máy trả lời: mã phiếu nằm trong câu thì bấm mở được. main.tsx đưa vào, vì tệp vẽ ô bấm nhập tệp này. Chưa đăng nhập thì chỉ là chữ. */
+export const VeCauCtx = createContext<(cau: string) => ReactNode>((cau) => cau);
+export const CauMay = ({ cau }: { cau: string }) => useContext(VeCauCtx)(cau);
+/** Câu báo lỗi hiện ngay tại chỗ đang làm. */
+export const CauLoi = ({ cau }: { cau: string }) =>
+  cau && (
+    <p className="loi" role="alert">
+      <CauMay cau={cau} />
+    </p>
+  );
 
 // ---------------------------------------------------------------- báo tin
 let them: (cau: string, sai?: boolean) => void = () => undefined;
@@ -30,7 +42,8 @@ export function KhungBao() {
       const id = ++n;
       // Câu mới cùng loại thay câu cũ, để không chồng cao che mất nút.
       dat((x) => [...x.filter((y) => !!y.sai !== !!sai), { id, cau, sai }]);
-      setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai ? 8000 : 4000);
+      // Câu có mã phiếu để lâu hơn, cho kịp bấm vào mã.
+      setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai || cacManh(cau).some((m) => m.ma) ? 8000 : 4000);
     };
     boCauLoi = () => dat((x) => (x.some((y) => y.sai) ? x.filter((y) => !y.sai) : x));
   }, []);
@@ -44,7 +57,9 @@ export function KhungBao() {
     <div className="bao" popover="manual" ref={khung} aria-live="polite">
       {ds.map((d) => (
         <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
-          <span>{d.cau}</span>
+          <span>
+            <CauMay cau={d.cau} />
+          </span>
           <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
             <X size={16} />
           </button>
@@ -146,17 +161,15 @@ export function XacNhan({
         </>
       }
     >
-      <p>{cau}</p>
+      <p>
+        <CauMay cau={cau} />
+      </p>
       {canLyDo && (
         <O ten="Lý do" bat>
           <input value={lyDo} maxLength={200} placeholder="Ví dụ: khách đổi ý, nhập nhầm số lượng" onChange={(e) => datLyDo(e.target.value)} />
         </O>
       )}
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
-      )}
+      <CauLoi cau={l.loi} />
     </Hop>
   );
 }

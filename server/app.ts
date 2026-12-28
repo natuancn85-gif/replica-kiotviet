@@ -14,6 +14,7 @@ import type { Bien } from './ngu-canh.ts';
 import { routeBangGia } from './routes/bang-gia.ts';
 import { routeBaoCao } from './routes/bao-cao.ts';
 import { routeBaoCaoHang } from './routes/bao-cao-hang.ts';
+import { routeBaoCaoNguon } from './routes/bao-cao-nguon.ts';
 import { routeBaoHanh } from './routes/bao-hanh.ts';
 import { routeCa } from './routes/ca.ts';
 import { ghiXuat } from './routes/chung.ts';
@@ -187,6 +188,7 @@ export function taoApp(db: Db, o: TuyChon) {
   routeDanhBa(app);
   routeBaoCao(app);
   routeBaoCaoHang(app);
+  routeBaoCaoNguon(app);
   routeKhuyenMai(app);
   routeVoucher(app);
   routeNhanVien(app);

@@ -5,9 +5,10 @@ import type { DongVoucher } from '../../../shared/kieu.ts';
 import { giamVoucher, gio, gui, ngayVN, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, Hop, O, OSo, OTim, Tab, the, useCho, useLenh, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { DotVoucherTrang, HoaDonDung, ngay, PhatHanh, tinhTrangDot } from './DotVoucher.tsx';
-import { NoiDoiTac, NoiQuy } from './Noi.tsx';
+import { DotVoucherTrang, type DotXem, HoaDonDung, ngay, PhatHanh, tinhTrangDot } from './DotVoucher.tsx';
+import { NoiDoiTac, NoiDot, NoiNguoi, NoiQuy } from './Noi.tsx';
 
 const TT_V = (v: DongVoucher): [string, string] => {
   if (v.da_het || (v.so_lan > 1 && v.da_dung >= v.so_lan)) return ['Đã dùng', ''];
@@ -34,7 +35,7 @@ function Trang() {
   const dotSan = ts.get('dot') ?? '';
   const [tab, datTab] = useState(dotSan ? 'dot' : 'ma');
   // Bấm số mã của một đợt thì sang danh sách mã đã lọc đúng đợt đó.
-  const [dot, datDot] = useState<{ id: string; ten: string } | null>(null);
+  const [dot, datDot] = useState<DotXem | null>(null);
   return (
     <main className="trang">
       <div className="tua">
@@ -57,9 +58,9 @@ function Trang() {
   );
 }
 
-function DsMa({ qSan, dot, boDot }: { qSan: string; dot: { id: string; ten: string } | null; boDot: () => void }) {
+function DsMa({ qSan, dot, boDot }: { qSan: string; dot: DotXem | null; boDot: () => void }) {
   const [q, datQ] = useState(dot ? '' : qSan);
-  const [tt, datTt] = useState('');
+  const [tt, datTt] = useState(dot?.tt ?? '');
   const [tu, datTu] = useState('');
   const [den, datDen] = useState('');
   const [hop, datHop] = useState<{ v: DongVoucher | null; viec: 'tao' | 'huy' | 'phat' } | null>(null);
@@ -104,7 +105,7 @@ function DsMa({ qSan, dot, boDot }: { qSan: string; dot: { id: string; ten: stri
         file="voucher"
         cot={[
           { ten: 'Mã', sap: 'ma', ve: (v) => <b>{v.ma}</b>, csv: (v) => v.ma },
-          { ten: 'Đợt', ve: (v) => v.dot },
+          { ten: 'Đợt', ve: (v) => (v.dot_id ? <NoiDot ma={v.ma_dot} ten={v.dot} /> : v.dot), csv: (v) => v.dot },
           { ten: 'Giảm', so: true, sap: 'giam', ve: giamVoucher, csv: (v) => (v.kieu === 'tien' ? v.giam : giamVoucher(v)) },
           { ten: 'Hóa đơn từ', so: true, sap: 'don_tu', ve: (v) => vnd(v.don_tu), csv: (v) => v.don_tu },
           { ten: 'Hạn dùng', sap: 'den_ngay', ve: han },
@@ -138,7 +139,7 @@ function DsMa({ qSan, dot, boDot }: { qSan: string; dot: { id: string; ten: stri
               ),
             csv: noiDung,
           },
-          { ten: 'Mã đợt', an: true, ve: (v) => v.ma_dot },
+          { ten: 'Mã đợt', an: true, ve: (v) => v.ma_dot && <NoiDot ma={v.ma_dot} ten={v.ma_dot} />, csv: (v) => v.ma_dot },
           { ten: 'Từ ngày', an: true, sap: 'tu_ngay', ve: (v) => v.tu_ngay && ngay(v.tu_ngay) },
           {
             ten: 'Người mua',
@@ -176,8 +177,8 @@ function DsMa({ qSan, dot, boDot }: { qSan: string; dot: { id: string; ten: stri
             ve: (v) => v.dot_chay !== null && the(tinhTrangDot(v.dot_chay, false)),
             csv: (v) => (v.dot_chay === null ? '' : tinhTrangDot(v.dot_chay, false)[0]),
           },
-          { ten: 'Người tạo', an: true, ve: (v) => v.nguoi_tao },
-          { ten: 'Ghi chú', an: true, ve: (v) => v.ghi_chu },
+          { ten: 'Người tạo', an: true, ve: (v) => <NoiNguoi ten={v.nguoi_tao} />, csv: (v) => v.nguoi_tao },
+          { ten: 'Ghi chú', an: true, ve: (v) => <CauCoMa cau={v.ghi_chu} />, csv: (v) => v.ghi_chu },
         ]}
       />
       {hop?.viec === 'tao' && <TaoVoucher dong={() => datHop(null)} xong={xong} />}

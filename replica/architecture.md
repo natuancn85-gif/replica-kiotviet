@@ -26,6 +26,9 @@ Migration: `server/migrations/`. 42 bảng, 1 view.
 - Thêm bảng, thêm cột mã thì khai một dòng ở đó, nếu không `test/lien-ket.test.ts` hỏng
 - Danh sách mã lưu trong một ô thì cơ sở dữ liệu không tự giữ đường nối: `server/dang-dung.ts` kiểm lúc ghi và lúc xóa
 - Con số ở Tổng quan và danh sách mở ra khi bấm vào nó dùng chung một điều kiện, ở `server/canh-bao.ts` và `server/ca.ts`
+- Con số trong báo cáo mở ra danh sách phiếu qua `server/routes/bao-cao-nguon.ts`, dùng lại đúng câu tính của báo cáo ở `server/bao-cao.ts`
+- Mã nằm lẫn trong câu chữ: `web/src/tim-ma.ts` tách ra, hỏi `GET /api/tim-ma` một lượt cho cả trang; máy chủ chỉ trả mã mà người đang xem mở được
+- Phiếu mới thay phiếu cũ (sửa hóa đơn, gộp đơn): thứ gắn với phiếu cũ mà không nằm trong sổ nào thì chuyển ở `server/theo-phieu-moi.ts`. Thêm bảng trỏ tới phiếu hoặc phiếu thu thì xem lại tệp này
 
 ## API
 

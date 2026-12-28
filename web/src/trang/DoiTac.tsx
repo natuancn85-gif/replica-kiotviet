@@ -2,19 +2,20 @@ import { FileSpreadsheet, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
-import { gio, goi, gui, useTai, vnd } from '../api.ts';
+import { gio, goi, gui, LOAI_NO, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, BoLoc, bao, type Cot, Hop, LamMoiCtx, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, type Cot, Hop, LamMoiCtx, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { KhachLaNcc } from './CanTru.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { DangCoCua, NoiDungNoi, useMucNoi } from './DoiTacNoi.tsx';
+import { DangCoCua, NoiDungNoi, useMucNoi, ViecTiep } from './DoiTacNoi.tsx';
+import { type NguonNo, NoiDongNo } from './DsNoi.tsx';
 import { FormDoiTac, type HoSoDoiTac, type LoaiDoiTac, TEN_DOI_TAC } from './FormDoiTac.tsx';
 import { HopNo } from './HopNo.tsx';
 import { chuoiDieuKien, docDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.tsx';
 import { NhapKhach } from './NhapKhach.tsx';
 import { HopNhomDieuKien } from './NhomDieuKien.tsx';
 import { HopNhomNcc } from './NhomNcc.tsx';
-import { NoiQuy } from './Noi.tsx';
 import { ONguoi, useTimTheoO } from './OChung.tsx';
 import { GIOI_TINH, LOAI_KHACH, ngayChu, ThongTinDoiTac } from './ThongTinDoiTac.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
@@ -30,15 +31,9 @@ const QUYEN_SUA = { khach: 'khach.sua', ncc: 'ncc.sua', giao_hang: 'giao_hang.su
 interface DoiTacDong extends DoiTacTrongDanhSach {
   loai: Loai;
 }
-interface DongNo {
+interface DongNo extends NguonNo {
   stt: number;
   loai: string;
-  /** Phiếu mua bán sinh ra dòng nợ này. Dòng thu hộ, phí giao thì là hóa đơn được giao. */
-  mo_phieu_id: string | null;
-  /** Phiếu thu, phiếu chi sinh ra dòng nợ này. */
-  phieu_id: string | null;
-  da_huy: boolean | null;
-  ma: string;
   so_tien: number;
   du_cuoi: number;
   ghi_chu: string;
@@ -196,22 +191,6 @@ function HopDiem({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () 
   );
 }
 
-const LOAI_NO: Record<string, string> = {
-  ban_hang: 'Bán hàng',
-  tra_hang: 'Trả hàng',
-  nhap_hang: 'Nhập hàng',
-  tra_nhap: 'Trả hàng nhập',
-  mua_dich_vu: 'Mua dịch vụ',
-  thu_no: 'Thu nợ',
-  tra_no: 'Trả nợ',
-  dieu_chinh: 'Điều chỉnh',
-  chiet_khau: 'Chiết khấu',
-  thu_ho: 'Thu hộ',
-  phi_giao: 'Phí giao hàng',
-  can_tru: 'Cấn trừ nợ',
-  huy: 'Hủy',
-};
-
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
 function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const co = useCo();
@@ -228,23 +207,13 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const [soat, datSoat] = useState(0);
   const lamMoi = () => (datSoat((n) => n + 1), lai());
   const xong = () => (datHop(null), datLan((n) => n + 1), lamMoi());
-  const phieuNo = (d: DongNo) => {
-    if (d.mo_phieu_id) return <NoiPhieu id={d.mo_phieu_id} ma={d.ma} />;
-    if (!d.phieu_id) return d.ma;
-    return (
-      <>
-        <NoiQuy id={d.phieu_id} ma={d.ma} />
-        {d.da_huy && ', đã hủy'}
-      </>
-    );
-  };
   const cotNo: Cot<DongNo>[] = [
-    { ten: 'Phiếu', ve: phieuNo, csv: (d) => d.ma },
+    { ten: 'Phiếu', ve: (d) => <NoiDongNo d={d} />, csv: (d) => d.ma },
     { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
     { ten: 'Loại', ve: (d) => LOAI_NO[d.loai] },
     { ten: 'Phát sinh', so: true, ve: (d) => <span className={d.so_tien < 0 ? 'duong' : ''}>{vnd(d.so_tien)}</span>, csv: (d) => d.so_tien },
     { ten: 'Dư nợ', so: true, ve: (d) => vnd(d.du_cuoi), csv: (d) => d.du_cuoi },
-    { ten: 'Ghi chú', ve: (d) => d.ghi_chu },
+    { ten: 'Ghi chú', ve: (d) => <CauCoMa cau={d.ghi_chu} />, csv: (d) => d.ghi_chu },
   ];
   const dsTab: [string, string][] = [
     ['tt', 'Thông tin'],
@@ -292,7 +261,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
             rong="Chưa có điểm nào"
             cot={[
               { ten: 'Thời gian', ve: (d) => gio(d.thoi_gian) },
-              { ten: 'Nội dung', ve: (d) => d.ghi_chu },
+              { ten: 'Nội dung', ve: (d) => <CauCoMa cau={d.ghi_chu} />, csv: (d) => d.ghi_chu },
               { ten: 'Phiếu', ve: (d) => (d.chung_tu_id ? <NoiPhieu id={d.chung_tu_id} ma={d.ma} /> : '') },
               {
                 ten: 'Điểm',
@@ -315,6 +284,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
             {khach ? 'Thu nợ' : giao ? 'Quyết toán' : 'Trả nợ'}
           </button>
         )}
+        <ViecTiep r={r} xong={xong} />
         {co('no.dieu_chinh') && (
           <button type="button" className="nut" onClick={() => datHop('dc')}>
             Điều chỉnh nợ
@@ -596,11 +566,7 @@ function DoiPhuTrach({ ds, xong }: { ds: DoiTacDong[]; xong: () => void }) {
           }
         >
           <ONguoi ten="Người phụ trách" gt={ai} doi={datAi} trong="Bỏ người phụ trách" />
-          {l.loi && (
-            <p className="loi" role="alert">
-              {l.loi}
-            </p>
-          )}
+          <CauLoi cau={l.loi} />
         </Hop>
       )}
     </>

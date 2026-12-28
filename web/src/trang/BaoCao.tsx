@@ -1,10 +1,10 @@
 import { Printer } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { SoBanKy } from '../../../shared/kieu.ts';
 import type { CanhBaoViec } from '../../../shared/kieu-noi.ts';
-import { gio, KY, soLe, thamSo, useTai, vnd } from '../api.ts';
-import { ChonKy, Tab, useCo, useToi } from '../ui.tsx';
+import { gio, KY, kyTuDuong, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { ChonKy, LamMoiCtx, Tab, useCo, useToi } from '../ui.tsx';
 import { BanHang } from './bao-cao/BanHang.tsx';
 import { CuoiNgay } from './bao-cao/CuoiNgay.tsx';
 import { CotDung, kyCua, lapMoc, type Moc, type PKy } from './bao-cao/chung.tsx';
@@ -12,9 +12,10 @@ import { DatHang } from './bao-cao/DatHang.tsx';
 import { TheoKhach, TheoNcc, TheoNhanVien } from './bao-cao/DoiTac.tsx';
 import { HangHoa } from './bao-cao/HangHoa.tsx';
 import { CongNo, Kho } from './bao-cao/KhoCongNo.tsx';
+import { MoPhieuBan } from './bao-cao/nguon.tsx';
 import { TaiChinh } from './bao-cao/TaiChinh.tsx';
-import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { NoiDoiTac, NoiHang } from './Noi.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
+import { LinkNoi, NoiDoiTac, NoiHang, NoiNguoi } from './Noi.tsx';
 import { BaoCaoThue, DoiSoat } from './Thue.tsx';
 
 interface SoTongQuan {
@@ -23,8 +24,7 @@ interface SoTongQuan {
   bieu_do: Moc[];
   top_hang: { id: string; ma: string; ten: string; so_luong: string; doanh_thu: number }[];
   top_khach: { id: string; ma: string; ten: string; doanh_thu: number }[];
-  /** `phieu` trống khi việc đó không gắn với phiếu nào, hoặc người xem không mở được phiếu. */
-  gan_day: { mo_ta: string; thoi_gian: string; nguoi: string; phieu: { id: string; ma: string; loai: string } | null }[];
+  gan_day: { mo_ta: string; thoi_gian: string; nguoi: string }[];
   canh_bao:
     | (CanhBaoViec & {
         sap_het: number;
@@ -51,18 +51,6 @@ function useDangTai() {
     return () => q.disconnect();
   }, []);
   return [r, dang] as const;
-}
-/** Câu trong nhật ký, mã phiếu nằm trong câu thì bấm mở được. */
-function CauNhatKy({ cau, phieu }: { cau: string; phieu: { id: string; ma: string } | null }) {
-  const i = phieu ? cau.indexOf(phieu.ma) : -1;
-  if (!phieu || i < 0) return cau;
-  return (
-    <>
-      {cau.slice(0, i)}
-      <NoiPhieu id={phieu.id} ma={phieu.ma} />
-      {cau.slice(i + phieu.ma.length)}
-    </>
-  );
 }
 /** Mỗi dòng mở đúng danh sách đã đếm ra con số bên cạnh. */
 function CanDeY({ cb }: { cb: NonNullable<SoTongQuan['canh_bao']> }) {
@@ -114,6 +102,7 @@ function CanDeY({ cb }: { cb: NonNullable<SoTongQuan['canh_bao']> }) {
           <Link to="/doi-tac/nha-cung-cap?no=co">Nợ nhà cung cấp</Link>
           <b>{vnd(cb.phai_tra)} đ</b>
         </li>
+        {dong('Hóa đơn thuế phải điều chỉnh, chưa ghi số', '/bao-cao/thue?chua=1', cb.thue_dieu_chinh)}
         {dong('Nhân viên chưa nhận đủ lương đã chốt', `/nhan-vien/luong?thang=${cb.luong_thang?.slice(0, 7)}`, cb.luong_chua_tra)}
       </ul>
     </section>
@@ -123,15 +112,14 @@ export function TongQuan() {
   const co = useCo();
   const [k, dat] = useState('hom_nay');
   const [tu, den] = KY[k]![1]();
-  const { data: d, loi, dang, cu: dangCu, url } = useTai<SoTongQuan>(`/api/bao-cao/tong-quan?${thamSo({ tu, den })}`);
-  const so = (ten: string, n: number, cu: number | null, donVi = 'đ') => {
+  const { data: d, loi, dang, cu: dangCu, url, lai } = useTai<SoTongQuan>(`/api/bao-cao/tong-quan?${thamSo({ tu, den })}`);
+  /** `mo` nhận chữ của con số, trả về chỗ bấm để xem số đó từ đâu ra. */
+  const so = (ten: string, n: number, cu: number | null, donVi: string, mo: (chu: string) => ReactNode) => {
     const pt = cu ? Math.round(((n - cu) / Math.abs(cu)) * 100) : null;
     return (
       <div className="khoi">
         <span className="mo">{ten}</span>
-        <b>
-          {vnd(n)} {donVi}
-        </b>
+        <b>{n ? mo(`${vnd(n)} ${donVi}`.trim()) : `${vnd(n)} ${donVi}`}</b>
         {pt === null ? (
           <span className="mo nho">Kỳ trước chưa có</span>
         ) : (
@@ -143,6 +131,9 @@ export function TongQuan() {
     );
   };
   const [tuSo, denSo] = kyCua(url);
+  const kySo = { tu: tuSo, den: denSo };
+  const phieu = (loai: 'HD' | 'TH') => (chu: string) => <MoPhieuBan loai={loai} chu={chu} co loc={kySo} />;
+  const baoCao = (ten: string) => (chu: string) => <LinkNoi toi={`/bao-cao/${ten}?${thamSo(kySo)}`}>{chu}</LinkNoi>;
   return (
     <main className="trang">
       <div className="tua">
@@ -162,61 +153,66 @@ export function TongQuan() {
       </div>
       {loi && <p className="loi">{loi}</p>}
       {d && (
-        <div className={`cot ${dangCu ? 'so-cu' : ''}`} aria-busy={dang}>
-          {!co('bao_cao.xem') && <p className="mo">Số liệu dưới đây là phần bán hàng của riêng bạn.</p>}
-          <div className="the-so">
-            {so('Doanh thu', d.nay.doanh_thu, d.truoc.doanh_thu)}
-            {so('Hóa đơn', d.nay.so_hoa_don, d.truoc.so_hoa_don, '')}
-            {so('Tiền hàng trả lại', d.nay.tien_tra, d.truoc.tien_tra)}
-            {d.nay.loi_nhuan !== undefined && so('Lợi nhuận gộp', d.nay.loi_nhuan, d.truoc.loi_nhuan ?? null)}
-          </div>
-          <div className="hai">
-            <div className="cot">
-              <section className="khoi">
-                <h2>Doanh thu {tuSo === denSo ? 'theo giờ' : 'theo ngày'}</h2>
-                <CotDung ds={lapMoc(d.bieu_do, tuSo, denSo)} />
-              </section>
-              <div className="luoi2">
-                <Top
-                  ten="Hàng bán chạy"
-                  ds={d.top_hang.map((h) => [h.id, <NoiHang key={h.id} ma={h.ma} ten={h.ten} />, `${vnd(h.doanh_thu)} đ`, soLe(h.so_luong)])}
-                />
-                <Top
-                  ten="Khách mua nhiều"
-                  ds={d.top_khach.map((h) => [h.id, <NoiDoiTac key={h.id} loai="khach" ma={h.ma} ten={h.ten} />, `${vnd(h.doanh_thu)} đ`])}
-                />
+        <LamMoiCtx.Provider value={lai}>
+          <div className={`cot ${dangCu ? 'so-cu' : ''}`} aria-busy={dang}>
+            {!co('bao_cao.xem') && <p className="mo">Số liệu dưới đây là phần bán hàng của riêng bạn.</p>}
+            <div className="the-so">
+              {so('Doanh thu', d.nay.doanh_thu, d.truoc.doanh_thu, 'đ', baoCao('cuoi-ngay'))}
+              {so('Hóa đơn', d.nay.so_hoa_don, d.truoc.so_hoa_don, '', phieu('HD'))}
+              {so('Tiền hàng trả lại', d.nay.tien_tra, d.truoc.tien_tra, 'đ', phieu('TH'))}
+              {d.nay.loi_nhuan !== undefined &&
+                so('Lợi nhuận gộp', d.nay.loi_nhuan, d.truoc.loi_nhuan ?? null, 'đ', co('bao_cao.xem') ? baoCao('tai-chinh') : (chu) => chu)}
+            </div>
+            <div className="hai">
+              <div className="cot">
+                <section className="khoi">
+                  <h2>Doanh thu {tuSo === denSo ? 'theo giờ' : 'theo ngày'}</h2>
+                  <CotDung ds={lapMoc(d.bieu_do, tuSo, denSo)} />
+                </section>
+                <div className="luoi2">
+                  <Top
+                    ten="Hàng bán chạy"
+                    ds={d.top_hang.map((h) => [h.id, <NoiHang key={h.id} ma={h.ma} ten={h.ten} />, `${vnd(h.doanh_thu)} đ`, soLe(h.so_luong)])}
+                  />
+                  <Top
+                    ten="Khách mua nhiều"
+                    ds={d.top_khach.map((h) => [h.id, <NoiDoiTac key={h.id} loai="khach" ma={h.ma} ten={h.ten} />, `${vnd(h.doanh_thu)} đ`])}
+                  />
+                </div>
+              </div>
+              <div className="cot">
+                {d.canh_bao && <CanDeY cb={d.canh_bao} />}
+                <section className="khoi">
+                  <h2>Hoạt động gần đây</h2>
+                  {d.gan_day.length ? (
+                    <ul className="xep">
+                      {d.gan_day.map((n, i) => (
+                        <li key={i}>
+                          <span>
+                            <b>
+                              <NoiNguoi ten={n.nguoi} />
+                            </b>
+                            <br />
+                            <CauCoMa cau={n.mo_ta} />
+                          </span>
+                          <span className="mo nho so">
+                            {gio(n.thoi_gian)
+                              .split(' ')
+                              .map((x) => (
+                                <div key={x}>{x}</div>
+                              ))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mo">Chưa có gì</p>
+                  )}
+                </section>
               </div>
             </div>
-            <div className="cot">
-              {d.canh_bao && <CanDeY cb={d.canh_bao} />}
-              <section className="khoi">
-                <h2>Hoạt động gần đây</h2>
-                {d.gan_day.length ? (
-                  <ul className="xep">
-                    {d.gan_day.map((n, i) => (
-                      <li key={i}>
-                        <span>
-                          <b>{n.nguoi}</b>
-                          <br />
-                          <CauNhatKy cau={n.mo_ta} phieu={n.phieu} />
-                        </span>
-                        <span className="mo nho so">
-                          {gio(n.thoi_gian)
-                            .split(' ')
-                            .map((x) => (
-                              <div key={x}>{x}</div>
-                            ))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mo">Chưa có gì</p>
-                )}
-              </section>
-            </div>
           </div>
-        </div>
+        </LamMoiCtx.Provider>
       )}
     </main>
   );
@@ -254,7 +250,7 @@ const TRANG: [string, string][] = [
   ['nhan-vien', 'Nhân viên'],
   ['cong-no', 'Công nợ'],
   ['tai-chinh', 'Kết quả kinh doanh'],
-  ['thue', 'Thuế bán ra'],
+  ['thue', 'Thuế'],
   ['doi-soat', 'Đối soát sổ sách'],
 ];
 const MAN: Record<string, React.ComponentType<PKy>> = {
@@ -288,7 +284,15 @@ export default function BaoCao() {
         (k !== 'dat-hang' || toi.thiet_lap.dung_dat_hang) &&
         (k !== 'thue' || toi.thiet_lap.dung_thue)),
   );
-  const [ky, datKy] = useState<[string, string]>(() => (ten === 'cuoi-ngay' ? KY.hom_nay : KY.thang_nay)![1]());
+  const [ts] = useSearchParams();
+  const duong = ts.toString();
+  const [ky, datKy] = useState<[string, string]>(() => kyTuDuong(ts, ten === 'cuoi-ngay' ? 'hom_nay' : 'thang_nay'));
+  // Bấm một con số ở báo cáo này sang báo cáo khác thì đường dẫn mang theo kỳ; bấm mục khác ở thanh trên thì giữ kỳ đang xem.
+  const [duongCu, datDuongCu] = useState(duong);
+  if (duong !== duongCu) {
+    datDuongCu(duong);
+    if (ts.get('tu') || ts.get('den')) datKy(kyTuDuong(ts, 'thang_nay'));
+  }
   const du = !!(ky[0] && ky[1]);
   const [khung, dangTai] = useDangTai();
   return (
@@ -313,7 +317,13 @@ export default function BaoCao() {
           {ngayVn(ky[0])} đến {ngayVn(ky[1])}
         </p>
       )}
-      {!du ? <p className="mo">Chọn đủ ngày bắt đầu và ngày kết thúc.</p> : Man ? <Man ky={ky} /> : <p className="loi">Không có báo cáo này.</p>}
+      {!du ? (
+        <p className="mo">Chọn đủ ngày bắt đầu và ngày kết thúc.</p>
+      ) : Man ? (
+        <Man key={`${ten}?${duong}`} ky={ky} />
+      ) : (
+        <p className="loi">Không có báo cáo này.</p>
+      )}
     </main>
   );
 }

@@ -1,13 +1,14 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { type BacKM, HINH_THUC } from '../../../shared/khuyen-mai.ts';
 import { soLe, vnd } from '../api.ts';
 import { Bang, OTim, the, useCho, useCo } from '../ui.tsx';
+import { CauCoMa, CauCoTen } from './CauCoMa.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import { type ChuongTrinh, FormKm, SINH_NHAT, THU } from './FormKm.tsx';
-import { NoiHang, NoiNhomHang, NutHop } from './Noi.tsx';
+import { cachPhay, NoiDot, NoiHang, NoiNguoi, NoiNhomHang, NoiNhomKhach, NutHop } from './Noi.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
 const tinhTrang = (k: ChuongTrinh): [string, string] =>
@@ -48,6 +49,12 @@ const mucGiam = (k: ChuongTrinh) => {
   const ds = cacBac(k);
   return ds.map((b) => (ds.length > 1 ? `${tu(k, b)}: ${huong(k, b)}` : huong(k, b)));
 };
+/** Hàng được tặng, được giảm và đợt voucher được tặng thì bấm mở được. */
+const noiHuong = (k: ChuongTrinh) =>
+  new Map<string, ReactNode>([
+    ...k.mon.map((m): [string, ReactNode] => [m.ten, <NoiHang key={m.don_vi_id} ma={m.ma} ten={m.ten} />]),
+    ...k.dot.map((d): [string, ReactNode] => [d.ten, <NoiDot key={d.id} ma={d.ma} ten={d.ten} />]),
+  ]);
 const lich = (k: ChuongTrinh) =>
   [
     k.gio_tu && `${k.gio_tu} đến ${k.gio_den}`,
@@ -57,14 +64,18 @@ const lich = (k: ChuongTrinh) =>
   ]
     .filter(Boolean)
     .join('; ');
-const khach = (k: ChuongTrinh) =>
-  [
-    k.nhom_khach.length && `Nhóm ${k.nhom_khach.join(', ')}`,
-    SINH_NHAT[k.sinh_nhat],
-    k.so_lan_khach && `Mỗi khách ${k.so_lan_khach} lần`,
-  ]
-    .filter(Boolean)
-    .join('; ') || 'Mọi khách'; // biome-ignore format: gọn
+const khachKhac = (k: ChuongTrinh) => [SINH_NHAT[k.sinh_nhat], k.so_lan_khach && `Mỗi khách ${k.so_lan_khach} lần`].filter(Boolean).join('; ');
+const khach = (k: ChuongTrinh) => [k.nhom_khach.length && `Nhóm ${k.nhom_khach.join(', ')}`, khachKhac(k)].filter(Boolean).join('; ') || 'Mọi khách';
+function OKhach({ k }: { k: ChuongTrinh }) {
+  if (!k.nhom_khach.length) return khach(k);
+  const sau = khachKhac(k);
+  return (
+    <>
+      Nhóm {cachPhay(k.nhom_khach.map((t) => <NoiNhomKhach key={t} ten={t} />))}
+      {sau && `; ${sau}`}
+    </>
+  );
+}
 
 /** Số hóa đơn đã được hưởng. Bấm vào thì thấy từng hóa đơn. */
 function OHoaDon({ k }: { k: ChuongTrinh }) {
@@ -141,17 +152,22 @@ function Trang() {
           { ten: 'Mã', sap: 'ma', ve: (k) => k.ma },
           { ten: 'Hình thức', ve: (k) => HINH_THUC[k.hinh_thuc] },
           { ten: 'Áp dụng cho', ve: (k) => <OApDung k={k} />, csv: (k) => dieuKien(k).join('') },
-          { ten: 'Được hưởng', ve: (k) => mucGiam(k).map((m) => <div key={m}>{m}</div>), csv: (k) => mucGiam(k).join('; ') },
+          { ten: 'Được hưởng', ve: (k) => mucGiam(k).map((m) => <div key={m}><CauCoTen cau={m} noi={noiHuong(k)} /></div>), csv: (k) => mucGiam(k).join('; ') }, // biome-ignore format: gọn
           { ten: 'Thời gian', sap: 'tu_ngay', ve: (k) => `${ngay(k.tu_ngay)} đến ${ngay(k.den_ngay)}` },
           { ten: 'Chi nhánh', ve: (k) => k.chi_nhanh ?? 'Tất cả' },
           { ten: 'Tình trạng', ve: (k) => the(tinhTrang(k)), csv: (k) => tinhTrang(k)[0] },
           { ten: 'Hóa đơn đã hưởng', so: true, ve: (k) => <OHoaDon k={k} />, csv: (k) => k.so_hoa_don },
           { ten: 'Tiền đã giảm', so: true, ve: (k) => vnd(k.da_giam), csv: (k) => k.da_giam },
           { ten: 'Giờ, thứ, ngày chạy', an: true, ve: (k) => lich(k) || 'Mọi lúc' },
-          { ten: 'Khách được hưởng', an: true, ve: khach },
-          { ten: 'Người bán', an: true, ve: (k) => k.nguoi_ban.map((n) => n.ten).join(', ') || 'Mọi người bán' },
-          { ten: 'Người tạo', an: true, ve: (k) => k.nguoi_tao },
-          { ten: 'Ghi chú', an: true, ve: (k) => k.ghi_chu },
+          { ten: 'Khách được hưởng', an: true, ve: (k) => <OKhach k={k} />, csv: khach },
+          {
+            ten: 'Người bán',
+            an: true,
+            ve: (k) => (k.nguoi_ban.length ? cachPhay(k.nguoi_ban.map((n) => <NoiNguoi key={n.id} ten={n.ten} />)) : 'Mọi người bán'),
+            csv: (k) => k.nguoi_ban.map((n) => n.ten).join(', ') || 'Mọi người bán',
+          },
+          { ten: 'Người tạo', an: true, ve: (k) => <NoiNguoi ten={k.nguoi_tao} />, csv: (k) => k.nguoi_tao },
+          { ten: 'Ghi chú', an: true, ve: (k) => <CauCoMa cau={k.ghi_chu} />, csv: (k) => k.ghi_chu },
         ]}
       />
       {mo && <FormKm k={mo === 'moi' ? null : mo} dong={() => datMo(null)} xong={() => (datMo(null), datLan((n) => n + 1))} />}

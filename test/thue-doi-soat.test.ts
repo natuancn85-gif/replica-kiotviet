@@ -114,6 +114,12 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
     }
   });
+  // Khách lấy máy sửa khi mới trả một phần tiền: một phần nằm ở phiếu thu, phần còn lại ở sổ nợ.
+  beforeAll(async () => {
+    const { id } = await chu.post('/api/sua-chua', { doi_tac_id: b.n.khach, ten_hang: 'Máy khoan', tinh_trang: 'Không quay', phi: 500 });
+    await chu.post(`/api/sua-chua/${id}/trang-thai`, { trang_thai: 'xong' });
+    await chu.post(`/api/sua-chua/${id}/trang-thai`, { trang_thai: 'da_tra', khach_tra: 200 });
+  });
   // Một người vừa là khách vừa là nhà cung cấp, đã cấn trừ nợ hai bên.
   beforeAll(async () => {
     await chu.post(`/api/doi-tac/${b.n.khach}/cung-la`, { ncc_id: b.n.ncc });
@@ -143,6 +149,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     sl_da_tra: [`update chung_tu_dong d set so_da_tra = d.so_da_tra + 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`, `update chung_tu_dong d set so_da_tra = d.so_da_tra - 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`],
     tien_da_tra: [`update chung_tu_dong d set tien_da_tra = d.tien_da_tra + 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`, `update chung_tu_dong d set tien_da_tra = d.tien_da_tra - 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`],
     dong: [`update chung_tu set tong = tong + 1 where loai = 'HD'`, `update chung_tu set tong = tong - 1 where loai = 'HD'`],
+    tien_sua: [`update sua_chua set phi = phi + 1 where trang_thai = 'da_tra'`, `update sua_chua set phi = phi - 1 where trang_thai = 'da_tra'`],
   }; // biome-ignore format: gọn
   it('mọi mục đối soát đều có cách làm hỏng ở đây', async () => {
     expect((await doiSoat(m.db)).map((x) => x.ma).sort()).toEqual(Object.keys(HONG).sort());

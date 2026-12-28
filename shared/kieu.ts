@@ -351,6 +351,7 @@ export interface DongTienVe {
   noi_dung: string;
   duoi_tai_khoan: string;
   tai_khoan: string | null;
+  tai_khoan_id: string | null;
   nguoi_tao: string | null;
   bo_qua_ly_do: string;
   bo_qua_boi: string | null;
@@ -383,6 +384,7 @@ export interface GoiYTien extends PhieuChoTien {
 /** Phiếu thu chuyển khoản chưa thấy đủ tiền. */
 export interface CanhBaoTien extends PhieuChoTien {
   loai: string;
+  tai_khoan_id: string;
   /** Hồ sơ người chuyển, để mở ra gọi hỏi. Khách lẻ thì trống. */
   khach_ma: string | null;
   khach_loai: string | null;
@@ -394,7 +396,10 @@ export interface CanhBaoTien extends PhieuChoTien {
 }
 /** Một phiếu mở ra xem đủ. */
 export interface PhieuDayDu extends Phieu {
-  hoa_don_dt: { ky_hieu: string; so: string; ngay: string } | null;
+  /** Ba ô `huy_` là hóa đơn điều chỉnh lập sau khi phiếu này bị hủy. */
+  hoa_don_dt: { ky_hieu: string; so: string; ngay: string; huy_ky_hieu: string | null; huy_so: string | null; huy_ngay: string | null } | null;
+  /** Hóa đơn điện tử của phiếu này phải điều chỉnh hoặc thay thế mà chưa ghi số. */
+  phai_dieu_chinh: boolean;
   doi_tac_ma: string | null;
   doi_tac_sdt: string | null;
   doi_tac_dia_chi: string | null;
@@ -634,6 +639,8 @@ export interface DieuKienKhach {
   mua_trong_ngay?: number;
   vang_ngay?: number;
   moi_trong_ngay?: number;
+  /** Khách đã đồng ý nhận tin Zalo hay chưa: co, khong. */
+  zalo?: string;
 }
 /** Nhóm khách theo điều kiện. Mẫu có sẵn thì `mau` là true và không sửa được. */
 export interface NhomDieuKien {
@@ -830,7 +837,7 @@ export interface PhieuQuyDayDu extends PhieuQuyXem {
   chi_nhanh_dia_chi: string;
   chi_nhanh_sdt: string;
   /** Phiếu kia của lần chuyển quỹ. */
-  cap: { id: string; ma: string; tai_khoan: string } | null;
+  cap: { id: string; ma: string; tai_khoan_id: string; tai_khoan: string } | null;
   /** Phiếu này sinh ra từ việc gì. */
   noi: NoiCuaQuy;
   /** Người đang xem có quyền hủy phiếu này. Phiếu còn hủy được hay không thì xem các ô khác. */
@@ -873,6 +880,8 @@ export interface PhieuDichVu {
   hach_toan: boolean;
   doi_tuong: string;
   doi_tac_id: string | null;
+  /** Người trong danh bạ nộp nhận, khi không trả cho nhà cung cấp. */
+  nguoi_nop_id: string | null;
   ma_nguoi: string | null;
   nguoi: string;
   sdt_nguoi: string | null;
@@ -917,6 +926,8 @@ export interface SoTaiChinh {
   phi_giao: number;
   chi_phi: number;
   mua_dich_vu: number;
+  /** Tiền sửa chữa đã thu và phần ghi nợ, khi khách lấy máy. */
+  tien_sua: number;
   thu_khac: number;
   chiet_khau_duoc_huong: number;
   loi_nhuan: number;
@@ -936,8 +947,10 @@ export interface PhieuBaoCao {
   huy_luc: string | null;
   dau: number;
   doi_tac: string | null;
+  doi_tac_ma: string | null;
   nguoi_ban: string | null;
   nguoi_tao: string;
+  bang_gia_id: string | null;
   bang_gia: string | null;
   kenh: string;
   goc_id: string | null;
@@ -961,15 +974,73 @@ export interface PhieuQuyBaoCao {
   chieu: string;
   so_tien: number;
   loai: string;
+  loai_thu_chi_id: string | null;
   loai_thu_chi: string | null;
   phuong_thuc: string;
+  tai_khoan_id: string;
   tai_khoan: string;
   nguoi: string;
+  nguoi_nop_id: string | null;
+  nhom_nguoi: string;
+  ma_nguoi: string | null;
   dien_giai: string;
   nguoi_tao: string;
   nguoi_lam: string;
   da_huy: boolean;
   la_huy: boolean;
+}
+/** Phiếu đứng sau một con số của báo cáo. `so_tien`: tiền của phiếu nhập, phiếu dịch vụ, hay giá trị hàng ra khỏi kho; trống khi không được xem giá vốn. */
+export interface PhieuNguon {
+  id: string;
+  ma: string;
+  loai: string;
+  thoi_gian: string;
+  trang_thai: string;
+  dau: number;
+  doi_tac_loai: string | null;
+  doi_tac_ma: string | null;
+  doi_tac: string | null;
+  /** Người nhận ghi trong danh bạ, ở phiếu mua dịch vụ. */
+  nguoi_nop_id: string | null;
+  nguoi_tao: string;
+  ghi_chu: string;
+  so_luong: string | null;
+  so_tien?: number;
+}
+/** Dòng sổ nợ của mọi người trong kỳ. */
+export interface DongNoKy {
+  id: number;
+  thoi_gian: string;
+  loai: string;
+  doi_tuong: string;
+  doi_tac_ma: string;
+  doi_tac: string;
+  ma: string;
+  mo_phieu_id: string | null;
+  phieu_id: string | null;
+  sua_chua_id: string | null;
+  da_huy: boolean | null;
+  so_tien: number;
+  /** Người đó còn nợ bao nhiêu sau dòng này. */
+  du_cuoi: number;
+  ghi_chu: string;
+}
+/** Dòng thẻ kho của kỳ, ở mọi hàng hoặc ở một hàng. */
+export interface DongKhoKy {
+  id: number;
+  thoi_gian: string;
+  loai: string;
+  chung_tu_id: string | null;
+  ma_chung_tu: string;
+  doi_tac_loai: string | null;
+  doi_tac_ma: string | null;
+  doi_tac: string | null;
+  ma: string;
+  ten: string;
+  so_luong: string;
+  /** Giá trị theo giá vốn, chỉ gửi cho người được xem giá vốn. */
+  gt_kho?: string;
+  ton_cuoi: string;
 }
 /** Hàng ra khỏi quầy trong ngày. Hai số xuất trống khi đang lọc theo thứ mà phiếu xuất không có. */
 export interface HangTrongNgay {
@@ -1022,6 +1093,7 @@ export interface DongGiaTriKho {
   id: string;
   ma: string;
   ten: string;
+  nhom_id: string | null;
   nhom: string | null;
   don_vi: string;
   so_luong: string;
@@ -1069,6 +1141,7 @@ export interface DongDonDat {
   trang_thai: string;
   hen_ngay: string | null;
   doi_tac: string;
+  doi_tac_ma: string;
   nguoi_ban: string | null;
   dat: string;
   da_giao: string;
@@ -1171,5 +1244,6 @@ export interface KyLuong {
   ten: string;
   tu: string;
   den: string;
-  lich_su: { thoi_gian: string; viec: 'chot' | 'bo_chot'; ten: string; nguoi: string; thuc_nhan: string }[];
+  /** `ten` như trong câu lịch sử. `ma`: mã nhân viên, câu ghi từ bản 1.7.0 mới có. */
+  lich_su: { thoi_gian: string; viec: 'chot' | 'bo_chot'; ten: string; ma: string | null; nguoi: string; thuc_nhan: string }[];
 }

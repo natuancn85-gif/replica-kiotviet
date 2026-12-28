@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Hang } from '../../../shared/kieu.ts';
 import type { DonChoCuaHang, DungCuaHang, NoiDung } from '../../../shared/kieu-noi.ts';
-import { gio, soLe, TRANG_THAI, useTai } from '../api.ts';
+import { gio, lay, soLe, TRANG_THAI, useTai } from '../api.ts';
 import { Cuon, the, useCo, useToi } from '../ui.tsx';
 import { LOAI, NoiPhieu } from './ChiTietPhieu.tsx';
 import { DsMuaBan } from './DsNoi.tsx';
@@ -104,6 +104,20 @@ function DonChoHang({ r }: { r: Hang }) {
       {khuat}
     </div>
   );
+}
+
+/** Vừa ngừng bán một món: combo, khuyến mại, đợt voucher đang chạy không tự bỏ món đó ra, nên nói rõ nó còn nằm ở đâu. */
+export async function cauNgungBan(hang: string): Promise<string> {
+  const d = await lay<DungCuaHang>(`/api/hang-hoa/${hang}/dung-o`).catch(() => null);
+  const cua = (ten: string, ds: NoiDung[] = []) => ds.filter((n) => n.con_chay && n.cach !== 'nhom').map((n) => `${ten} ${n.ma}`);
+  const o = [
+    ...(d?.thanh_phan ?? []).filter((t) => t.hoat_dong).map((t) => `${t.loai === 'combo' ? 'combo' : 'hàng sản xuất'} ${t.ma}`),
+    ...cua('khuyến mại', d?.khuyen_mai),
+    ...cua('đợt voucher', d?.dot_voucher),
+  ];
+  if (!o.length) return 'Đã ngừng bán';
+  const con = o.length - 3;
+  return `Đã ngừng bán. Món này còn nằm trong ${o.slice(0, 3).join(', ')}${con > 0 ? ` và ${con} nơi khác` : ''}. Bấm vào mã để mở`;
 }
 
 const CACH: Record<NoiDung['cach'], string> = { hang: 'ghi đúng hàng này', nhom: 'theo nhóm hàng', qua: 'là món được tặng, được giảm' };

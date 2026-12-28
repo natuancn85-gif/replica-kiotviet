@@ -10,6 +10,21 @@ const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 export const DON_TRE = `c.trang_thai in ('cho','mot_phan') and c.hen_ngay < ${NAY}`;
 /** Phiếu sửa `s` đã quá ngày hẹn trả khách. */
 export const SUA_TRE = `s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dang_sua','xong')`;
+/**
+ * Hóa đơn điện tử đã phát hành mà sau đó khách trả hàng hoặc hóa đơn bị hủy: phải lập hóa đơn điều chỉnh hoặc thay thế.
+ * `t` là phiếu trả hoặc hóa đơn đã hủy, `h` hóa đơn gốc, `e` số của hóa đơn gốc, `m` số của phiếu trả.
+ * Phiếu trả đã lập hóa đơn điều chỉnh rồi lại bị hủy cũng vậy: hóa đơn điều chỉnh đó đang trừ thuế của một lần trả không còn nữa.
+ * `y` là hóa đơn thay cho hóa đơn đã hủy: sửa nhiều lần thì lấy hóa đơn gần nhất đã có số, chưa cái nào có số thì lấy hóa đơn sau cùng.
+ */
+export const TU_DIEU_CHINH = `from chung_tu t join chung_tu h on h.id = case when t.loai = 'TH' then t.goc_id else t.id end join hoa_don_dien_tu e on e.chung_tu_id = h.id
+  left join hoa_don_dien_tu m on m.chung_tu_id = t.id and t.loai = 'TH'
+  left join lateral (with recursive z as (select n.id, n.ma, n.trang_thai, 1 as cap from chung_tu n where n.thay_cho_id = t.id
+      union all select n.id, n.ma, n.trang_thai, z.cap + 1 from chung_tu n join z on n.thay_cho_id = z.id)
+    select z.id, z.ma, z.trang_thai, k.ky_hieu, k.so, k.ngay from z left join hoa_don_dien_tu k on k.chung_tu_id = z.id
+     order by k.so is null, case when k.so is null then -z.cap else z.cap end limit 1) y on t.loai = 'HD'`;
+export const PHAI_DIEU_CHINH = `((t.loai = 'TH' and (t.trang_thai = 'hoan_thanh' or m.so is not null)) or (t.loai = 'HD' and t.trang_thai = 'huy'))`;
+/** Dòng phải điều chỉnh mà chưa có số hóa đơn điều chỉnh hoặc thay thế. */
+export const CHUA_DIEU_CHINH = `case when t.loai = 'HD' then coalesce(e.huy_so, y.so) when t.trang_thai = 'huy' then m.huy_so else m.so end is null`;
 /** Số đã trả của một dòng bảng lương `b`. */
 export const LUONG_DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
 
@@ -32,6 +47,11 @@ export async function canhBaoViec(x: NguCanh, tl: ThietLap): Promise<CanhBaoViec
     // Có nơi không bắt buộc mở ca mà thu ngân vẫn tự mở, nên không hỏi ô Dùng ca làm việc.
     ['ca_lech', true, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_GAN_DAY} and ${CA_CHUA_GHI}`],
     ['ca_mo_lau', true, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_MO_LAU}`],
+    [
+      'thue_dieu_chinh',
+      tl.dung_thue && co(x, 'bao_cao.xem'),
+      `count(*)::int ${TU_DIEU_CHINH} where t.chi_nhanh_id = $1 and ${PHAI_DIEU_CHINH} and ${CHUA_DIEU_CHINH}`,
+    ],
     ['luong_chua_tra', tl.dung_nhan_vien && co(x, 'luong.xem'), `count(*)::int ${luong}`],
     // Mở đúng tháng lâu nhất còn chưa trả.
     ['luong_thang', tl.dung_nhan_vien && co(x, 'luong.xem'), `min(b.thang)::text ${luong}`],

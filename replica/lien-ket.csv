@@ -11,11 +11,11 @@ bang_luong.nhan_vien_id,nhan_vien,giữ lại,"Luong.tsx:<NoiDoiTac loai=""nhan_
 ca_lam.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 ca_lam.nguoi_dung_id,nguoi_dung,giữ lại,KetCa.tsx:ten: 'Người giữ ca',NhanVienNoi.tsx:<DsCa,
 ca_truc.chi_nhanh_id,chi_nhanh,xóa theo,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
-canh_bao_da_xem.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:r.xem_boi,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+canh_bao_da_xem.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:<NoiNguoi ten={r.xem_boi},NhanVienNoi.tsx:<DsViec,
 canh_bao_da_xem.phieu_id,phieu_quy,giữ lại,TienChuyenKhoan.tsx:<NoiQuy id={r.id},"TienChuyenKhoan.tsx:Đã xem, thôi cảnh báo",
 cau_hinh_tien_ve.khong_theo_doi,tai_khoan_quy,server/routes/so-quy.ts:khong_theo_doi,TienChuyenKhoan.tsx:khong_theo_doi,,Xóa tài khoản thì gỡ luôn khỏi danh sách này
 cau_hinh_tien_ve.nguoi_gui,,,,,Tên người gửi tin nhắn của ngân hàng
-cham_cong.ca_id,ca_truc,giữ lại,NhanVien.tsx:x.ca_id,,"Xem một ca có ai làm ở lịch làm, mỗi ô ghi tên ca"
+cham_cong.ca_id,ca_truc,giữ lại,NhanVien.tsx:x.ca_id,NhanVien.tsx:/nhan-vien/lich?ca=,
 cham_cong.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 cham_cong.nhan_vien_id,nhan_vien,giữ lại,"NhanVien.tsx:<NoiDoiTac loai=""nhan_vien""",NhanVienNoi.tsx:/nhan-vien/cham-cong?q=,
 chung_tu.bang_gia_id,bang_gia,bỏ trống,ChiTietPhieu.tsx:<NoiBangGia,BangGia.tsx:bang_gia: b.id,
@@ -26,7 +26,7 @@ chung_tu.doi_cung_id,chung_tu,bỏ trống,ChiTietPhieu.tsx:p.doi_cung,ChiTietPh
 chung_tu.doi_tac_id,doi_tac,giữ lại,ChiTietPhieu.tsx:<NoiDoiTac loai={nhap ? 'ncc' : 'khach'},DoiTacNoi.tsx:<DsPhieu,
 chung_tu.giao_dat,"doi_tac, nhan_vien",server/dang-dung.ts:DON_HEN_GIAO,ChiTietPhieu.tsx:henGiao,,Đơn đặt có hẹn giao; giao rồi thì thành đơn giao hàng và hiện ở trang bên giao
 chung_tu.goc_id,chung_tu,giữ lại,ChiTietPhieu.tsx:p.goc_id,ChiTietPhieu.tsx:p.tra.map,
-chung_tu.huy_boi_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.huy_boi,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+chung_tu.huy_boi_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.huy_boi,NhanVienNoi.tsx:<DsViec,
 chung_tu.kenh,thiet_lap,,ChiTietPhieu.tsx:p.kenh,Phieu.tsx:kenhBan,
 chung_tu.khoa_lap,,,,,Khóa chống ghi trùng khi mạng rớt
 chung_tu.khoan_phu,,,,,"Tên và số tiền từng khoản thu, chi thêm, chép lại lúc lập phiếu"
@@ -34,9 +34,9 @@ chung_tu.lap_tam_boi_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nguoi_lap,Phie
 chung_tu.loai_thu_chi_id,loai_thu_chi,giữ lại,ChiTietDichVu.tsx:d.loai_chi,MuaDichVu.tsx:Loại chi,
 chung_tu.nguoi_ban_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nguoi_ban,NhanVienNoi.tsx:nguoi_ban: tk,
 chung_tu.nguoi_lam_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nguoi_lam,Phieu.tsx:nguoi('nguoi_lam',
-chung_tu.nguoi_nop_id,nguoi_nop_nhan,giữ lại,ChiTietDichVu.tsx:<NoiDoiTac,NguoiNop.tsx:nguoi_nop: r.id,
+chung_tu.nguoi_nop_id,nguoi_nop_nhan,giữ lại,ChiTietDichVu.tsx:<NoiNguoiQuy,NguoiNop.tsx:nguoi_nop: r.id,
 chung_tu.nguoi_tao_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nguoi_tao,Phieu.tsx:nguoi_lap,
-chung_tu.nhan_boi_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nhan_boi,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+chung_tu.nhan_boi_id,nguoi_dung,giữ lại,ChiTietPhieu.tsx:p.nhan_boi,NhanVienNoi.tsx:<DsViec,
 chung_tu.sua_chua_id,sua_chua,giữ lại,ChiTietPhieu.tsx:<NoiSua,"ChiTietSua.tsx:loai=""XN""",
 chung_tu.thay_cho_id,chung_tu,giữ lại,ChiTietPhieu.tsx:n.thay_cho,ChiTietPhieu.tsx:n.thay_boi,
 chung_tu.tra_tam,,,,,"Cách trả tiền của phiếu tạm, tài khoản được kiểm lại lúc hoàn thành"
@@ -70,7 +70,7 @@ doi_tac.xuat_hd,,,,,Thông tin xuất hóa đơn của khách
 don_vi_tinh.hang_hoa_id,hang_hoa,xóa theo,InTem.tsx:/api/hang-hoa,HangHoa.tsx:h.don_vi_phu,
 dot_voucher.chi_nhanh_ids,chi_nhanh,server/dang-dung.ts:xoaChiNhanh,DotVoucher.tsx:d.chi_nhanh_ids,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 dot_voucher.hang_ids,hang_hoa,server/dang-dung.ts:soatXoaHang,DotVoucher.tsx:<NoiHang,HangNoi.tsx:d.dot_voucher,
-dot_voucher.nguoi_tao_id,nguoi_dung,bỏ trống,DotVoucher.tsx:d.nguoi_tao,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+dot_voucher.nguoi_tao_id,nguoi_dung,bỏ trống,DotVoucher.tsx:<NoiNguoi ten={d.nguoi_tao},NhanVienNoi.tsx:<DsViec,
 dot_voucher.nhom_ids,nhom_hang,server/dang-dung.ts:soatXoaHang,DotVoucher.tsx:<NoiNhomHang,HangNoi.tsx:d.dot_voucher,
 dot_voucher.nhom_khach,nhom_khach,server/dang-dung.ts:soatXoaNhomKhach,DotVoucher.tsx:<NoiNhomKhach,NhomKhach.tsx:n.uu_dai,
 gia_cu.bang_gia_id,bang_gia,xóa theo,,,"Giá trước lần đổi, chỉ để hóa đơn lập lúc mất mạng còn được nhận theo giá cũ"
@@ -85,28 +85,28 @@ hang_hoa.chi_nhanh_ids,chi_nhanh,server/dang-dung.ts:xoaChiNhanh,HangHoa.tsx:h.c
 hang_hoa.cung_loai,hang_hoa,bỏ trống,HangHoa.tsx:h.hang_cung_loai,HangHoa.tsx:h.hang_cung_loai,
 hang_hoa.nguoi_tao_id,nguoi_dung,giữ lại,HangHoa.tsx:h.nguoi_tao,HangHoa.tsx:loc.nguoi_tao,
 hang_hoa.nhom_id,nhom_hang,giữ lại,HangHoa.tsx:<NoiNhomHang,NhomHang.tsx:/hang-hoa?,
-hang_hoa.thuoc_tinh,,,,,"Tên và giá trị thuộc tính, lọc được ở trang Hàng hóa"
-hang_hoa.thuong_hieu,nhan_hang,,HangHoa.tsx:noiLoc('thuong_hieu',NhomHang.tsx:theoTen('thuong_hieu',
-hang_hoa.vi_tri,nhan_hang,,HangHoa.tsx:noiLoc('vi_tri',NhomHang.tsx:theoTen('vi_tri',
+hang_hoa.thuoc_tinh,,,HangHoa.tsx:noiLoc({ thuoc_tinh:,,Tên và giá trị thuộc tính. Bấm vào thì ra các hàng cùng giá trị đó
+hang_hoa.thuong_hieu,nhan_hang,,HangHoa.tsx:noiLoc({ thuong_hieu:,NhomHang.tsx:theoTen('thuong_hieu',
+hang_hoa.vi_tri,nhan_hang,,HangHoa.tsx:noiLoc({ vi_tri:,NhomHang.tsx:theoTen('vi_tri',
 hoa_don_dien_tu.chung_tu_id,chung_tu,giữ lại,Thue.tsx:<NoiPhieu id={r.id},ChiTietPhieu.tsx:Hóa đơn điện tử,
-hoa_don_dien_tu.nguoi_tao_id,nguoi_dung,giữ lại,,,Người nhập số hóa đơn điện tử có trong lịch sử thao tác của phiếu
+hoa_don_dien_tu.nguoi_tao_id,nguoi_dung,giữ lại,,NhanVienNoi.tsx:<DsViec,Người nhập số hóa đơn điện tử có trong lịch sử thao tác của phiếu
 khach_da_xem.doi_tac_id,doi_tac,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
 khach_da_xem.nguoi_dung_id,nguoi_dung,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
-khop_tien.go_boi_id,nguoi_dung,giữ lại,,,"Lần khớp đã gỡ thì không còn hiện. Ai gỡ, vì sao có trong lịch sử thao tác"
-khop_tien.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:k.nguoi,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+khop_tien.go_boi_id,nguoi_dung,giữ lại,,NhanVienNoi.tsx:<DsViec,"Lần khớp đã gỡ thì không còn hiện. Ai gỡ, vì sao có trong lịch sử thao tác"
+khop_tien.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:<NoiNguoi ten={k.nguoi},NhanVienNoi.tsx:<DsViec,
 khop_tien.phieu_id,phieu_quy,giữ lại,TienChuyenKhoan.tsx:<NoiQuy id={k.phieu_id},ChiTietQuy.tsx:p.noi.tien_ve,
 khop_tien.tien_ve_id,tien_ve,giữ lại,ChiTietQuy.tsx:/tien-chuyen-khoan/tien-ve?q=,TienChuyenKhoan.tsx:r.khop.map,
 khuyen_mai.bac,"don_vi_tinh, dot_voucher",server/dang-dung.ts:soatBoDonVi,KhuyenMai.tsx:k.bac.length,"HangNoi.tsx:là món được tặng, được giảm",
 khuyen_mai.chi_nhanh_id,chi_nhanh,xóa theo,KhuyenMai.tsx:k.chi_nhanh,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 khuyen_mai.hang_hoa_id,hang_hoa,xóa theo,KhuyenMai.tsx:<NoiHang,HangNoi.tsx:d.khuyen_mai,
-khuyen_mai.nguoi_ban_ids,nguoi_dung,server/dang-dung.ts:soatXoaNguoiDung,KhuyenMai.tsx:k.nguoi_ban.map,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
-khuyen_mai.nguoi_tao_id,nguoi_dung,bỏ trống,KhuyenMai.tsx:k.nguoi_tao,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+khuyen_mai.nguoi_ban_ids,nguoi_dung,server/dang-dung.ts:soatXoaNguoiDung,KhuyenMai.tsx:k.nguoi_ban.map,,Khuyến mại dành riêng cho người bán nào thì ghi tên người đó ở danh sách khuyến mại
+khuyen_mai.nguoi_tao_id,nguoi_dung,bỏ trống,KhuyenMai.tsx:<NoiNguoi ten={k.nguoi_tao},NhanVienNoi.tsx:<DsViec,
 khuyen_mai.nhom_id,nhom_hang,xóa theo,KhuyenMai.tsx:<NoiNhomHang,HangNoi.tsx:theo nhóm hàng,
 khuyen_mai.nhom_khach,nhom_khach,server/dang-dung.ts:soatXoaNhomKhach,KhuyenMai.tsx:k.nhom_khach.join,NhomKhach.tsx:n.uu_dai,
 lenh_da_ghi.ket_qua,,,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
 lenh_da_ghi.khoa,,,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
 lenh_da_ghi.nguoi_dung_id,nguoi_dung,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
-lich_lam.ca_id,ca_truc,giữ lại,NhanVien.tsx:x.ca_id,,"Xem một ca có ai làm ở lịch làm, mỗi ô ghi tên ca"
+lich_lam.ca_id,ca_truc,giữ lại,NhanVien.tsx:x.ca_id,NhanVien.tsx:/nhan-vien/lich?ca=,
 lich_lam.chi_nhanh_id,chi_nhanh,xóa theo,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 lich_lam.nhan_vien_id,nhan_vien,xóa theo,"NhanVien.tsx:<NoiDoiTac loai=""nhan_vien""",NhanVienNoi.tsx:/nhan-vien/lich?q=,
 lo_hang.hang_hoa_id,hang_hoa,xóa theo,TrangLo.tsx:<NoiHang,HangHoa.tsx:<DsLo,
@@ -131,41 +131,42 @@ nhan_vien.thuong_muc,,,,,Các bậc thưởng theo doanh thu
 nhan_vien_chi_nhanh.chi_nhanh_id,chi_nhanh,xóa theo,HoSoNhanVien.tsx:n.chi_nhanh,HoSoNhanVien.tsx:loc.noi_lam,
 nhan_vien_chi_nhanh.nhan_vien_id,nhan_vien,xóa theo,HoSoNhanVien.tsx:n.chi_nhanh,HoSoNhanVien.tsx:n.chi_nhanh,
 nhat_ky.chi_nhanh_id,chi_nhanh,giữ lại,ThietLap.tsx:r.chi_nhanh,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
-nhat_ky.chung_tu_id,chung_tu,giữ lại,ThietLap.tsx:Xem phiếu,ChiTietPhieu.tsx:/api/nhat-ky,
-nhat_ky.nguoi_dung_id,nguoi_dung,giữ lại,ThietLap.tsx:r.nguoi,ThietLap.tsx:datNguoi,
+nhat_ky.chung_tu_id,chung_tu,giữ lại,DsViec.tsx:<NoiPhieuMa,ChiTietPhieu.tsx:<DsViec,
+nhat_ky.nguoi_dung_id,nguoi_dung,giữ lại,DsViec.tsx:<NoiNguoi ten={r.nguoi},NhanVienNoi.tsx:<DsViec,
 nhom_dieu_kien.dieu_kien,"nhom_khach, nguoi_dung",server/dang-dung.ts:nhom_dieu_kien,NhomDieuKien.tsx:/doi-tac/khach?,,Nhóm tự lọc theo điều kiện; thứ đang nằm trong điều kiện thì không xóa được
 nhom_hang.cha_id,nhom_hang,giữ lại,NhomHang.tsx:n.cap,NhomHang.tsx:n.cap,
 nhom_khach.bang_gia_id,bang_gia,bỏ trống,NhomKhach.tsx:<NoiBangGia,BangGia.tsx:Tự áp cho nhóm khách,
-phien.nguoi_dung_id,nguoi_dung,xóa theo,TaiKhoan.tsx:p.nguoi,,"Mỗi người xem các lần đăng nhập của mình ở mục Tài khoản của tôi, chủ cửa hàng xem của mọi người"
+phien.nguoi_dung_id,nguoi_dung,xóa theo,TaiKhoan.tsx:<NoiTaiKhoan ten={p.nguoi},NguoiDung.tsx:/thiet-lap/an-ninh?q=,
 phien.thiet_bi_id,thiet_bi,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
 phien_ma_cu.phien_id,phien,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
 phieu_quy.bang_luong_id,bang_luong,bỏ trống,ChiTietQuy.tsx:/nhan-vien/luong?thang=,NhanVienNoi.tsx:<CacPhieuChi,
-phieu_quy.ca_cua_id,nguoi_dung,giữ lại,,KetCa.tsx:loc={{ ca: r.id }},"Phiếu hủy tính vào ca của người đã thu, mở ca đó là thấy"
-phieu_quy.ca_lech_id,ca_lam,giữ lại,ChiTietQuy.tsx:/ket-ca?ngay=,KetCa.tsx:r.phieu_lech.id,
+phieu_quy.ca_cua_id,nguoi_dung,giữ lại,ChiTietQuy.tsx:duongCa(trong),KetCa.tsx:loc={{ ca: r.id }},"Phiếu hủy tính vào ca của người đã thu, mở ca đó là thấy"
+phieu_quy.ca_lech_id,ca_lam,giữ lại,ChiTietQuy.tsx:duongCa(ca),KetCa.tsx:r.phieu_lech.id,
 phieu_quy.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 phieu_quy.chung_tu_id,chung_tu,giữ lại,ChiTietQuy.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiQuy,
 phieu_quy.chuyen_tu_id,phieu_quy,giữ lại,ChiTietQuy.tsx:p.cap.id,ChiTietQuy.tsx:p.cap.id,
 phieu_quy.dao_cua_id,phieu_quy,giữ lại,ChiTietQuy.tsx:cua.id,ChiTietQuy.tsx:boi.id,
-phieu_quy.doi_tac_id,doi_tac,giữ lại,ChiTietQuy.tsx:<NoiDoiTac,DoiTacNoi.tsx:<DsQuy,
+phieu_quy.doi_tac_id,doi_tac,giữ lại,ChiTietQuy.tsx:<NoiNguoiQuy,DoiTacNoi.tsx:<DsQuy,
 phieu_quy.khoa_lap,,,,,Khóa chống ghi trùng khi mạng rớt
-phieu_quy.loai_thu_chi_id,loai_thu_chi,giữ lại,ChiTietQuy.tsx:tenLoai,LoaiThuChi.tsx:/so-quy?loai=tu:,
+phieu_quy.loai_thu_chi_id,loai_thu_chi,giữ lại,ChiTietQuy.tsx:<NoiLoaiQuy loai={`tu:,LoaiThuChi.tsx:<NoiLoaiQuy loai={`tu:,
 phieu_quy.nguoi_lam_id,nguoi_dung,giữ lại,ChiTietQuy.tsx:p.nguoi_lam,SoQuy.tsx:b.nhan_vien,
-phieu_quy.nguoi_nop_id,nguoi_nop_nhan,giữ lại,ChiTietQuy.tsx:<NoiDoiTac,NguoiNop.tsx:nguoi_nop: r.id,
+phieu_quy.nguoi_nop_id,nguoi_nop_nhan,giữ lại,ChiTietQuy.tsx:<NoiNguoiQuy,NguoiNop.tsx:nguoi_nop: r.id,
 phieu_quy.nguoi_tao_id,nguoi_dung,giữ lại,ChiTietQuy.tsx:p.nguoi_tao,SoQuy.tsx:b.nguoi_tao,
-phieu_quy.nhan_vien_id,nhan_vien,giữ lại,ChiTietQuy.tsx:<NoiDoiTac,NhanVienNoi.tsx:ho_so_nv: n.id,
-phieu_quy.tai_khoan_id,tai_khoan_quy,giữ lại,ChiTietQuy.tsx:p.tai_khoan,ThietLap.tsx:/so-quy?tai_khoan=,
+phieu_quy.nhan_vien_id,nhan_vien,giữ lại,ChiTietQuy.tsx:<NoiNguoiQuy,NhanVienNoi.tsx:ho_so_nv: n.id,
+phieu_quy.tai_khoan_id,tai_khoan_quy,giữ lại,ChiTietQuy.tsx:<NoiTkQuy,ThietLap.tsx:/so-quy?tai_khoan=,
 so_diem.chung_tu_id,chung_tu,giữ lại,DoiTac.tsx:<NoiPhieu id={d.chung_tu_id},ChiTietPhieu.tsx:n.diem_cong,
 so_diem.doi_tac_id,doi_tac,giữ lại,ChiTietPhieu.tsx:n.diem_cong,DoiTac.tsx:/so-diem,
-so_no.chung_tu_id,chung_tu,giữ lại,DoiTac.tsx:d.mo_phieu_id,ChiTietPhieu.tsx:p.doi_tac_no,
+so_no.chung_tu_id,chung_tu,giữ lại,DsNoi.tsx:<NoiPhieu id={d.mo_phieu_id},ChiTietPhieu.tsx:p.doi_tac_no,
 so_no.doi_tac_id,doi_tac,giữ lại,ChiTietPhieu.tsx:p.doi_tac_no,DoiTac.tsx:/so-no,
-so_no.ma,"chung_tu, phieu_quy",,DoiTac.tsx:d.mo_phieu_id,,Mã chép lại để đọc và in. Đường nối thật là chung_tu_id và phieu_id
-so_no.phieu_id,phieu_quy,giữ lại,DoiTac.tsx:<NoiQuy id={d.phieu_id},ChiTietQuy.tsx:<NoiDoiTac,
-su_kien.nguoi_dung_id,nguoi_dung,bỏ trống,AnNinh.tsx:<NoiTaiKhoan,,"Báo động là phần của chủ cửa hàng, xem cả ở mục An ninh"
+so_no.ma,"chung_tu, phieu_quy",,DsNoi.tsx:d.mo_phieu_id,,"Mã chép lại để đọc và in. Đường nối thật là chung_tu_id, phieu_id và sua_chua_id"
+so_no.phieu_id,phieu_quy,giữ lại,DsNoi.tsx:<NoiQuy id={d.phieu_id},ChiTietQuy.tsx:<NoiNguoiQuy,
+so_no.sua_chua_id,sua_chua,giữ lại,DsNoi.tsx:<NoiSua id={d.sua_chua_id},ChiTietSua.tsx:<NutNo id={r.doi_tac_id},
+su_kien.nguoi_dung_id,nguoi_dung,bỏ trống,AnNinh.tsx:<NoiTaiKhoan,NguoiDung.tsx:/thiet-lap/an-ninh?q=,
 sua_chua.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 sua_chua.doi_tac_id,doi_tac,giữ lại,ChiTietSua.tsx:<NoiDoiTac,DsNoi.tsx:loc={{ khach }},
 sua_chua.dong_id,chung_tu_dong,bỏ trống,ChiTietSua.tsx:r.hoa_don_id,DsNoi.tsx:loc={{ dong: r.id }},
 sua_chua.ky_thuat_id,nguoi_dung,bỏ trống,ChiTietSua.tsx:r.ky_thuat,NhanVienNoi.tsx:ky_thuat: tk,
-sua_chua.nguoi_tao_id,nguoi_dung,giữ lại,ChiTietSua.tsx:r.nguoi_tao,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
+sua_chua.nguoi_tao_id,nguoi_dung,giữ lại,ChiTietSua.tsx:<NoiNguoi ten={r.nguoi_tao},NhanVienNoi.tsx:<DsViec,
 sua_chua.phieu_id,phieu_quy,giữ lại,ChiTietSua.tsx:<NoiQuy,ChiTietQuy.tsx:<NoiSua,
 sua_chua.serial,lo_hang,,ChiTietSua.tsx:soMay(r),ChiTietLo.tsx:<DsSua loc={{ lo: id }},
 tai_khoan_quy.chi_nhanh_ids,chi_nhanh,server/dang-dung.ts:xoaChiNhanh,ThietLap.tsx:chi_nhanh_ids,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
@@ -179,14 +180,14 @@ the_lo.chi_nhanh_id,chi_nhanh,giữ lại,ChiTietLo.tsx:r.chi_nhanh,,"Trang nào
 the_lo.chung_tu_id,chung_tu,giữ lại,ChiTietLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
 the_lo.dong_id,chung_tu_dong,giữ lại,ChiTietLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
 the_lo.lo_id,lo_hang,xóa theo,ChiTietPhieu.tsx:<NoiLo,ChiTietLo.tsx:/lich-su,
-thiet_bi_nguoi.nguoi_dung_id,nguoi_dung,xóa theo,May.tsx:m.ten,May.tsx:m.ten,
+thiet_bi_nguoi.nguoi_dung_id,nguoi_dung,xóa theo,May.tsx:<NoiTaiKhoan ten={m.ten},NguoiDung.tsx:/thiet-lap/an-ninh?q=,
 thiet_bi_nguoi.thiet_bi_id,thiet_bi,xóa theo,May.tsx:m.may,May.tsx:m.may,
 thiet_lap.gia_tri,,,,,Giá trị của từng thiết lập
-tien_ve.bo_qua_boi_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:r.bo_qua_boi,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
-tien_ve.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:r.nguoi_tao,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
-tien_ve.tai_khoan_id,tai_khoan_quy,giữ lại,TienChuyenKhoan.tsx:r.tai_khoan,ThietLap.tsx:/so-quy?tai_khoan=,
-tin_zalo.chung_tu_id,chung_tu,xóa theo,Zalo.tsx:<NoiPhieu,,"Tin nhắn cho khách là phần của chủ cửa hàng, xem cả ở trang Zalo"
-tin_zalo.doi_tac_id,doi_tac,xóa theo,Zalo.tsx:<NoiDoiTac,,"Tin nhắn cho khách là phần của chủ cửa hàng, xem cả ở trang Zalo"
+tien_ve.bo_qua_boi_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:<NoiNguoi ten={r.bo_qua_boi},NhanVienNoi.tsx:<DsViec,
+tien_ve.nguoi_tao_id,nguoi_dung,giữ lại,TienChuyenKhoan.tsx:<NoiNguoi ten={r.nguoi_tao},NhanVienNoi.tsx:<DsViec,
+tien_ve.tai_khoan_id,tai_khoan_quy,giữ lại,TienChuyenKhoan.tsx:<NoiTkQuy,ThietLap.tsx:/so-quy?tai_khoan=,
+tin_zalo.chung_tu_id,chung_tu,xóa theo,Zalo.tsx:<NoiPhieu,ChiTietPhieu.tsx:n.tin_zalo,
+tin_zalo.doi_tac_id,doi_tac,xóa theo,Zalo.tsx:<NoiDoiTac,Zalo.tsx:data.so_tin,
 ton_kho.chi_nhanh_id,chi_nhanh,giữ lại,HangHoa.tsx:theo_chi_nhanh,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 ton_kho.hang_hoa_id,hang_hoa,giữ lại,HangHoa.tsx:soLe(r.ton),HangHoa.tsx:theo_chi_nhanh,
 ton_lo.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
@@ -199,4 +200,4 @@ voucher.phieu_id,phieu_quy,giữ lại,Voucher.tsx:<NoiQuy,ChiTietQuy.tsx:p.noi.
 voucher.tang_cho_id,chung_tu,giữ lại,Voucher.tsx:v.tang_cho_id,ChiTietPhieu.tsx:p.voucher_tang,
 zalo_ket_noi.mau_tham_so,,,,,Các ô của mẫu tin Zalo
 zalo_khach.doi_tac_id,doi_tac,xóa theo,DoiTac.tsx:<DongYZalo,DoiTac.tsx:<DongYZalo,
-zalo_khach.dong_y_ghi_boi,nguoi_dung,bỏ trống,,,Ai ghi khách đồng ý nhận tin có trong lịch sử thao tác
+zalo_khach.dong_y_ghi_boi,nguoi_dung,bỏ trống,,NhanVienNoi.tsx:<DsViec,Ai ghi khách đồng ý nhận tin có trong lịch sử thao tác

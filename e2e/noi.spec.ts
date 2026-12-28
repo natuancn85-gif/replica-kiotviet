@@ -1,38 +1,7 @@
 // Các mục trong app nối với nhau: đứng ở một nơi bấm sang được nơi liên quan, và ghi ở nơi này thì nơi kia có ngay.
-import type { Locator, Page } from '@playwright/test';
-import { expect, goi, soiMan, taoHang, test, tranNgang, vao } from './giup.ts';
-
-const hop = (page: Page) => page.locator('dialog[open]').last();
-const ct = (page: Page) => page.locator('main .chi-tiet-gon').last();
-const khoa = () => crypto.randomUUID();
-const ngay = (them = 0) => new Date(Date.now() + 7 * 3_600_000 + them * 86_400_000).toISOString().slice(0, 10);
-const nguoi = (page: Page, loai: 'khach' | 'ncc', ten: string, o: object = {}) =>
-  goi<{ id: string; ma: string }>(page, 'post', '/api/doi-tac', { loai, ten, ...o });
-/** Hàng riêng của bài, kèm mã và đơn vị để lập phiếu. */
-const hang = async (page: Page, o: Record<string, unknown>) => {
-  const { id } = await taoHang(page, o);
-  const h = await goi(page, 'get', `/api/hang-hoa/${id}`);
-  return { id, ma: h.ma as string, ten: h.ten as string, dv: h.don_vi_id as string };
-};
-const ban = (page: Page, dong: object[], o: object = {}) =>
-  goi<{ id: string; ma: string }>(page, 'post', '/api/ban-hang', { khoa_lap: khoa(), khach_id: null, thanh_toan: [], dong, ...o });
-const the = (page: Page, ten: string | RegExp) => ct(page).getByRole('tab', { name: ten }).click();
-const chonGoiY = async (page: Page, o: string | RegExp, chu: string) => {
-  await page.getByRole('combobox', { name: o }).fill(chu);
-  await page.locator('.goi-y [role=option]').first().click();
-};
-/** Bấm mã thì hộp phải hiện ngay ở khung hình kế tiếp. Hiện chậm thì người dùng kịp bấm nút khác, hộp đến sau sẽ đè lên hộp đang mở. */
-const bamMo = async (nut: Locator) => {
-  await expect(nut).toBeVisible();
-  const them = await nut.evaluate(async (e) => {
-    const so = () => document.querySelectorAll('dialog[open]').length;
-    const truoc = so();
-    (e as HTMLElement).click();
-    for (let i = 0; i < 2; i++) await new Promise((xong) => requestAnimationFrame(xong));
-    return so() - truoc;
-  });
-  expect(them).toBe(1);
-};
+import type { Page } from '@playwright/test';
+import { expect, goi, soiMan, test, tranNgang, vao } from './giup.ts';
+import { bamMo, ban, chonGoiY, ct, hang, hop, khoa, ngay, nguoi, the } from './giup-noi.ts';
 
 test.beforeEach(async ({ page }) => vao(page));
 
@@ -120,7 +89,7 @@ test('kết ca đếm thiếu: ghi vào sổ quỹ từ ca, mở phiếu, hủy 
   await hop(page).getByRole('button', { name: 'Ghi vào sổ quỹ' }).click();
   await dong.getByRole('button', { name: /^PC/ }).click();
   await expect(hop(page)).toContainText('Chi 7.000 đ');
-  await expect(hop(page).locator('a[href^="/ket-ca?ngay="]')).toBeVisible();
+  await expect(hop(page).locator('a[href^="/ket-ca?"][href*="nguoi="][href*="ngay="]')).toBeVisible();
   await hop(page).getByRole('button', { name: 'Hủy phiếu' }).click();
   await hop(page).getByRole('button', { name: 'Hủy phiếu' }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(1);

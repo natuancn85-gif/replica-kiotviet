@@ -6,6 +6,7 @@ import { sai, vuong } from './loi.ts';
 import { can, motLan, type NguCanh, nhatKy, tien } from './ngu-canh.ts';
 import { canPhieuMinh, chen, daGhi, type KetQuaLap, khoaChungTu, zId } from './phieu-chung.ts';
 import { daoQuy, ghiQuy, layMa } from './so-cai.ts';
+import { chuyenSao, theoPhieuThu } from './theo-phieu-moi.ts';
 import { KHOA_KHOP } from './tien-ve.ts';
 
 export const zGopDon = z.object({
@@ -60,10 +61,7 @@ async function chuyenCoc(t: Tx, c: NguCanh, cu: BangChungTu, moi: KetQuaLap) {
       daNhan: true,
     });
     // Tiền chuyển khoản đã khớp với phiếu cọc cũ thì đi theo phiếu cọc mới, không báo là tiền chưa về.
-    await t.q(
-      'insert into khop_tien (tien_ve_id, phieu_id, so_tien, nguoi_tao_id) select tien_ve_id, $2, so_tien, nguoi_tao_id from khop_tien where phieu_id = $1 and go_luc is null',
-      [p.id, m.id],
-    );
+    await theoPhieuThu(t, p.id, m.id);
   }
 }
 
@@ -140,6 +138,11 @@ export function gopDon(c: NguCanh, b: z.infer<typeof zGopDon>): Promise<KetQuaLa
       await t.q('insert into gop_don (don_cu_id, don_moi_id) values ($1, $2)', [d.id, id]);
       await nhatKy(t, c, 'dat_hang', `Gộp đơn ${d.ma} vào ${ma}`, d.id);
     }
+    await chuyenSao(
+      t,
+      don.map((d) => d.id),
+      id,
+    );
     await nhatKy(t, c, 'dat_hang', `Lập đơn ${ma} gộp từ ${maCu}, ${tien(kq.tong)}${coc ? `, cọc ${tien(coc)}` : ''}`, id);
     return { id, ma };
   });

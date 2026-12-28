@@ -5,7 +5,9 @@ import { DOI_TUONG, gio, gui, layChiNhanh, TRANG_THAI, vnd } from '../api.ts';
 import { inPhieu } from '../in.ts';
 import { giayDichVu } from '../in-quy.ts';
 import { bao, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
-import { NoiDoiTac, NoiQuy } from './Noi.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
+import { NutNo } from './HopNo.tsx';
+import { NoiLoaiQuy, NoiNguoi, NoiNguoiQuy, NoiQuy, NoiTkQuy } from './Noi.tsx';
 
 /** Chi tiết phiếu mua dịch vụ. Phiếu này không có dòng hàng nên không dùng khung chung của các chứng từ khác. */
 export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu; xong: () => void }) {
@@ -17,17 +19,24 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
   const o: [string, ReactNode][] = [
     ['Trạng thái', the(TRANG_THAI[d.trang_thai]!)],
     ['Thời gian', gio(d.thoi_gian)],
-    ['Loại chi', d.loai_chi],
+    ['Loại chi', <NoiLoaiQuy key="loai" loai={`tu:${d.loai_thu_chi_id}`} ten={d.loai_chi} />],
     ['Tính vào kết quả kinh doanh', d.hach_toan ? 'Có, theo số cần thanh toán' : 'Không'],
-    [DOI_TUONG[d.doi_tuong]!, nguoi && <NoiDoiTac loai={d.doi_tuong} ma={d.ma_nguoi} ten={nguoi} />],
+    [DOI_TUONG[d.doi_tuong]!, nguoi && <NoiNguoiQuy loai={d.doi_tuong} ma={d.ma_nguoi} nop={d.nguoi_nop_id} ten={nguoi} />],
     ['Điện thoại', d.sdt_nguoi],
     ['Địa chỉ', d.dia_chi_nguoi],
     ['Số hóa đơn đầu vào', d.so_ngoai],
-    ['Người tạo', d.nguoi_tao],
-    ['Người chi', d.nguoi_lam],
-    ['Ghi chú', d.ghi_chu],
-    ['Hủy', p.huy_luc && `${gio(p.huy_luc)}, ${p.huy_boi}`],
-    ['Lý do hủy', p.huy_ly_do],
+    ['Người tạo', <NoiNguoi key="tao" ten={d.nguoi_tao} />],
+    ['Người chi', <NoiNguoi key="chi" ten={d.nguoi_lam} />],
+    ['Ghi chú', d.ghi_chu && <CauCoMa cau={d.ghi_chu} />],
+    [
+      'Hủy',
+      p.huy_luc && (
+        <>
+          {gio(p.huy_luc)}, <NoiNguoi ten={p.huy_boi} />
+        </>
+      ),
+    ],
+    ['Lý do hủy', p.huy_ly_do && <CauCoMa cau={p.huy_ly_do} />],
   ];
   return (
     <>
@@ -47,7 +56,8 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
           <b>Lịch sử trả tiền</b>
           {p.quy.map((q) => (
             <div key={q.id} className="mo">
-              <NoiQuy id={q.id} ma={q.ma} />: {q.chieu === 'thu' ? 'thu lại' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}
+              <NoiQuy id={q.id} ma={q.ma} />: {q.chieu === 'thu' ? 'thu lại' : 'chi'} {vnd(q.so_tien)} đ,{' '}
+              <NoiTkQuy id={q.tai_khoan_id} ten={q.tai_khoan} />
               {q.dao_cua_id ? ', phiếu hủy' : ''}
             </div>
           ))}
@@ -78,6 +88,9 @@ export function ChiTietDichVu({ p, d, xong }: { p: AnTien<PhieuDayDu>; d: DichVu
           <Printer size={16} />
           In
         </button>
+        {d.con_no > 0 && !!p.doi_tac_no && p.doi_tac_no > 0 && d.doi_tac_id && (
+          <NutNo id={d.doi_tac_id} loai="ncc" tu={{ ma: d.ma, so: d.con_no }} xong={xong} />
+        )}
         {d.trang_thai !== 'huy' && p.chi_nhanh_id === layChiNhanh() && co('chung_tu.huy') && (
           <button type="button" className="nut nguy" onClick={() => datHoi(true)}>
             Hủy phiếu
