@@ -1,6 +1,7 @@
 // Danh sách và form hồ sơ nhân viên.
 import { FileUp, Plus } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { Fragment, type ReactNode, useId, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { MaTen, NhanVien } from '../../../shared/kieu.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
@@ -9,6 +10,7 @@ import { docExcel, taiExcel } from '../excel.ts';
 import { bao, type Cot, Cuon, Hop, O, OTim, Tich, the, useChonCot, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { LOAI_LUONG } from './Luong.tsx';
 import { coMuc, FormMuc, type NguoiCoMuc } from './MucLuong.tsx';
+import { ChiTietNv } from './NhanVienNoi.tsx';
 import { OAnh } from './OAnh.tsx';
 import { OKhuVuc } from './OChung.tsx';
 
@@ -200,8 +202,12 @@ function NutFile({ lai }: { lai: () => void }) {
 export function HoSo() {
   const co = useCo();
   const { data, loi, lai } = useTai<NhanVien[]>('/api/nhan-vien');
-  const [q, datQ] = useState('');
-  const [tt, datTt] = useState('lam');
+  // Mở từ tên một người ở nơi khác thì mở sẵn hồ sơ đó, kể cả khi người ấy đã nghỉ.
+  const qSan = useSearchParams()[0].get('q') ?? '';
+  const [q, datQ] = useState(qSan);
+  const [tt, datTt] = useState(qSan ? 'tat_ca' : 'lam');
+  const [bamMo, datMo] = useState<string | null | undefined>(undefined);
+  const mo = bamMo === undefined ? data?.find((n) => n.ma === qSan)?.id : bamMo;
   const [loc, datLoc] = useState(LOC_TRONG);
   const [b, dat] = useState<HoSoNhap | null>(null);
   const [muc, datMuc] = useState<NguoiCoMuc | null>(null);
@@ -236,12 +242,13 @@ export function HoSo() {
       </div>
       <BoLocNv ds={data} loc={loc} doi={(o) => datLoc({ ...loc, ...o })} />
       <div className="hang-nut">
-        <span className="mo">{ds && `${vnd(ds.length)} nhân viên`}</span>
+        <span className="mo">{ds && `${vnd(ds.length)} nhân viên. Bấm vào một người để xem hóa đơn, ca, lương, phiếu thu chi của họ.`}</span>
         <span className="day">{chon}</span>
       </div>
       {loi && <p className="loi">{loi}</p>}
       <Cuon>
-        <table className="the-dt">
+        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: dòng bấm để mở chi tiết như mọi danh sách khác, aria-expanded ở dòng chỉ đúng trong treegrid */}
+        <table className="the-dt" role="treegrid">
           <thead>
             <tr>
               {cot.map((c) => (
@@ -254,32 +261,49 @@ export function HoSo() {
           </thead>
           <tbody>
             {ds?.map((n) => (
-              <tr key={n.id}>
-                {cot.map((c) => (
-                  <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
-                    {c.ve(n)}
+              <Fragment key={n.id}>
+                <tr
+                  className={`bam ${mo === n.id ? 'mo-ra' : ''}`}
+                  tabIndex={0}
+                  aria-expanded={mo === n.id}
+                  onClick={(e) => !(e.target as Element).closest('button') && datMo(mo === n.id ? null : n.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && datMo(mo === n.id ? null : n.id)}
+                >
+                  {cot.map((c) => (
+                    <td key={c.ten} className={c.so ? 'so' : ''} data-ten={c.ten}>
+                      {c.ve(n)}
+                    </td>
+                  ))}
+                  <td className="ca-dong">
+                    <span className="hang-nut mot-hang">
+                      {suaDuoc && (
+                        <button type="button" className="nut" onClick={() => dat(n)}>
+                          Sửa
+                        </button>
+                      )}
+                      {coMuc(n) && (
+                        <button type="button" className="nut" onClick={() => datMuc(n)}>
+                          Mức lương
+                        </button>
+                      )}
+                      {suaDuoc && (
+                        <button type="button" className="nut nguy" onClick={() => datXoa(n)}>
+                          Xóa
+                        </button>
+                      )}
+                    </span>
                   </td>
-                ))}
-                <td className="ca-dong">
-                  <span className="hang-nut mot-hang">
-                    {suaDuoc && (
-                      <button type="button" className="nut" onClick={() => dat(n)}>
-                        Sửa
-                      </button>
-                    )}
-                    {coMuc(n) && (
-                      <button type="button" className="nut" onClick={() => datMuc(n)}>
-                        Mức lương
-                      </button>
-                    )}
-                    {suaDuoc && (
-                      <button type="button" className="nut nguy" onClick={() => datXoa(n)}>
-                        Xóa
-                      </button>
-                    )}
-                  </span>
-                </td>
-              </tr>
+                </tr>
+                {mo === n.id && (
+                  <tr>
+                    <td className="chi-tiet" colSpan={cot.length + 1}>
+                      <div className="chi-tiet-gon">
+                        <ChiTietNv n={n} />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

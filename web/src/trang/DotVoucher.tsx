@@ -1,11 +1,14 @@
 // Đợt phát hành voucher: danh sách đợt, form đợt, tạo thêm mã, phát hành cho khách.
 import { Plus } from 'lucide-react';
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from 'react';
 import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
 import { giamVoucher, gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi } from '../ui.tsx';
+import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi } from '../ui.tsx';
+import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
+import { DsPhieu } from './DsNoi.tsx';
+import { NutHop } from './Noi.tsx';
 import { tenPhamVi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
 
@@ -21,9 +24,21 @@ const taiMa = (ds: string[], d: { ten: string; kieu: string; giam: number; giam_
     ds.map((m) => [m, d.ten, giamVoucher(d), han]),
   );
 
-export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: string }) => void }) {
+/** Số lần đã dùng của một mã, một đợt. Bấm vào thì thấy những hóa đơn đã dùng. */
+export function HoaDonDung({ chu, ten, loc }: { chu: ReactNode; ten: string; loc: Record<string, string> }) {
+  const xem = useCo()(...LOAI.HD!.quyen);
+  return xem ? (
+    <NutHop chu={chu} ten={`Hóa đơn đã dùng ${ten}`}>
+      {() => <DsPhieu loai="HD" nguoi loc={{ ...loc, trang_thai: 'hoan_thanh' }} />}
+    </NutHop>
+  ) : (
+    chu
+  );
+}
+
+export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id: string; ten: string }) => void }) {
   const toi = useToi();
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(qSan);
   const [tt, datTt] = useState('');
   const [hop, datHop] = useState<{ d: DotVoucher | null; viec: 'sua' | 'them' | 'phat' } | null>(null);
   const [lan, datLan] = useState(0);
@@ -83,7 +98,12 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             csv: (d) => d.so_luong,
           },
           { ten: 'Đã phát hành', so: true, ve: (d) => vnd(d.da_phat), csv: (d) => d.da_phat },
-          { ten: 'Đã dùng', so: true, ve: (d) => vnd(d.da_dung), csv: (d) => d.da_dung },
+          {
+            ten: 'Đã dùng',
+            so: true,
+            ve: (d) => (d.da_dung ? <HoaDonDung chu={vnd(d.da_dung)} ten={`voucher đợt ${d.ten}`} loc={{ dot_voucher: d.id }} /> : 0),
+            csv: (d) => d.da_dung,
+          },
           { ten: 'Còn phát được', so: true, ve: (d) => vnd(d.con_lai), csv: (d) => d.con_lai },
           { ten: 'Trạng thái', ve: (d) => the(tinhTrangDot(d.hoat_dong, d.het_han)), csv: (d) => tinhTrangDot(d.hoat_dong, d.het_han)[0] },
           {

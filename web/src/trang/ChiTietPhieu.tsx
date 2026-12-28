@@ -12,7 +12,7 @@ import { ChiTietDichVu } from './ChiTietDichVu.tsx';
 import { truocThue } from './dong-phieu.ts';
 import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
 import { ngayLo } from './Lo.tsx';
-import { LinkNoi, NoiDoiTac, NoiHang, NoiQuy, NoiSua, NutHop } from './Noi.tsx';
+import { dongGoi, LinkNoi, NoiDoiTac, NoiHang, NoiQuy, NoiSua, NutHop } from './Noi.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: {
@@ -131,7 +131,7 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
         ['Người nhận', `${g.nguoi_nhan} ${g.sdt}`],
         ['Địa chỉ giao', diaChiDu(g)],
         ['Bên giao', g.doi_tac && <NoiDoiTac loai="giao_hang" ma={g.doi_tac_ma} ten={g.doi_tac} />],
-        ...taGoi(g),
+        ...dongGoi(g),
         ['Giao xong lúc', g.giao_luc && gio(g.giao_luc)],
         ['Nhờ thu hộ', g.thu_ho > 0 && `${vnd(g.thu_ho)} đ`],
         ['Phí trả bên giao', g.phi > 0 && `${vnd(g.phi)} đ`],

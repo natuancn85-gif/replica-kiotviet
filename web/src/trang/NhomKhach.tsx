@@ -4,6 +4,7 @@ import type { MaTen } from '../../../shared/kieu.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
 import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
+import { LinkNoi } from './Noi.tsx';
 
 export interface NhomKhachDong {
   id: string;
@@ -80,7 +81,7 @@ export function NhomKhach() {
                     {n.mua_tu ? vnd(n.mua_tu) : 'Không tự động'}
                   </td>
                   <td className="so" data-ten="Số khách">
-                    {n.so_khach}
+                    {n.so_khach ? <LinkNoi toi={`/doi-tac/khach?nhom=${encodeURIComponent(n.ten)}`}>{vnd(n.so_khach)}</LinkNoi> : 0}
                   </td>
                   <td data-ten="Ghi chú">{n.ghi_chu}</td>
                   <td className="ca-dong">

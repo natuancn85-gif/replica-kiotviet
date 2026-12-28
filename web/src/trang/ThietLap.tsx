@@ -7,7 +7,7 @@ import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { bo, gio, goi, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { KhachBatBuoc } from './KhachBatBuoc.tsx';
@@ -291,6 +291,7 @@ function TaiKhoan() {
   const l = useLenh();
   const nh = b?.loai === 'ngan_hang';
   const toi = useToi();
+  const xemQuy = useCo()('quy.xem');
   return (
     <Khoi ten="Tài khoản ngân hàng, ví" mo="Khai đúng ngân hàng và số tài khoản thì màn hình bán hiện mã QR có sẵn số tiền cho khách quét.">
       <div>
@@ -347,6 +348,11 @@ function TaiKhoan() {
                       <button type="button" className="nut" onClick={() => dat(t)}>
                         Sửa
                       </button>
+                      {xemQuy && (
+                        <Link className="nut" to={`/so-quy?tai_khoan=${t.id}`}>
+                          Xem thu chi
+                        </Link>
+                      )}
                       <button type="button" className="nut nguy" onClick={() => datXoa(t)}>
                         Xóa
                       </button>

@@ -172,6 +172,18 @@ export interface DonThieu extends PhieuNoi {
   dong: DongThieu[];
 }
 
+// ---------------------------------------------------------------- lương của một nhân viên
+/** Lương một tháng đã chốt của một người, và những phiếu chi đã trả. */
+export interface LuongCuaNguoi {
+  id: string;
+  /** Ngày đầu tháng. */
+  thang: string;
+  thuc_nhan: number;
+  tam_ung: number;
+  da_tra: number;
+  phieu: PhieuNoi[];
+}
+
 // ---------------------------------------------------------------- ca bán hàng
 /** Một ca bán hàng: tiền mặt phải có theo sổ và tiền đếm được lúc kết ca. Ca đang mở thì các ô lúc kết còn trống. */
 export interface CaBan {

@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { LoaiThuChi } from '../../../shared/kieu.ts';
 import { bo, gui, sua, useTai } from '../api.ts';
-import { bao, Cuon, Hop, O, Tich, the, useLenh, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { LinkNoi } from './Noi.tsx';
 
 /** Thêm hoặc sửa một loại. Chiều thu, chi không đổi được sau khi thêm. */
 export function HopLoai({ chieu, cu, dong, xong }: { chieu: 'thu' | 'chi'; cu?: LoaiThuChi; dong: () => void; xong: (l: LoaiThuChi) => void }) {
@@ -62,6 +63,7 @@ export function LoaiThuChiTrang() {
   const { data, loi, lai } = useTai<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1');
   const [hop, datHop] = useState<{ chieu: 'thu' | 'chi'; cu?: LoaiThuChi } | null>(null);
   const [xoa, datXoa] = useState<LoaiThuChi | null>(null);
+  const xemQuy = useCo()('quy.xem');
   return (
     <section className="khoi cot" style={{ maxWidth: 860 }}>
       <div>
@@ -113,6 +115,7 @@ export function LoaiThuChiTrang() {
                         <button type="button" className="nut" aria-label={`Sửa ${l.ten}`} onClick={() => datHop({ chieu, cu: l })}>
                           Sửa
                         </button>
+                        {l.so_phieu > 0 && xemQuy && <LinkNoi toi={`/so-quy?loai=tu:${l.id}`}>Xem trong sổ quỹ</LinkNoi>}
                         {!l.so_phieu && (
                           <button type="button" className="nut nguy" aria-label={`Xóa ${l.ten}`} onClick={() => datXoa(l)}>
                             Xóa

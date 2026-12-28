@@ -1,7 +1,9 @@
 // Ô bấm để đi từ chỗ đang xem sang chỗ có liên quan. Người không có quyền mở thì chỉ thấy chữ, không thấy ô bấm.
 import { type ReactNode, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { GiaoCuaPhieu } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
+import { taGoi } from '../giao.ts';
 import { Hop, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 
 /** Hộp chi tiết mở chồng lên màn đang xem. */
@@ -71,19 +73,24 @@ function NoiHop({ loai, quyen, id, ma }: { loai: HopNoi['loai']; quyen: Quyen; i
 export const NoiSua = (o: { id: string; ma: string }) => <NoiHop loai="sua" quyen="bao_hanh.sua" {...o} />;
 export const NoiQuy = (o: { id: string; ma: string }) => <NoiHop loai="quy" quyen="quy.xem" {...o} />;
 
-const TRANG_DOI_TAC = { khach: 'khach', ncc: 'nha-cung-cap', giao_hang: 'giao-hang' };
-const XEM_DOI_TAC: Record<string, Quyen[]> = {
-  khach: ['khach.sua', 'khach.no', 'ban.tao'],
-  ncc: ['ncc.sua', 'nhap.tao'],
-  giao_hang: ['giao_hang.sua'],
+export type LoaiNguoi = 'khach' | 'ncc' | 'giao_hang';
+/** Trang giữ hồ sơ của từng loại người, và quyền mở trang đó. */
+const HO_SO: Record<string, [string, Quyen[]]> = {
+  khach: ['/doi-tac/khach', ['khach.sua', 'khach.no', 'ban.tao']],
+  ncc: ['/doi-tac/nha-cung-cap', ['ncc.sua', 'nhap.tao']],
+  giao_hang: ['/doi-tac/giao-hang', ['giao_hang.sua']],
+  nhan_vien: ['/nhan-vien/ho-so', ['cham_cong.sua', 'luong.xem']],
 };
-export type LoaiNguoi = keyof typeof TRANG_DOI_TAC;
-/** Tên khách, nhà cung cấp, bên giao: bấm vào mở đúng hồ sơ đó. */
+/** Tên khách, nhà cung cấp, bên giao, nhân viên: bấm vào mở đúng hồ sơ đó. */
 export function NoiDoiTac({ loai, ma, ten }: { loai: string; ma: string | null | undefined; ten: ReactNode }) {
   const co = useCo();
-  if (!ma || !Object.hasOwn(XEM_DOI_TAC, loai) || !co(...XEM_DOI_TAC[loai]!)) return ten;
-  return <LinkNoi toi={`/doi-tac/${TRANG_DOI_TAC[loai as LoaiNguoi]}?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi>;
+  const [trang, quyen] = (Object.hasOwn(HO_SO, loai) && HO_SO[loai]) || [];
+  if (!ma || !quyen || !co(...quyen)) return ten;
+  return <LinkNoi toi={`${trang}?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi>;
 }
+/** Các dòng tả gói hàng của một đơn giao, tên người giao bấm mở được hồ sơ. */
+export const dongGoi = (g: GiaoCuaPhieu): [string, ReactNode][] =>
+  taGoi(g).map(([t, v]) => [t, t === 'Người giao' ? <NoiDoiTac key={t} loai="nhan_vien" ma={g.nguoi_giao_ma} ten={v} /> : v]);
 export function NoiHang({ ma, ten }: { ma: string | null | undefined; ten: ReactNode }) {
   const duoc = useCo()('hang.xem');
   return ma && duoc ? <LinkNoi toi={`/hang-hoa?q=${encodeURIComponent(ma)}`}>{ten}</LinkNoi> : ten;

@@ -1,9 +1,13 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { type BacKM, HINH_THUC } from '../../../shared/khuyen-mai.ts';
 import { soLe, vnd } from '../api.ts';
-import { Bang, OTim, the, useCho } from '../ui.tsx';
+import { Bang, OTim, the, useCho, useCo } from '../ui.tsx';
+import { LOAI } from './ChiTietPhieu.tsx';
+import { DsPhieu } from './DsNoi.tsx';
 import { type ChuongTrinh, FormKm, SINH_NHAT, THU } from './FormKm.tsx';
+import { NutHop } from './Noi.tsx';
 
 const ngay = (s: string) => s.split('-').reverse().join('/');
 const tinhTrang = (k: ChuongTrinh): [string, string] =>
@@ -52,9 +56,24 @@ const khach = (k: ChuongTrinh) =>
     .filter(Boolean)
     .join('; ') || 'Mọi khách'; // biome-ignore format: gọn
 
+/** Số hóa đơn đã được hưởng. Bấm vào thì thấy từng hóa đơn. */
+function OHoaDon({ k }: { k: ChuongTrinh }) {
+  const xem = useCo()(...LOAI.HD!.quyen);
+  return k.so_hoa_don && xem ? (
+    <NutHop chu={vnd(k.so_hoa_don)} ten={`Hóa đơn hưởng ${k.ten}`}>
+      {() => <DsPhieu loai="HD" nguoi loc={{ khuyen_mai: k.id, trang_thai: 'hoan_thanh' }} />}
+    </NutHop>
+  ) : (
+    vnd(k.so_hoa_don)
+  );
+}
+
 export function KhuyenMai() {
+  return <Trang key={useLocation().key} />;
+}
+function Trang() {
   const [mo, datMo] = useState<ChuongTrinh | 'moi' | null>(null);
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(useSearchParams()[0].get('q') ?? '');
   const [tt, datTt] = useState('');
   const [ht, datHt] = useState('');
   const [lan, datLan] = useState(0);
@@ -116,6 +135,8 @@ export function KhuyenMai() {
           { ten: 'Thời gian', sap: 'tu_ngay', ve: (k) => `${ngay(k.tu_ngay)} đến ${ngay(k.den_ngay)}` },
           { ten: 'Chi nhánh', ve: (k) => k.chi_nhanh ?? 'Tất cả' },
           { ten: 'Tình trạng', ve: (k) => the(tinhTrang(k)), csv: (k) => tinhTrang(k)[0] },
+          { ten: 'Hóa đơn đã hưởng', so: true, ve: (k) => <OHoaDon k={k} />, csv: (k) => k.so_hoa_don },
+          { ten: 'Tiền đã giảm', so: true, ve: (k) => vnd(k.da_giam), csv: (k) => k.da_giam },
           { ten: 'Giờ, thứ, ngày chạy', an: true, ve: (k) => lich(k) || 'Mọi lúc' },
           { ten: 'Khách được hưởng', an: true, ve: khach },
           { ten: 'Người bán', an: true, ve: (k) => k.nguoi_ban.map((n) => n.ten).join(', ') || 'Mọi người bán' },

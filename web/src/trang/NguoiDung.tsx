@@ -1,10 +1,12 @@
 import { Copy, Pencil, Plus } from 'lucide-react';
 import { useContext, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { LinkNoi, NoiDoiTac } from './Noi.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 /** Thứ hai đứng đầu, như lịch ở nhà. */
@@ -44,6 +46,8 @@ interface NguoiDungDong extends NguoiSua {
   ma2_bat: boolean;
   co_pin: boolean;
   lan_cuoi: string | null;
+  /** Hồ sơ nhân viên gắn với tài khoản này. */
+  ho_so: { id: string; ma: string; ten: string } | null;
 }
 interface MaDatLai {
   ten_dang_nhap: string;
@@ -52,6 +56,9 @@ interface MaDatLai {
 }
 
 export function NguoiDung() {
+  return <DanhSach key={useLocation().key} />;
+}
+function DanhSach() {
   const toi = useToi();
   const { data, loi, lai } = useTai<NguoiDungDong[]>('/api/nguoi-dung');
   const vt = useTai<VaiTroDong[]>('/api/vai-tro').data;
@@ -59,7 +66,7 @@ export function NguoiDung() {
   const [sua1, dat] = useState<NguoiSua | null>(null);
   const [xoa, datXoa] = useState<NguoiDungDong | null>(null);
   const [q, datQ] = useState('');
-  const [loc, datLoc] = useState('');
+  const [loc, datLoc] = useState(useSearchParams()[0].get('vai_tro') ?? '');
   const [ma, datMa] = useState<MaDatLai | null>(null);
   const [bo2, datBo2] = useState<NguoiDungDong | null>(null);
   const l = useLenh();
@@ -129,7 +136,14 @@ export function NguoiDung() {
                   <b>{n.ten}</b>
                   {n.sdt && <div className="mo nho">{n.sdt}</div>}
                 </td>
-                <td data-ten="Tên đăng nhập">{n.ten_dang_nhap}</td>
+                <td data-ten="Tên đăng nhập">
+                  {n.ten_dang_nhap}
+                  {toi.thiet_lap.dung_nhan_vien && (
+                    <div className="mo nho">
+                      {n.ho_so ? <NoiDoiTac loai="nhan_vien" ma={n.ho_so.ma} ten={`Hồ sơ ${n.ho_so.ma}`} /> : 'Chưa gắn hồ sơ nhân viên'}
+                    </div>
+                  )}
+                </td>
                 <td data-ten="Vai trò chung">
                   {n.ten_vai_tro}
                   {(n.quyen_them.length > 0 || n.quyen_bot.length > 0) && (
@@ -496,7 +510,7 @@ export function VaiTro() {
                   <td>
                     <b>{v.ten}</b>
                   </td>
-                  <td className="so">{v.so_nguoi}</td>
+                  <td className="so">{v.so_nguoi ? <LinkNoi toi={`/thiet-lap/nguoi-dung?vai_tro=${v.ma}`}>{v.so_nguoi}</LinkNoi> : 0}</td>
                   <td>
                     <span className="hang-nut">
                       <button type="button" className="nut" onClick={() => datHop({ ma: v.ma, ten: v.ten, tu: '' })}>

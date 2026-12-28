@@ -6,6 +6,7 @@ import type { LoaiThuChi, NguoiNop, NguoiTim } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { DOI_TUONG, gui, sua, thamSo, useTai } from '../api.ts';
 import { Bang, BoLoc, bao, GoiY, Hop, O, OTim, Tich, the, useCho, useCo, useLenh } from '../ui.tsx';
+import { DsQuy } from './DsNoi.tsx';
 import { HopLoai } from './LoaiThuChi.tsx';
 
 /** Thêm hoặc sửa một người trong danh bạ. */
@@ -106,13 +107,18 @@ export function DanhBa({ dong }: { dong: () => void }) {
             csv: (r) => (r.hoat_dong ? 'Đang dùng' : 'Đã ngừng'),
           },
         ]}
-        chiTiet={(r) =>
-          co('quy.lap') ? (
-            <button type="button" className="nut" onClick={() => datHop({ cu: r })}>
-              Sửa
-            </button>
-          ) : null
-        }
+        chiTiet={(r) => (
+          <div className="cot">
+            {co('quy.lap') && (
+              <div>
+                <button type="button" className="nut" onClick={() => datHop({ cu: r })}>
+                  Sửa
+                </button>
+              </div>
+            )}
+            <DsQuy loc={{ nguoi_nop: r.id }} rong="Chưa có phiếu thu chi nào với người này" />
+          </div>
+        )}
       />
       {hop && <HopNguoiNop cu={hop.cu} dong={() => datHop(null)} xong={() => (datHop(null), datLan((n) => n + 1))} />}
     </Hop>

@@ -460,12 +460,10 @@ function DanhSach() {
   const [q, datQ] = useState(qSan);
   const qCho = useCho(q);
   const [file, datFile] = useState(false);
-  // Mở từ tên hàng ở nơi khác thì hàng đã ngừng bán cũng phải thấy.
-  const [loc, datLoc] = useState({
-    ...LOC0,
-    ton: ts.get('ton') ?? '',
-    nhom: ts.get('nhom') ?? '',
-    trang_thai: qSan ? 'tat_ca' : LOC0.trang_thai,
+  // Mở từ nơi khác thì lọc đúng điều kiện ghi trong đường dẫn. Mở từ tên hàng thì hàng đã ngừng bán cũng phải thấy.
+  const [loc, datLoc] = useState(() => {
+    const san = Object.keys(LOC0).flatMap((k) => (ts.get(k) ? [[k, ts.get(k)!]] : []));
+    return { ...LOC0, ...(qSan && { trang_thai: 'tat_ca' }), ...(Object.fromEntries(san) as Partial<typeof LOC0>) };
   });
   const [hop, datHop] = useState<null | { id?: string; chep?: boolean }>(null);
   const [lan, datLan] = useState(0);

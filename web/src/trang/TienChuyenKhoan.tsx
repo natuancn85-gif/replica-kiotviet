@@ -7,6 +7,7 @@ import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
+import { NoiDoiTac, NoiQuy } from './Noi.tsx';
 
 /** Báo cho dải cảnh báo ở đầu trang xem lại. */
 const daDoi = () => dispatchEvent(new Event('tien-ve'));
@@ -86,7 +87,11 @@ function CanhBao() {
           cot={[
             { ten: 'Hóa đơn', ve: (r) => r.ma_chung_tu ?? r.ma },
             { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
-            { ten: 'Khách', ve: (r) => r.khach || 'Khách lẻ' },
+            {
+              ten: 'Khách',
+              ve: (r) => (r.khach ? <NoiDoiTac loai={r.khach_loai ?? ''} ma={r.khach_ma} ten={r.khach} /> : 'Khách lẻ'),
+              csv: (r) => r.khach || 'Khách lẻ',
+            },
             { ten: 'Người lập', ve: (r) => r.nguoi_tao },
             { ten: 'Phải nhận', so: true, ve: (r) => vnd(r.so_tien) },
             { ten: 'Còn thiếu', so: true, ve: (r) => <b className="am">{vnd(r.so_tien - r.da_ve)}</b>, tong: (t) => vnd(t.so_tien) },
@@ -96,7 +101,7 @@ function CanhBao() {
             <>
               <div className="luoi2">
                 <Muc ten="Phiếu thu">
-                  {r.ma}, {LOAI_QUY[r.loai]}
+                  <NoiQuy id={r.id} ma={r.ma} />, {LOAI_QUY[r.loai]}
                 </Muc>
                 <Muc ten="Tài khoản nhận">{r.tai_khoan}</Muc>
                 <Muc ten="Đã thấy về">{vnd(r.da_ve)} đ</Muc>
@@ -224,7 +229,8 @@ function TienVe() {
                 {r.con > 0 && <Muc ten="Chưa khớp">{vnd(r.con)} đ</Muc>}
                 {r.khop.map((k) => (
                   <Muc key={k.phieu_id} ten={k.nguoi ? `${k.nguoi} khớp tay, ${gio(k.luc)}` : `Máy tự khớp, ${gio(k.luc)}`}>
-                    {k.chung_tu_id && k.ma_chung_tu ? <NoiPhieu id={k.chung_tu_id} ma={k.ma_chung_tu} /> : k.ma}, {vnd(k.so_tien)} đ
+                    {k.chung_tu_id && k.ma_chung_tu ? <NoiPhieu id={k.chung_tu_id} ma={k.ma_chung_tu} /> : <NoiQuy id={k.phieu_id} ma={k.ma} />},{' '}
+                    {vnd(k.so_tien)} đ
                   </Muc>
                 ))}
                 {r.bo_qua_ly_do && (

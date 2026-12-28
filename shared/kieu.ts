@@ -318,6 +318,7 @@ export interface GiaoCuaPhieu {
   /** Nhân viên đi giao. */
   nguoi_giao_id: string | null;
   nguoi_giao: string | null;
+  nguoi_giao_ma: string | null;
   /** Lúc giao xong thật; trống khi chưa giao xong. */
   giao_luc: string | null;
 }
@@ -380,6 +381,9 @@ export interface GoiYTien extends PhieuChoTien {
 /** Phiếu thu chuyển khoản chưa thấy đủ tiền. */
 export interface CanhBaoTien extends PhieuChoTien {
   loai: string;
+  /** Hồ sơ người chuyển, để mở ra gọi hỏi. Khách lẻ thì trống. */
+  khach_ma: string | null;
+  khach_loai: string | null;
   nguoi_tao: string | null;
   trang_thai: 'cho' | 'chua_ve' | 'thieu';
   xem_ly_do: string | null;

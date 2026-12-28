@@ -6,6 +6,7 @@ import type { MaTen, MauLuong, MucCuaNguoi, NhanVien } from '../../../shared/kie
 import { bo, goi, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
 import { LOAI_LUONG } from './Luong.tsx';
+import { SoNguoi } from './NhanVienNoi.tsx';
 
 /** Các ô tiền lương bị giấu với người không có quyền xem lương. */
 export type NguoiCoMuc = MaTen & MucCuaNguoi & Pick<NhanVien, 'mau_luong_id'>;
@@ -384,7 +385,7 @@ export function MauLuongs() {
                 </td>
                 <td data-ten="Hoa hồng">{m.bang_hoa_hong ? `Bảng ${m.bang_hoa_hong}` : `${soLe(m.muc.hoa_hong)}%`}</td>
                 <td className="so" data-ten="Người đang dùng">
-                  {m.so_nguoi}
+                  <SoNguoi so={m.so_nguoi} ten={`Người đang dùng mẫu ${m.ten}`} dung={(n) => n.mau_luong_id === m.id && n.hoat_dong} />
                   {m.so_lech > 0 && <div className="mo nho">{m.so_lech} người khác mẫu</div>}
                 </td>
                 <td data-ten="Ghi chú">{m.ghi_chu}</td>

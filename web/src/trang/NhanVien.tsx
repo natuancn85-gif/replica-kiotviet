@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { gomLuot, type LoaiCong, type LuotCong, type TinhTrangCong } from '../../../shared/cong.ts';
 import type { DuKienLuong, MaTen } from '../../../shared/kieu.ts';
 import { locTen } from '../../../shared/tinh.ts';
@@ -61,7 +61,11 @@ export function NhanVien() {
   const tab = useParams().tab!;
   const co = useCo();
   const luong = co('luong.xem');
-  const [thang, datThang] = useState(ngayVN().slice(0, 7));
+  const { key } = useLocation();
+  const thangSan = useSearchParams()[0].get('thang');
+  const [thang, datThang] = useState(thangSan ?? ngayVN().slice(0, 7));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bấm lại đúng đường dẫn cũ thì chỉ key đổi, vẫn phải về tháng ghi trong đường dẫn
+  useEffect(() => void (thangSan && datThang(thangSan)), [thangSan, key]);
   const oThang = (
     <input type="month" aria-label="Tháng" style={{ width: 'auto' }} value={thang} onChange={(e) => e.target.value && datThang(e.target.value)} />
   );
@@ -99,7 +103,7 @@ export function NhanVien() {
         ]}
       >
         {tab === 'ho-so' ? (
-          <HoSo />
+          <HoSo key={key} />
         ) : tab === 'lich' ? (
           <Lich />
         ) : tab === 'ca' ? (

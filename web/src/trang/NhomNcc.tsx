@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { bo, gui, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, useLenh, XacNhan } from '../ui.tsx';
+import { LinkNoi } from './Noi.tsx';
 
 export interface NhomNccDong {
   id: string;
@@ -66,7 +67,7 @@ export function HopNhomNcc({ dong }: { dong: () => void }) {
                     <b>{n.ten}</b>
                   </td>
                   <td className="so" data-ten="Số nhà cung cấp">
-                    {vnd(n.so_ncc)}
+                    {n.so_ncc ? <LinkNoi toi={`/doi-tac/nha-cung-cap?nhom=${encodeURIComponent(n.ten)}`}>{vnd(n.so_ncc)}</LinkNoi> : 0}
                   </td>
                   <td data-ten="Ghi chú">{n.ghi_chu}</td>
                   <td className="ca-dong">

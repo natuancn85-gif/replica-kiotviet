@@ -14,6 +14,7 @@ import {
   tinhLuong,
 } from '../../shared/cong.ts';
 import type { DuKienLuong, GiaHoaHong, KyLuong, NhanVien } from '../../shared/kieu.ts';
+import type { LuongCuaNguoi } from '../../shared/kieu-noi.ts';
 import { suKien } from '../an-ninh.ts';
 import { moAnh } from '../anh.ts';
 import { LUONG_DA_TRA } from '../canh-bao.ts';
@@ -75,6 +76,8 @@ interface TamTinh extends Omit<BangNhanVien, 'hoa_hong' | 'phu_cap' | 'giam_tru'
   /** Người đã nghỉ mà không nên chốt tự động: lý do để chủ xem lại. */
   xem_lai: string;
 }
+/** Những phiếu chi lương còn hiệu lực của dòng bảng lương `b`. */
+const PHIEU_LUONG = `(select coalesce(json_agg(json_build_object('id', p.id, 'ma', p.ma) order by p.ma), '[]'::json) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null)`;
 /** Bảng lương đã chốt, kèm tên và số đã trả. */
 interface LuongChot {
   id: string;
@@ -829,6 +832,17 @@ export function routeNhanVien(app: Hono<Bien>) {
     );
   });
 
+  /** Các tháng đã chốt lương của một người ở chi nhánh này, tháng mới trước. */
+  app.get('/api/nhan-vien/:id/bang-luong', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'luong.xem');
+    return c.json(
+      await x.db.q<LuongCuaNguoi>(
+        `select b.id, b.thang::text, b.thuc_nhan, b.tam_ung, ${LUONG_DA_TRA} as da_tra, ${PHIEU_LUONG} as phieu from bang_luong b where b.nhan_vien_id = $1 and b.chi_nhanh_id = $2 order by b.thang desc`,
+        [zId.parse(c.req.param('id')), x.cn],
+      ),
+    );
+  });
   /** Mã, tên bảng lương của tháng và những lần chốt, bỏ chốt. Bỏ chốt là xóa dòng đã chốt, nên vết chỉ còn ở nhật ký. */
   app.get('/api/nhan-vien/luong/ky', async (c) => {
     const x = c.get('ctx');
@@ -874,7 +888,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     const chot = new Map(
       (
         await x.db.q<LuongChot>(
-          `select b.*, n.ten, n.ma, n.chuc_danh, n.hoat_dong, ${LUONG_DA_TRA} as da_tra, (select string_agg(p.ma, ', ' order by p.ma) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null) as ma_phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
+          `select b.*, n.ten, n.ma, n.chuc_danh, n.hoat_dong, ${LUONG_DA_TRA} as da_tra, ${PHIEU_LUONG} as phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
           [x.cn, thang],
         )
       ).map((r) => [r.nhan_vien_id, r]),

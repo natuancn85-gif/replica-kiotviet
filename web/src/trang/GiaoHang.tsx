@@ -2,10 +2,10 @@ import { type ReactNode, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DoiTac, GiaoCuaPhieu, MaTen } from '../../../shared/kieu.ts';
 import { gio, gui, soLe, sua, TT_GIAO, useTai, vnd } from '../api.ts';
-import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, taGoi, tuGoi, tuNgayGio } from '../giao.ts';
+import { DICH_VU, diaChiDu, type GoiHang, kichThuoc, oNgayGio, tuGoi, tuNgayGio } from '../giao.ts';
 import { Bang, BoLoc, bao, ChonKy, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { NoiDoiTac } from './Noi.tsx';
+import { dongGoi, NoiDoiTac } from './Noi.tsx';
 import { OKhuVuc } from './OChung.tsx';
 import { OGoiHang } from './OGiao.tsx';
 
@@ -147,7 +147,12 @@ function Trang() {
             { ten: 'Phường, xã', an: true, ve: (r) => r.phuong_xa },
             { ten: 'Khu vực', an: true, ve: (r) => r.khu_vuc },
             { ten: 'Bên giao', ve: oBenGiao, csv: (r) => r.doi_tac ?? 'Tự giao' },
-            { ten: 'Người giao', an: true, ve: (r) => r.nguoi_giao },
+            {
+              ten: 'Người giao',
+              an: true,
+              ve: (r) => r.nguoi_giao && <NoiDoiTac loai="nhan_vien" ma={r.nguoi_giao_ma} ten={r.nguoi_giao} />,
+              csv: (r) => r.nguoi_giao,
+            },
             { ten: 'Dịch vụ giao', an: true, ve: (r) => DICH_VU[r.dich_vu] },
             {
               ten: 'Trọng lượng (gam)',
@@ -212,7 +217,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
             ['Tổng hóa đơn', `${vnd(r.tong)} đ`],
             ['Mã vận đơn', r.ma_van_don],
             ['Ghi chú', r.ghi_chu],
-            ...taGoi(r),
+            ...dongGoi(r),
             ...(r.trang_thai === 'da_giao' ? [['Giao xong lúc', gio(r.giao_luc)] as [string, string]] : []),
           ] as [string, ReactNode][]
         ).map(([t, v]) => (
