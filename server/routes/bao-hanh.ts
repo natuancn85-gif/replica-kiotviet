@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { PhieuSua, PhieuSuaDayDu, PhuTung } from '../../shared/kieu-noi.ts';
 import { boDau } from '../../shared/tinh.ts';
+import { SUA_TRE } from '../canh-bao.ts';
 import { zTien } from '../chung-tu.ts';
 import type { BangQuy, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -31,11 +32,10 @@ interface BangSua {
   ky_thuat_id: string | null;
   trang_thai: string;
 }
-const QUA_HEN = `s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dang_sua','xong')`;
 const TU_SUA = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left join nguoi_dung n on n.id = s.ky_thuat_id left join chung_tu_dong y on y.id = s.dong_id left join chung_tu c on c.id = y.chung_tu_id
   left join hang_hoa h on h.id = y.hang_hoa_id left join phieu_quy p on p.id = s.phieu_id`;
 const COT_SUA = `s.id, s.ma, s.doi_tac_id, s.dong_id, s.ten_hang, s.serial, s.tinh_trang, s.ket_qua, s.trong_bao_hanh, s.ky_thuat_id, s.hen_tra::text, s.phi, s.trang_thai, s.tao_luc, s.phieu_id,
-  ${QUA_HEN} as qua_hen, k.ma as khach_ma, k.ten as khach, k.sdt, n.ten as ky_thuat, c.id as hoa_don_id, c.ma as ma_hoa_don, y.hang_hoa_id, h.ma as ma_hang, p.ma as ma_phieu,
+  ${SUA_TRE} as qua_hen, k.ma as khach_ma, k.ten as khach, k.sdt, n.ten as ky_thuat, c.id as hoa_don_id, c.ma as ma_hoa_don, y.hang_hoa_id, h.ma as ma_hang, p.ma as ma_phieu,
   (select count(*)::int from chung_tu w where w.sua_chua_id = s.id and w.trang_thai = 'hoan_thanh') as so_phieu_xuat`;
 const LOC_SUA: Record<string, string> = {
   id: 's.id = ?',
@@ -94,7 +94,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
     const l = new Loc().them('s.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 's.tao_luc');
     if (c.req.query('trang_thai')) l.them('s.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
-    if (c.req.query('qua_hen')) l.them(QUA_HEN);
+    if (c.req.query('qua_hen')) l.them(SUA_TRE);
     // Đứng ở khách, hóa đơn, món đã bán, hàng hóa hay thợ sửa đều hỏi được phiếu sửa của mình.
     for (const [o, sql] of Object.entries(LOC_SUA)) if (c.req.query(o)) l.them(sql, zId.parse(c.req.query(o)));
     const q = boDau(c.req.query('q') ?? '');

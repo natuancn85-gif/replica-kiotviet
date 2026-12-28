@@ -115,6 +115,7 @@ export function routeNguoiDung(app: Hono<Bien>, ch: CauHinh) {
     return c.json(
       await x.db.q(`select n.id, n.ten_dang_nhap, n.ten, n.vai_tro, v.ten as ten_vai_tro, n.hoat_dong, n.sdt, n.email, n.quyen_them, n.quyen_bot, n.gio_vao, n.ma2_bat, n.pin is not null as co_pin,
         coalesce((select json_agg(json_build_object('id', k.chi_nhanh_id, 'vai_tro', k.vai_tro)) from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id), '[]') as chi_nhanh,
+        (select json_build_object('id', h.id, 'ma', h.ma, 'ten', h.ten) from nhan_vien h where h.nguoi_dung_id = n.id) as ho_so,
         (select max(k.thoi_gian) from nhat_ky k where k.nguoi_dung_id = n.id) as lan_cuoi from nguoi_dung n join vai_tro v on v.ma = n.vai_tro order by n.tao_luc`),
     );
   });

@@ -1,6 +1,6 @@
 // Đối soát: cộng lại từ chứng từ gốc rồi so với số dư đang giữ. Không sửa gì, chỉ báo chỗ lệch.
 
-import type { CaLam } from '../shared/kieu.ts';
+import type { CaBan } from '../shared/kieu-noi.ts';
 import { suKien } from './an-ninh.ts';
 import { CA_LECH, COT_CA } from './ca.ts';
 import type { Db, Tx } from './db.ts';
@@ -152,7 +152,7 @@ export async function doiSoat(t: Tx, chiNhanh: string | null = null): Promise<Mu
 
 /** Két tiền mặt: ca đã kết mà số đếm khác số phải có, kèm phiếu đã ghi tiền thừa, thiếu vào sổ quỹ. */
 export const caLech = (t: Tx, chiNhanh: string, tu: string, den: string) =>
-  t.q<CaLam>(
+  t.q<CaBan>(
     `select ${COT_CA} from ca_lam a where a.chi_nhanh_id = $1 and ${CA_LECH}
       and a.ket_luc >= ($2::date)::timestamp at time zone 'Asia/Ho_Chi_Minh' and a.ket_luc < ($3::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh' order by a.ket_luc desc limit 500`,
     [chiNhanh, tu, den],

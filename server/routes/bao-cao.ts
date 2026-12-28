@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { CotTaiChinh, HangTrongNgay, PhieuBaoCao, PhieuQuyBaoCao } from '../../shared/kieu.ts';
+import type { CaBan } from '../../shared/kieu-noi.ts';
 import {
   bangBan,
   bangHang,
@@ -25,8 +26,11 @@ import {
   trongKy,
   VN,
 } from '../bao-cao.ts';
+import { COT_CA } from '../ca.ts';
+import { canhBaoViec } from '../canh-bao.ts';
 import { Loi } from '../loi.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
+import { duocLoai } from '../xem-phieu.ts';
 import { CHO_XU_LY, docKy, docLoc, Loc, locKy, locNgay, sapXep, trang } from './chung.ts';
 
 /** Người không có quyền báo cáo chỉ thấy phần của mình. */
@@ -195,10 +199,10 @@ export function routeBaoCao(app: Hono<Bien>) {
       `with v as materialized (select v.chung_tu_id, v.loai, v.huy_luc, v.luc, v.hang_hoa_id, v.doi_tac_id, v.so_luong, v.doanh_thu, v.gia_von from v_ban_hang v ${l.sql}),
         nay as (select ${soBanDen(l)} from v),
         gio as (select ${theoGio ? `extract(hour from v.luc ${VN})::int` : `to_char(v.luc ${VN}, 'YYYY-MM-DD')`} as moc, sum(v.doanh_thu)::bigint as doanh_thu from v group by 1),
-        hang as (select h.ten, sum(v.so_luong)::text as so_luong, sum(v.doanh_thu)::bigint as doanh_thu from v join hang_hoa h on h.id = v.hang_hoa_id
-                 group by h.id having sum(v.doanh_thu) > 0 order by 3 desc limit 10),
-        khach as (select d.ten, sum(v.doanh_thu)::bigint as doanh_thu from v join doi_tac d on d.id = v.doi_tac_id
-                  group by d.id having sum(v.doanh_thu) > 0 order by 2 desc limit 10)
+        hang as (select h.id, h.ma, h.ten, sum(v.so_luong)::text as so_luong, sum(v.doanh_thu)::bigint as doanh_thu from v join hang_hoa h on h.id = v.hang_hoa_id
+                 group by h.id having sum(v.doanh_thu) > 0 order by 5 desc limit 10),
+        khach as (select d.id, d.ma, d.ten, sum(v.doanh_thu)::bigint as doanh_thu from v join doi_tac d on d.id = v.doi_tac_id
+                  group by d.id having sum(v.doanh_thu) > 0 order by 4 desc limit 10)
        select (select to_jsonb(n) || jsonb_build_object('gia_von', n.gia_von::text) from nay n) as nay,
         (select coalesce(jsonb_agg(g order by g.moc), '[]') from gio g) as bieu_do,
         (select coalesce(jsonb_agg(h order by h.doanh_thu desc), '[]') from hang h) as top_hang,
@@ -209,10 +213,12 @@ export function routeBaoCao(app: Hono<Bien>) {
     const t = nen().them(`v.luc >= (?::date - (?::date - ?::date + 1))::timestamp ${VN} and v.luc < (?::date)::timestamp ${VN}`, tu, den, tu, tu);
     const [truoc] = await x.db.q<SoBan>(`select ${soBan(`($${t.ts.length}::date)::timestamp ${VN}`)} from v_ban_hang v ${t.sql}`, t.ts);
     const xem = co(x, 'bao_cao.xem');
-    const gan = await x.db.q(
-      `select k.mo_ta, k.thoi_gian, n.ten as nguoi from nhat_ky k join nguoi_dung n on n.id = k.nguoi_dung_id where k.chi_nhanh_id = $1 and ($2 or k.nguoi_dung_id = $3) order by k.stt desc limit 12`,
+    const gan = await x.db.q<{ phieu: { id: string; ma: string; loai: string } | null }>(
+      `select k.mo_ta, k.thoi_gian, n.ten as nguoi, (select json_build_object('id', c.id, 'ma', c.ma, 'loai', c.loai) from chung_tu c where c.id = k.chung_tu_id) as phieu
+         from nhat_ky k join nguoi_dung n on n.id = k.nguoi_dung_id where k.chi_nhanh_id = $1 and ($2 or k.nguoi_dung_id = $3) order by k.stt desc limit 12`,
       [x.cn, xem, x.nd.id],
     );
+    const tl = await docThietLap(x.db);
     const [canh] = xem
       ? await x.db.q(
           `select (select count(*)::int from hang_hoa h left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 where h.hoat_dong and h.loai='hang' and h.ton_min > 0 and coalesce(k.so_luong,0) < h.ton_min) as sap_het,
@@ -225,7 +231,7 @@ export function routeBaoCao(app: Hono<Bien>) {
         (select coalesce(json_agg(json_build_object('ten', q.ten, 'so', q.so) order by q.ten), '[]') from (select k.ten, sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end)::bigint as so
            from phieu_quy p join tai_khoan_quy k on k.id = p.tai_khoan_id where p.chi_nhanh_id = $1 group by k.id) q where q.so < 0) as quy_am,
         (select count(*)::int from sua_chua where chi_nhanh_id = $1 and trang_thai in ('tiep_nhan','dang_sua','xong')) as dang_sua`,
-          [x.cn, (await docThietLap(x.db)).nhac_han_ngay],
+          [x.cn, tl.nhac_han_ngay],
         )
       : [null];
     return c.json({
@@ -234,8 +240,8 @@ export function routeBaoCao(app: Hono<Bien>) {
       bieu_do: bieuDo,
       top_hang: topHang,
       top_khach: topKhach,
-      gan_day: gan,
-      canh_bao: canh && !co(x, 'quy.xem') ? { ...canh, quy_am: [] } : canh,
+      gan_day: gan.map((g) => ({ ...g, phieu: g.phieu && duocLoai(x, g.phieu.loai) ? g.phieu : null })),
+      canh_bao: canh ? { ...canh, ...(co(x, 'quy.xem') ? {} : { quy_am: [] }), ...(await canhBaoViec(x, tl)) } : null,
     });
   });
 
@@ -275,6 +281,12 @@ export function routeBaoCao(app: Hono<Bien>) {
       h.ts,
     );
     const dau = co(x, 'bao_cao.xem') && co(x, 'quy.xem') && !locHep(b) ? await quyDau(x, tu) : null;
+    // Ca kết trong ngày, và ca đang mở nếu xem hôm nay. Đang lọc hẹp thì tiền của ca không còn khớp với phần đang xem nên không bày.
+    const a = cuaMinh(new Loc().them('a.chi_nhanh_id = ?', x.cn), x, 'a.nguoi_dung_id');
+    locNgay(a, c, 'coalesce(a.ket_luc, now())');
+    const ca = locHep(b)
+      ? []
+      : await x.db.q<CaBan>(`select ${COT_CA} from ca_lam a ${a.sql} order by a.ket_luc desc nulls first, a.mo_luc desc limit 200`, a.ts);
     return c.json({
       ban: boVon(x, ban),
       quy,
@@ -282,6 +294,7 @@ export function routeBaoCao(app: Hono<Bien>) {
       phieu,
       hang: hang.map((h) => ({ ma: h.ma, ten: h.ten, so_luong: h.so_luong, doanh_thu: h.doanh_thu })),
       so_quy: dau === null ? null : { dau, ton: quy.reduce((a, r) => a + r.thu - r.chi, dau) },
+      ca,
       chi_cua_minh: !co(x, 'bao_cao.xem'),
     });
   });

@@ -16,7 +16,9 @@ import {
 import type { DuKienLuong, GiaHoaHong, KyLuong, NhanVien } from '../../shared/kieu.ts';
 import { suKien } from '../an-ninh.ts';
 import { moAnh } from '../anh.ts';
+import { LUONG_DA_TRA } from '../canh-bao.ts';
 import { zTien } from '../chung-tu.ts';
+import { soatXoaNhanVien } from '../dang-dung.ts';
 import type { Tx } from '../db.ts';
 import { anVon, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -184,7 +186,7 @@ const chotSo = (n: Pick<TamTinh, 'gop' | 'no_ung'>, thuong: number, phat: number
 /** Các tháng còn lương chưa trả của một người, ở mọi chi nhánh họ làm: đã chốt mà chưa trả đủ, hoặc có công mà chưa chốt. */
 async function luongChuaTra(t: Tx, id: string) {
   const no = await t.q<{ thang: string; chi_nhanh: string; con: number }>(
-    `select b.thang::text, c.ten as chi_nhanh, (b.thuc_nhan - ${DA_TRA})::bigint as con from bang_luong b join chi_nhanh c on c.id = b.chi_nhanh_id where b.nhan_vien_id = $1`,
+    `select b.thang::text, c.ten as chi_nhanh, (b.thuc_nhan - ${LUONG_DA_TRA})::bigint as con from bang_luong b join chi_nhanh c on c.id = b.chi_nhanh_id where b.nhan_vien_id = $1`,
     [id],
   );
   const chuaChot = await t.q<{ thang: string; cn: string; chi_nhanh: string }>(
@@ -200,9 +202,6 @@ async function luongChuaTra(t: Tx, id: string) {
   }
   return no.filter((k) => k.con > 0).sort((a, b) => a.thang.localeCompare(b.thang));
 }
-/** Số đã trả của một dòng bảng lương `b`. */
-const DA_TRA = `coalesce((select sum(p.so_tien) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null), 0)::bigint`;
-
 /** Mỗi tài khoản đăng nhập chỉ gắn được một hồ sơ: gắn nhầm tài khoản của chi nhánh khác là chi nhánh đó hết chỗ gắn. Tài khoản đang gắn sẵn thì giữ được, không phải kiểm. */
 async function kiemTaiKhoan(t: Tx, x: NguCanh, id: string | null) {
   if (!id) return;
@@ -338,6 +337,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     can(x, 'cham_cong.sua');
     await motLan(x, async (t) => {
       const n = await canNguoi(t, x, zId.parse(c.req.param('id')));
+      await soatXoaNhanVien(t, n.id);
       await t.q('delete from nhan_vien where id = $1', [n.id]);
       await nhatKy(t, x, 'nhan_vien', `Xóa nhân viên ${n.ma} ${n.ten}`);
     });
@@ -874,7 +874,7 @@ export function routeNhanVien(app: Hono<Bien>) {
     const chot = new Map(
       (
         await x.db.q<LuongChot>(
-          `select b.*, n.ten, n.ma, n.chuc_danh, n.hoat_dong, ${DA_TRA} as da_tra, (select string_agg(p.ma, ', ' order by p.ma) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null) as ma_phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
+          `select b.*, n.ten, n.ma, n.chuc_danh, n.hoat_dong, ${LUONG_DA_TRA} as da_tra, (select string_agg(p.ma, ', ' order by p.ma) from phieu_quy p where p.bang_luong_id = b.id and not p.da_huy and p.dao_cua_id is null) as ma_phieu from bang_luong b join nhan_vien n on n.id = b.nhan_vien_id where b.chi_nhanh_id = $1 and b.thang = $2`,
           [x.cn, thang],
         )
       ).map((r) => [r.nhan_vien_id, r]),
@@ -975,7 +975,7 @@ export function routeNhanVien(app: Hono<Bien>) {
       [x.cn, id, thang],
     );
     if (!k) throw vuong('Lương tháng này chưa chốt');
-    const [s] = await t.q<{ da_tra: number }>(`select ${DA_TRA} as da_tra from bang_luong b where b.id = $1`, [k.id]);
+    const [s] = await t.q<{ da_tra: number }>(`select ${LUONG_DA_TRA} as da_tra from bang_luong b where b.id = $1`, [k.id]);
     return { ...k, da_tra: s!.da_tra };
   };
   app.post('/api/nhan-vien/:id/bo-chot', async (c) => {

@@ -23,6 +23,8 @@ const hang = (o: Partial<HangCuaPhieu>): HangCuaPhieu => ({
   thue: '',
   thuong_hieu: '',
   ton: '100',
+  dat_khach: '0',
+  dat_ncc: '0',
   ...o,
 });
 const DS = [

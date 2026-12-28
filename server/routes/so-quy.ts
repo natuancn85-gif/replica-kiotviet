@@ -7,6 +7,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
+import { noiQuy } from '../lien-quan.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiQuy, layMa } from '../so-cai.ts';
@@ -57,6 +58,10 @@ const zLoc = z.object({
   hach_toan: z.enum(['1', '0']).optional(),
   nguoi_tao: zId.optional(),
   nhan_vien: zId.optional(),
+  /** Phiếu ghi cho đúng một khách, nhà cung cấp, bên giao, một người trong danh bạ, một hồ sơ nhân viên. */
+  doi_tac: zId.optional(),
+  nguoi_nop: zId.optional(),
+  ho_so_nv: zId.optional(),
   doi_tuong: z.enum(DOI_TUONG).optional(),
   /** Phiếu thu nợ, trả nợ: có làm đổi số nợ của khách, nhà cung cấp, bên giao. */
   cong_no: z.enum(['1', '0']).optional(),
@@ -85,6 +90,9 @@ function locHep(l: Loc, b: LocQuy, q: string) {
   if (b.hach_toan) l.them('p.hach_toan = ?', b.hach_toan === '1');
   if (b.nguoi_tao) l.them('p.nguoi_tao_id = ?', b.nguoi_tao);
   if (b.nhan_vien) l.them('coalesce(p.nguoi_lam_id, p.nguoi_tao_id) = ?', b.nhan_vien);
+  if (b.doi_tac) l.them('p.doi_tac_id = ?', b.doi_tac);
+  if (b.nguoi_nop) l.them('p.nguoi_nop_id = ?', b.nguoi_nop);
+  if (b.ho_so_nv) l.them('p.nhan_vien_id = ?', b.ho_so_nv);
   if (b.doi_tuong) l.them(`${NHOM_NGUOI} = ?`, b.doi_tuong);
   if (b.cong_no) l.them(`p.loai ${b.cong_no === '1' ? '' : 'not '}in ('thu_no','tra_no')`);
   if (q) l.them('p.tim like all (?::text[])', tuTim(q));
@@ -141,7 +149,7 @@ async function motPhieu(x: NguCanh, id: string): Promise<PhieuQuyDayDu> {
     [id, x.cn],
   );
   if (!r) throw new Loi(404, 'Không thấy phiếu ở chi nhánh này');
-  const { tim: _, ...p } = r;
+  const { tim: _, ...p } = { ...r, noi: await noiQuy(x, id) };
   const che = cheNguoi(x, p, p.nhom_nguoi);
   if (p.nhom_nguoi !== 'khach' || !p.doi_tac_id) return che;
   const [k] = await xemKhach(x, [{ id: p.doi_tac_id, sdt: p.sdt_nguoi }], (d) => d.id);

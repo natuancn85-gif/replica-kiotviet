@@ -7,6 +7,11 @@ import { Loi, sai, vuong } from './loi.ts';
 import { can, type NguCanh, tien } from './ngu-canh.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+/** Số hóa đơn đã dùng mã `v`. Mã một lần thì hóa đơn dùng nó còn ghi ngay trên mã. */
+export const LAN_DUNG = `(select count(*)::int from chung_tu u where u.voucher_id = v.id and u.trang_thai <> 'huy')`;
+/** Mã `v` đã hết lượt; mã `v` còn đưa ra dùng được. */
+export const VOUCHER_HET_LUOT = `(v.chung_tu_id is not null or (v.so_lan > 1 and v.so_lan <= ${LAN_DUNG}))`;
+export const VOUCHER_CON = `v.chung_tu_id is null and (v.so_lan = 0 or v.so_lan > ${LAN_DUNG}) and v.hoat_dong and v.den_ngay >= ${NAY}`;
 
 export interface KmChay extends KhuyenMai {
   bac: NonNullable<KhuyenMai['bac']>;

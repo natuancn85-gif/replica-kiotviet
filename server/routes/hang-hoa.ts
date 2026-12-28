@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
+import { soatXoaHang } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
 import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON, VON } from '../hang.ts';
@@ -427,6 +428,7 @@ async function xoaHang(t: Tx, id: string) {
     [id],
   );
   if (cha) throw vuong(`Hàng đang là thành phần của ${cha.ten} nên không xóa được. Hãy bỏ khỏi đó trước`);
+  await soatXoaHang(t, 'hang', id);
   await t.q('delete from ton_kho where hang_hoa_id = $1', [id]);
   const [h] = await t.q<{ ma: string; ten: string }>('delete from hang_hoa where id = $1 returning ma, ten', [id]);
   if (!h) throw new Loi(404, 'Không thấy hàng này');

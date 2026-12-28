@@ -19,8 +19,10 @@ const QUYEN_LOAI: Record<string, Quyen[]> = {
   SX: ['kho.san_xuat'],
   DV: QUYEN_DV,
 };
+/** Hỏi trước khi bày con số hay đường nối tới một loại phiếu; không được thì ẩn đi thay vì báo lỗi. */
+export const duocLoai = (x: NguCanh, loai: string) => !!QUYEN_LOAI[loai]?.some((q) => co(x, q));
 export function canLoai(x: NguCanh, loai: string) {
-  if (!QUYEN_LOAI[loai]?.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem loại phiếu này');
+  if (!duocLoai(x, loai)) throw new Loi(403, 'Bạn không có quyền xem loại phiếu này');
 }
 
 type PhieuCanXem = Pick<BangChungTu, 'loai' | 'chi_nhanh_id' | 'chi_nhanh_den_id' | 'nguoi_tao_id' | 'nguoi_ban_id'>;

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
+import { soatXoaDoiTac, soatXoaNhomKhach } from '../dang-dung.ts';
 import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, kiemPhuTrach, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
 import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -244,6 +245,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         [d.id],
       );
       if (r) throw vuong('Đã có giao dịch nên không xóa được. Muốn ẩn đi thì bấm Sửa rồi bỏ chọn ô Đang giao dịch');
+      await soatXoaDoiTac(t, d.id);
       await t.q('delete from doi_tac where id = $1', [d.id]);
       await nhatKy(t, x, 'doi_tac', `Xóa ${d.ma}`);
     });
@@ -257,7 +259,9 @@ export function routeDoiTac(app: Hono<Bien>) {
     if (!d) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
     if (!co(x, quyenSua(d.loai))) can(x, quyenNo(d.loai));
     const dong = await x.db.q(
-      `select s.*, p.ma as ma_phieu, p.da_huy from so_no s left join phieu_quy p on p.id = s.phieu_id where s.doi_tac_id = $1 order by s.stt desc ${trang(c)}`,
+      // Dòng thu hộ, phí giao chỉ ghi mã hóa đơn, không ghi chung_tu_id, vì hủy hóa đơn đảo nợ theo cột đó. Ở đây tra mã ra hóa đơn để bấm mở.
+      `select s.*, p.ma as ma_phieu, p.da_huy, coalesce(s.chung_tu_id, (select h.id from chung_tu h where h.ma = s.ma)) as mo_phieu_id
+         from so_no s left join phieu_quy p on p.id = s.phieu_id where s.doi_tac_id = $1 order by s.stt desc ${trang(c)}`,
       [id],
     );
     const [n] = await x.db.q<{ n: number }>('select count(*)::int as n from so_no where doi_tac_id = $1', [id]);
@@ -417,8 +421,9 @@ export function routeDoiTac(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'khuyen_mai.sua');
     await motLan(x, async (t) => {
-      const [r] = await t.q('delete from nhom_khach where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
+      const [r] = await t.q<{ ten: string }>('delete from nhom_khach where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
       if (!r) throw new Loi(404, 'Không thấy nhóm này');
+      await soatXoaNhomKhach(t, r.ten);
       await t.q(`update doi_tac set nhom = '' where loai = 'khach' and nhom = $1`, [r.ten]);
       await t.q(`update doi_tac set nhom_phu = array_remove(nhom_phu, $1) where loai = 'khach' and $1 = any(nhom_phu)`, [r.ten]);
       await nhatKy(t, x, 'doi_tac', `Xóa nhóm khách ${r.ten}`);

@@ -3,6 +3,7 @@
 // Ô có dấu ? là ô bị giấu với người không có quyền xem, hoặc chỉ có ở một vài câu trả lời.
 
 import type { MucLuong } from './cong.ts';
+import type { NoiCuaPhieu, NoiCuaQuy } from './kieu-noi.ts';
 
 /** Dòng tổng của một bảng: tiền là số, số lượng là chữ. */
 export type DongTong = Record<string, number | string | null>;
@@ -165,6 +166,20 @@ export interface HangCuaPhieu {
   gia_von?: string;
   /** Tồn ở chi nhánh nhận hàng chuyển. */
   ton_den?: string | null;
+  /** Còn phải giao cho khách, và còn chờ nhà cung cấp giao, theo đơn vị cơ bản. */
+  dat_khach: string;
+  dat_ncc: string;
+  /** Lần nhập gần nhất của ai cũng được, và của đúng nhà cung cấp đang chọn. Không có khi không xem được phiếu nhập của người khác. */
+  nhap_cuoi?: LanNhap | null;
+  ncc_cuoi?: LanNhap | null;
+}
+/** Giá một đơn vị cơ bản ở một lần nhập, sau mọi khoản giảm. */
+export interface LanNhap {
+  phieu_id: string;
+  ma: string;
+  luc: string;
+  ncc: string | null;
+  gia: number | null;
 }
 /** Một món hàng của một phiếu trong file Xuất chi tiết. Phiếu kho không có các ô tiền. */
 export interface DongXuatChiTiet {
@@ -397,6 +412,8 @@ export interface PhieuDayDu extends Phieu {
   quy: TienCuaPhieu[];
   dich_vu?: ChiTietDichVu | null;
   tra: { id: string; loai: string; ma: string; tong: number; giam_gia: number; thu_khac_hoan: number; thoi_gian: string; trang_thai: string }[];
+  /** Phiếu sửa chữa, hóa đơn thay thế, đơn gộp, đơn đặt nhà cung cấp, điểm, khuyến mại nối với phiếu này. */
+  noi: NoiCuaPhieu;
 }
 
 /** Voucher tra ở quầy. Voucher thuộc đợt thì có thêm bốn ô cuối. */
@@ -447,10 +464,14 @@ export interface DongVoucher {
   da_ban: boolean;
   /** Tên khách và mã hóa đơn chỉ có khi thuộc chi nhánh đang xem. */
   nguoi_mua: string | null;
+  nguoi_mua_ma: string | null;
   co_khach: boolean;
   chung_tu_id: string | null;
   ma_hoa_don: string | null;
   tang_kem: string | null;
+  tang_cho_id: string | null;
+  /** Phiếu thu tiền bán mã này. */
+  phieu_ban: { id: string; ma: string } | null;
   /** Hóa đơn được tặng kèm voucher này đã có phiếu trả hàng. */
   kem_da_tra: boolean;
   nguoi_tao: string | null;
@@ -793,21 +814,8 @@ export interface PhieuQuyDayDu extends PhieuQuyXem {
   chi_nhanh_sdt: string;
   /** Phiếu kia của lần chuyển quỹ. */
   cap: { id: string; ma: string; tai_khoan: string } | null;
-}
-/** Một ca bán hàng: tiền mặt phải có theo sổ và tiền đếm được lúc kết ca. Ca đang mở thì các ô lúc kết còn trống. */
-export interface CaLam {
-  id: string;
-  nguoi_dung_id: string;
-  nguoi: string;
-  mo_luc: string;
-  ket_luc: string | null;
-  tien_dau_ca: number;
-  tien_phai_co: number;
-  tien_dem: number | null;
-  lech: number | null;
-  ly_do: string;
-  /** Phiếu thu, chi đã ghi tiền thừa, thiếu vào sổ quỹ. */
-  phieu_lech: { id: string; ma: string } | null;
+  /** Phiếu này sinh ra từ việc gì. */
+  noi: NoiCuaQuy;
 }
 export interface LoaiThuChi {
   id: string;

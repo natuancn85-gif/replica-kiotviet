@@ -1,7 +1,7 @@
 // Ca bán hàng: mở ca, kết ca, danh sách ca, ghi tiền thừa thiếu vào sổ quỹ.
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { CaLam } from '../../shared/kieu.ts';
+import type { CaBan } from '../../shared/kieu-noi.ts';
 import { CA_CHUA_GHI, CA_LECH, CA_MO_LAU, COT_CA, ghiLechCa, PHAI_CO, xemMoiCa } from '../ca.ts';
 import { zTien } from '../chung-tu.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -46,7 +46,7 @@ export function routeCa(app: Hono<Bien>) {
       { mo_luc: 'a.mo_luc', ket_luc: 'a.ket_luc', lech: 'a.tien_dem - a.tien_phai_co' },
       'a.ket_luc desc nulls first, a.mo_luc desc, a.id',
     );
-    const dong = await x.db.q<CaLam>(`select ${COT_CA} from ca_lam a ${l.sql} ${theo} ${trang(c)}`, l.ts);
+    const dong = await x.db.q<CaBan>(`select ${COT_CA} from ca_lam a ${l.sql} ${theo} ${trang(c)}`, l.ts);
     const [n] = await x.db.q<{ n: number; lech: number }>(
       `select count(*)::int as n, coalesce(sum(a.tien_dem - a.tien_phai_co), 0)::bigint as lech from ca_lam a ${l.sql}`,
       l.ts,

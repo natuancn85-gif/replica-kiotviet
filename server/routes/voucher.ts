@@ -1,20 +1,29 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { HAN_CHO, huyVoucher, maNgau, phatHanhDot, suaDot, taoDot, themMa, zDau, zDotMoi, zDotSua, zPhatHanh, zThemMa } from '../dot-voucher.ts';
-import { CAU_TANG_HET, COT_VOUCHER, nhomCua, phieuVoucher, tangHetHieuLuc, type VoucherDung, vuongDot } from '../khuyen-mai-ban.ts';
+import {
+  CAU_TANG_HET,
+  COT_VOUCHER,
+  LAN_DUNG,
+  nhomCua,
+  phieuVoucher,
+  tangHetHieuLuc,
+  VOUCHER_CON,
+  VOUCHER_HET_LUOT,
+  type VoucherDung,
+  vuongDot,
+} from '../khuyen-mai-ban.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy, tien } from '../ngu-canh.ts';
 import { zTien } from '../phieu-chung.ts';
 import { body, type C, Loc, locNgay, sapXep, trang, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
-const DA_DUNG = `(select count(*)::int from chung_tu u where u.voucher_id = v.id and u.trang_thai <> 'huy')`;
-const CON = `v.chung_tu_id is null and (v.so_lan = 0 or v.so_lan > ${DA_DUNG}) and v.hoat_dong and v.den_ngay >= ${NAY}`;
 const TINH_TRANG: Record<string, string> = {
-  con: CON,
-  da_dung: `v.chung_tu_id is not null or (v.so_lan > 1 and v.so_lan <= ${DA_DUNG})`,
-  chua_phat: `v.dot_id is not null and v.phat_hanh_luc is null and ${CON}`,
-  da_phat: `v.phat_hanh_luc is not null and ${CON}`,
+  con: VOUCHER_CON,
+  da_dung: VOUCHER_HET_LUOT,
+  chua_phat: `v.dot_id is not null and v.phat_hanh_luc is null and ${VOUCHER_CON}`,
+  da_phat: `v.phat_hanh_luc is not null and ${VOUCHER_CON}`,
   het_han: `v.den_ngay < ${NAY} and v.chung_tu_id is null`,
   da_huy: 'not v.hoat_dong and v.chung_tu_id is null',
 };
@@ -47,10 +56,12 @@ async function danhSach(c: C) {
     'v.tao_luc desc, v.ma',
   );
   const dong = await x.db.q(
-    `select v.id, v.ma, v.dot, v.dot_id, v.kieu, v.giam, v.giam_toi_da, v.don_tu, v.so_lan, v.hoat_dong, v.tao_luc, v.tu_ngay::text, nullif(v.den_ngay::text, '${HAN_CHO}') as den_ngay, v.phat_hanh_luc, v.gia_ban, ${DA_DUNG} as da_dung,
+    `select v.id, v.ma, v.dot, v.dot_id, v.kieu, v.giam, v.giam_toi_da, v.don_tu, v.so_lan, v.hoat_dong, v.tao_luc, v.tu_ngay::text, nullif(v.den_ngay::text, '${HAN_CHO}') as den_ngay, v.phat_hanh_luc, v.gia_ban, ${LAN_DUNG} as da_dung,
         o.ma as ma_dot, coalesce(o.hieu_luc_ngay, 0) as hieu_luc_ngay, coalesce(o.ghi_chu, '') as ghi_chu, case when o.id is null then null else o.hoat_dong end as dot_chay, u.ten as nguoi_tao,
         v.chung_tu_id is not null as da_het, case when h.chi_nhanh_id = $1 then h.id end as chung_tu_id, case when h.chi_nhanh_id = $1 then h.ma end as ma_hoa_don, h.thoi_gian as dung_luc,
-        case when k.chi_nhanh_id = $1 then k.ten end as nguoi_mua, v.khach_id is not null as co_khach, case when g.chi_nhanh_id = $1 then g.ma end as tang_kem,
+        case when k.chi_nhanh_id = $1 then k.ten end as nguoi_mua, case when k.chi_nhanh_id = $1 then k.ma end as nguoi_mua_ma, v.khach_id is not null as co_khach,
+        case when g.chi_nhanh_id = $1 then g.ma end as tang_kem, case when g.chi_nhanh_id = $1 then g.id end as tang_cho_id,
+        (select json_build_object('id', p.id, 'ma', p.ma) from phieu_quy p where p.id = v.phieu_id and p.chi_nhanh_id = $1) as phieu_ban,
         exists (select 1 from chung_tu r where r.goc_id = g.id and r.loai = 'TH' and r.trang_thai <> 'huy') as kem_da_tra,
         v.phieu_id is not null as da_ban, v.den_ngay < ${NAY} as het_han
       ${tu} ${sx} ${trang(c)}`,
@@ -96,7 +107,7 @@ export function routeVoucher(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'ban.tao');
     const [v] = await x.db.q<VoucherDung & { da_dung: number }>(
-      `select ${COT_VOUCHER}, ${DA_DUNG} as da_dung from voucher v left join dot_voucher o on o.id = v.dot_id where lower(v.ma) = lower($1)`,
+      `select ${COT_VOUCHER}, ${LAN_DUNG} as da_dung from voucher v left join dot_voucher o on o.id = v.dot_id where lower(v.ma) = lower($1)`,
       [(c.req.query('ma') ?? '').trim()],
     );
     if (!v?.hoat_dong) throw new Loi(404, 'Không có voucher này');

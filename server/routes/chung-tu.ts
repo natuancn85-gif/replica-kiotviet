@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { GiaoDat } from '../../shared/kieu.ts';
 import { boDau } from '../../shared/tinh.ts';
+import { DON_TRE } from '../canh-bao.ts';
 import {
   banHang,
   datHang,
@@ -23,6 +24,7 @@ import type { BangChungTu, BangDong } from '../db.ts';
 import { chiTietDichVu } from '../dich-vu.ts';
 import { gopDon, zGopDon } from '../gop-don.ts';
 import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
+import { noiPhieu } from '../lien-quan.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
 import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don.ts';
@@ -37,6 +39,15 @@ const COT_TEN = `${tenNguoi('c.nguoi_ban_id')} as nguoi_ban, ${tenNguoi('coalesc
 const COT_TEN_THEM = `${tenNguoi('c.nguoi_tao_id')} as nguoi_tao, ${tenNguoi('coalesce(c.nguoi_lam_id, c.nguoi_tao_id)')} as nguoi_lam`;
 
 const zCo = z.enum(['co', 'khong']);
+/** Đứng ở một hàng, một chương trình, một voucher, một phiếu sửa, một đơn của khách mà hỏi các phiếu của nó. Dấu ? là mã của thứ đó. */
+const LOC_NOI: Record<string, string> = {
+  hang: 'exists (select 1 from chung_tu_dong y where y.chung_tu_id = c.id and y.hang_hoa_id = ?)',
+  khuyen_mai: 'exists (select 1 from chung_tu_khuyen_mai m where m.chung_tu_id = c.id and m.khuyen_mai_id = ?)',
+  voucher: 'exists (select 1 from chung_tu_voucher m where m.chung_tu_id = c.id and m.voucher_id = ?)',
+  dot_voucher: 'exists (select 1 from chung_tu_voucher m join voucher v on v.id = m.voucher_id where m.chung_tu_id = c.id and v.dot_id = ?)',
+  sua_chua: 'c.sua_chua_id = ?',
+  cho_don: 'c.cho_don_id = ?',
+};
 /** Các ô lọc riêng của từng danh sách. Giá trị lạ thì báo sai, không bỏ qua. */
 function locThem(l: Loc, c: C, x: NguCanh) {
   const lay = (ten: string | undefined) => (ten ? zId.parse(ten) : null);
@@ -45,6 +56,8 @@ function locThem(l: Loc, c: C, x: NguCanh) {
   if (tao) l.them('coalesce(c.lap_tam_boi_id, c.nguoi_tao_id) = ?', tao);
   if (lam) l.them('coalesce(c.nguoi_lam_id, c.nguoi_tao_id) = ?', lam);
   if (bangGia) l.them('c.bang_gia_id = ?', bangGia);
+  for (const [o, sql] of Object.entries(LOC_NOI)) if (c.req.query(o)) l.them(sql, zId.parse(c.req.query(o)));
+  if (c.req.query('tre')) l.them(DON_TRE);
   const soNgoai = c.req.query('so_ngoai');
   if (soNgoai) l.them(`strpos(lower(c.so_ngoai), lower(?)) > 0`, soNgoai);
   if (c.req.query('giao'))
@@ -364,6 +377,7 @@ export function routeChungTu(app: Hono<Bien>) {
       quy,
       tra,
       dich_vu: ct.loai === 'DV' ? await chiTietDichVu(x, id) : null,
+      noi: await noiPhieu(x, id),
     });
   });
 }

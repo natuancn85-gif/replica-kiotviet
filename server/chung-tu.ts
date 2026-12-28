@@ -19,7 +19,7 @@ import {
   tinhThanhToan,
 } from '../shared/tinh.ts';
 import type { BangChungTu, BangDong, Tx } from './db.ts';
-import { soatBanDuoc, soatConDat } from './hang.ts';
+import { soatBanDuoc, soatChoDon, soatConDat } from './hang.ts';
 import { chonVoucherTang, ghiDaAp, giuVoucher, khoaVoucherCua, kiemQua, kmDuocHuong, layVoucher, type VoucherTang } from './khuyen-mai-ban.ts';
 import { nhapLo, traLo, xuatLo } from './lo.ts';
 import { sai, vuong } from './loi.ts';
@@ -133,6 +133,8 @@ export const zDat = z.object({
   tai_khoan_id: zId.nullish(),
   hen_ngay: z.iso.date().nullish(),
   ghi_chu: zChu,
+  /** Đơn đặt hàng nhập: đặt để giao cho đơn nào của khách. Không gửi thì giữ như phiếu tạm đang có. */
+  cho_don_id: zId.nullish(),
 });
 export const zTraHang = z.object({
   khoa_lap: zId,
@@ -248,6 +250,8 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       await soatNguoiGiao(t, c.cn, b.giao_dat.nguoi_giao_id ?? null);
     }
     const { ma, cu: tam } = await moPhieu(t, c, loai, b);
+    const choDon = b.cho_don_id === undefined ? (tam?.cho_don_id ?? null) : b.cho_don_id;
+    if (choDon) await soatChoDon(t, c.cn, choDon, loai, b.hoan_thanh);
     const dv = await layDonVi(
       t,
       b.dong.map((d) => d.don_vi_id),
@@ -314,6 +318,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       coc_con: b.coc,
       hen_ngay: b.hen_ngay,
       ghi_chu: b.ghi_chu,
+      cho_don_id: choDon,
     });
     for (const [i, d] of b.dong.entries()) {
       const u = dv.get(d.don_vi_id)!;

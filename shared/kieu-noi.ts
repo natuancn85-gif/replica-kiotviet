@@ -1,6 +1,5 @@
 // Hình dạng dữ liệu của các chỗ nối: đứng ở một khách, một hàng, một phiếu mà thấy mọi thứ liên quan tới nó.
 // Ô có dấu ? là ô bị giấu với người không có quyền xem.
-import type { CaLam } from './kieu.ts';
 
 /** Một phiếu khác, đủ để ghi mã và bấm mở. */
 export interface PhieuNoi {
@@ -68,7 +67,11 @@ export interface PhieuSuaDayDu extends PhieuSua {
 }
 
 // ---------------------------------------------------------------- hàng hóa với khách, nhà cung cấp
-/** Đơn đặt còn chờ giao có hàng này. */
+/** Đơn đặt còn chờ giao có hàng này. `an` là số đơn không được xem, để người xem biết vì sao cộng lại chưa bằng số ở danh sách. */
+export interface DonChoCuaHang {
+  dong: DonCho[];
+  an: number;
+}
 export interface DonCho extends PhieuNoiTt {
   loai: 'DH' | 'DN';
   thoi_gian: string;
@@ -127,7 +130,8 @@ export interface VoucherCuaKhach {
   don_tu: number;
   den_ngay: string | null;
   gia_ban: number;
-  tinh_trang: 'con' | 'da_dung' | 'het_han' | 'ngung';
+  /** `tra_hang`: khách đã trả hàng nên hóa đơn không còn đủ mức được tặng mã này. */
+  tinh_trang: 'con' | 'da_dung' | 'het_han' | 'ngung' | 'tra_hang';
   /** Các hóa đơn của khách này đã dùng mã. */
   dung_o: PhieuNoi[];
   tang_kem: PhieuNoi | null;
@@ -168,6 +172,23 @@ export interface DonThieu extends PhieuNoi {
   dong: DongThieu[];
 }
 
+// ---------------------------------------------------------------- ca bán hàng
+/** Một ca bán hàng: tiền mặt phải có theo sổ và tiền đếm được lúc kết ca. Ca đang mở thì các ô lúc kết còn trống. */
+export interface CaBan {
+  id: string;
+  nguoi_dung_id: string;
+  nguoi: string;
+  mo_luc: string;
+  ket_luc: string | null;
+  tien_dau_ca: number;
+  tien_phai_co: number;
+  tien_dem: number | null;
+  lech: number | null;
+  ly_do: string;
+  /** Phiếu thu, chi đã ghi tiền thừa, thiếu vào sổ quỹ. */
+  phieu_lech: { id: string; ma: string } | null;
+}
+
 // ---------------------------------------------------------------- chi tiết phiếu
 export interface NoiCuaPhieu {
   /** Hóa đơn: phiếu sửa của món đã bán. Phiếu xuất: phiếu sửa được xuất phụ tùng. */
@@ -189,12 +210,10 @@ export interface NoiCuaQuy {
   sua_chua: PhieuNoi | null;
   bang_luong: { ky: string } | null;
   voucher: { ma: string }[];
-  ca: Pick<CaLam, 'id' | 'nguoi' | 'ket_luc' | 'lech'> | null;
+  ca: Pick<CaBan, 'id' | 'nguoi' | 'ket_luc' | 'lech'> | null;
   /** Phiếu này hủy phiếu nào, bị phiếu nào hủy. */
   huy_cua: PhieuNoi | null;
   huy_boi: PhieuNoi | null;
-  /** Hồ sơ đối tác để bấm mở. */
-  doi_tac: { ma: string; loai: string } | null;
 }
 
 // ---------------------------------------------------------------- tổng quan
@@ -207,5 +226,6 @@ export interface CanhBaoViec {
   ca_lech?: number;
   ca_mo_lau?: number;
   luong_chua_tra?: number;
-  phieu_tam?: number;
+  /** Tháng lâu nhất còn lương đã chốt mà chưa trả đủ. */
+  luong_thang?: string | null;
 }
