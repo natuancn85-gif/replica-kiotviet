@@ -232,11 +232,10 @@ describe('soát trước khi xóa', () => {
     ];
     const hh = (await chu.post('/api/hoa-hong', { ten: 'HH thử', muc_chung: 0, dong: [{ hang_hoa_id: h.id, kieu: 'tien', muc: 100 }] })).id;
     const [ma, cau] = await loi('DELETE', `/api/hang-hoa/${h.id}`);
-    expect([ma, cau.startsWith('Hàng đang dùng ở bảng hoa hồng HH thử, khuyến mại KM t'), cau.endsWith(` và 1 nơi khác ${NGUNG}`)]).toEqual([
-      409,
-      true,
-      true,
-    ]);
+    // Thứ tự kể tên theo cách xếp chữ của từng máy chủ dữ liệu, nên chỉ kiểm là kể ba nơi rồi đếm phần còn lại.
+    const noi = ['bảng hoa hồng HH thử', 'đợt voucher VC theo hàng', 'khuyến mại KM tặng hàng', 'khuyến mại KM theo hàng'];
+    const ke = noi.filter((n) => cau.includes(n)).sort((x, y) => cau.indexOf(x) - cau.indexOf(y));
+    expect([ma, ke.length, cau]).toEqual([409, 3, `Hàng đang dùng ở ${ke.join(', ')} và 1 nơi khác ${NGUNG}`]);
     await chu.put(`/api/hoa-hong/${hh}`, { ten: 'HH thử', muc_chung: 0, dong: [] });
     await m.db.q(`update khuyen_mai set den_ngay = current_date - 2, tu_ngay = current_date - 9 where id = any($1::uuid[])`, [[k, q]]);
     expect(await loi('DELETE', `/api/hang-hoa/${h.id}`)).toEqual([409, `Hàng đang dùng ở đợt voucher VC theo hàng ${NGUNG}`]);
