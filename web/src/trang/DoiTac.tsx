@@ -249,7 +249,7 @@ function ChiTiet({ r, lai }: { r: DoiTacDong; lai: () => void }) {
   const dsTab: [string, string][] = [
     ['tt', 'Thông tin'],
     ...noi.truoc,
-    ['no', khach ? 'Nợ cần thu' : giao ? 'Sổ quyết toán' : 'Nợ cần trả'],
+    ...((duocNo || duocSua ? [['no', khach ? 'Nợ cần thu' : giao ? 'Sổ quyết toán' : 'Nợ cần trả']] : []) as [string, string][]),
     ...noi.sau,
     ...((khach && (muc > 0 || r.diem !== 0) ? [['diem', 'Tích điểm']] : []) as [string, string][]),
   ];

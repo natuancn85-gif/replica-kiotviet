@@ -84,10 +84,10 @@ export const TEN_NGUOI: Record<string, string> = {
 /** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
 const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
   the((q.da_ve ?? 0) >= q.so_tien ? ['Đã thấy tiền về', 'xanh'] : q.da_ve ? [`Mới về ${vnd(q.da_ve)} đ`, 'vang'] : ['Chưa thấy tiền về', 'vang']);
-/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. Có `loai` thì người không xem được loại phiếu đó chỉ thấy chữ. */
-export function NoiPhieu({ id, ma, loai }: { id: string; ma: string; loai?: string }) {
+/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. Người không xem được loại phiếu đó chỉ thấy chữ. Không có `loai` thì nhìn hai chữ đầu của mã. */
+export function NoiPhieu({ id, ma, loai = ma.slice(0, 2) }: { id: string; ma: string; loai?: string }) {
   const co = useCo();
-  if (loai && !co(...LOAI[loai]!.quyen)) return ma;
+  if (Object.hasOwn(LOAI, loai) && !co(...LOAI[loai]!.quyen)) return ma;
   return (
     <NutHop chu={ma} ten={`Phiếu ${ma}`}>
       {(daDoi) => <ChiTietPhieu id={id} lai={daDoi} />}
