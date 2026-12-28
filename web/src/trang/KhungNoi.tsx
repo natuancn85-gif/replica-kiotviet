@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { HopLo } from './ChiTietLo.tsx';
+import { HopQuy } from './ChiTietQuy.tsx';
+import { HopSua } from './ChiTietSua.tsx';
 import { type HopNoi, nhanMoHop } from './Noi.tsx';
 
-const HopSua = lazy(async () => ({ default: (await import('./ChiTietSua.tsx')).HopSua }));
-const HopQuy = lazy(async () => ({ default: (await import('./ChiTietQuy.tsx')).HopQuy }));
-const HopLo = lazy(async () => ({ default: (await import('./TrangLo.tsx')).HopLo }));
+// Nằm sẵn trong gói đầu, không tải khi mở: tải khi mở thì lần bấm đầu phải một phần ba giây hộp mới hiện, bấm tiếp nút khác là hộp đè lên nhau.
 const HOP = { sua: HopSua, quy: HopQuy, lo: HopLo };
 
 function MotHop({ h, dong }: { h: HopNoi; dong: () => void }) {
@@ -13,11 +14,7 @@ function MotHop({ h, dong }: { h: HopNoi; dong: () => void }) {
     co.current = true;
   };
   const Ve = HOP[h.loai];
-  return (
-    <Suspense>
-      <Ve id={h.id} ma={h.ma} daDoi={daDoi} dong={() => (dong(), co.current && h.lamMoi())} />
-    </Suspense>
-  );
+  return <Ve id={h.id} ma={h.ma} daDoi={daDoi} dong={() => (dong(), co.current && h.lamMoi())} />;
 }
 
 /** Các hộp chi tiết mở từ ô bấm ở Noi.tsx, xếp chồng theo thứ tự mở. Bấm sang trang khác thì đóng hết. */

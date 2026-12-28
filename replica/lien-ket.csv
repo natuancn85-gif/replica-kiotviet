@@ -167,7 +167,7 @@ sua_chua.dong_id,chung_tu_dong,bỏ trống,ChiTietSua.tsx:r.hoa_don_id,DsNoi.ts
 sua_chua.ky_thuat_id,nguoi_dung,bỏ trống,ChiTietSua.tsx:r.ky_thuat,NhanVienNoi.tsx:ky_thuat: tk,
 sua_chua.nguoi_tao_id,nguoi_dung,giữ lại,ChiTietSua.tsx:r.nguoi_tao,,"Chỉ để đọc tên. Mọi việc một người đã làm xem ở Lịch sử thao tác, lọc theo người"
 sua_chua.phieu_id,phieu_quy,giữ lại,ChiTietSua.tsx:<NoiQuy,ChiTietQuy.tsx:<NoiSua,
-sua_chua.serial,lo_hang,,ChiTietSua.tsx:soMay(r),TrangLo.tsx:<DsSua loc={{ lo: id }},
+sua_chua.serial,lo_hang,,ChiTietSua.tsx:soMay(r),ChiTietLo.tsx:<DsSua loc={{ lo: id }},
 tai_khoan_quy.chi_nhanh_ids,chi_nhanh,server/dang-dung.ts:xoaChiNhanh,ThietLap.tsx:chi_nhanh_ids,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
 thanh_phan.hang_hoa_id,hang_hoa,xóa theo,HangNoi.tsx:d.thanh_phan,HangHoa.tsx:h.thanh_phan,
 thanh_phan.thanh_phan_id,hang_hoa,giữ lại,HangHoa.tsx:h.thanh_phan,HangNoi.tsx:d.thanh_phan,
@@ -175,10 +175,10 @@ the_kho.chi_nhanh_id,chi_nhanh,giữ lại,,,"Trang nào cũng chỉ mở dữ l
 the_kho.chung_tu_id,chung_tu,giữ lại,HangHoa.tsx:<NoiPhieu id={d.chung_tu_id},ChiTietPhieu.tsx:p.dong.map,
 the_kho.hang_hoa_id,hang_hoa,giữ lại,ChiTietPhieu.tsx:<NoiHang ma={d.ma},HangHoa.tsx:/the-kho,
 the_kho.ma_chung_tu,chung_tu,,HangHoa.tsx:ma={d.ma_chung_tu},,Mã chép lại để đọc và in. Đường nối thật là chung_tu_id
-the_lo.chi_nhanh_id,chi_nhanh,giữ lại,TrangLo.tsx:r.chi_nhanh,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
-the_lo.chung_tu_id,chung_tu,giữ lại,TrangLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
-the_lo.dong_id,chung_tu_dong,giữ lại,TrangLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
-the_lo.lo_id,lo_hang,xóa theo,ChiTietPhieu.tsx:<NoiLo,TrangLo.tsx:/lich-su,
+the_lo.chi_nhanh_id,chi_nhanh,giữ lại,ChiTietLo.tsx:r.chi_nhanh,,"Trang nào cũng chỉ mở dữ liệu của chi nhánh đang chọn ở góc trên, nên chi nhánh không cần chỗ bấm riêng"
+the_lo.chung_tu_id,chung_tu,giữ lại,ChiTietLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
+the_lo.dong_id,chung_tu_dong,giữ lại,ChiTietLo.tsx:<NoiPhieu,ChiTietPhieu.tsx:<NoiLo,
+the_lo.lo_id,lo_hang,xóa theo,ChiTietPhieu.tsx:<NoiLo,ChiTietLo.tsx:/lich-su,
 thiet_bi_nguoi.nguoi_dung_id,nguoi_dung,xóa theo,May.tsx:m.ten,May.tsx:m.ten,
 thiet_bi_nguoi.thiet_bi_id,thiet_bi,xóa theo,May.tsx:m.may,May.tsx:m.may,
 thiet_lap.gia_tri,,,,,Giá trị của từng thiết lập

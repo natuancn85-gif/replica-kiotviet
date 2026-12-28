@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { gio, soLe, useTai, vnd } from '../api.ts';
-import { Bang, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
-import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { DsSua } from './DsNoi.tsx';
+import { soLe, useTai, vnd } from '../api.ts';
+import { Bang, Cuon, Hop, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
+import { LichSuLo } from './ChiTietLo.tsx';
 import { type LoCuaHang, ngayLo } from './Lo.tsx';
-import { NoiDoiTac, NoiHang, useDungSua } from './Noi.tsx';
+import { NoiHang } from './Noi.tsx';
 
 interface LoTrongKho {
   id: string;
@@ -19,22 +18,6 @@ interface LoTrongKho {
   con_ngay: number | null;
   gia_tri?: string | null;
 }
-interface DongTheLo {
-  stt: number;
-  so_luong: string;
-  thoi_gian: string;
-  chi_nhanh: string;
-  chung_tu_id: string | null;
-  /** Phiếu mở được ở chi nhánh đang làm. Lô đi qua nhiều chi nhánh, mỗi nơi chỉ mở phiếu của mình. */
-  o_day: boolean;
-  ma: string | null;
-  loai: string | null;
-  doi_tac: string | null;
-  doi_tac_ma: string | null;
-  doi_tac_loai: string | null;
-  theo_doi: string;
-}
-
 export function TrangLo() {
   const co = useCo();
   const [ts] = useSearchParams();
@@ -104,66 +87,6 @@ export function TrangLo() {
 }
 const tinhHan = (n: number | null): [string, string] =>
   n === null ? ['Không có hạn', ''] : n < 0 ? [`Quá hạn ${-n} ngày`, 'do'] : n <= 30 ? [`Còn ${n} ngày`, 'vang'] : [`Còn ${n} ngày`, 'xanh'];
-const LOAI: Record<string, string> = {
-  HD: 'Bán hàng',
-  TH: 'Khách trả',
-  PN: 'Nhập hàng',
-  TN: 'Trả nhà cung cấp',
-  KK: 'Kiểm kho',
-  CH: 'Chuyển hàng',
-  XH: 'Xuất hủy',
-  SX: 'Sản xuất',
-};
-export function LichSuLo({ id }: { id: string }) {
-  const { data, loi } = useTai<DongTheLo[]>(`/api/lo/${id}/lich-su`);
-  const coSua = useDungSua();
-  if (loi) return <p className="loi">{loi}</p>;
-  const di = (
-    <table>
-      <thead>
-        <tr>
-          <th>Thời gian</th>
-          <th>Việc</th>
-          <th>Phiếu</th>
-          <th>Đối tác</th>
-          <th>Chi nhánh</th>
-          <th className="so">Số lượng</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data?.map((r) => (
-          <tr key={r.stt}>
-            <td>{gio(r.thoi_gian)}</td>
-            <td>{LOAI[r.loai ?? '']}</td>
-            <td>{r.chung_tu_id && r.o_day ? <NoiPhieu id={r.chung_tu_id} ma={r.ma ?? ''} /> : r.ma}</td>
-            <td>{r.doi_tac && r.o_day ? <NoiDoiTac loai={r.doi_tac_loai ?? ''} ma={r.doi_tac_ma} ten={r.doi_tac} /> : r.doi_tac}</td>
-            <td>{r.chi_nhanh}</td>
-            <td className="so">
-              <b className={Number(r.so_luong) < 0 ? 'am' : 'duong'}>
-                {Number(r.so_luong) > 0 && '+'}
-                {soLe(r.so_luong)}
-              </b>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-  if (!coSua || data?.[0]?.theo_doi !== 'serial') return di;
-  return (
-    <>
-      {di}
-      <h3>Phiếu sửa chữa của máy này</h3>
-      <DsSua loc={{ lo: id }} rong="Chi nhánh này chưa sửa máy này lần nào" />
-    </>
-  );
-}
-/** Lịch sử một lô, một serial, mở từ dòng hàng của phiếu. */
-export const HopLo = ({ id, ma, dong }: { id: string; ma: string; dong: () => void }) => (
-  <Hop rong ten={`Lịch sử của ${ma}`} dong={dong}>
-    <LichSuLo id={id} />
-  </Hop>
-);
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
   const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);
@@ -175,35 +98,37 @@ export const DsLo = ({ hang }: { hang: string }) => {
         <option value="">Còn trong kho</option>
         <option value="1">Tất cả, gồm đã hết</option>
       </select>
-      <table>
-        <thead>
-          <tr>
-            <th>Số lô, serial</th>
-            <th>Hạn dùng</th>
-            <th className="so">Còn</th>
-            <th>Lịch sử</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data?.map((l) => (
-            <tr key={l.id}>
-              <td>
-                <b>{l.so_lo}</b>
-              </td>
-              <td>
-                {ngayLo(l.han_dung)}
-                {l.het_han && <span className="the do"> Hết hạn</span>}
-              </td>
-              <td className="so">{soLe(l.ton)}</td>
-              <td>
-                <button type="button" className="nut" onClick={() => datMo(l.id)}>
-                  Xem
-                </button>
-              </td>
+      <Cuon>
+        <table>
+          <thead>
+            <tr>
+              <th>Số lô, serial</th>
+              <th>Hạn dùng</th>
+              <th className="so">Còn</th>
+              <th>Lịch sử</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data?.map((l) => (
+              <tr key={l.id}>
+                <td>
+                  <b>{l.so_lo}</b>
+                </td>
+                <td>
+                  {ngayLo(l.han_dung)}
+                  {l.het_han && <span className="the do"> Hết hạn</span>}
+                </td>
+                <td className="so">{soLe(l.ton)}</td>
+                <td>
+                  <button type="button" className="nut" onClick={() => datMo(l.id)}>
+                    Xem
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Cuon>
       {data?.length === 0 && <p className="mo">Chưa có lô nào</p>}
       {mo && (
         <Hop rong ten="Lịch sử lô" dong={() => datMo(null)}>
