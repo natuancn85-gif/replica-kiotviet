@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { chiaTron, docThapPhan, ghiThapPhan, nghin } from '../shared/tinh.ts';
-import type { BangChungTu, BangDong } from './db.ts';
+import type { BangChungTu, BangDong, Tx } from './db.ts';
 import { soatKiemKho } from './kiem-kho.ts';
 import { demLo, nhanLo, nhapLo, xuatLo } from './lo.ts';
 import { Loi, sai, vuong } from './loi.ts';
@@ -49,6 +49,8 @@ export const zXuat = zPhieuKho.extend({
   /** Xuất dùng nội bộ: kho và giá vốn đi như xuất hủy, chỉ khác danh sách, lý do và người nhận. */
   loai_xuat: z.enum(['', 'noi_bo']).default(''),
   nguoi_nhan: z.string().trim().max(200).default(''),
+  /** Xuất phụ tùng cho phiếu sửa chữa này. Không gửi thì phiếu tạm giữ phiếu sửa đang ghi. */
+  sua_chua_id: zId.nullish(),
   ly_do: z.string().trim().min(1, 'Phải ghi lý do xuất').max(500),
   dong: nhieuDong(zDong.pick({ don_vi_id: true, so_luong: true, ghi_chu: true }).extend({ lo: zLoXuat })),
 });
@@ -61,6 +63,18 @@ export const zChuyen = zPhieuKho.extend({
 type PhieuKho = { loai: 'KK' | 'XH' | 'CH'; b: z.infer<typeof zKiem> | z.infer<typeof zXuat> | z.infer<typeof zChuyen> };
 const TEN: Record<string, string> = { KK: 'Kiểm kho', XH: 'Xuất hủy', CH: 'Chuyển hàng', noi_bo: 'Xuất dùng nội bộ' };
 
+/** Phụ tùng chỉ xuất cho phiếu sửa chữa của chi nhánh này và chưa hủy. Khóa phiếu sửa để không ai hủy nó đúng lúc đang xuất. */
+async function soatPhieuSua(t: Tx, c: NguCanh, id: string | null, loaiXuat: string) {
+  if (!id) return;
+  if (loaiXuat !== 'noi_bo') throw sai('Phụ tùng sửa chữa phải xuất bằng phiếu xuất dùng nội bộ');
+  const [s] = await t.q<{ ma: string; trang_thai: string }>('select ma, trang_thai from sua_chua where id = $1 and chi_nhanh_id = $2 for share', [
+    id,
+    c.cn,
+  ]);
+  if (!s) throw sai('Không thấy phiếu sửa chữa này ở chi nhánh này');
+  if (s.trang_thai === 'huy') throw vuong(`Phiếu sửa chữa ${s.ma} đã hủy nên không xuất phụ tùng cho phiếu đó được`);
+}
+
 export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> {
   can(c, loai === 'KK' ? 'kho.kiem' : loai === 'XH' ? 'kho.xuat_huy' : 'kho.chuyen');
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: một giao dịch gồm các bước kiểm rồi ghi nối tiếp; các nhánh là luật nghiệp vụ, tách ra sẽ phải chuyền cả chục biến
@@ -71,6 +85,8 @@ export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> 
     const loaiXuat = 'loai_xuat' in b ? b.loai_xuat : '';
     if (tam && tam.loai_xuat !== loaiXuat)
       throw sai(`${ma} là phiếu ${(TEN[tam.loai_xuat] ?? TEN[loai]!).toLowerCase()}. Hãy mở đúng màn hình để làm tiếp`);
+    const suaChua = ('sua_chua_id' in b ? b.sua_chua_id : tam?.sua_chua_id) ?? null;
+    await soatPhieuSua(t, c, suaChua, loaiXuat);
     const dv = await layDonVi(
       t,
       b.dong.map((d) => d.don_vi_id),
@@ -94,6 +110,7 @@ export function phieuKho(c: NguCanh, { loai, b }: PhieuKho): Promise<KetQuaLap> 
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       loai_xuat: loaiXuat,
       nguoi_nhan: loaiXuat && 'nguoi_nhan' in b ? b.nguoi_nhan : '',
+      sua_chua_id: suaChua,
       ly_do: 'ly_do' in b ? b.ly_do : '',
       ghi_chu: b.ghi_chu,
     });

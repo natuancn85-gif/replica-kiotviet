@@ -121,6 +121,10 @@ export interface Phieu {
   lap_tam_boi_id: string | null;
   /** Phiếu XH: trống là xuất hủy, noi_bo là xuất dùng nội bộ. */
   loai_xuat: '' | 'noi_bo';
+  /** Phiếu xuất dùng nội bộ: phụ tùng của phiếu sửa chữa này. */
+  sua_chua_id: string | null;
+  /** Đơn đặt hàng nhập: đặt cho đơn này của khách. */
+  cho_don_id: string | null;
   nguoi_nhan: string;
   khoan_phu: KhoanPhuPhieu[];
   giao_dat: GiaoDat | null;
@@ -789,6 +793,21 @@ export interface PhieuQuyDayDu extends PhieuQuyXem {
   chi_nhanh_sdt: string;
   /** Phiếu kia của lần chuyển quỹ. */
   cap: { id: string; ma: string; tai_khoan: string } | null;
+}
+/** Một ca bán hàng: tiền mặt phải có theo sổ và tiền đếm được lúc kết ca. Ca đang mở thì các ô lúc kết còn trống. */
+export interface CaLam {
+  id: string;
+  nguoi_dung_id: string;
+  nguoi: string;
+  mo_luc: string;
+  ket_luc: string | null;
+  tien_dau_ca: number;
+  tien_phai_co: number;
+  tien_dem: number | null;
+  lech: number | null;
+  ly_do: string;
+  /** Phiếu thu, chi đã ghi tiền thừa, thiếu vào sổ quỹ. */
+  phieu_lech: { id: string; ma: string } | null;
 }
 export interface LoaiThuChi {
   id: string;

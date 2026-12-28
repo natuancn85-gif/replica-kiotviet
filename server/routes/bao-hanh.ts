@@ -1,14 +1,15 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import type { PhieuSua, PhieuSuaDayDu, PhuTung } from '../../shared/kieu-noi.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { BangQuy, Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
+import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { nguoiLam } from '../quay.ts';
 import { daoQuy, ghiQuy, layMa } from '../so-cai.ts';
 import { xemKhach } from '../xem-khach.ts';
-import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
+import { body, Loc, locNgay, tenNguoi, trang, tuTim, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const chu = z.string().trim().max(500).default('');
@@ -20,7 +21,7 @@ const TRANG_THAI: Record<string, string> = {
   huy: 'Đã hủy',
 };
 
-interface PhieuSua {
+interface BangSua {
   id: string;
   ma: string;
   chi_nhanh_id: string;
@@ -30,6 +31,20 @@ interface PhieuSua {
   ky_thuat_id: string | null;
   trang_thai: string;
 }
+const QUA_HEN = `s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dang_sua','xong')`;
+const TU_SUA = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left join nguoi_dung n on n.id = s.ky_thuat_id left join chung_tu_dong y on y.id = s.dong_id left join chung_tu c on c.id = y.chung_tu_id
+  left join hang_hoa h on h.id = y.hang_hoa_id left join phieu_quy p on p.id = s.phieu_id`;
+const COT_SUA = `s.id, s.ma, s.doi_tac_id, s.dong_id, s.ten_hang, s.serial, s.tinh_trang, s.ket_qua, s.trong_bao_hanh, s.ky_thuat_id, s.hen_tra::text, s.phi, s.trang_thai, s.tao_luc, s.phieu_id,
+  ${QUA_HEN} as qua_hen, k.ma as khach_ma, k.ten as khach, k.sdt, n.ten as ky_thuat, c.id as hoa_don_id, c.ma as ma_hoa_don, y.hang_hoa_id, h.ma as ma_hang, p.ma as ma_phieu,
+  (select count(*)::int from chung_tu w where w.sua_chua_id = s.id and w.trang_thai = 'hoan_thanh') as so_phieu_xuat`;
+const LOC_SUA: Record<string, string> = {
+  id: 's.id = ?',
+  khach: 's.doi_tac_id = ?',
+  dong: 's.dong_id = ?',
+  hoa_don: 'y.chung_tu_id = ?',
+  hang: 'y.hang_hoa_id = ?',
+  ky_thuat: 's.ky_thuat_id = ?',
+};
 
 export function routeBaoHanh(app: Hono<Bien>) {
   // Phiếu bảo hành suy ra từ dòng hóa đơn đã bán, trừ phần khách đã trả lại.
@@ -49,6 +64,8 @@ export function routeBaoHanh(app: Hono<Bien>) {
     if (tt === 'sap') l.them(`y.bao_hanh > 0 and ${HAN} between ${NAY} and ${NAY} + 30`);
     if (tt === 'het') l.them(`${HAN} < ${NAY}`);
     if (tt === 'bao_tri') l.them(`${BT} <= ${NAY} + 14`);
+    if (c.req.query('khach')) l.them('c.doi_tac_id = ?', zId.parse(c.req.query('khach')));
+    if (c.req.query('dong')) l.them('y.id = ?', zId.parse(c.req.query('dong')));
     const q = boDau(c.req.query('q') ?? '');
     if (q)
       l.them(
@@ -61,6 +78,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
     const tu = `from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id left join doi_tac k on k.id = c.doi_tac_id ${l.sql}`;
     const dong = await x.db.q<{ sdt: string | null; khach_id: string | null }>(
       `select y.id, c.id as chung_tu_id, c.ma, c.thoi_gian, h.ten, y.so_luong - y.so_da_tra as so_luong, y.ten_don_vi, y.bao_hanh, y.bao_tri, k.id as khach_id, k.ten as khach, k.sdt, ${HAN}::text as het_bao_hanh, ${HAN} - ${NAY} as con_ngay, ${BT}::text as bao_tri_toi,
+        (select count(*)::int from sua_chua w where w.dong_id = y.id and w.trang_thai <> 'huy') as so_lan_sua,
         (select string_agg(o.so_lo, ', ' order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = y.id or z.dong_id in (select id from chung_tu_dong where dong_goc_id = y.id) group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as serial ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
       l.ts,
     );
@@ -76,6 +94,9 @@ export function routeBaoHanh(app: Hono<Bien>) {
     const l = new Loc().them('s.chi_nhanh_id = ?', x.cn);
     locNgay(l, c, 's.tao_luc');
     if (c.req.query('trang_thai')) l.them('s.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
+    if (c.req.query('qua_hen')) l.them(QUA_HEN);
+    // Đứng ở khách, hóa đơn, món đã bán, hàng hóa hay thợ sửa đều hỏi được phiếu sửa của mình.
+    for (const [o, sql] of Object.entries(LOC_SUA)) if (c.req.query(o)) l.them(sql, zId.parse(c.req.query(o)));
     const q = boDau(c.req.query('q') ?? '');
     if (q)
       l.them(
@@ -85,15 +106,42 @@ export function routeBaoHanh(app: Hono<Bien>) {
         tuTim(q),
         tuTim(q),
       );
-    const tu = `from sua_chua s left join doi_tac k on k.id = s.doi_tac_id left join nguoi_dung n on n.id = s.ky_thuat_id left join chung_tu_dong y on y.id = s.dong_id left join chung_tu c on c.id = y.chung_tu_id left join phieu_quy p on p.id = s.phieu_id ${l.sql}`;
-    const dong = await x.db.q<{ sdt: string | null; doi_tac_id: string | null }>(
-      `select s.*, s.hen_tra::text, s.hen_tra < ${NAY} and s.trang_thai in ('tiep_nhan','dang_sua','xong') as qua_hen, k.ten as khach, k.sdt, n.ten as ky_thuat, c.ma as ma_hoa_don, p.ma as ma_phieu ${tu} order by s.tao_luc desc, s.ma ${trang(c)}`,
-      l.ts,
-    );
+    const dong = await x.db.q<PhieuSua>(`select ${COT_SUA} ${TU_SUA} ${l.sql} order by s.tao_luc desc, s.ma ${trang(c)}`, l.ts);
     return c.json({
       dong: await xemKhach(x, dong, (d) => d.doi_tac_id),
-      tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, l.ts))[0]!.n,
+      tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${TU_SUA} ${l.sql}`, l.ts))[0]!.n,
     });
+  });
+  /** Một phiếu sửa kèm phụ tùng đã xuất kho và những lần sửa khác của đúng món này. */
+  app.get('/api/sua-chua/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'bao_hanh.sua');
+    const id = zId.parse(c.req.param('id'));
+    const [s] = await x.db.q<PhieuSua & { nguoi_tao: string }>(
+      `select ${COT_SUA}, ${tenNguoi('s.nguoi_tao_id')} as nguoi_tao ${TU_SUA} where s.id = $1 and s.chi_nhanh_id = $2`,
+      [id, x.cn],
+    );
+    if (!s) throw new Loi(404, 'Không thấy phiếu sửa chữa này');
+    const phuTung = await x.db.q<PhuTung & { gia_von: number }>(
+      `select y.id, w.id as chung_tu_id, w.ma, w.thoi_gian, y.hang_hoa_id, h.ma as ma_hang, h.ten, y.ten_don_vi as don_vi, y.so_luong, round(y.so_luong * v.gia_ban)::bigint as tien_ban, round(y.gia_tri_von)::bigint as gia_von
+         from chung_tu w join chung_tu_dong y on y.chung_tu_id = w.id join hang_hoa h on h.id = y.hang_hoa_id join don_vi_tinh v on v.id = y.don_vi_id
+        where w.sua_chua_id = $1 and w.trang_thai = 'hoan_thanh' order by w.thoi_gian, w.ma, y.thu_tu`,
+      [id],
+    );
+    const lanKhac = await x.db.q<PhieuSuaDayDu['lan_khac'][number]>(
+      `select o.id, o.ma, o.tao_luc, o.trang_thai, o.tinh_trang, o.ket_qua from sua_chua o where o.chi_nhanh_id = $2 and o.id <> $1 and (o.dong_id = $3 or ($4 <> '' and lower(o.serial) = lower($4))) order by o.tao_luc desc limit 50`,
+      [id, x.cn, s.dong_id, s.serial],
+    );
+    const cong = (k: 'tien_ban' | 'gia_von') => phuTung.reduce((a, d) => a + d[k], 0);
+    const von = co(x, 'gia_von.xem');
+    const kq: PhieuSuaDayDu = {
+      ...(await xemKhach(x, [s], (d) => d.doi_tac_id))[0]!,
+      phu_tung: von ? phuTung : phuTung.map(({ gia_von: _, ...d }) => d),
+      tien_phu_tung: cong('tien_ban'),
+      ...(von ? { von_phu_tung: cong('gia_von') } : {}),
+      lan_khac: lanKhac,
+    };
+    return c.json(kq);
   });
   const zSc = z.object({
     doi_tac_id: zId.nullish(),
@@ -107,7 +155,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
     hen_tra: z.iso.date().nullish(),
     phi: zTien.default(0),
   });
-  const kiem = async (t: Tx, x: NguCanh, b: z.infer<typeof zSc>, cu?: PhieuSua) => {
+  const kiem = async (t: Tx, x: NguCanh, b: z.infer<typeof zSc>, cu?: BangSua) => {
     await nguoiLam(t, x, b.ky_thuat_id, cu?.ky_thuat_id, 'thợ sửa');
     if (b.doi_tac_id && !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'khach' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length)
       throw new Loi(400, 'Khách không thuộc chi nhánh này');
@@ -148,8 +196,14 @@ export function routeBaoHanh(app: Hono<Bien>) {
       }),
     );
   });
+  /** Hủy phiếu sửa mà phụ tùng đã rời kho thì hàng đi đâu không ai biết, nên phải cho hàng về kho trước. */
+  const soatPhuTung = async (t: Tx, id: string) => {
+    const xuat = await t.q<{ ma: string }>(`select ma from chung_tu where sua_chua_id = $1 and trang_thai = 'hoan_thanh' order by ma`, [id]);
+    if (xuat.length)
+      throw vuong(`Phụ tùng đã xuất cho phiếu này ở ${xuat.map((w) => w.ma).join(', ')}. Hãy hủy phiếu xuất đó để hàng về kho rồi mới hủy phiếu sửa`);
+  };
   const khoa = async (t: Tx, x: NguCanh, id: string) => {
-    const [s] = await t.q<PhieuSua>('select * from sua_chua where id = $1 for update', [zId.parse(id)]);
+    const [s] = await t.q<BangSua>('select * from sua_chua where id = $1 for update', [zId.parse(id)]);
     if (!s || s.chi_nhanh_id !== x.cn) throw new Loi(404, 'Không thấy phiếu sửa chữa này');
     return s;
   };
@@ -188,6 +242,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
       await motLan(x, async (t) => {
         const s = await khoa(t, x, c.req.param('id'));
         if (s.trang_thai === b.trang_thai) return { ma_phieu: null };
+        if (b.trang_thai === 'huy') await soatPhuTung(t, s.id);
         let phieu: string | null = null;
         let maPhieu: string | null = null;
         if (s.trang_thai === 'da_tra' && s.phieu_id) {

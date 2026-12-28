@@ -1,4 +1,5 @@
 // Phần dùng chung quanh hàng hóa: cây nhóm hàng, số khách đặt, đặt nhà cung cấp, sức bán, giá nhập cuối, và luật hàng nào được bán ở đâu.
+import type { DongThieu } from '../shared/kieu-noi.ts';
 import { ghiThapPhan } from '../shared/tinh.ts';
 import type { Tx } from './db.ts';
 import { vuong } from './loi.ts';
@@ -86,3 +87,24 @@ export async function soatConDat(t: Tx, cn: string, dong: { hang: string; nghin:
       `${h.ten} chỉ còn đặt được ${gonSo(String(Math.max(0, Number(h.con))))} ${h.don_vi}, sau khi trừ số khách khác đã đặt. Cửa hàng đang tắt Đặt hàng khi hết tồn`,
     );
 }
+
+/** Hàng nằm trong phần còn phải giao của đơn $2, quy về hàng có tồn. */
+const CAN_GIAO = RA_KHO(
+  '(select d.hang_hoa_id, sum((d.so_luong - d.so_da_tra) * d.quy_doi) as sl from chung_tu_dong d where d.chung_tu_id = $2 group by 1 having sum(d.so_luong - d.so_da_tra) > 0) y',
+);
+/**
+ * Đơn khách đặt còn thiếu hàng gì để giao. Nên đặt thêm = số mọi khách đang chờ, trừ tồn, trừ hàng nhà cung cấp chưa giao;
+ * không quá phần của đơn này chưa ai đặt giúp. Nhờ vậy bấm ở mười đơn cùng chờ một hàng thì tổng số đặt vẫn đúng bằng số thiếu.
+ */
+export const thieuCuaDon = (t: Tx, cn: string, don: string) =>
+  t.q<DongThieu>(
+    `select s.hang_hoa_id, s.don_vi_id, s.ma, s.ten, s.don_vi, s.san_xuat, round(s.can, 3) as can, s.ton, round(s.dang_ve, 3) as dang_ve, round(s.khach_cho, 3) as khach_cho,
+        round(greatest(least(s.can - s.dat_rieng, s.khach_cho - s.ton - s.dang_ve), 0), 3) as thieu
+       from (select h.id as hang_hoa_id, v.id as don_vi_id, h.ma, h.ten, h.ten_tim, v.ten as don_vi, h.san_xuat, x.sl as can, coalesce(k.so_luong, 0) as ton, coalesce(m.ncc, 0) as dang_ve, coalesce(o.sl, 0) as khach_cho,
+                coalesce((select sum((d.so_luong - d.so_da_tra) * d.quy_doi) from chung_tu c join chung_tu_dong d on d.chung_tu_id = c.id
+                   where c.cho_don_id = $2 and c.trang_thai in ('cho','mot_phan') and d.hang_hoa_id = h.id), 0) as dat_rieng
+               from ${CAN_GIAO} x join hang_hoa h on h.id = x.id join don_vi_tinh v on v.hang_hoa_id = h.id and v.la_goc
+               left join ton_kho k on k.hang_hoa_id = h.id and k.chi_nhanh_id = $1 left join ${DON_MO} m on m.hang_hoa_id = h.id left join ${DANG_DAT} o on o.id = h.id) s
+      order by s.ten_tim, s.hang_hoa_id`,
+    [cn, don],
+  );

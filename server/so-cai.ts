@@ -143,6 +143,8 @@ export interface PhieuMoi {
   ghiChu?: string;
   /** Phiếu thu của lần chuyển quỹ trỏ về phiếu chi. */
   chuyenTu?: string;
+  /** Ca đã kết mà phiếu này ghi tiền thừa, thiếu. Phiếu hủy không mang mã ca, để ca đó ghi lại được. */
+  caLech?: string;
   /** Tiền đã trao tay từ trước (bán lúc mất mạng, sửa hóa đơn cũ): ghi vào đúng tài khoản đó dù nay nó đã ngừng hoặc chi nhánh không còn dùng. */
   daNhan?: boolean;
 }
@@ -178,8 +180,8 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
   const ma = await layMa(t, p.chieu === 'thu' ? 'PT' : 'PC');
   const [r] = await t.q<{ id: string }>(
     `insert into phieu_quy (khoa_lap, ma, chi_nhanh_id, tai_khoan_id, chieu, so_tien, loai, phuong_thuc, dien_giai, doi_tac_id, nguoi, chung_tu_id, dao_cua_id, hach_toan, nguoi_tao_id, nhan_vien_id, bang_luong_id, ca_cua_id,
-       loai_thu_chi_id, doi_tuong, nguoi_nop_id, nguoi_lam_id, ghi_chu, chuyen_tu_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) returning id`,
+       loai_thu_chi_id, doi_tuong, nguoi_nop_id, nguoi_lam_id, ghi_chu, chuyen_tu_id, ca_lech_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) returning id`,
     [
       p.khoaLap ?? randomUUID(),
       ma,
@@ -205,6 +207,7 @@ export async function ghiQuy(t: Tx, p: PhieuMoi): Promise<{ id: string; ma: stri
       p.nguoiLam ?? null,
       p.ghiChu ?? '',
       p.chuyenTu ?? null,
+      p.caLech ?? null,
     ],
   );
   if (p.chieu === 'chi' && p.choQuyAm === false) await hoiQuyAm(t, p, tk);

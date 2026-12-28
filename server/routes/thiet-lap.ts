@@ -5,7 +5,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
 import type { Dong } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
-import { type Bien, can, co, docThietLap, motLan, nhatKy, O_BAT_BUOC, type ThietLap, tien } from '../ngu-canh.ts';
+import { type Bien, can, co, docThietLap, motLan, nhatKy, O_BAT_BUOC, type ThietLap } from '../ngu-canh.ts';
 import { chuThietLap, TEN_THIET_LAP } from '../ten-thiet-lap.ts';
 import { body, Loc, locNgay, trang, tuTim, zId } from './chung.ts';
 
@@ -253,67 +253,6 @@ export function routeThietLap(app: Hono<Bien>) {
         if (!r) throw new Loi(404, 'Không thấy mẫu in');
         await nhatKy(t, x, 'mau_in', `Xóa mẫu in ${r.ten}`);
         return { ok: true };
-      }),
-    );
-  });
-
-  // ---------------------------------------------------------------- ca làm việc
-  // Phiếu hủy, sửa do người khác lập vẫn tính vào ca đang giữ tiền (ca_cua_id).
-  const PHAI_CO = `(select a.tien_dau_ca + coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end),0) from phieu_quy p
-      where p.chi_nhanh_id = a.chi_nhanh_id and coalesce(p.ca_cua_id, p.nguoi_tao_id) = a.nguoi_dung_id and p.phuong_thuc = 'tien_mat' and p.thoi_gian >= a.mo_luc)::bigint`;
-  app.get('/api/ca', async (c) => {
-    const x = c.get('ctx');
-    can(x, 'ban.tao');
-    const [dang] = await x.db.q(
-      `select a.*, ${PHAI_CO} as tien_phai_co from ca_lam a where a.chi_nhanh_id = $1 and a.nguoi_dung_id = $2 and a.ket_luc is null`,
-      [x.cn, x.nd.id],
-    );
-    const dong = await x.db.q(
-      `select a.*, n.ten as nguoi from ca_lam a join nguoi_dung n on n.id = a.nguoi_dung_id where a.chi_nhanh_id = $1 and a.ket_luc is not null and ($2 or a.nguoi_dung_id = $3) order by a.mo_luc desc limit 200`,
-      [x.cn, co(x, 'bao_cao.xem'), x.nd.id],
-    );
-    return c.json({ dang: dang ?? null, dong });
-  });
-  app.post('/api/ca', async (c) => {
-    const x = c.get('ctx');
-    can(x, 'ban.tao');
-    const b = await body(c, z.object({ tien_dau_ca: zTien }));
-    return c.json(
-      await motLan(x, async (t) => {
-        const [r] = await t.q('insert into ca_lam (chi_nhanh_id, nguoi_dung_id, tien_dau_ca) values ($1,$2,$3) on conflict do nothing returning id', [
-          x.cn,
-          x.nd.id,
-          b.tien_dau_ca,
-        ]);
-        if (!r) throw vuong('Bạn đang có ca chưa kết');
-        await nhatKy(t, x, 'ca', `Mở ca, tiền đầu ca ${tien(b.tien_dau_ca)}`);
-        return r;
-      }),
-    );
-  });
-  app.post('/api/ca/ket', async (c) => {
-    const x = c.get('ctx');
-    can(x, 'ban.tao');
-    const b = await body(c, z.object({ tien_dem: zTien, ly_do: chu.default('') }));
-    return c.json(
-      await motLan(x, async (t) => {
-        // Khóa ca trước rồi mới cộng tiền: phiếu hủy đang ghi dở của người khác phải vào sổ xong đã.
-        const [dang] = await t.q<{ id: string }>(
-          'select id from ca_lam where chi_nhanh_id = $1 and nguoi_dung_id = $2 and ket_luc is null for update',
-          [x.cn, x.nd.id],
-        );
-        if (!dang) throw vuong('Bạn chưa mở ca');
-        const [a] = await t.q<{ phai_co: number }>(`select ${PHAI_CO} as phai_co from ca_lam a where a.id = $1`, [dang.id]);
-        const lech = b.tien_dem - a!.phai_co;
-        if (lech && !b.ly_do) throw vuong(`Lệch ${tien(lech)}. Hãy ghi lý do rồi kết ca`);
-        await t.q('update ca_lam set ket_luc = now(), tien_phai_co = $2, tien_dem = $3, ly_do = $4 where id = $1', [
-          dang.id,
-          a!.phai_co,
-          b.tien_dem,
-          b.ly_do,
-        ]);
-        await nhatKy(t, x, 'ca', `Kết ca, đếm ${tien(b.tien_dem)}${lech ? `, lệch ${tien(lech)}: ${b.ly_do}` : ''}`);
-        return { lech };
       }),
     );
   });
