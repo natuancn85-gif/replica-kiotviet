@@ -31,7 +31,7 @@ export function BaoHanh() {
         dang={tab}
         doi={(k) => di(`/bao-hanh/${k}`)}
       />
-      {tab === 'tra-cuu' ? <TraCuu nhan={datNhan} /> : <SuaChua key={ts.toString()} lan={lan} ttSan={ts.get('tt') ?? ''} />}
+      {tab === 'tra-cuu' ? <TraCuu nhan={datNhan} /> : <SuaChua key={ts.toString()} lan={lan} ttSan={ts.get('tt') ?? ''} qSan={ts.get('q') ?? ''} />}
       {nhan && <FormSua mon={nhan} dong={() => datNhan(null)} xong={() => (datNhan(null), datLan((n) => n + 1), di('/bao-hanh/sua-chua'))} />}
     </main>
   );
@@ -65,8 +65,9 @@ function TraCuu({ nhan }: { nhan: (d: HangBaoHanh) => void }) {
 
 /** Máy còn ở cửa hàng: đã nhận mà chưa trả khách. */
 const CHUA_TRA = 'tiep_nhan,dang_sua,xong';
-function SuaChua({ lan, ttSan }: { lan: number; ttSan: string }) {
-  const [q, datQ] = useState('');
+function SuaChua({ lan, ttSan, qSan }: { lan: number; ttSan: string; qSan: string }) {
+  const [q, datQ] = useState(qSan);
+  const qCho = useCho(q);
   const [tt, datTt] = useState(ttSan);
   const [tho, datTho] = useState('');
   const [ky, datKy] = useState<[string, string]>(['', '']);
@@ -95,7 +96,7 @@ function SuaChua({ lan, ttSan }: { lan: number; ttSan: string }) {
         <Bang<PhieuSua>
           url="/api/sua-chua"
           loc={{
-            q: useCho(q),
+            q: qCho,
             trang_thai: tt === 'qua_hen' ? '' : tt,
             qua_hen: tt === 'qua_hen' ? '1' : '',
             ky_thuat: tho,
@@ -103,6 +104,7 @@ function SuaChua({ lan, ttSan }: { lan: number; ttSan: string }) {
             den: ky[1],
           }}
           lamMoi={lan}
+          moSan={qCho || undefined}
           file="sua-chua"
           rong="Chưa có phiếu sửa chữa nào"
           toanThoiGian={ky[0] ? () => datKy(['', '']) : undefined}

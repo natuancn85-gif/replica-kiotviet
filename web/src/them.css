@@ -556,3 +556,15 @@ ul.ds-voucher b {
 .ds-noi li {
   margin-bottom: 4px;
 }
+/* Khung nhỏ nói phiếu đang lập nối với đơn, phiếu nào. */
+.khung-noi {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.khung-noi p {
+  margin: 0;
+}
+.khung-noi .hang-nut {
+  flex-wrap: nowrap;
+}
