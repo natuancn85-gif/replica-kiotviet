@@ -105,22 +105,25 @@ export function ONguoi({ ten, gt, doi, trong = 'Tất cả' }: { ten: string; gt
   );
 }
 
-/** Dòng chữ tả phạm vi chi nhánh. Chi nhánh người xem không có quyền vào thì chỉ đếm. */
+/** Dòng chữ tả phạm vi chi nhánh. Chi nhánh người xem không có quyền vào thì chỉ đếm. Danh sách rỗng là nơi duy nhất được dùng đã bị xóa. */
 export const tenPhamVi = (ids: string[] | null, cn: MaTen[]) => {
   if (!ids) return 'Mọi chi nhánh';
+  if (!ids.length) return 'Chi nhánh đã xóa';
   const ten = cn.filter((c) => ids.includes(c.id)).map((c) => c.ten);
   return [...ten, ...(ids.length > ten.length ? [`${ids.length - ten.length} chi nhánh khác`] : [])].join(', ');
 };
-/** Chọn chi nhánh được dùng. Trống là mọi chi nhánh, kể cả chi nhánh mở sau này. */
-export function OPhamVi({ gt, doi }: { gt: string[] | null; doi: (ids: string[] | null) => void }) {
+/** Chọn chi nhánh được dùng. `null` là mọi chi nhánh, kể cả chi nhánh mở sau này. Danh sách rỗng là chưa chọn nơi nào: nơi gọi không cho lưu. */
+export function OPhamVi({ gt, doi, dan }: { gt: string[] | null; doi: (ids: string[] | null) => void; dan: string }) {
   const cn = useToi().chi_nhanh;
+  const khac = gt?.filter((i) => !cn.some((c) => c.id === i)).length ?? 0;
   return (
     <fieldset className="o-pham-vi">
       <legend>Phạm vi áp dụng</legend>
       <Tich ten="Mọi chi nhánh" co={!gt} doi={(v) => doi(v ? null : cn.map((c) => c.id))} />
       {gt && cn.map((c) => <Tich key={c.id} ten={c.ten} co={gt.includes(c.id)} doi={(v) => doi(v ? [...gt, c.id] : gt.filter((i) => i !== c.id))} />)}
+      {khac > 0 && <p className="mo">Đang dùng cả ở {khac} chi nhánh khác mà bạn không vào được.</p>}
       {gt?.length === 0 && <p className="loi">Chọn ít nhất một chi nhánh</p>}
-      {gt && <p className="mo">Chi nhánh không chọn sẽ không thấy tài khoản này khi thu, chi, bán hàng. Phiếu cũ vẫn xem được.</p>}
+      {gt && <p className="mo">{dan}</p>}
     </fieldset>
   );
 }

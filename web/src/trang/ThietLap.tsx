@@ -419,7 +419,11 @@ function TaiKhoan() {
           <O ten="Tên chủ tài khoản">
             <input value={b.chu_tai_khoan} onChange={(e) => dat({ ...b, chu_tai_khoan: e.target.value })} />
           </O>
-          <OPhamVi gt={b.chi_nhanh_ids} doi={(chi_nhanh_ids) => dat({ ...b, chi_nhanh_ids })} />
+          <OPhamVi
+            gt={b.chi_nhanh_ids}
+            doi={(chi_nhanh_ids) => dat({ ...b, chi_nhanh_ids })}
+            dan="Chi nhánh không chọn sẽ không thấy tài khoản này khi thu, chi, bán hàng. Phiếu cũ vẫn xem được."
+          />
           <O ten="Ghi chú">
             <input value={b.ghi_chu} maxLength={300} onChange={(e) => dat({ ...b, ghi_chu: e.target.value })} />
           </O>

@@ -77,11 +77,11 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D60 ASSUMED: chọn bảng giá lúc mất mạng thì bán tạm theo giá lưu trên máy, có mạng lại thì tự thay bằng giá máy chủ và báo. Món đã quét từ trước thì vẫn theo D51
 - D61 ASSUMED: hồ sơ nhân viên chỉ gắn được tài khoản đăng nhập của chủ hoặc của người làm ở chi nhánh mà người đang sửa cũng làm; tài khoản đã gắn từ trước thì giữ được. Chủ gắn được mọi tài khoản
 - D62: 28/12 chủ dự án gửi sơ đồ liên kết của một phần mềm tương tự, yêu cầu kiểm tra và nối cho đủ -> `replica/lien-ket.csv` ghi mọi đường nối giữa các bảng, đứng ở đầu nào cũng mở được đầu kia hoặc ghi lý do vì sao không. `test/lien-ket.test.ts` giữ danh sách này: thêm bảng, thêm cột mã mà chưa khai thì hỏng
-- D63 ASSUMED: tiền thừa, thiếu lúc kết ca không tự ghi vào sổ quỹ, vì đếm nhầm thì đếm lại là hết lệch; người được lập phiếu thu chi xem rồi bấm. Phiếu tính vào kết quả kinh doanh, không tính vào ca của người bấm; mỗi ca chỉ có một phiếu còn hiệu lực
+- D63 ASSUMED: tiền thừa, thiếu lúc kết ca không tự ghi vào sổ quỹ, vì đếm nhầm thì đếm lại là hết lệch; người được lập phiếu thu chi xem rồi bấm. Phiếu tính vào kết quả kinh doanh, không tính vào ca của người bấm; mỗi ca chỉ có một phiếu còn hiệu lực; người ghi tự hủy được. App không biết cửa hàng đã tự lập phiếu tay cho khoản đó chưa, nên chỉ dặn trước khi ghi
 - D64 ASSUMED: phụ tùng sửa chữa lấy từ kho bằng phiếu xuất dùng nội bộ có ghi phiếu sửa; app cho biết giá bán của phụ tùng, không tự cộng vào tiền sửa. Phụ tùng chưa về kho thì không hủy được phiếu sửa
 - D65 ASSUMED: đặt nhà cung cấp cho đơn của khách: số gợi ý bằng số mọi khách đang chờ, trừ tồn, trừ hàng đang về, không quá phần của đơn đó chưa ai đặt giúp
 - D66 ASSUMED: thứ đang được nơi khác dùng mà nơi đó còn hiệu lực thì không xóa được, app nói rõ đang dùng ở đâu
-- D67 ASSUMED: người không mở được một phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ. Bảng mà bấm vào dòng là mở chi tiết thì trên dòng không có đường dẫn sang trang khác, đường dẫn nằm trong phần mở ra
+- D67 ASSUMED: người không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ. Phiếu của người khác thì mã ở thẻ kho, sổ nợ vẫn bấm được và mở ra câu nói rõ là chỉ xem được phiếu của mình; danh sách chỉ gồm phiếu của mình thì ghi rõ như vậy. Bảng mà bấm vào dòng là mở chi tiết thì trên dòng không có đường dẫn sang trang khác, đường dẫn nằm trong phần mở ra
 - D68 ASSUMED: Tổng quan nhắc ca lệch chưa ghi sổ trong 30 ngày gần đây, và ca mở quá 24 giờ mà chưa quá 30 ngày
 
 ## open

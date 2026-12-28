@@ -160,9 +160,11 @@ export async function khoaPhieuTam(t: Tx, c: NguCanh, id: string, loai: string) 
   return khoaChungTu(t, c, id, loai);
 }
 
+/** Mã phiếu của người khác vẫn hiện ở thẻ kho, sổ nợ, nên câu này phải nói rõ vì sao bấm vào mà không xem được. */
+export const PHIEU_NGUOI_KHAC = 'Phiếu này do người khác lập. Tài khoản của bạn chỉ xem và sửa được phiếu của mình';
 /** Hủy, sửa, ghi đè, kết thúc phiếu của người khác: phải là người được xem phiếu đó. */
 export function canPhieuMinh(c: NguCanh, ct: Pick<BangChungTu, 'nguoi_tao_id'>) {
-  if (ct.nguoi_tao_id !== c.nd.id) can(c, 'chung_tu.xem_het', 'Phiếu của người khác');
+  if (ct.nguoi_tao_id !== c.nd.id) can(c, 'chung_tu.xem_het', PHIEU_NGUOI_KHAC);
 }
 
 export interface Xuat {

@@ -4,6 +4,7 @@ import type { BangChungTu } from './db.ts';
 import { QUYEN_DV } from './dich-vu.ts';
 import { Loi } from './loi.ts';
 import { co, type NguCanh } from './ngu-canh.ts';
+import { PHIEU_NGUOI_KHAC } from './phieu-chung.ts';
 
 const QUYEN_LOAI: Record<string, Quyen[]> = {
   HD: ['ban.tao', 'bao_cao.xem'],
@@ -31,6 +32,6 @@ export function canXemPhieu<T extends PhieuCanXem>(x: NguCanh, ct: T | undefined
   if (!ct || (ct.chi_nhanh_id !== x.cn && ct.chi_nhanh_den_id !== x.cn)) throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
   canLoai(x, ct.loai);
   if (!co(x, 'chung_tu.xem_het') && ![ct.nguoi_tao_id, ct.nguoi_ban_id].includes(x.nd.id) && ct.chi_nhanh_den_id !== x.cn)
-    throw new Loi(403, 'Phiếu của người khác');
+    throw new Loi(403, PHIEU_NGUOI_KHAC);
   return ct;
 }

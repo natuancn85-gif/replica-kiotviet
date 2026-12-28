@@ -151,7 +151,7 @@ export function ChiTietQuy({ id, lai }: { id: string; lai: () => void }) {
     ...noiCua(p, co('luong.xem')),
     ['Ghi chú', p.ghi_chu],
   ];
-  const huyDuoc = co('quy.lap') && !p.chung_tu_id && !p.da_huy && !p.dao_cua_id;
+  const conHuy = co('quy.lap') && !p.chung_tu_id && !p.da_huy && !p.dao_cua_id;
   return (
     <LamMoiCtx.Provider value={() => (nap(), lai())}>
       <div className="luoi2">
@@ -165,7 +165,7 @@ export function ChiTietQuy({ id, lai }: { id: string; lai: () => void }) {
             </div>
           ))}
       </div>
-      {huyDuoc && NOI_HUY[p.loai] && (
+      {conHuy && NOI_HUY[p.loai] && (
         <p className="mo" style={{ margin: '10px 0 0' }}>
           {NOI_HUY[p.loai]}
         </p>
@@ -175,7 +175,7 @@ export function ChiTietQuy({ id, lai }: { id: string; lai: () => void }) {
           <Printer size={16} />
           In
         </button>
-        {huyDuoc && !NOI_HUY[p.loai] && (
+        {conHuy && p.duoc_huy && !NOI_HUY[p.loai] && (
           <button type="button" className="nut nguy" onClick={() => datHoi(true)}>
             Hủy phiếu
           </button>

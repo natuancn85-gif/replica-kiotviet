@@ -137,6 +137,12 @@ describe('trang khách hàng, nhà cung cấp, bên giao', () => {
     expect((await chu.get(`/api/doi-tac/${g}/so-no`)).dong.map((d: { loai: string }) => d.loai).sort()).toEqual(['phi_giao', 'thu_ho']);
     await chu.post(`/api/doi-tac/${k}/dieu-chinh`, { no_cu: 0, no_moi: 5_000, ghi_chu: 'Nợ cũ' });
     expect((await chu.get(`/api/doi-tac/${k}/so-no`)).dong[0]).toMatchObject({ loai: 'dieu_chinh', mo_phieu_id: null });
+    // Sổ nợ là của chung nên thu ngân thấy cả mã hóa đơn người khác lập. Bấm vào thì phải biết vì sao không xem được.
+    const tn = await m.vao('thungan');
+    expect((await tn.get(`/api/doi-tac/${k}/so-no`)).dong.some((d: { mo_phieu_id: string | null }) => d.mo_phieu_id === h.id)).toBe(true);
+    const cau = 'Phiếu này do người khác lập. Tài khoản của bạn chỉ xem và sửa được phiếu của mình';
+    expect(await loi('GET', `/api/chung-tu/${h.id}`, undefined, tn)).toEqual([403, cau]);
+    expect(await loi('POST', `/api/chung-tu/${h.id}/huy`, HUY, tn)).toEqual([403, cau]);
   });
 
   test('đơn giao cho biết mã khách, bên giao, người giao; tài khoản cho biết hồ sơ nhân viên', async () => {
@@ -339,6 +345,8 @@ describe('soát trước khi xóa', () => {
     ];
     const tk = (await chu.post('/api/tai-khoan-quy', { loai: 'ngan_hang', ten: 'Ngân hàng hai nơi', chi_nhanh_ids: [cn, m.a] })).id as string;
     const kk = await km({ ten: 'KM ở đó', chi_nhanh_id: cn });
+    const het = { ten: 'Đợt cũ ở đó', giam: 10_000, tu_ngay: sau(-9), den_ngay: sau(-1), chi_nhanh_ids: [cn] };
+    const dot = await dotVc(het);
     const nguoi = { ten_dang_nhap: 'nguoiodo', ten: 'Người ở đó', vai_tro: 'thu_ngan', chi_nhanh: [cn], mat_khau: 'matkhau-thu-1' };
     await chu.post('/api/nguoi-dung', nguoi);
     const xoa = () => loi('DELETE', `/api/chi-nhanh/${cn}`);
@@ -358,6 +366,13 @@ describe('soát trước khi xóa', () => {
       [chung.id, tk],
     );
     expect(r).toEqual({ hang: [m.a], tk: [m.a] });
+    // Đợt voucher đã hết hạn thì không cản. Nơi duy nhất dùng nó mất rồi, danh sách rỗng chứ không thành mọi chi nhánh, và muốn gia hạn thì phải chọn lại nơi dùng.
+    const noi = async () => (await chu.get('/api/voucher/dot?q=Đợt cũ ở đó')).dong.map((d: { chi_nhanh_ids: string[] | null }) => d.chi_nhanh_ids);
+    expect(await noi()).toEqual([[]]);
+    const giaHan = (chi_nhanh_ids: string[] | null) => loi('PUT', `/api/voucher/dot/${dot}`, { ...het, den_ngay: sau(9), chi_nhanh_ids });
+    expect(await giaHan([])).toEqual([400, 'Chọn ít nhất một chi nhánh']);
+    expect((await giaHan([m.a]))[0]).toBe(200);
+    expect(await noi()).toEqual([[m.a]]);
     // Chi nhánh đã có chứng từ thì báo ngay điều đó, dù ở đó cũng có người dùng chỉ làm một nơi.
     const [ma, cau] = await loi('DELETE', `/api/chi-nhanh/${m.a}`, undefined, await m.vao('chu', m.b));
     expect([ma, cau.includes('dữ liệu liên quan')]).toEqual([409, true]);

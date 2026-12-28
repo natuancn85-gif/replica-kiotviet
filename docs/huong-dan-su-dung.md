@@ -36,6 +36,8 @@ Chữ màu xanh trên màn hình là chỗ bấm được: mã phiếu, tên kh�
 
 Chữ không đổi màu thì không bấm được: tài khoản của bạn không được mở mục đó, hoặc phiếu thuộc chi nhánh khác.
 
+Thu ngân chỉ xem được phiếu của mình. Các thẻ hóa đơn, hàng đã mua của khách có ghi rõ là chỉ tính phiếu của bạn. Bấm vào mã hóa đơn do người khác lập thì app báo vì sao không xem được, cần xem thì nhờ người quản lý.
+
 ## Bán hàng
 
 1. Bấm vào ô tìm hàng hoặc nhấn **F3**. Quét mã vạch, hoặc gõ vài chữ của tên hàng rồi nhấn **Enter**.
@@ -93,7 +95,8 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 
 1. Mở **Sổ quỹ, Kết ca**. Ca nào lệch thì có chữ Thừa hoặc Thiếu kèm số tiền.
 2. Hỏi người giữ ca và đếm lại. Đếm nhầm thì không cần ghi gì.
-3. Lệch thật thì bấm **Ghi vào sổ quỹ**. App ghi một phiếu thu hoặc phiếu chi, tiền mặt trên sổ bằng đúng tiền trong két. Ghi nhầm thì bấm vào mã phiếu đó, bấm **Hủy phiếu**.
+3. Xem sổ quỹ đã có ai tự lập phiếu thu, phiếu chi cho khoản này chưa. Có rồi thì đừng bấm ghi nữa, kẻo tính hai lần.
+4. Lệch thật mà chưa ai ghi thì bấm **Ghi vào sổ quỹ**. App ghi một phiếu thu hoặc phiếu chi, tiền mặt trên sổ bằng đúng tiền trong két. Ghi nhầm thì chính người ghi, hoặc chủ, bấm vào mã phiếu đó rồi bấm **Hủy phiếu**.
 
 ## Trả hàng, đổi hàng, hủy
 

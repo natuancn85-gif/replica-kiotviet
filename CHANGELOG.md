@@ -21,7 +21,8 @@ Nối các phần của app với nhau: đứng ở một khách, một món hà
 
 **Kết ca, sổ quỹ**
 
-- Màn mới **Sổ quỹ, Kết ca**: từng ca phải có bao nhiêu tiền, đếm được bao nhiêu, thừa hay thiếu. Người được lập phiếu thu chi bấm **Ghi vào sổ quỹ** thì phần thừa, thiếu thành một phiếu thu hoặc phiếu chi, để tiền mặt trên sổ bằng tiền trong két. Hủy phiếu đó thì ca trở lại chưa ghi.
+- Màn mới **Sổ quỹ, Kết ca**: từng ca phải có bao nhiêu tiền, đếm được bao nhiêu, thừa hay thiếu. Người được lập phiếu thu chi bấm **Ghi vào sổ quỹ** thì phần thừa, thiếu thành một phiếu thu hoặc phiếu chi, để tiền mặt trên sổ bằng tiền trong két. Hủy phiếu đó thì ca trở lại chưa ghi, và chính người đã ghi tự hủy được.
+- Ca lệch từ trước bản này cũng hiện ra để ghi, Tổng quan nhắc các ca trong 30 ngày gần đây. Khoản nào cửa hàng đã tự lập phiếu thu, phiếu chi rồi thì đừng bấm ghi, vì sẽ tính hai lần. App nhắc điều này trước khi ghi.
 - Báo cáo Cuối ngày có thêm các ca trong ngày. Đối soát sổ sách kiểm thêm các phiếu ghi tiền thừa, thiếu.
 - Phiếu thu chi chỉ rõ sinh ra từ đâu: hóa đơn, ca, phiếu sửa chữa, lương, voucher đã bán, tiền chuyển khoản đã về.
 
@@ -40,9 +41,10 @@ Nối các phần của app với nhau: đứng ở một khách, một món hà
 **Chặn xóa nhầm**
 
 - Hàng, đơn vị tính, nhóm hàng, nhóm khách, khách, nhân viên, người dùng, chi nhánh đang được nơi khác dùng thì app không cho xóa và nói rõ đang dùng ở đâu. Khuyến mại, voucher đã hết hạn hoặc đã dừng thì không cản.
+- Đợt voucher cũ mà chi nhánh dùng nó đã bị xóa: muốn gia hạn thì phải chọn lại chi nhánh, app không tự cho dùng ở mọi nơi.
 - Dấu sao trên phiếu tạm không còn bị mất khi lưu lại.
 
-**Quyền xem không đổi:** ai không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ, không có chỗ bấm.
+**Quyền xem không đổi:** ai không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ, không có chỗ bấm. Người chỉ xem được phiếu của mình thì các bảng ghi rõ là chỉ tính phiếu của họ, bấm vào phiếu người khác lập thì app nói vì sao không xem được. Phiếu thu chi mà tài khoản không hủy được thì không hiện nút Hủy phiếu.
 
 ## 1.6.7 (chưa phát hành)
 

@@ -9,7 +9,7 @@ import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import { cachPhay, NoiHang, NoiNhomHang, NoiNhomKhach, NutHop } from './Noi.tsx';
-import { tenPhamVi } from './OChung.tsx';
+import { OPhamVi, tenPhamVi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
 
 export const ngay = (s: string) => s.split('-').reverse().join('/');
@@ -151,7 +151,7 @@ export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: { id
   );
 }
 
-const banDau = (d: DotVoucher | null, cn: MaTen[]) => ({
+const banDau = (d: DotVoucher | null) => ({
   ma: d?.ma ?? '',
   ten: d?.ten ?? '',
   kieu: d?.kieu ?? ('tien' as DotVoucher['kieu']),
@@ -165,7 +165,8 @@ const banDau = (d: DotVoucher | null, cn: MaTen[]) => ({
   hang: (d?.hang ?? []) as MaTen[],
   nhom: (d?.nhom ?? []) as MaTen[],
   nhom_khach: (d?.nhom_khach ?? []).map((ten) => ({ id: ten, ten })),
-  chi_nhanh: d?.chi_nhanh_ids?.map((id) => ({ id, ten: cn.find((c) => c.id === id)?.ten ?? 'Chi nhánh khác' })) ?? [],
+  /** Rỗng khác với mọi chi nhánh: nơi duy nhất được dùng đã bị xóa, phải chọn lại rồi mới lưu được. */
+  chi_nhanh_ids: d?.chi_nhanh_ids ?? null,
   gop: d?.gop ?? false,
   ghi_chu: d?.ghi_chu ?? '',
   hoat_dong: d?.hoat_dong ?? true,
@@ -186,16 +187,15 @@ const guiDot = (b: BanDot) => ({
   hang_ids: b.hang.map((h) => h.id),
   nhom_ids: b.nhom.map((n) => n.id),
   nhom_khach: b.nhom_khach.map((n) => n.ten),
-  chi_nhanh_ids: b.chi_nhanh.length ? b.chi_nhanh.map((c) => c.id) : null,
+  chi_nhanh_ids: b.chi_nhanh_ids,
   gop: b.gop,
   ghi_chu: b.ghi_chu,
   hoat_dong: b.hoat_dong,
 });
 function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> }) {
-  const cn = useToi().chi_nhanh;
   const nhomHang = useTai<MaTen[]>('/api/nhom-hang').data;
   const nhomKhach = useTai<MaTen[]>('/api/nhom-khach').data;
-  const [moSan] = useState(() => b.gop || [b.hang, b.nhom, b.nhom_khach, b.chi_nhanh, b.ghi_chu].some((x) => x.length));
+  const [moSan] = useState(() => b.gop || !!b.chi_nhanh_ids || [b.hang, b.nhom, b.nhom_khach, b.ghi_chu].some((x) => x.length));
   return (
     <details className="them-km" open={moSan}>
       <summary>Thông tin thêm: hàng phải mua, khách, chi nhánh, dùng nhiều voucher</summary>
@@ -215,7 +215,11 @@ function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> 
           gt={b.nhom_khach}
           doi={(nhom_khach) => dat({ ...b, nhom_khach })}
         />
-        <ChonNhieu ten="Chi nhánh được dùng" trong="Mọi chi nhánh" ds={cn} gt={b.chi_nhanh} doi={(chi_nhanh) => dat({ ...b, chi_nhanh })} />
+        <OPhamVi
+          gt={b.chi_nhanh_ids}
+          doi={(chi_nhanh_ids) => dat({ ...b, chi_nhanh_ids })}
+          dan="Chi nhánh không chọn sẽ không nhận voucher của đợt này."
+        />
         <Tich ten="Cho dùng nhiều voucher trên một hóa đơn" co={b.gop} doi={(gop) => dat({ ...b, gop })} />
         {b.gop && <p className="mo nho">Các voucher dùng chung một hóa đơn đều phải thuộc đợt cho gộp.</p>}
         <O ten="Ghi chú">
@@ -227,10 +231,14 @@ function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> 
 }
 
 function FormDot({ d, dong, xong }: { d: DotVoucher | null; dong: () => void; xong: () => void }) {
-  const cn = useToi().chi_nhanh;
-  const [b, dat] = useState(() => banDau(d, cn));
+  const [b, dat] = useState(() => banDau(d));
   const l = useLenh();
-  const du = b.ten.trim() && b.giam > 0 && (b.theoNgay ? b.hieu_luc_ngay > 0 : b.den_ngay && b.den_ngay >= b.tu_ngay) && (d || b.so_luong > 0);
+  const du =
+    b.ten.trim() &&
+    b.giam > 0 &&
+    (b.theoNgay ? b.hieu_luc_ngay > 0 : b.den_ngay && b.den_ngay >= b.tu_ngay) &&
+    (d || b.so_luong > 0) &&
+    b.chi_nhanh_ids?.length !== 0;
   const luu = () =>
     l.chay(async () => {
       const gt = guiDot(b);

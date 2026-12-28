@@ -18,6 +18,7 @@ import {
   cheNguoi,
   chuyenQuy,
   DOI_TUONG,
+  duocHuyQuy,
   huyPhieuQuy,
   kiemLoai,
   kiemNguoi,
@@ -154,7 +155,7 @@ async function motPhieu(x: NguCanh, id: string): Promise<PhieuQuyDayDu> {
     [id, x.cn],
   );
   if (!r) throw new Loi(404, 'Không thấy phiếu ở chi nhánh này');
-  const { tim: _, ...p } = { ...r, noi: await noiQuy(x, id) };
+  const { tim: _, ...p } = { ...r, noi: await noiQuy(x, id), duoc_huy: duocHuyQuy(x, r) };
   const che = cheNguoi(x, p, p.nhom_nguoi);
   if (p.nhom_nguoi !== 'khach' || !p.doi_tac_id) return che;
   const [k] = await xemKhach(x, [{ id: p.doi_tac_id, sdt: p.sdt_nguoi }], (d) => d.id);

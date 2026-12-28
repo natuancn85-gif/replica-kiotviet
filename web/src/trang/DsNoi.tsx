@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { DoiTacTrongDanhSach, GiaoCuaPhieu, PhieuQuyXem, PhieuTrongDanhSach } from '../../../shared/kieu.ts';
 import type { DongMuaBan, PhieuSua, SoLo } from '../../../shared/kieu-noi.ts';
 import { gio, ngayVN, soLe, TRANG_THAI, TT_GIAO, TT_SUA, vnd } from '../api.ts';
-import { Bang, type Cot, OTim, the, useCho } from '../ui.tsx';
+import { Bang, type Cot, OTim, the, useCho, useCo } from '../ui.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cotQuy } from './ChiTietQuy.tsx';
 import { FormSua, ngaySua } from './ChiTietSua.tsx';
@@ -15,8 +15,14 @@ const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
 const LA_DON = ['DH', 'DN'];
 const CUA_NCC = ['PN', 'TN', 'DN', 'DV'];
 
+/** Người không được xem hết phiếu thì máy chủ chỉ tính phiếu của họ. Không nói ra thì họ tưởng khách chưa mua gì. */
+const useChiPhieuMinh = () => !useCo()('chung_tu.xem_het');
+const DAN_PHIEU_MINH = <p className="mo">Chỉ tính phiếu của bạn, vì tài khoản của bạn không xem được phiếu người khác lập.</p>;
+const RONG_PHIEU_MINH = 'Không có phiếu nào của bạn';
+
 /** Phiếu của một loại. `nguoi`: hiện thêm cột khách, nhà cung cấp, dùng khi không đứng ở hồ sơ của họ. */
 export function DsPhieu({ loai, loc, nguoi, rong }: { loai: string; loc: Loc; nguoi?: boolean; rong?: string }) {
+  const chiMinh = useChiPhieuMinh();
   const don = LA_DON.includes(loai);
   const tre = (r: PhieuTrongDanhSach) => !!r.hen_ngay && ['cho', 'mot_phan'].includes(r.trang_thai) && r.hen_ngay < ngayVN();
   const cot: Cot<PhieuTrongDanhSach>[] = [
@@ -47,7 +53,18 @@ export function DsPhieu({ loai, loc, nguoi, rong }: { loai: string; loc: Loc; ng
     { ten: 'Tổng tiền', so: true, sap: 'tong', ve: (r) => vnd(r.tong), csv: (r) => r.tong, tong: (t) => vnd(t.tong) },
   );
   if (loai === 'DH') cot.push({ ten: 'Cọc chưa dùng', so: true, ve: (r) => (r.coc_con ? vnd(r.coc_con) : ''), csv: (r) => r.coc_con });
-  return <Bang<PhieuTrongDanhSach> url="/api/chung-tu" tenCot={`noi-${loai}`} loc={{ loai, ...loc }} cot={cot} rong={rong ?? 'Chưa có phiếu nào'} />;
+  return (
+    <>
+      {chiMinh && DAN_PHIEU_MINH}
+      <Bang<PhieuTrongDanhSach>
+        url="/api/chung-tu"
+        tenCot={`noi-${loai}`}
+        loc={{ loai, ...loc }}
+        cot={cot}
+        rong={chiMinh ? RONG_PHIEU_MINH : (rong ?? 'Chưa có phiếu nào')}
+      />
+    </>
+  );
 }
 
 /** Khách hàng, dùng khi đứng ở người phụ trách họ. */
@@ -276,6 +293,7 @@ export function BaoHanhCuaKhach({ khach }: { khach: string }) {
  * Bấm số lần để xem đúng các phiếu tạo nên dòng đó.
  */
 export function DsMuaBan({ o, id, ban }: { o: 'nguoi' | 'hang'; id: string; ban: boolean }) {
+  const chiMinh = useChiPhieuMinh();
   const [q, datQ] = useState('');
   const nguoi = o === 'nguoi';
   const loai = ban ? 'HD' : 'PN';
@@ -324,8 +342,16 @@ export function DsMuaBan({ o, id, ban }: { o: 'nguoi' | 'hang'; id: string; ban:
       csv: (r) => `${gio(r.lan_cuoi)} ${r.ma_phieu}`,
     },
   ];
+  const chuaCo = nguoi
+    ? ban
+      ? 'Khách này chưa mua hàng nào'
+      : 'Chưa nhập hàng nào của nhà cung cấp này'
+    : ban
+      ? 'Chưa bán hàng này cho ai'
+      : 'Chưa nhập hàng này của ai';
   return (
     <div className="cot">
+      {chiMinh && DAN_PHIEU_MINH}
       <OTim gt={q} doi={datQ} goiY={nguoi ? 'Tìm hàng theo tên, mã' : ban ? 'Tìm khách theo tên, mã' : 'Tìm nhà cung cấp theo tên, mã'} />
       <Bang<DongMuaBan>
         url={nguoi ? `/api/doi-tac/${id}/hang-hoa` : `/api/hang-hoa/${id}/doi-tac`}
@@ -333,7 +359,7 @@ export function DsMuaBan({ o, id, ban }: { o: 'nguoi' | 'hang'; id: string; ban:
         loc={{ ...(nguoi ? {} : { loai: ban ? 'khach' : 'ncc' }), q: useCho(q) }}
         cot={cot}
         file={nguoi ? 'hang-da-mua-ban' : 'nguoi-mua-ban'}
-        rong={q ? 'Không thấy' : nguoi ? (ban ? 'Khách này chưa mua hàng nào' : 'Chưa nhập hàng nào của nhà cung cấp này') : ban ? 'Chưa bán hàng này cho ai' : 'Chưa nhập hàng này của ai'} /* biome-ignore format: gọn */
+        rong={q ? 'Không thấy' : chiMinh ? RONG_PHIEU_MINH : chuaCo}
       />
     </div>
   );

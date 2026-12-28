@@ -69,6 +69,31 @@ describe('kết ca ghi vào sổ quỹ', () => {
     expect((await ds(ketoan, 'trang_thai=lech')).dong.find((d) => d.id === ca)!.phieu_lech.ma).toBe(moi.ma);
   });
 
+  test('người ghi tự hủy được phiếu lệch của mình; phiếu nào không hủy được thì app nói trước, khớp với lúc bấm hủy', async () => {
+    const ca = await motCa(thungan, 1, -2_000);
+    const p = await ketoan.post(`/api/ca/${ca}/ghi-lech`);
+    await ketoan.post(`/api/so-quy/${p.id}/huy`, HUY);
+    expect((await ds(ketoan, 'trang_thai=chua_ghi')).dong.map((d) => d.id)).toEqual([ca]);
+    const khach = (await chu.post('/api/doi-tac', { loai: 'khach', ten: 'Khách nợ' })).id;
+    await ban(chu, 2, { khach_id: khach, thanh_toan: [] });
+    const phieu = { khoa_lap: khoa(), chieu: 'chi', so_tien: 1_000, dien_giai: 'Mua dây', cho_quy_am: true };
+    const thu: Record<string, string> = {
+      'lệch ca của chủ': (await chu.post(`/api/ca/${ca}/ghi-lech`)).id,
+      'lập tay của mình': (await ketoan.post('/api/so-quy', phieu)).id,
+      'lập tay của chủ': (await chu.post('/api/so-quy', { ...phieu, khoa_lap: khoa() })).id,
+      'thu nợ của mình': (await ketoan.post(`/api/doi-tac/${khach}/thanh-toan`, { khoa_lap: khoa(), so_tien: 30_000, phuong_thuc: 'tien_mat' })).id,
+    };
+    const huyDuoc: Record<string, boolean> = {};
+    for (const [ten, id] of Object.entries(thu)) {
+      const [cuaKeToan, cuaChu] = [await ketoan.get(`/api/so-quy/${id}`), await chu.get(`/api/so-quy/${id}`)];
+      huyDuoc[ten] = cuaKeToan.duoc_huy;
+      expect([ten, cuaChu.duoc_huy]).toEqual([ten, true]);
+      const r = await ketoan.thu('POST', `/api/so-quy/${id}/huy`, { ...HUY, cho_quy_am: true });
+      expect([ten, r.status, r.body.loi]).toEqual(huyDuoc[ten] ? [ten, 200, undefined] : [ten, 403, 'Bạn không có quyền hủy phiếu này']);
+    }
+    expect(huyDuoc).toEqual({ 'lệch ca của chủ': false, 'lập tay của mình': true, 'lập tay của chủ': false, 'thu nợ của mình': false });
+  });
+
   test('ca chưa kết, ca đếm đủ, ca nơi khác, người không được lập phiếu thu chi: không ghi được', async () => {
     const du = await motCa(thungan, 1, 0);
     const goi = async (n: Nguoi, id: string) => {

@@ -1,5 +1,5 @@
 // Các mục trong app nối với nhau: đứng ở một nơi bấm sang được nơi liên quan, và ghi ở nơi này thì nơi kia có ngay.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, goi, soiMan, taoHang, test, tranNgang, vao } from './giup.ts';
 
 const hop = (page: Page) => page.locator('dialog[open]').last();
@@ -21,6 +21,18 @@ const chonGoiY = async (page: Page, o: string | RegExp, chu: string) => {
   await page.getByRole('combobox', { name: o }).fill(chu);
   await page.locator('.goi-y [role=option]').first().click();
 };
+/** Bấm mã thì hộp phải hiện ngay ở khung hình kế tiếp. Hiện chậm thì người dùng kịp bấm nút khác, hộp đến sau sẽ đè lên hộp đang mở. */
+const bamMo = async (nut: Locator) => {
+  await expect(nut).toBeVisible();
+  const them = await nut.evaluate(async (e) => {
+    const so = () => document.querySelectorAll('dialog[open]').length;
+    const truoc = so();
+    (e as HTMLElement).click();
+    for (let i = 0; i < 2; i++) await new Promise((xong) => requestAnimationFrame(xong));
+    return so() - truoc;
+  });
+  expect(them).toBe(1);
+};
 
 test.beforeEach(async ({ page }) => vao(page));
 
@@ -38,8 +50,7 @@ test('hồ sơ khách mở ra hóa đơn, đơn đặt, hàng đã mua, phiếu 
   await the(page, 'Hóa đơn');
   await ct(page).getByRole('button', { name: hd.ma }).click();
   await expect(hop(page)).toContainText('Khách đang nợ lúc này');
-  await hop(page).getByRole('button', { name: /^PT/ }).click();
-  await expect(page.locator('dialog[open]')).toHaveCount(2);
+  await bamMo(hop(page).getByRole('button', { name: /^PT/ }));
   await expect(hop(page)).toContainText('Thu 80.000 đ');
   expect(await soiMan(page)).toEqual([]);
   await hop(page).getByRole('link', { name: /Chị Nối Khách/ }).click(); // biome-ignore format: gọn
@@ -91,7 +102,8 @@ test('phiếu sửa chữa lấy phụ tùng ở kho: tồn kho giảm, phiếu 
   expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(4);
   await ct(page).getByRole('button', { name: /^XH/ }).click();
   await expect(hop(page)).toContainText('Xuất cho phiếu sửa');
-  await expect(hop(page).getByRole('button', { name: ma })).toBeVisible();
+  await bamMo(hop(page).getByRole('button', { name: ma }));
+  await expect(hop(page)).toContainText('Phụ tùng đã xuất kho');
 });
 
 test('kết ca đếm thiếu: ghi vào sổ quỹ từ ca, mở phiếu, hủy phiếu thì ca trở lại chưa ghi', async ({ page }) => {
@@ -104,6 +116,7 @@ test('kết ca đếm thiếu: ghi vào sổ quỹ từ ca, mở phiếu, hủy 
   const dong = page.locator('tr.bam', { hasText: 'Thối nhầm bài nối' });
   await expect(dong).toContainText('Thiếu 7.000');
   await dong.getByRole('button', { name: 'Ghi vào sổ quỹ' }).click();
+  await expect(hop(page)).toContainText('đã tự lập phiếu thu chi cho khoản này rồi, thì đừng ghi');
   await hop(page).getByRole('button', { name: 'Ghi vào sổ quỹ' }).click();
   await dong.getByRole('button', { name: /^PC/ }).click();
   await expect(hop(page)).toContainText('Chi 7.000 đ');
@@ -141,9 +154,14 @@ test('hóa đơn có combo, khuyến mại, voucher, số máy: bấm mở đư�
   await expect(page.getByRole('heading', { name: 'Khuyến mại', exact: true })).toBeVisible();
   await expect(page.locator('main tbody')).toContainText('Giảm bộ ly nối');
   await moHd();
-  await ct(page).getByRole('button', { name: 'QUAT-NOI-1' }).click();
+  await bamMo(ct(page).getByRole('button', { name: 'QUAT-NOI-1' }));
   await expect(hop(page)).toContainText('Đại lý quạt nối');
   await expect(hop(page)).toContainText('Phiếu sửa chữa của máy này');
+  // Trên điện thoại chỉ bảng cuộn ngang, tên hộp và nút đóng đứng yên.
+  const rong = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await tranNgang(page)).toBe(false);
+  await page.setViewportSize(rong);
   await page.keyboard.press('Escape');
   await page.goto(`/hang-hoa?q=${bo.ma}`);
   await the(page, 'Dùng ở đâu');
@@ -155,6 +173,23 @@ test('hóa đơn có combo, khuyến mại, voucher, số máy: bấm mở đư�
   await ct(page).getByRole('button', { name: 'Xóa', exact: true }).click();
   await hop(page).getByRole('button', { name: /Xóa/ }).click();
   await expect(page.getByText(/khuyến mại Giảm thìa nối/)).toBeVisible();
+});
+
+test('đợt voucher chỉ dùng ở chi nhánh đã xóa: chọn lại nơi dùng rồi mới gia hạn được, không tự thành dùng ở mọi nơi', async ({ page }) => {
+  const cn = await goi(page, 'post', '/api/chi-nhanh', { ten: 'Quầy nối tạm' });
+  const { id, ma_dot } = await goi(page, 'post', '/api/voucher/dot', { ten: 'Đợt nối cũ', giam: 5_000, tu_ngay: ngay(-5), den_ngay: ngay(-1), so_luong: 1, chi_nhanh_ids: [cn.id] }); // biome-ignore format: gọn
+  await goi(page, 'delete', `/api/chi-nhanh/${cn.id}`);
+  await page.goto(`/voucher?dot=${ma_dot}`);
+  await page.getByRole('button', { name: 'Đợt nối cũ' }).click();
+  await expect(hop(page).getByText('Chọn ít nhất một chi nhánh')).toBeVisible();
+  await hop(page).getByLabel(/^Đến hết ngày/).fill(ngay(5)); // biome-ignore format: gọn
+  const luu = hop(page).getByRole('button', { name: 'Lưu' });
+  await expect(luu).toBeDisabled();
+  await hop(page).getByLabel('Mọi chi nhánh').check();
+  await luu.click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  const { dong } = await goi(page, 'get', `/api/voucher/dot?q=${ma_dot}`);
+  expect(dong).toMatchObject([{ id, chi_nhanh_ids: null, den_ngay: ngay(5) }]);
 });
 
 test('người không được mở thì chỉ thấy chữ, không thấy chỗ bấm; điện thoại không tràn ngang', async ({ page, browser, baseURL }) => {
@@ -178,5 +213,35 @@ test('người không được mở thì chỉ thấy chữ, không thấy chỗ
   await expect(dong).toBeVisible();
   await expect(dong.getByRole('button')).toHaveCount(0);
   await expect(dong.getByRole('link')).toHaveCount(0);
+  // Khách mua của người bán khác: thu ngân phải biết bảng chỉ tính phiếu của mình, và vì sao mã trong sổ nợ bấm vào mà không xem được.
+  const k = await nguoi(page, 'khach', 'Cô Nối Hai Quầy');
+  const hd = await ban(page, [{ don_vi_id: h.dv, so_luong: 1, don_gia: 30_000 }], { khach_id: k.id });
+  await tn.goto(`/doi-tac/khach?q=${k.ma}`);
+  await ct(tn).getByRole('tab', { name: 'Hàng đã mua' }).click();
+  await expect(ct(tn).getByText('Chỉ tính phiếu của bạn')).toBeVisible();
+  await expect(ct(tn).getByText('Không có phiếu nào của bạn')).toBeVisible();
+  await ct(tn).getByRole('tab', { name: 'Nợ cần thu' }).click();
+  await ct(tn).getByRole('button', { name: hd.ma }).click();
+  await expect(hop(tn)).toContainText('Phiếu này do người khác lập');
   await tn.context().close();
+});
+
+test('phiếu thu chi: chỉ người hủy được mới thấy nút Hủy phiếu', async ({ page, browser, baseURL }) => {
+  const kt = await (await browser.newContext({ baseURL, locale: 'vi-VN', extraHTTPHeaders: { 'x-forwarded-for': '10.251.7.9' } })).newPage();
+  await vao(kt, 'ketoan');
+  const lap = (p: Page) => goi(p, 'post', '/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 1_000, dien_giai: 'Mua dây nối', cho_quy_am: true }); // biome-ignore format: gọn
+  const [cuaChu, cuaMinh] = [await lap(page), await lap(kt)];
+  await kt.goto('/so-quy');
+  for (const [p, so] of [
+    [cuaChu, 0],
+    [cuaMinh, 1],
+  ] as const) {
+    // biome-ignore format: gọn
+    await kt.locator('tr.bam', { hasText: p.ma }).click();
+    await expect(ct(kt).getByText('Mua dây nối')).toBeVisible();
+    await expect(ct(kt).getByRole('button', { name: 'In', exact: true })).toBeVisible();
+    await expect(ct(kt).getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(so);
+    await kt.locator('tr.bam', { hasText: p.ma }).click();
+  }
+  await kt.context().close();
 });

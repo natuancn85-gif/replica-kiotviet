@@ -833,6 +833,8 @@ export interface PhieuQuyDayDu extends PhieuQuyXem {
   cap: { id: string; ma: string; tai_khoan: string } | null;
   /** Phiếu này sinh ra từ việc gì. */
   noi: NoiCuaQuy;
+  /** Người đang xem có quyền hủy phiếu này. Phiếu còn hủy được hay không thì xem các ô khác. */
+  duoc_huy: boolean;
 }
 export interface LoaiThuChi {
   id: string;

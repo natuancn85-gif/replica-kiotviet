@@ -36,7 +36,7 @@ export function NutGhiLech({ id, nguoi, lech, xong }: { id: string; nguoi: strin
       {hoi && (
         <XacNhan
           thuong
-          cau={`Ca của ${nguoi} ${lech > 0 ? 'thừa' : 'thiếu'} ${so}. App ghi một phiếu ${lech > 0 ? 'thu' : 'chi'} ${so} để tiền mặt trên sổ bằng tiền trong két, và tính vào kết quả kinh doanh. Nếu do đếm nhầm thì đừng ghi.`}
+          cau={`Ca của ${nguoi} ${lech > 0 ? 'thừa' : 'thiếu'} ${so}. App ghi một phiếu ${lech > 0 ? 'thu' : 'chi'} ${so} để tiền mặt trên sổ bằng tiền trong két, và tính vào kết quả kinh doanh. Nếu do đếm nhầm, hoặc đã tự lập phiếu thu chi cho khoản này rồi, thì đừng ghi: ghi nữa là tính hai lần.`}
           nut="Ghi vào sổ quỹ"
           dong={() => dat(false)}
           lam={async () => {
