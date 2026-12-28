@@ -29,12 +29,13 @@ export async function canhBaoViec(x: NguCanh, tl: ThietLap): Promise<CanhBaoViec
       tl.no_canh_bao_ngay > 0 && (co(x, 'khach.no') || co(x, 'khach.sua')),
       `count(*)::int from doi_tac d where d.chi_nhanh_id = $1 and d.loai = 'khach' and d.hoat_dong and d.no > 0 and ${cotTinh('khach').so_ngay_no} > ${Math.trunc(tl.no_canh_bao_ngay)}`,
     ],
+    // Có nơi không bắt buộc mở ca mà thu ngân vẫn tự mở, nên không hỏi ô Dùng ca làm việc.
     [
       'ca_lech',
-      tl.bat_ca,
+      true,
       `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and a.ket_luc >= (${NAY} - ${CA_GAN_DAY})::timestamp at time zone 'Asia/Ho_Chi_Minh' and ${CA_CHUA_GHI}`,
     ],
-    ['ca_mo_lau', tl.bat_ca, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_MO_LAU}`],
+    ['ca_mo_lau', true, `count(*)::int from ca_lam a where a.chi_nhanh_id = $1 and ${CA_MO_LAU}`],
     ['luong_chua_tra', tl.dung_nhan_vien && co(x, 'luong.xem'), `count(*)::int ${luong}`],
     // Mở đúng tháng lâu nhất còn chưa trả.
     ['luong_thang', tl.dung_nhan_vien && co(x, 'luong.xem'), `min(b.thang)::text ${luong}`],

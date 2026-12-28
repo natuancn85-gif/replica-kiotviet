@@ -24,8 +24,8 @@ export const COT_CA = `a.id, a.nguoi_dung_id, (select u.ten from nguoi_dung u wh
 export const CA_LECH = 'a.ket_luc is not null and a.tien_dem <> a.tien_phai_co';
 /** Ca lệch chưa ghi vào sổ quỹ: tiền mặt trên sổ đang khác tiền trong két. */
 export const CA_CHUA_GHI = `${CA_LECH} and not exists (${PHIEU_LECH})`;
-/** Ca mở quá một ngày: thường là quên kết ca. */
-export const CA_MO_LAU = `a.ket_luc is null and a.mo_luc < now() - interval '24 hours'`;
+/** Ca mở quá một ngày: thường là quên kết ca. Ca bỏ quên từ hơn một tháng trước, như của người đã nghỉ, thì không nhắc mãi. */
+export const CA_MO_LAU = `a.ket_luc is null and a.mo_luc between now() - interval '30 days' and now() - interval '24 hours'`;
 
 /**
  * Ghi tiền thừa, thiếu của một ca đã kết vào sổ quỹ, để tiền mặt trên sổ bằng tiền đếm được. App không tự ghi lúc kết ca:
