@@ -84,6 +84,8 @@ export function routeBaoCaoNguon(app: Hono<Bien>) {
     can(x, 'bao_cao.xem');
     const { tu, den } = docKy(c);
     const r = zLocNo.parse(Object.fromEntries(Object.entries(c.req.query()).filter(([, v]) => v !== '')));
+    // Không chọn loại thì sổ nợ nhà cung cấp có tiền của từng phiếu nhập, nên cần quyền như lúc xem phiếu nhập.
+    if (!r.loai && (r.doi_tuong ?? 'ncc') === 'ncc') canGiaNhap(x);
     const { b, tim } = docLoc(c);
     const l = locKy(x.cn, tu, den).them(`d.chi_nhanh_id = $1 and ${ky('s.thoi_gian')}`);
     if (r.loai) l.them('s.loai = ?', r.loai);

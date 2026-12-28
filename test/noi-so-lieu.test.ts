@@ -267,7 +267,7 @@ test('danh sách mở từ một con số không kể phiếu vừa lập vừa 
   expect((await lay(`phieu-ky?${ky}&loai=DV`)).dong.map((d) => [d.ma, d.so_tien])).toEqual(expect.arrayContaining([[MA.dv, 9_000], [MA.dvCuHuy, -7_000]])); // biome-ignore format: gọn
 });
 
-test('người không được xem giá vốn thì danh sách mở ra không có cột tiền vốn, và không mở được phiếu nhập', async () => {
+test('người không được xem giá vốn thì danh sách mở ra không có cột tiền vốn, và không mở được phiếu nhập, sổ nợ nhà cung cấp', async () => {
   const quanly = await m.vao('quanly');
   await m.db.q(`update nguoi_dung set quyen_bot = '{gia_von.xem,nhap.tao}' where ten_dang_nhap = 'quanly'`);
   const ky = KY['kỳ này'];
@@ -277,7 +277,13 @@ test('người không được xem giá vốn thì danh sách mở ra không có
   const xh = await lay(`phieu-ky?${ky}&loai=XH`, quanly);
   expect(xh.dong[0]).toMatchObject({ ma: expect.stringMatching(/^XH/), so_luong: expect.any(String) });
   expect(xh.dong.concat(xh.tong).every((d) => d.so_tien === undefined)).toBe(true);
-  for (const url of [`phieu-ky?${ky}&loai=PN`, `phieu-ky?${ky}&loai=chenh`])
+  // Sổ nợ nhà cung cấp có tiền của từng phiếu nhập. Không chọn của ai thì có cả nhà cung cấp trong đó.
+  for (const url of [`phieu-ky?${ky}&loai=PN`, `phieu-ky?${ky}&loai=chenh`, `no-ky?${ky}&doi_tuong=ncc`, `no-ky?${ky}&phia=tang`])
     expect((await quanly.thu('GET', `/api/bao-cao/${url}`)).status, url).toBe(403);
+  const duoc = ['doi_tuong=khach', 'doi_tuong=giao_hang', 'loai=chiet_khau&doi_tuong=ncc', 'loai=phi_giao', 'loai=sua_chua'];
+  const viec = (await Promise.all(duoc.map((loc) => lay(`no-ky?${ky}&${loc}`, quanly)))).flatMap((r) => r.dong.map((d) => d.loai));
+  expect(viec).toContain('ban_hang');
+  expect(viec).not.toContain('nhap_hang');
+  expect((await lay(`no-ky?${ky}&doi_tuong=ncc`, ketoan)).dong.map((d) => d.loai)).toContain('nhap_hang');
   expect((await lay(`phieu-ky?${ky}&loai=PN`, ketoan)).dong.length).toBeGreaterThan(0);
 });

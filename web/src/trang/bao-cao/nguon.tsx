@@ -196,12 +196,16 @@ function BangNo({ loc, dau, mot }: { loc: Loc; dau: 1 | -1; mot?: boolean }) {
 }
 const PHIA_NO = { tang: 'Nợ tăng', giam: 'Nợ giảm', '': 'Mọi lần nợ thay đổi' };
 /** Nợ tăng, nợ giảm trong kỳ ở báo cáo Công nợ. Có `cua` là của riêng người đó, không thì của mọi người đang lọc. */
-export const MoNo = ({ phia, cua, tren, ...o }: Omit<SoBam, 'ten'> & { phia: keyof typeof PHIA_NO; cua?: string; tren?: [string, ReactNode][] }) => (
-  <Mo {...o} ten={cua ? `${PHIA_NO[phia]} của ${cua}` : PHIA_NO[phia]}>
-    {tren && <TheSo ds={tren} />}
-    <BangNo dau={phia === 'giam' ? -1 : 1} mot={!!cua} loc={{ ...o.loc, phia }} />
-  </Mo>
-);
+export function MoNo({ phia, cua, tren, ...o }: Omit<SoBam, 'ten'> & { phia: keyof typeof PHIA_NO; cua?: string; tren?: [string, ReactNode][] }) {
+  // Sổ nợ nhà cung cấp có tiền của từng phiếu nhập, nên cần quyền như lúc xem phiếu nhập.
+  const xem = useCo()('gia_von.xem', 'nhap.tao') || o.loc.doi_tuong !== 'ncc';
+  return (
+    <Mo {...o} co={o.co && xem} ten={cua ? `${PHIA_NO[phia]} của ${cua}` : PHIA_NO[phia]}>
+      {tren && <TheSo ds={tren} />}
+      <BangNo dau={phia === 'giam' ? -1 : 1} mot={!!cua} loc={{ ...o.loc, phia }} />
+    </Mo>
+  );
+}
 
 type OKho = 'vao' | 'ra' | (typeof LOAI_NHAP | typeof LOAI_XUAT)[number];
 /** Dòng thẻ kho đã cộng thành một ô của báo cáo xuất nhập tồn. `o` trống là mọi dòng của kỳ, khi đó `tren` là các số đầu kỳ, cuối kỳ. Phần xuất ghi số dương như trong báo cáo. */

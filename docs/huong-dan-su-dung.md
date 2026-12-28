@@ -122,7 +122,7 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 - **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành. Trả ngay nhiều hơn tiền trong quỹ thì app hỏi lại, giống phiếu chi.
 - **Khách đặt mà kho thiếu:** mở **Đơn hàng, Đặt hàng**, bấm vào đơn, bấm **Đặt nhà cung cấp**. App điền sẵn số còn thiếu. Chọn nhà cung cấp, xem lại số lượng và giá, bấm **Gửi đơn đặt**. Hàng về thì mở đơn đặt đó, bấm **Nhập hàng về**.
 - **Lấy phụ tùng để sửa máy:** mở **Đơn hàng, Bảo hành, sửa chữa**, bấm vào phiếu sửa, bấm **Xuất phụ tùng**, chọn hàng và số lượng. Kho trừ ngay, phiếu sửa ghi lại món đã lấy. Tiền thu của khách thì bấm **Sửa phiếu** để ghi.
-- **Khách lấy máy đã sửa:** mở phiếu sửa, bấm **Trả khách**. Khách trả chưa đủ thì gõ số trả ngay vào ô **Khách trả ngay**, phần còn thiếu tự vào công nợ của khách. Khách lẻ, không chọn tên, thì phải trả đủ. Bấm nhầm thì mở lại phiếu sửa: tiền và nợ đều rút ra.
+- **Khách lấy máy đã sửa:** mở phiếu sửa, bấm **Trả khách**. Khách trả chưa đủ thì gõ số trả ngay vào ô **Khách trả ngay**, phần còn thiếu tự vào công nợ của khách. Khách lẻ, không chọn tên, thì phải trả đủ. Máy khác vừa sửa số tiền thì app báo số mới, xem lại rồi bấm. Bấm nhầm thì mở lại phiếu sửa: tiền và nợ đều rút ra.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
 - **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
 

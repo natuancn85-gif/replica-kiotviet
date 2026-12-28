@@ -60,7 +60,14 @@ const zDoi = z.object({
   tai_khoan_id: zId.nullish(),
   /** Khách trả ngay bao nhiêu, phần còn thiếu ghi nợ. Không gửi là trả đủ. */
   khach_tra: zTien.optional(),
+  /** Tiền sửa đang hiện trên màn hình lúc bấm trả máy. */
+  phi: zTien.optional(),
 });
+/** Máy khác vừa ghi lại tiền sửa trong lúc hộp trả máy đang mở: thu theo số cũ thì phần chênh thành nợ của khách mà không ai hay, nên báo số mới để xem lại. */
+function soatPhi(s: BangSua, b: z.infer<typeof zDoi>) {
+  if (b.trang_thai !== 'da_tra' || b.phi === undefined || b.phi === s.phi) return;
+  throw new Loi(409, `Tiền sửa của ${s.ma} vừa đổi từ ${tien(b.phi)} thành ${tien(s.phi)}. Xem lại rồi bấm trả hàng`, { phi_doi: true });
+}
 /** Khách lấy máy: thu phần trả ngay, phần còn thiếu ghi vào công nợ của khách, cùng luật cho nợ như lúc bán hàng. */
 async function thuTienSua(t: Tx, x: NguCanh, s: BangSua, b: z.infer<typeof zDoi>) {
   const thu = b.khach_tra ?? s.phi;
@@ -304,6 +311,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
       await motLan(x, async (t) => {
         const s = await khoa(t, x, c.req.param('id'));
         if (s.trang_thai === b.trang_thai) return { ma_phieu: null };
+        soatPhi(s, b);
         if (b.trang_thai === 'huy') await soatPhuTung(t, s.id);
         if (s.trang_thai === 'da_tra') await hoanTienSua(t, x, s);
         const { phieu, cau } = b.trang_thai === 'da_tra' && s.phi ? await thuTienSua(t, x, s, b) : { phieu: null, cau: '' };

@@ -195,6 +195,37 @@ test('người không được mở thì chỉ thấy chữ, không thấy chỗ
   await tn.context().close();
 });
 
+test('được xem báo cáo mà không được xem giá nhập: nợ của khách bấm mở được, nợ của nhà cung cấp chỉ là chữ', async ({ page, browser, baseURL }) => {
+  const h = await hang(page, { ten: 'Rổ nối nợ', gia_ban: 31_000, ton_dau: 5 });
+  const [n, k] = [await nguoi(page, 'ncc', 'Xưởng rổ nối'), await nguoi(page, 'khach', 'Cô Rổ Nối')];
+  await goi(page, 'post', '/api/nhap-hang', { khoa_lap: khoa(), ncc_id: n.id, hoan_thanh: true, da_tra: 0, dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 11_000 }] }); // biome-ignore format: gọn
+  await ban(page, [{ don_vi_id: h.dv, so_luong: 1, don_gia: 31_000 }], { khach_id: k.id });
+  const soNut = async (p: Page) => {
+    await p.goto('/bao-cao/cong-no');
+    await p.getByText('Bộ lọc', { exact: true }).click();
+    const dem: number[] = [];
+    for (const [loai, nhan, ma, tien] of [
+      ['khach', 'Tên, mã khách', k.ma, '31.000'],
+      ['ncc', 'Tên, mã nhà cung cấp', n.ma, '22.000'],
+    ] as const) {
+      await p.getByLabel('Công nợ của').selectOption(loai);
+      await p.getByLabel(nhan).fill(ma);
+      const dong = p.locator('main tbody tr', { hasText: ma });
+      await expect(dong).toContainText(tien);
+      dem.push(await dong.getByRole('button', { name: tien }).count());
+    }
+    return dem;
+  };
+  // Nợ tăng trong kỳ và nợ cuối kỳ.
+  expect(await soNut(page)).toEqual([2, 2]);
+  const cn = (await goi(page, 'get', '/api/toi')).chi_nhanh[0].id;
+  await goi(page, 'post', '/api/nguoi-dung', { ten_dang_nhap: 'noi-bao-cao', ten: 'Bạn Nối Báo Cáo', mat_khau: 'chaythu123', vai_tro: 'thu_ngan', chi_nhanh: [cn], quyen_them: ['bao_cao.xem'] }); // biome-ignore format: gọn
+  const bc = await (await browser.newContext({ baseURL, locale: 'vi-VN', extraHTTPHeaders: { 'x-forwarded-for': '10.251.7.10' } })).newPage();
+  await vao(bc, 'noi-bao-cao');
+  expect(await soNut(bc)).toEqual([2, 0]);
+  await bc.context().close();
+});
+
 test('phiếu thu chi: chỉ người hủy được mới thấy nút Hủy phiếu', async ({ page, browser, baseURL }) => {
   const kt = await (await browser.newContext({ baseURL, locale: 'vi-VN', extraHTTPHeaders: { 'x-forwarded-for': '10.251.7.9' } })).newPage();
   await vao(kt, 'ketoan');

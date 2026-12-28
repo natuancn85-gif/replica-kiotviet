@@ -15,6 +15,7 @@ Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn 
 **Sửa chữa nối với công nợ và doanh thu**
 
 - Khách lấy máy mà chưa trả đủ tiền sửa: gõ số khách trả ngay, phần còn thiếu tự vào công nợ của khách. Bấm vào dòng nợ là mở đúng phiếu sửa. Mở lại phiếu sửa thì phần tiền và phần nợ đều rút ra.
+- Đang mở hộp trả máy mà máy khác vừa ghi lại tiền sửa thì app báo số mới để xem lại, không thu theo số cũ rồi tự ghi phần chênh thành nợ.
 - Báo cáo tài chính có dòng **Cộng tiền sửa chữa**, gồm phần đã thu và phần khách còn nợ.
 
 **Sang việc tiếp theo mà không phải tìm lại**
@@ -29,7 +30,7 @@ Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn 
 - Tên người lập, người bán, người giao, nhân viên bấm vào là thấy đó là ai và đã lập những phiếu nào. Hai người trùng tên thì app cho chọn.
 - Mã phiếu, mã khách, mã hàng nằm giữa một câu ghi chú, một dòng lịch sử hay một câu app vừa báo cũng bấm mở được. Ví dụ app báo phải hủy phiếu khác trước thì bấm thẳng vào mã trong câu đó.
 - Tên quỹ, loại thu chi, nhóm hàng, nhóm khách, thương hiệu, bảng hoa hồng, vai trò bấm vào là ra danh sách của nó.
-- Các con số ở Tổng quan, mọi báo cáo và trang Phân tích bấm vào là ra đúng những phiếu đã cộng thành số đó. Báo cáo Xuất nhập tồn và Công nợ cũng vậy.
+- Các con số ở Tổng quan, mọi báo cáo và trang Phân tích bấm vào là ra đúng những phiếu đã cộng thành số đó. Báo cáo Xuất nhập tồn và Công nợ cũng vậy. Riêng nợ nhà cung cấp thì phải được xem giá vốn hoặc được nhập hàng mới bấm mở được, vì trong đó có tiền của từng phiếu nhập.
 - Trang Phân tích khách: bấm số khách mới, khách cũ, khách mua lại là ra danh sách những khách đó. Bấm số tiền của một độ tuổi, một giới tính, một tỉnh cũng vậy, nếu tài khoản được xem thông tin riêng của khách.
 - Chỗ nào bấm được thì chữ màu xanh và có gạch chân, ở máy tính lẫn điện thoại.
 - Hồ sơ khách và hóa đơn cho biết tin Zalo cảm ơn đã gửi chưa, chưa gửi thì vì sao.

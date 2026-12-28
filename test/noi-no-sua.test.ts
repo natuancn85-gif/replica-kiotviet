@@ -120,6 +120,27 @@ describe('khách lấy máy khi chưa trả đủ tiền sửa', () => {
     expect((await tra(le, { khach_tra: 80_000 }, thuNgan)).status).toBe(200);
   });
 
+  test('máy khác vừa ghi lại tiền sửa: không thu theo số cũ, báo số mới và chưa ghi gì; bấm lại theo số mới thì được', async () => {
+    const k = await taoKhach();
+    const id = await nhan(k, 100_000);
+    const { ma } = await sua(id);
+    const doiPhi = (phi: number) => chu.put(`/api/sua-chua/${id}`, { doi_tac_id: k, ten_hang: 'Máy khoan', tinh_trang: 'Không quay', phi });
+    const theo = async (phi: number) => {
+      const { status, body } = await tra(id, { khach_tra: phi, phi });
+      return [status, body.loi, body.phi_doi];
+    };
+    const cau = (cu: string, moi: string) => `Tiền sửa của ${ma} vừa đổi từ ${cu} đ thành ${moi} đ. Xem lại rồi bấm trả hàng`;
+    await doiPhi(150_000);
+    expect(await theo(100_000)).toEqual([409, cau('100.000', '150.000'), true]);
+    // Giảm về 0 cũng phải báo: khách đang đưa tiền mà app không ghi thì tiền đó nằm ngoài sổ.
+    await doiPhi(0);
+    expect(await theo(150_000)).toEqual([409, cau('150.000', '0'), true]);
+    expect([(await sua(id)).trang_thai, await no(k)]).toEqual(['xong', 0]);
+    await doiPhi(120_000);
+    expect((await tra(id, { khach_tra: 20_000, phi: 120_000 })).status).toBe(200);
+    expect(await no(k)).toBe(100_000);
+  });
+
   test('khách còn nợ tiền sửa thì không xóa được; tuổi nợ và báo cáo công nợ tính cả khoản này', async () => {
     const k = await taoKhach();
     const id = await nhan(k, 120_000);

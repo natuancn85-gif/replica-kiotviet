@@ -148,6 +148,25 @@ test('nhận sửa từ hồ sơ khách, khách lấy máy mà còn thiếu ti�
   await expect(hop(page).locator('tr', { hasText: 'Bác Tiếp Sửa' })).toHaveCount(2);
 });
 
+test('đang trả máy mà máy khác vừa ghi lại tiền sửa: không thu theo số cũ, hộp hiện số mới để xem rồi bấm lại', async ({ page }) => {
+  await goi(page, 'put', '/api/thiet-lap', { dung_bao_hanh: true });
+  const k = await nguoi(page, 'khach', 'Chú Tiếp Chờ');
+  const phieu = { doi_tac_id: k.id, ten_hang: 'Máy bơm tiếp', tinh_trang: 'Kêu to' };
+  const { id } = await goi(page, 'post', '/api/sua-chua', { ...phieu, phi: 100_000 });
+  await goi(page, 'post', `/api/sua-chua/${id}/trang-thai`, { trang_thai: 'xong' });
+  await page.goto('/bao-hanh/sua-chua');
+  await page.getByRole('searchbox').fill('Máy bơm tiếp');
+  await page.locator('main tr.bam', { hasText: 'Máy bơm tiếp' }).click();
+  await ct(page).getByRole('button', { name: 'Trả khách, thu 100.000 đ' }).click();
+  await goi(page, 'put', `/api/sua-chua/${id}`, { ...phieu, phi: 150_000 });
+  await hop(page).getByRole('button', { name: 'Thu 100.000 đ và trả hàng' }).click();
+  await expect(page.locator('.bao')).toContainText('vừa đổi từ 100.000 đ thành 150.000 đ');
+  await expect(hop(page).getByLabel('Khách trả ngay')).toHaveValue('150.000');
+  await hop(page).getByRole('button', { name: 'Thu 150.000 đ và trả hàng' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(await goi(page, 'get', `/api/sua-chua/${id}`)).toMatchObject({ trang_thai: 'da_tra', phi: 150_000, ghi_no: 0 });
+});
+
 test('bảng giá đã ngừng dùng thì bật lại được, giá đã nhập vẫn còn', async ({ page }) => {
   const h = await hang(page, { ten: 'Rổ tiếp', gia_ban: 20_000, ton_dau: 5 });
   const bg = await goi(page, 'post', '/api/bang-gia', { ten: 'Giá tiếp' });

@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
 import type { PhieuSuaDayDu } from '../../../shared/kieu-noi.ts';
-import { gio, gui, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, LoiApi, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
@@ -172,6 +172,12 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
     bao(`${r.ma}: ${TT_SUA[tt]![0].toLowerCase()}${k.ma_phieu ? `, phiếu thu ${k.ma_phieu}` : ''}`);
     xong();
   };
+  /** Gửi kèm tiền sửa đang thấy. Máy khác vừa ghi lại số khác thì máy chủ không thu, ở đây tải số mới lên hộp để xem lại. */
+  const traMay = (tra: object) =>
+    doi('da_tra', { phi: r.phi, ...tra }).catch((e) => {
+      if (e instanceof LoiApi && e.kem?.phi_doi) nap();
+      throw e;
+    });
   const tienIn =
     r.trang_thai === 'da_tra'
       ? `<p>Tiền sửa: ${vnd(r.phi)} đ</p>${r.ghi_no ? `<p>Đã trả: ${vnd(r.phi - r.ghi_no)} đ</p><p>Còn nợ: <b>${vnd(r.ghi_no)} đ</b></p>` : ''}<p class="g c">Khách đã nhận lại hàng</p>`
@@ -238,7 +244,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
       </div>
       {hop === 'sua' && <FormSua cu={r} mon={{}} dong={() => datHop(null)} xong={xong} />}
       {hop === 'huy' && <XacNhan cau={`Hủy phiếu sửa chữa ${r.ma}?`} nut="Hủy phiếu" dong={() => datHop(null)} lam={() => doi('huy')} />}
-      {hop === 'tra' && <HopTraMay r={r} dong={() => datHop(null)} lam={(tra) => doi('da_tra', tra)} />}
+      {hop === 'tra' && <HopTraMay key={r.phi} r={r} dong={() => datHop(null)} lam={traMay} />}
     </LamMoiCtx.Provider>
   );
 }

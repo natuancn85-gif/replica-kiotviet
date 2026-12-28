@@ -176,7 +176,7 @@ Tổng cộng 290 đường dẫn.
 ### `POST /api/sua-chua/:id/trang-thai`
 
 - Ai dùng được: chu quan_ly thu_ngan
-- Thân: `z.object({ trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']), phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'), tai_khoan_id: zId.nullish(), khach_tra: zTien.optional()})`
+- Thân: `z.object({ trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']), phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'), tai_khoan_id: zId.nullish(), khach_tra: zTien.optional(), phi: zTien.optional()})`
 
 ## server/routes/ca.ts
 
@@ -1480,7 +1480,7 @@ Tổng cộng 290 đường dẫn.
 | `zLocGia` | server/routes/bang-gia.ts | `z.object({ q: z.string().max(200).default(''), nhom: zId.or(z.literal('')).default(''), ton: z.enum(['', 'con', 'het', 'duoi_min', 'vuot_max']).default(''), so_gia: zId.or(z.enum(['', 'chung'])).default(''), so_phep: z.enum(['', 'nho', 'nho_bang', 'bang', 'lon_bang', 'lon']).default(''), so_voi: z.enum(['von', 'nhap_cuoi']).default('von')})` |
 | `zLocNo` | server/routes/bao-cao-nguon.ts | `z .object({ loai: z.enum(['chiet_khau', 'phi_giao', 'sua_chua']), doi_tuong: z.enum(['khach', 'ncc', 'giao_hang']), phia: z.enum(['tang', 'giam'])}) .partial()` |
 | `zLocQuy` | server/routes/bao-cao.ts | `z.object({ loai: zLoaiQuy, bo_loai: zLoaiQuy, phia: z.enum(['thu', 'chi']), hach_toan: z.literal('1') }).partial()` |
-| `zDoi` | server/routes/bao-hanh.ts | `z.object({ trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']), phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'), tai_khoan_id: zId.nullish(), khach_tra: zTien.optional()})` |
+| `zDoi` | server/routes/bao-hanh.ts | `z.object({ trang_thai: z.enum(['tiep_nhan', 'dang_sua', 'xong', 'da_tra', 'huy']), phuong_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'the', 'vi']).default('tien_mat'), tai_khoan_id: zId.nullish(), khach_tra: zTien.optional(), phi: zTien.optional()})` |
 | `zSc` | server/routes/bao-hanh.ts | `z.object({ doi_tac_id: zId.nullish(), dong_id: zId.nullish(), ten_hang: z.string().trim().min(1, 'Chưa nhập tên máy, tên hàng').max(300), serial: chu, tinh_trang: z.string().trim().min(1, 'Chưa ghi tình trạng hỏng').max(1000), ket_qua: chu, trong_bao_hanh: z.boolean().default(false), ky_thuat_id: zId.nullish(), hen_tra: z.iso.date().nullish(), phi: zTien.default(0)})` |
 | `zCo` | server/routes/chung-tu.ts | `z.enum(['co', 'khong'])` |
 | `zId` | server/routes/chung.ts | `z.uuid()` |
