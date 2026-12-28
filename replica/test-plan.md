@@ -23,6 +23,7 @@ Chạy: `npm test` (máy chủ), `npm run e2e` (trình duyệt). Mọi bài trì
 | N-2 | sai mật khẩu 5 lần | api |
 | Số liệu | sau mỗi bài: tồn = thẻ kho, nợ = sổ nợ, quỹ = phiếu, cọc và điểm khớp sổ | `test/giup.ts`, kiểm sau từng bài |
 | T046, T051 đến T072 | combo, lô, serial, đổi hàng, giao hàng, bảo hành, điểm, QR, lương | `test/day-du.test.ts`, `e2e/day-du.spec.ts` |
+| Liên kết | đứng ở đầu nào cũng mở được đầu kia, số ở hai nơi bằng nhau, xóa không để lại chỗ trỏ vào khoảng trống | `test/lien-ket.test.ts`, `test/noi-*.test.ts`, `e2e/noi.spec.ts` |
 | Màn hình | 54 trang ở 390 và 1440 px không tràn ngang, không lỗi | e2e T025 |
 | Dễ dùng | quét axe-core WCAG A và AA trên 53 trạng thái màn hình | 0 lỗi, chạy tay 22/12 |
 

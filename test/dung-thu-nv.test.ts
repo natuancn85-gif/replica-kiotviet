@@ -134,7 +134,8 @@ describe('nhân viên đã nghỉ mà còn lương', () => {
     expect(r.body.loi).toContain(`tháng ${thang.slice(5)}/${thang.slice(0, 4)} 200.000 đ ở Một`);
     expect((await nghi(n, { van_nghi: true })).status).toBe(200);
     expect(await luong(n.id)).toMatchObject({ hoat_dong: false, thuc_nhan: 200_000, trang_thai: 'tam_tinh' });
-    expect((await chu.get(`/api/nhan-vien/cham-cong?thang=${thang}`)).nguoi).toContainEqual({ id: n.id, ten: n.ten, hoat_dong: false });
+    const { nguoi } = await chu.get(`/api/nhan-vien/cham-cong?thang=${thang}`);
+    expect(nguoi).toContainEqual(expect.objectContaining({ id: n.id, ten: n.ten, hoat_dong: false }));
     await chu.post(`/api/nhan-vien/${n.id}/chot-luong`, { thang });
     await nghi(n, { hoat_dong: true });
     // Đã chốt mà chưa trả thì vẫn nhắc.

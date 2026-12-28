@@ -347,7 +347,6 @@ const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const COLO = `(h.theo_doi <> 'khong' and d.la_goc and exists (select 1 from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = ? where o.hang_hoa_id = h.id and lower(o.so_lo) = lower(?)))`;
 
-/** Mã số lạ thì báo không thấy, không trả danh sách rỗng làm người xem tưởng hàng chưa có giao dịch. */
 /** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. */
 const O_TIM: Record<string, string> = {
   tim_ten: 'h.ten_tim like all (?::text[])',

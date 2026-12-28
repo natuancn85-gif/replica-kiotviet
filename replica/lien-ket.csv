@@ -77,7 +77,7 @@ gia_cu.bang_gia_id,bang_gia,xóa theo,,,"Giá trước lần đổi, chỉ để
 gia_cu.don_vi_id,don_vi_tinh,xóa theo,,,"Giá trước lần đổi, chỉ để hóa đơn lập lúc mất mạng còn được nhận theo giá cũ"
 giao_hang.chung_tu_id,chung_tu,xóa theo,GiaoHang.tsx:<NoiPhieu id={r.id},ChiTietPhieu.tsx:giaoCua,
 giao_hang.doi_tac_id,doi_tac,giữ lại,"ChiTietPhieu.tsx:<NoiDoiTac loai=""giao_hang""",DoiTacNoi.tsx:<DsGiao,
-giao_hang.nguoi_giao_id,nhan_vien,bỏ trống,"GiaoHang.tsx:<NoiDoiTac loai=""nhan_vien""",NhanVienNoi.tsx:nguoi_giao: n.id,
+giao_hang.nguoi_giao_id,nhan_vien,bỏ trống,"Noi.tsx:loai=""nhan_vien"" ma={g.nguoi_giao_ma}",NhanVienNoi.tsx:nguoi_giao: n.id,
 gop_don.don_cu_id,chung_tu,giữ lại,ChiTietPhieu.tsx:n.gop_tu,ChiTietPhieu.tsx:n.gop_vao,
 gop_don.don_moi_id,chung_tu,giữ lại,ChiTietPhieu.tsx:n.gop_vao,ChiTietPhieu.tsx:n.gop_tu,
 hang_hoa.anh_phu,,,,,Ảnh của hàng
@@ -86,8 +86,8 @@ hang_hoa.cung_loai,hang_hoa,bỏ trống,HangHoa.tsx:h.hang_cung_loai,HangHoa.ts
 hang_hoa.nguoi_tao_id,nguoi_dung,giữ lại,HangHoa.tsx:h.nguoi_tao,HangHoa.tsx:loc.nguoi_tao,
 hang_hoa.nhom_id,nhom_hang,giữ lại,HangHoa.tsx:<NoiNhomHang,NhomHang.tsx:/hang-hoa?,
 hang_hoa.thuoc_tinh,,,,,"Tên và giá trị thuộc tính, lọc được ở trang Hàng hóa"
-hang_hoa.thuong_hieu,nhan_hang,,HangHoa.tsx:/hang-hoa?${thamSo({ thuong_hieu,NhomHang.tsx:theoTen('thuong_hieu',
-hang_hoa.vi_tri,nhan_hang,,HangHoa.tsx:/hang-hoa?${thamSo({ vi_tri,NhomHang.tsx:theoTen('vi_tri',
+hang_hoa.thuong_hieu,nhan_hang,,HangHoa.tsx:noiLoc('thuong_hieu',NhomHang.tsx:theoTen('thuong_hieu',
+hang_hoa.vi_tri,nhan_hang,,HangHoa.tsx:noiLoc('vi_tri',NhomHang.tsx:theoTen('vi_tri',
 hoa_don_dien_tu.chung_tu_id,chung_tu,giữ lại,Thue.tsx:<NoiPhieu id={r.id},ChiTietPhieu.tsx:Hóa đơn điện tử,
 hoa_don_dien_tu.nguoi_tao_id,nguoi_dung,giữ lại,,,Người nhập số hóa đơn điện tử có trong lịch sử thao tác của phiếu
 khach_da_xem.doi_tac_id,doi_tac,xóa theo,,,"Bảng kỹ thuật, máy tự dùng và tự dọn, không có gì để người dùng mở"
@@ -125,7 +125,7 @@ nhan_vien.bang_hoa_hong_id,bang_hoa_hong,bỏ trống,HoSoNhanVien.tsx:n.bang_ho
 nhan_vien.chi_nhanh_id,chi_nhanh,giữ lại,HoSoNhanVien.tsx:n.noi_tra,HoSoNhanVien.tsx:loc.noi_tra,
 nhan_vien.giam_tru,,,,,Các khoản giảm trừ của mức lương
 nhan_vien.mau_luong_id,mau_luong,bỏ trống,HoSoNhanVien.tsx:n.mau_luong,MucLuong.tsx:<SoNguoi,
-nhan_vien.nguoi_dung_id,nguoi_dung,bỏ trống,HoSoNhanVien.tsx:<NoiTaiKhoan,NguoiDung.tsx:n.ho_so.ma,
+nhan_vien.nguoi_dung_id,nguoi_dung,bỏ trống,NhanVienNoi.tsx:<NoiTaiKhoan,NguoiDung.tsx:n.ho_so.ma,
 nhan_vien.phu_cap,,,,,Các khoản phụ cấp của mức lương
 nhan_vien.thuong_muc,,,,,Các bậc thưởng theo doanh thu
 nhan_vien_chi_nhanh.chi_nhanh_id,chi_nhanh,xóa theo,HoSoNhanVien.tsx:n.chi_nhanh,HoSoNhanVien.tsx:loc.noi_lam,

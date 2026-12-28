@@ -19,6 +19,14 @@ Migration: `server/migrations/`. 42 bảng, 1 view.
 - Tiền `bigint` đồng, SL `numeric(14,3)`, giá trị kho `numeric(20,4)`; tính bằng số nguyên (BigInt) trong `shared/tinh.ts`
 - Quyền truy cập: một chỗ ở `server/quyen.ts`, mỗi route khai quyền cần có; chi nhánh lấy từ tiêu đề `x-chi-nhanh` và đối chiếu `nguoi_dung_chi_nhanh`
 
+## Đường nối giữa các phần
+
+- Mọi phiếu ghi vào các sổ gốc (thẻ kho, sổ quỹ, công nợ), mọi màn đọc từ các sổ đó, không màn nào giữ con số riêng
+- `replica/lien-ket.csv`: mỗi khóa ngoại và mỗi cột mã, cột danh sách không có khóa ngoại là một dòng, ghi chỗ trong mã giúp đi từ bên này sang bên kia và ngược lại
+- Thêm bảng, thêm cột mã thì khai một dòng ở đó, nếu không `test/lien-ket.test.ts` hỏng
+- Danh sách mã lưu trong một ô thì cơ sở dữ liệu không tự giữ đường nối: `server/dang-dung.ts` kiểm lúc ghi và lúc xóa
+- Con số ở Tổng quan và danh sách mở ra khi bấm vào nó dùng chung một điều kiện, ở `server/canh-bao.ts` và `server/ca.ts`
+
 ## API
 
 `method path | việc | quyền | luồng`

@@ -26,6 +26,16 @@ Mã dùng được 15 phút. Hết giờ hoặc gõ sai 5 lần thì bấm **L�
 
 **Quên mật khẩu:** bấm **Quên mật khẩu?** ở trang đăng nhập, gõ tên đăng nhập. Chủ cửa hàng nhận được báo và cấp cho bạn một mã dùng một lần.
 
+## Từ một chỗ mở sang chỗ liên quan
+
+Chữ màu xanh trên màn hình là chỗ bấm được: mã phiếu, tên khách, tên hàng, số máy, các con số ở **Tổng quan**.
+
+- **Muốn biết mọi thứ về một khách:** mở **Khách hàng, Danh sách khách**, bấm vào tên khách. Các thẻ ở trên cùng là hóa đơn, đơn đặt, hàng đã mua, công nợ, phiếu thu chi, giao hàng, sửa chữa, voucher. Nhà cung cấp, bên giao, nhân viên cũng xem như vậy.
+- **Muốn biết một món hàng đang ở đâu:** mở **Hàng hóa, Danh sách hàng**, bấm vào món đó. Thẻ **Đơn đang chờ** cho biết ai đang đặt, thẻ **Khách đã mua** cho biết đã bán cho ai, thẻ **Dùng ở đâu** cho biết món đó đang nằm trong combo, khuyến mại nào.
+- **Đang xem một phiếu:** bấm vào tên, mã trên phiếu là mở thêm một hộp hoặc sang trang của tên đó. Đóng hộp thì về lại chỗ cũ.
+
+Chữ không đổi màu thì không bấm được: tài khoản của bạn không được mở mục đó, hoặc phiếu thuộc chi nhánh khác.
+
 ## Bán hàng
 
 1. Bấm vào ô tìm hàng hoặc nhấn **F3**. Quét mã vạch, hoặc gõ vài chữ của tên hàng rồi nhấn **Enter**.
@@ -79,6 +89,12 @@ Chủ hủy hoặc sửa hóa đơn tiền mặt của thu ngân khi thu ngân c
 
 Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Cách bán hàng** thì ai chưa mở ca sẽ không thanh toán được. Khi đó app tự hiện hộp **Ca làm việc**: gõ số tiền có trong két, bấm **Mở ca**, đóng hộp rồi thanh toán lại. Giỏ hàng vẫn còn nguyên.
 
+**Két thừa hoặc thiếu tiền (chủ, quản lý, kế toán):**
+
+1. Mở **Sổ quỹ, Kết ca**. Ca nào lệch thì có chữ Thừa hoặc Thiếu kèm số tiền.
+2. Hỏi người giữ ca và đếm lại. Đếm nhầm thì không cần ghi gì.
+3. Lệch thật thì bấm **Ghi vào sổ quỹ**. App ghi một phiếu thu hoặc phiếu chi, tiền mặt trên sổ bằng đúng tiền trong két. Ghi nhầm thì bấm vào mã phiếu đó, bấm **Hủy phiếu**.
+
 ## Trả hàng, đổi hàng, hủy
 
 - **Trả hàng:** mở **Đơn hàng, Hóa đơn**, bấm vào hóa đơn, bấm **Trả hàng**, gõ số lượng khách trả.
@@ -98,6 +114,8 @@ Chủ cửa hàng bật mục **Dùng ca làm việc** ở **Thiết lập, Các
 ## Nhập hàng, chuyển kho, kiểm kho
 
 - **Nhập hàng:** mở **Mua hàng, Nhập hàng**. Chọn nhà cung cấp, thêm hàng, gõ số lượng và giá nhập, bấm hoàn thành. Trả ngay nhiều hơn tiền trong quỹ thì app hỏi lại, giống phiếu chi.
+- **Khách đặt mà kho thiếu:** mở **Đơn hàng, Đặt hàng**, bấm vào đơn, bấm **Đặt nhà cung cấp**. App điền sẵn số còn thiếu. Chọn nhà cung cấp, xem lại số lượng và giá, bấm **Gửi đơn đặt**. Hàng về thì mở đơn đặt đó, bấm **Nhập hàng về**.
+- **Lấy phụ tùng để sửa máy:** mở **Đơn hàng, Bảo hành, sửa chữa**, bấm vào phiếu sửa, bấm **Xuất phụ tùng**, chọn hàng và số lượng. Kho trừ ngay, phiếu sửa ghi lại món đã lấy. Tiền thu của khách thì bấm **Sửa phiếu** để ghi.
 - **Chuyển kho:** bên gửi lập phiếu, bên nhận bấm nhận hàng. Chưa bấm nhận thì hàng vẫn đang đi đường.
 - **Kiểm kho:** gõ số đếm thật. App so với sổ và ghi phần lệch thành chứng từ. Nếu có người bán đúng lúc đang đếm, app hỏi từng món: chọn **Đếm trước khi kho thay đổi** hoặc **Đếm sau khi kho thay đổi**. Không nhớ thì đóng hộp đó, đếm lại món đó rồi chọn đếm sau.
 
@@ -146,7 +164,7 @@ Máy nhỏ mà bật nhiều cột quá thì phải kéo ngang bảng. File Exce
 
 **Trả tiền điện, thuê xe, sửa máy:** mở **Mua hàng, Mua dịch vụ**, lập phiếu, chọn nhà cung cấp, gõ số tiền. Chưa trả đủ thì phần thiếu thành nợ của cửa hàng với bên đó. Không lập thêm phiếu chi cho cùng khoản này, vì như thế chi phí bị tính hai lần.
 
-**Chuyển tiền từ két vào ngân hàng:** mở **Sổ quỹ**, bấm **Chuyển quỹ**, chọn từ đâu, đến đâu, gõ số tiền. Lãi lỗ không đổi.
+**Chuyển tiền từ két vào ngân hàng:** mở **Sổ quỹ, Sổ quỹ**, bấm **Chuyển quỹ**, chọn từ đâu, đến đâu, gõ số tiền. Lãi lỗ không đổi.
 
 **Một người vừa mua vừa bán cho cửa hàng:** mở khách đó, bấm **Cấn trừ nợ**, chọn nhà cung cấp tương ứng, gõ số tiền. Nợ hai bên cùng giảm, quỹ không đổi. Việc này không có nút hủy, nên xem kỹ số trước khi bấm. Lỡ nhầm thì báo chủ cửa hàng điều chỉnh nợ.
 
@@ -164,7 +182,7 @@ Người bán ở quầy: khi khách quét mã QR, dặn khách giữ nguyên n�
 
 ## Phiếu chi và số tiền trong quỹ
 
-Mở **Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn số đang có trong sổ, app hỏi lại. Hãy đếm tiền thật và xem có quên ghi khoản thu nào không. Tiền thật vẫn đủ thì bấm **Vẫn chi**. Quỹ nào đang âm sẽ hiện ở trang **Tổng quan**.
+Mở **Sổ quỹ, Sổ quỹ**, bấm **Phiếu chi**. Nếu số tiền chi lớn hơn số đang có trong sổ, app hỏi lại. Hãy đếm tiền thật và xem có quên ghi khoản thu nào không. Tiền thật vẫn đủ thì bấm **Vẫn chi**. Quỹ nào đang âm sẽ hiện ở trang **Tổng quan**.
 
 ## Chủ cửa hàng: duyệt máy của nhân viên
 
@@ -203,6 +221,8 @@ Zalo hỏng hoặc chưa nối thì không sao, mã vẫn hiện trong app.
 | Nhân viên vào máy mới | Đọc mã 6 số cho đúng người | Đầu trang app, hoặc Zalo |
 | Nhân viên đổi máy, mất máy | Gỡ máy cũ | Thiết lập, An ninh |
 | Nhân viên quên mật khẩu | Cấp mã đặt lại | Thiết lập, Người dùng |
+| Mỗi ngày | Xem các dòng nhắc việc, bấm vào số để mở danh sách | Tổng quan |
+| Mỗi ngày | Xem ca nào thừa, thiếu tiền | Sổ quỹ, Kết ca |
 | Mỗi tuần | Xem báo động và máy đang đăng nhập | Thiết lập, An ninh |
 | Trả lương | Bấm **Phiếu lương** rồi in cho nhân viên. Phiếu ghi số giờ làm thêm và cách tính | Nhân viên, Bảng lương |
 | Cuối tháng | Xem sổ có lệch không, in ra | Báo cáo, Đối soát sổ sách |
