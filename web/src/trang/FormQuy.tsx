@@ -53,7 +53,7 @@ export function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () 
       dong={dong}
       duoi={
         <>
-          <button type="button" className="nut" disabled={thieu} onClick={() => luu(true)}>
+          <button type="button" className="nut" disabled={thieu} data-thieu="" onClick={() => luu(true)}>
             Lưu và in
           </button>
           <button type="button" className="nut chinh" disabled={thieu} onClick={() => luu(false)}>

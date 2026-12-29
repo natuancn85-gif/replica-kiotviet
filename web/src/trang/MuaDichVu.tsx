@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import type { LoaiThuChi, PhieuDichVu } from '../../../shared/kieu.ts';
 import { gio, gui, KY, TRANG_THAI, useDanhMuc, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, BoLoc, bao, ChonKy, type Cot, Hop, O, OSo, OTim, the, useCho, useCo, useLenh } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, type Cot, Hop, O, OSo, OTim, the, useCho, useCo, useLenh, viSaoMo } from '../ui.tsx';
 import { ChiTietPhieu } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import { CHUA_CHON, type NguoiGhi, OChonNguoi, OLoaiThuChi } from './NguoiNop.tsx';
@@ -137,6 +137,7 @@ function FormDichVu({ dong, xong }: { dong: () => void; xong: () => void }) {
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.loai_thu_chi_id || !b.tong || conNo < 0 || thieuNcc}
+          data-thieu={viSaoMo(conNo < 0 && 'Số tiền thanh toán lớn hơn số cần trả')}
           onClick={() => l.chay(() => chi.ghi((them) => gui('/api/dich-vu', { ...goi, ...them })))}
         >
           Lưu phiếu

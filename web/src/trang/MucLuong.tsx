@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { MucLuong } from '../../../shared/cong.ts';
 import type { MaTen, MauLuong, MucCuaNguoi, NhanVien } from '../../../shared/kieu.ts';
 import { bo, goi, gui, soLe, sua, useTai, vnd } from '../api.ts';
-import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, OSo, useLenh, viSaoMo, XacNhan } from '../ui.tsx';
 import { LOAI_LUONG } from './Luong.tsx';
 import { SoNguoi } from './NhanVienNoi.tsx';
 import { LinkNoi } from './Noi.tsx';
@@ -88,6 +88,7 @@ const nhapMuc = (n: MucCuaNguoi): MucNhap => ({
   thuong_muc: n.thuong_muc.map(({ tu, thuong }) => ({ tu, thuong })),
 });
 const guiMuc = (b: MucNhap) => ({ ...b, bang_hoa_hong_id: b.bang_hoa_hong_id || null });
+const THIEU_MUC = 'Khoản phụ cấp, giảm trừ nào cũng phải có tên, bậc thưởng nào cũng phải có mức doanh thu';
 const duMuc = (b: MucNhap) => [...b.phu_cap, ...b.giam_tru].every((k) => k.ten.trim()) && b.thuong_muc.every((t) => t.tu > 0);
 
 /** Các ô của một mức lương, dùng cho cả hồ sơ lẫn mẫu lương. */
@@ -235,6 +236,7 @@ function MauTrongForm({ b, mau, doi }: { b: MucNhap; mau: string | null; doi: (o
               type="button"
               className="nut chinh"
               disabled={l.dang || !ten.trim() || !duMuc(b)}
+              data-thieu={viSaoMo(!ten.trim() && 'Ghi tên mẫu', !duMuc(b) && THIEU_MUC)}
               onClick={() =>
                 l.chay(async () => {
                   const r = await gui<{ id: string }>('/api/mau-luong', { ten, muc: guiMuc(b) });
@@ -283,6 +285,7 @@ export function FormMuc({ n, dong, xong }: { n: NguoiCoMuc; dong: () => void; xo
           type="button"
           className="nut chinh"
           disabled={l.dang || !duMuc(b)}
+          data-thieu={viSaoMo(!duMuc(b) && THIEU_MUC)}
           onClick={() =>
             l.chay(async () => (await sua(`/api/nhan-vien/${n.id}/muc`, { ...guiMuc(b), mau_luong_id: mau }), bao('Đã lưu mức lương'), xong()))
           }
@@ -318,6 +321,7 @@ function FormMau({ cu, dong, xong }: { cu: MauNhap; dong: () => void; xong: () =
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.ten.trim() || !duMuc(b.muc)}
+          data-thieu={viSaoMo(!duMuc(b.muc) && THIEU_MUC)}
           onClick={() =>
             l.chay(async () => {
               await goi(cu.id ? 'PUT' : 'POST', `/api/mau-luong${cu.id ? `/${cu.id}` : ''}`, { ten: b.ten, ghi_chu: b.ghi_chu, muc: guiMuc(b.muc) });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DongGia, MaTen, NhomHang } from '../../../shared/kieu.ts';
 import { gui, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
-import { Bang, BoLoc, bao, CauLoi, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh, viSaoMo } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
 import type { NhomKhachDong } from './NhomKhach.tsx';
@@ -249,7 +249,7 @@ function Trang() {
                 });
             }}
           >
-            <O ten="Tên bảng giá">
+            <O ten="Tên bảng giá" bat>
               <input value={ten} onChange={(e) => datTen(e.target.value)} placeholder="Giá sỉ" />
             </O>
           </form>
@@ -303,7 +303,13 @@ function DoiHangLoat({
           <button type="button" className="nut" disabled={l.dang} onClick={() => void chay(true)}>
             Xem trước
           </button>
-          <button type="button" className="nut chinh" disabled={l.dang || !kq?.so_dong} onClick={() => void chay(false)}>
+          <button
+            type="button"
+            className="nut chinh"
+            disabled={l.dang || !kq?.so_dong}
+            data-thieu={viSaoMo(!l.dang && (kq ? 'Không có giá nào đổi theo mức này' : 'Bấm Xem trước để biết giá nào sẽ đổi'))}
+            onClick={() => void chay(false)}
+          >
             {kq?.so_dong ? `Ghi ${vnd(kq.so_dong)} giá mới` : 'Ghi giá mới'}
           </button>
         </>

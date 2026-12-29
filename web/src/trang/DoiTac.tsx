@@ -4,7 +4,7 @@ import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { DieuKienKhach, DoiTacTrongDanhSach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
 import { gio, goi, gui, LOAI_NO, useTai, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { Bang, BoLoc, bao, CauLoi, type Cot, Hop, LamMoiCtx, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, type Cot, Hop, LamMoiCtx, O, OSo, OTim, Tab, useCho, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { KhachLaNcc } from './CanTru.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
@@ -86,7 +86,7 @@ function HopQuyetToan({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
         )}
       </p>
       <div className="luoi2">
-        <O ten={nhan ? 'Số tiền nhận' : 'Số tiền trả'}>
+        <O ten={nhan ? 'Số tiền nhận' : 'Số tiền trả'} bat>
           <OSo gt={so} toiDa={Math.abs(d.no)} doi={dat} />
         </O>
         {tra.o('Phương thức')}
@@ -114,6 +114,7 @@ function HopDieuChinh({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong
           type="button"
           className="nut chinh"
           disabled={l.dang || !ghi.trim() || so === d.no}
+          data-thieu={viSaoMo(so === d.no && 'Số nợ vừa gõ đang bằng nợ trên sổ, không có gì để sửa')}
           onClick={() =>
             l.chay(
               async () => (await gui(`/api/doi-tac/${d.id}/dieu-chinh`, { no_cu: d.no, no_moi: so, ghi_chu: ghi }), bao('Đã điều chỉnh nợ'), xong()),
@@ -180,7 +181,7 @@ function HopDiem({ d, dong, xong }: { d: DoiTacDong; dong: () => void; xong: () 
             {duocCong && <option value="cong">Cộng điểm</option>}
           </select>
         </O>
-        <O ten="Số điểm">
+        <O ten="Số điểm" bat>
           <OSo gt={so} toiDa={viec === 'tru' ? Math.max(d.diem, 0) : 1e9} doi={dat} />
         </O>
       </div>

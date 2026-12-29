@@ -10,7 +10,7 @@ import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { useNganGio } from '../ngan-gio.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
-import { bao, baoLoi, chanBamDup, GoiY, O, OSo, quaBamDup, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, chanBamDup, GoiY, O, OSo, quaBamDup, Tich, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import type { MonVao } from './ban-excel.ts';
 import { HopCa } from './Ca.tsx';
@@ -727,7 +727,13 @@ function Quay({ kho }: { kho: string }) {
   const dongDang = typeof hop === 'object' && hop && 'k' in hop ? h.dong.find((d) => d.k === hop.k) : undefined;
 
   const nutTra = (
-    <button type="button" className="nut tra" disabled={lenh.dang || !h.dong.length || !!doiSo} onClick={() => void thanhToan()}>
+    <button
+      type="button"
+      className="nut tra"
+      disabled={lenh.dang || !h.dong.length || !!doiSo}
+      data-thieu={viSaoMo(!h.dong.length && 'Giỏ hàng đang trống. Hãy thêm hàng trước', doiSo)}
+      onClick={() => void thanhToan()}
+    >
       {lenh.dang ? (
         'Đang ghi hóa đơn'
       ) : dangChoGia(h) ? (

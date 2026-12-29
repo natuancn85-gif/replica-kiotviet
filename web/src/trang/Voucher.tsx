@@ -271,7 +271,7 @@ function TaoVoucher({ dong, xong }: { dong: () => void; xong: () => void }) {
             </O>
           </>
         ) : (
-          <O ten="Số lượng mã">
+          <O ten="Số lượng mã" bat>
             <OSo gt={b.so_luong} toiDa={500} doi={(so_luong) => dat((x) => ({ ...x, so_luong }))} />
           </O>
         )}
@@ -297,7 +297,7 @@ function TaoVoucher({ dong, xong }: { dong: () => void; xong: () => void }) {
         <O ten="Dùng cho hóa đơn từ">
           <OSo gt={b.don_tu} toiDa={1e11} doi={(don_tu) => dat((x) => ({ ...x, don_tu }))} />
         </O>
-        <O ten="Hạn dùng đến hết ngày">
+        <O ten="Hạn dùng đến hết ngày" bat>
           <input type="date" value={b.den_ngay} min={ngayVN()} onChange={(e) => dat({ ...b, den_ngay: e.target.value })} />
         </O>
       </div>

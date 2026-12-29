@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gui, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { bao, CauMay, Cuon, Hop, O, useLenh } from '../ui.tsx';
+import { bao, CauMay, Cuon, Hop, O, useLenh, viSaoMo } from '../ui.tsx';
 
 type Loai = 'khach' | 'ncc';
 const COT: [string, string, Loai?][] = [
@@ -138,7 +138,18 @@ export function NhapKhach({ loai, dong, xong }: { loai: Loai; dong: () => void; 
       ten={`Nhập ${goi} từ Excel`}
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !kq || kq.loi.length > 0 || !(kq.moi + kq.sua)} onClick={ghi}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !kq || kq.loi.length > 0 || !(kq.moi + kq.sua)}
+          data-thieu={viSaoMo(
+            l.dang && 'Đang xử lý file, đợi một chút',
+            !kq && 'Chọn file Excel trước',
+            !!kq?.loi.length && 'Sửa các dòng báo lỗi trong file, rồi chọn lại file',
+            'File này không có dòng nào để ghi',
+          )}
+          onClick={ghi}
+        >
           Ghi vào danh sách
         </button>
       }

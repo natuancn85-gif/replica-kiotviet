@@ -3,9 +3,9 @@ import { useContext, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { boDau } from '../../../shared/tinh.ts';
-import { bo, gio, goi, gui, sua, useDanhMuc, useTai } from '../api.ts';
+import { bo, gio, goi, gui, layChiNhanh, sua, useDanhMuc, useTai } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
-import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { LinkNoi, NoiDoiTac, NoiNguoi } from './Noi.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -116,7 +116,7 @@ function DanhSach() {
               ten: '',
               ten_dang_nhap: '',
               vai_tro: 'thu_ngan',
-              chi_nhanh: cn?.[0] ? [{ id: cn[0].id, vai_tro: null }] : [],
+              chi_nhanh: [],
               hoat_dong: true,
               sdt: '',
               email: '',
@@ -276,7 +276,8 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
     ten: cu.ten,
     ten_dang_nhap: cu.ten_dang_nhap,
     vai_tro: cu.vai_tro,
-    chi_nhanh: cu.chi_nhanh,
+    // Người mới thì chọn sẵn chi nhánh đang đứng. Tính lúc hộp mở ra: bấm Thêm khi danh sách chi nhánh chưa về thì lúc bấm chưa biết chọn gì.
+    chi_nhanh: cu.id || cu.chi_nhanh.length ? cu.chi_nhanh : cn.filter((c) => c.id === layChiNhanh()).map((c): Cn => ({ id: c.id, vai_tro: null })),
     hoat_dong: cu.hoat_dong,
     mat_khau: '',
     sdt: cu.sdt,
@@ -288,6 +289,8 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
   });
   const l = useLenh();
   const laChu = b.vai_tro === 'chu';
+  const mkDuoc = b.mat_khau.length >= 10 || (!!toi.che_do_thu && b.mat_khau === '123456');
+  const hoac = toi.che_do_thu ? ', hoặc 123456 trong lúc thử' : '';
   const san = vt.find((v) => v.ma === b.vai_tro)?.quyen ?? [];
   const coQ = (q: Quyen) => !b.quyen_bot.includes(q) && (san.includes(q) || b.quyen_them.includes(q));
   const doiQ = (q: Quyen, v: boolean) =>
@@ -313,7 +316,11 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
         <button
           type="button"
           className="nut chinh"
-          disabled={l.dang || !b.ten.trim() || !b.ten_dang_nhap.trim() || (!cu.id && b.mat_khau.length < 10) || (!laChu && !b.chi_nhanh.length)}
+          disabled={l.dang || !b.ten.trim() || !b.ten_dang_nhap.trim() || (!cu.id && !mkDuoc) || (!laChu && !b.chi_nhanh.length)}
+          data-thieu={viSaoMo(
+            !cu.id && !!b.mat_khau && !mkDuoc && 'Mật khẩu phải từ 10 ký tự',
+            !laChu && !b.chi_nhanh.length && 'Chọn ít nhất một chi nhánh',
+          )}
           onClick={() =>
             l.chay(async () => {
               await goi(cu.id ? 'PUT' : 'POST', `/api/nguoi-dung${cu.id ? `/${cu.id}` : ''}`, { ...b, mat_khau: b.mat_khau || null });
@@ -331,7 +338,7 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
         {chu('ten', 'Tên người dùng', true)}
         {chu('ten_dang_nhap', 'Tên đăng nhập', true)}
         {cu.id !== toi.id && (
-          <O ten={cu.id ? 'Mật khẩu mới, để trống nếu giữ nguyên' : 'Mật khẩu, từ 10 ký tự'} bat={!cu.id}>
+          <O ten={cu.id ? `Mật khẩu mới, từ 10 ký tự${hoac}. Để trống nếu giữ nguyên` : `Mật khẩu, từ 10 ký tự${hoac}`} bat={!cu.id}>
             <input type="password" autoComplete="new-password" value={b.mat_khau} onChange={(e) => dat({ ...b, mat_khau: e.target.value })} />
           </O>
         )}
@@ -357,6 +364,11 @@ function FormNguoi({ cu, vt, cn, dong, xong }: { cu: NguoiSua; vt: VaiTroDong[];
           <fieldset className="o-nhom">
             <legend>Chi nhánh làm việc</legend>
             <div className="cot" style={{ gap: 8 }}>
+              {!cn.some((c) => b.chi_nhanh.some((k) => k.id === c.id)) && (
+                <p className="loi" style={{ margin: 0 }}>
+                  Chưa chọn chi nhánh nào
+                </p>
+              )}
               {cn.map((c) => {
                 const k = b.chi_nhanh.find((x) => x.id === c.id);
                 return (
@@ -616,6 +628,7 @@ export function VaiTro() {
             type="button"
             className="nut chinh"
             disabled={l.dang || !sua2.length}
+            data-thieu={viSaoMo(!sua2.length && 'Chưa đổi quyền nào nên chưa có gì để lưu')}
             onClick={() =>
               l.chay(async () => {
                 for (const v of sua2) await sua(`/api/vai-tro/${v.ma}`, { quyen: q(v) });

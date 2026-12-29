@@ -26,6 +26,22 @@ test('Sổ quỹ: phiếu nằm ở tài khoản ngân hàng, tìm khi đang xem
   await expect(nut).toHaveCount(0);
 });
 
+test('danh sách Hóa đơn đang xem kỳ khác: gõ đủ mã thì hóa đơn hiện ra và mở sẵn, trả hàng được ngay', async ({ page }) => {
+  const so = Date.now() % 1_000_000;
+  const h = await hang(page, { ten: `Ấm tìm mã ${so}`, gia_ban: 20_000, ton_dau: 5 });
+  const hd = await goi<{ ma: string }>(page, 'post', '/api/ban-hang', { khoa_lap: khoa(), dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 20_000 }], thanh_toan: [{ phuong_thuc: 'tien_mat', so_tien: 20_000 }] }); // biome-ignore format: gọn
+  await page.goto('/phieu/HD');
+  await page.getByLabel('Từ ngày').fill('2020-01-01');
+  await page.getByLabel('Đến ngày').fill('2020-01-31');
+  await expect(page.locator('.trong-rong')).toBeVisible();
+  await tim(page, hd.ma.slice(0, -1));
+  await expect(page.getByRole('button', { name: 'Tìm toàn thời gian' })).toBeVisible();
+  await tim(page, hd.ma);
+  await expect(dong(page)).toHaveCount(1);
+  await page.locator('main .chi-tiet').getByRole('button', { name: 'Trả hàng', exact: true }).click();
+  await expect(page.getByRole('heading', { name: `Trả hàng theo ${hd.ma}` })).toBeVisible();
+});
+
 test('hàng ngừng bán, khách ngừng giao dịch, nhân viên đã nghỉ: tìm không thấy thì bấm một nút là thấy', async ({ page }) => {
   const so = Date.now() % 1_000_000;
   const h = await hang(page, { ten: `Ấm ngừng ${so}`, gia_ban: 5_000 });

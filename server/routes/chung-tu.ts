@@ -32,7 +32,7 @@ import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don
 import { DA_VE } from '../tien-ve.ts';
 import { giauSdt, xemKhach } from '../xem-khach.ts';
 import { canLoai, canXemPhieu } from '../xem-phieu.ts';
-import { body, type C, Loc, locNgay, sapXep, tenNguoi, trang, tuTim, zId } from './chung.ts';
+import { body, type C, Loc, locDuMa, locNgay, sapXep, tenNguoi, trang, tuTim, zId } from './chung.ts';
 
 const TU = `from chung_tu c join chi_nhanh cn on cn.id = c.chi_nhanh_id left join doi_tac d on d.id = c.doi_tac_id left join chung_tu g on g.id = c.goc_id`;
 /** Các cột chỉ để hiện tên. Tra riêng, không nối bảng: nối thêm năm bảng thì máy mất nhiều giờ xếp thứ tự nối hơn cả giờ đọc dữ liệu. */
@@ -119,7 +119,10 @@ function loc(c: C, x: NguCanh) {
   if (loai === 'CH') l.them(`c.chi_nhanh_id = ? or (c.chi_nhanh_den_id = ? and c.trang_thai <> 'tam')`, x.cn, x.cn);
   else l.them('c.chi_nhanh_id = ?', x.cn);
   if (!co(x, 'chung_tu.xem_het')) l.them('c.nguoi_tao_id = ? or c.nguoi_ban_id = ? or c.chi_nhanh_den_id = ?', x.nd.id, x.nd.id, x.cn);
-  locNgay(l, c, c.req.query('theo_ngay') && z.enum(['lap', 'nhan']).parse(c.req.query('theo_ngay')) === 'nhan' ? 'c.nhan_luc' : 'c.thoi_gian');
+  const q = boDau(c.req.query('q') ?? '').trim();
+  const duMa = locDuMa(l, q, loai === 'XN' ? 'XH' : loai);
+  if (!duMa)
+    locNgay(l, c, c.req.query('theo_ngay') && z.enum(['lap', 'nhan']).parse(c.req.query('theo_ngay')) === 'nhan' ? 'c.nhan_luc' : 'c.thoi_gian');
   if (c.req.query('trang_thai')) l.them('c.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
   if (c.req.query('nguoi')) l.them('c.nguoi_tao_id = ? or c.nguoi_ban_id = ?', zId.parse(c.req.query('nguoi')), zId.parse(c.req.query('nguoi')));
   if (c.req.query('doi_tac')) l.them('c.doi_tac_id = ?', zId.parse(c.req.query('doi_tac')));
@@ -133,8 +136,7 @@ function loc(c: C, x: NguCanh) {
   locThem(l, c, x);
   locTheoO(l, c);
   if (c.req.query('sao')) l.them(LOC_SAO('phieu', 'c.id'), x.nd.id);
-  const q = boDau(c.req.query('q') ?? '');
-  if (q)
+  if (q && !duMa)
     l.them(
       `lower(c.ma) like all (?::text[]) or lower(c.so_ngoai) like all (?::text[]) or exists (select 1 from the_lo z join lo_hang o on o.id = z.lo_id where z.chung_tu_id = c.id and lower(o.so_lo) like all (?::text[])) or d.ten_tim like all (?::text[]) or exists (select 1 from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = c.id and h.ten_tim like all (?::text[]))`,
       tuTim(q),

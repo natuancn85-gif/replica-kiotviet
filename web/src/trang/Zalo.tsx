@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { AnhSvg } from '../anh-svg.tsx';
 import { bo, gio, gui, sua, TT_TIN, useTai, vnd } from '../api.ts';
 import { svgQr } from '../qr.ts';
-import { Bang, bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { LinkNoi, NoiDoiTac, NutHop } from './Noi.tsx';
@@ -277,7 +277,13 @@ function BatGui({ z, lai }: Phan) {
             </button>
           </>
         ) : (
-          <button type="button" className="nut chinh" disabled={l.dang || moiNgay < 1} onClick={() => datHoi(true)}>
+          <button
+            type="button"
+            className="nut chinh"
+            disabled={l.dang || moiNgay < 1}
+            data-thieu={viSaoMo(moiNgay < 1 && 'Mỗi ngày phải nhắn được ít nhất 1 tin')}
+            onClick={() => datHoi(true)}
+          >
             Bật nhắn tin
           </button>
         )}

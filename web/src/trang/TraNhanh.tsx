@@ -5,7 +5,7 @@ import type { DoiTac } from '../../../shared/kieu.ts';
 import { tienDong } from '../../../shared/tinh.ts';
 import { gui, thamSo, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, useLenh, useToi, veHang } from '../ui.tsx';
+import { bao, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, useLenh, useToi, veHang, viSaoMo } from '../ui.tsx';
 import { type DongPhieu, tuHang } from './dong-phieu.ts';
 import { guiNhap, NutLo } from './Lo.tsx';
 import { ONguoi } from './OChung.tsx';
@@ -34,6 +34,11 @@ export function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void })
           type="button"
           className="nut chinh"
           disabled={l.dang || !ds.length || ds.some((d) => !d.sl) || phi > tien}
+          data-thieu={viSaoMo(
+            !ds.length && 'Tìm và chọn món khách trả',
+            ds.some((d) => !d.sl) && 'Gõ số lượng trả của từng món',
+            phi > tien && 'Phí trả hàng lớn hơn tiền trả khách',
+          )}
           onClick={() =>
             l.chay(
               async () => (

@@ -5,7 +5,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { CON_NO, COT_DV, canDichVu, muaDichVu, TU_DV, zDichVu } from '../dich-vu.ts';
 import { type Bien, co } from '../ngu-canh.ts';
 import { cheNguoi } from '../thu-chi.ts';
-import { body, type C, Loc, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
+import { body, type C, Loc, locDuMa, locNgay, sapXep, trang, tuTim, zId } from './chung.ts';
 
 const zLoc = z.object({
   trang_thai: z.enum(['hoan_thanh', 'huy']).optional(),
@@ -20,14 +20,15 @@ function loc(c: C) {
   const b = zLoc.parse(Object.fromEntries(Object.entries(c.req.query()).filter(([, v]) => v !== '')));
   const l = new Loc().them(`c.loai = 'DV' and c.chi_nhanh_id = ?`, x.cn);
   if (!co(x, 'chung_tu.xem_het')) l.them('c.nguoi_tao_id = ?', x.nd.id);
-  locNgay(l, c, 'c.thoi_gian');
+  const q = boDau(c.req.query('q') ?? '').trim();
+  const duMa = locDuMa(l, q, 'DV');
+  if (!duMa) locNgay(l, c, 'c.thoi_gian');
   if (b.trang_thai) l.them('c.trang_thai = ?', b.trang_thai);
   if (b.loai_chi) l.them('c.loai_thu_chi_id = ?', b.loai_chi);
   if (b.doi_tuong) l.them(`c.doi_tac_id is ${b.doi_tuong === 'ncc' ? 'not null' : 'null'}`);
   if (b.nguoi_id) l.them('c.doi_tac_id = ? or c.nguoi_nop_id = ?', b.nguoi_id, b.nguoi_id);
   if (b.con_no) l.them(`${CON_NO} ${b.con_no === '1' ? '> 0' : '= 0'}`);
-  const q = boDau(c.req.query('q') ?? '');
-  if (q) l.them(`bo_dau(concat_ws(' ', c.ma, c.so_ngoai, c.nguoi_nhan, d.ten, d.ma, w.ma, c.ghi_chu)) like all (?::text[])`, tuTim(q));
+  if (q && !duMa) l.them(`bo_dau(concat_ws(' ', c.ma, c.so_ngoai, c.nguoi_nhan, d.ten, d.ma, w.ma, c.ghi_chu)) like all (?::text[])`, tuTim(q));
   return l;
 }
 

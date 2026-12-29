@@ -91,7 +91,13 @@ export function KhungBao() {
             <span>
               <CauMay cau={d.cau} />
             </span>
-            <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
+            <button
+              type="button"
+              aria-label="Tắt câu báo"
+              // Tắt câu báo xong thì con trỏ vẫn ở ô đang gõ, gõ hay quét mã tiếp được ngay.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}
+            >
               <X size={16} />
             </button>
           </div>
@@ -102,6 +108,8 @@ export function KhungBao() {
   );
 }
 
+/** Số lệnh đang chạy. nut-mo.ts xem ở đây để không nhắc còn thiếu khi nút mờ chỉ vì đang ghi. */
+export const dangChay = { so: 0 };
 /** Chạy một lệnh: khóa nút trong lúc chờ, báo lỗi nếu hỏng. `baoTaiCho`: trả lỗi về để hiện ngay trong hộp đang mở. */
 export function useLenh(baoTaiCho = false) {
   const [dang, dat] = useState(false);
@@ -110,6 +118,7 @@ export function useLenh(baoTaiCho = false) {
   const chay = async (viec: () => Promise<unknown>) => {
     if (khoa.current) return;
     khoa.current = true;
+    dangChay.so++;
     dat(true);
     datLoi('');
     boCauLoi();
@@ -120,6 +129,7 @@ export function useLenh(baoTaiCho = false) {
       else baoLoi(e);
     } finally {
       khoa.current = false;
+      dangChay.so--;
       dat(false);
     }
   };
@@ -162,6 +172,8 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
     </dialog>
   );
 }
+/** Vì sao nút đang mờ, cho `data-thieu` của nút: câu đầu tiên đúng. Ô có dấu sao thì nut-mo.ts tự biết, không cần ghi ở đây. */
+export const viSaoMo = (...cau: (string | boolean | null | undefined)[]) => cau.find((x) => typeof x === 'string' && x) as string | undefined;
 /** `canLyDo`: bắt ghi lý do, dùng cho việc hủy để sau này còn tra lại. `thuong`: việc làm hằng ngày, nút không tô đỏ như việc hủy, xóa. */
 export function XacNhan({
   cau,
@@ -193,6 +205,7 @@ export function XacNhan({
             type="button"
             className={`nut ${thuong ? 'chinh' : 'nguy'}`}
             disabled={l.dang || (canLyDo && lyDo.trim().length < 3)}
+            data-thieu={viSaoMo(canLyDo && lyDo.trim().length < 3 && 'Ghi lý do, ít nhất 3 chữ')}
             onClick={() => l.chay(async () => (await lam(lyDo.trim()), dong()))}
           >
             {nut}

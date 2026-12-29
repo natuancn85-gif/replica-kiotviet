@@ -151,8 +151,8 @@ export function HopCa({ dong }: { dong: () => void }) {
               rồi mới kết ca, nếu không ca này sẽ thừa tiền và ca sau thiếu tiền.
             </p>
           )}
-          <O ten="Tiền đếm được">
-            <OSo gt={daDem ? so : null} doi={dat} onInput={(e) => datDaDem(/\d/.test(e.currentTarget.value))} />
+          <O ten="Tiền đếm được" bat>
+            <OSo data-nhan-0 gt={daDem ? so : null} doi={dat} onInput={(e) => datDaDem(/\d/.test(e.currentTarget.value))} />
           </O>
           {daDem && (
             <div className="cap">

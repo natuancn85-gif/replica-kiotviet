@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { docExcel, taiExcel } from '../excel.ts';
-import { CauMay, Cuon, Hop, useLenh } from '../ui.tsx';
+import { CauMay, Cuon, Hop, useLenh, viSaoMo } from '../ui.tsx';
 
 /** Kết quả đọc tệp: các dòng dùng được, và các dòng sai kèm lý do. */
 export interface DocTep<T> {
@@ -44,7 +44,17 @@ export function HopExcel<T>({
       ten="Thêm hàng từ Excel"
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !kq?.duoc.length} onClick={() => them(kq!.duoc)}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !kq?.duoc.length}
+          data-thieu={viSaoMo(
+            l.dang && 'Đang xử lý file, đợi một chút',
+            !kq && 'Chọn file Excel trước',
+            'File này không có mặt hàng nào đưa vào được',
+          )}
+          onClick={() => them(kq!.duoc)}
+        >
           Đưa {kq?.duoc.length ?? 0} mặt hàng vào {noi}
         </button>
       }

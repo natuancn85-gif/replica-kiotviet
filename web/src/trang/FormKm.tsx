@@ -5,7 +5,7 @@ import { type BacKM, HINH_THUC, type HinhThuc } from '../../../shared/khuyen-mai
 import type { DotVoucher, MaTen, MonKm } from '../../../shared/kieu.ts';
 import { gui, ngayVN, sua, thamSo, useDanhMuc, useTai } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, GoiY, type HangTim, Hop, O, OSo, Tich, useLenh, useToi, veHang } from '../ui.tsx';
+import { bao, GoiY, type HangTim, Hop, O, OSo, Tich, useLenh, useToi, veHang, viSaoMo } from '../ui.tsx';
 import { ChonMon, ChonNhieu, ChonSo } from './ChonNhieu.tsx';
 
 export interface ChuongTrinh {
@@ -303,7 +303,18 @@ export function FormKm({ k, dong, xong }: { k: ChuongTrinh | null; dong: () => v
       ten={k ? 'Sửa chương trình' : 'Thêm chương trình khuyến mại'}
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !du} onClick={luu}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !du}
+          data-thieu={viSaoMo(
+            b.pham_vi === 'hang' && !b.hang_hoa_id && 'Chọn mặt hàng áp dụng',
+            coMon(h) && bac.some((m) => !m.qua.length) && (h === 'tang_hang' ? 'Chọn hàng được tặng' : 'Chọn hàng được giảm giá'),
+            b.den_ngay < b.tu_ngay && 'Ngày kết thúc phải từ ngày bắt đầu trở đi',
+            !!b.gio_tu !== !!b.gio_den && 'Giờ chạy phải có cả giờ bắt đầu và giờ kết thúc',
+          )}
+          onClick={luu}
+        >
           Lưu
         </button>
       }
@@ -395,10 +406,10 @@ export function FormKm({ k, dong, xong }: { k: ChuongTrinh | null; dong: () => v
       </button>
       {bac.length > 1 && <p className="mo nho">Khách đạt nhiều mức thì chỉ được mức cao nhất.</p>}
       <div className="luoi2">
-        <O ten="Từ ngày">
+        <O ten="Từ ngày" bat>
           <input type="date" value={b.tu_ngay} onChange={(e) => dat({ ...b, tu_ngay: e.target.value })} />
         </O>
-        <O ten="Đến hết ngày">
+        <O ten="Đến hết ngày" bat>
           <input type="date" value={b.den_ngay} min={b.tu_ngay} onChange={(e) => dat({ ...b, den_ngay: e.target.value })} />
         </O>
         <O ten="Chi nhánh">

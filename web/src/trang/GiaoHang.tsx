@@ -197,7 +197,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
     lai()
   );
   const o = (k: 'nguoi_nhan' | 'sdt' | 'dia_chi' | 'ma_van_don' | 'ghi_chu', ten: string) => (
-    <O ten={ten}>
+    <O ten={ten} bat={k === 'nguoi_nhan' || k === 'dia_chi'}>
       <input value={b![k]} onChange={(e) => dat({ ...b!, [k]: e.target.value })} />
     </O>
   );
@@ -295,7 +295,7 @@ function ChiTiet({ r, lai, ben }: { r: DonGiao; lai: () => void; ben: BenGiao[] 
             </button>
           }
         >
-          <O ten="Giao xong lúc">
+          <O ten="Giao xong lúc" bat>
             <input
               type="datetime-local"
               value={luc}

@@ -72,7 +72,7 @@ function HopCanTru({ k, ncc, dong, xong }: { k: DoiTacTrongDanhSach; ncc: { ten:
       }
     >
       <div className="luoi2">
-        <O ten="Số tiền cấn trừ">
+        <O ten="Số tiền cấn trừ" bat>
           <OSo gt={so} toiDa={nhieuNhat} doi={dat} />
         </O>
         <O ten="Ghi chú">

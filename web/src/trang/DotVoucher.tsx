@@ -4,7 +4,7 @@ import { type Dispatch, type ReactNode, type SetStateAction, useState } from 're
 import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
 import { giamVoucher, gui, ngayVN, sua, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi } from '../ui.tsx';
+import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, viSaoMo } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
@@ -261,7 +261,13 @@ function FormDot({ d, dong, xong }: { d: DotVoucher | null; dong: () => void; xo
       ten={d ? 'Sửa đợt voucher' : 'Thêm đợt voucher'}
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !du} onClick={luu}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !du}
+          data-thieu={viSaoMo(!b.theoNgay && !!b.den_ngay && b.den_ngay < b.tu_ngay && 'Ngày kết thúc phải từ ngày bắt đầu trở đi')}
+          onClick={luu}
+        >
           {d ? 'Lưu' : 'Tạo đợt và tải danh sách mã'}
         </button>
       }
@@ -420,6 +426,7 @@ export function PhatHanh({
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.so_luong || (ban ? !b.gia_ban : !khach)}
+          data-thieu={viSaoMo(!ban && !khach && 'Chọn khách được tặng')}
           onClick={() =>
             l.chay(async () => {
               const r = await gui<{ dong: { ma: string; den_ngay: string }[] }>('/api/voucher/phat-hanh', {
@@ -464,7 +471,7 @@ export function PhatHanh({
       </div>
       <div className="luoi2">
         {!ma && (
-          <O ten={`Số lượng, còn ${vnd(dot.con)} mã`}>
+          <O ten={`Số lượng, còn ${vnd(dot.con)} mã`} bat>
             <OSo gt={b.so_luong} toiDa={Math.min(200, dot.con)} doi={(so_luong) => dat((x) => ({ ...x, so_luong }))} />
           </O>
         )}

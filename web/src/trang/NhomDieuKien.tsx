@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DieuKienKhach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
 import { bo, gui, sua, useDanhMuc, useTai, vnd } from '../api.ts';
-import { bao, Cuon, Hop, O, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { bao, Cuon, Hop, O, useCo, useLenh, viSaoMo, XacNhan } from '../ui.tsx';
 import { chuoiDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.tsx';
 
 type FormNhomDk = Pick<NhomDieuKien, 'ten' | 'dieu_kien' | 'ghi_chu'> & { id?: string };
@@ -25,6 +25,7 @@ export function HopNhomDieuKien({ san, dong, xong }: { san?: FormNhomDk; dong: (
           type="button"
           className="nut chinh"
           disabled={l.dang || !b.ten.trim() || !coDk}
+          data-thieu={viSaoMo(!coDk && 'Ghi ít nhất một điều kiện')}
           onClick={() =>
             l.chay(async () => {
               const gt = { ten: b.ten, dieu_kien: gonDieuKien(b.dieu_kien), ghi_chu: b.ghi_chu };

@@ -184,6 +184,38 @@ describe('tìm theo từng ô', () => {
     await dung1('chung-tu?loai=TH', 'tim_phieu_lien_quan', p.ma, tra.id, 'tim_ma');
     await dung1('hang-hoa', 'tim_lo', lo.slice(0, 8), h.id, 'tim_ten');
   });
+  it('gõ đủ mã thì thấy phiếu nằm ngoài kỳ đang chọn, kể cả bản đã sửa; gõ thiếu, mã loại khác, chi nhánh khác, phiếu người khác thì không', async () => {
+    const h = await hang();
+    const p = await ban(h.dv);
+    const CU = 'tu=2020-01-01&den=2020-01-31';
+    const tim = (q: string, n = chu, loai = 'HD') => ma(`chung-tu?loai=${loai}&${CU}&q=${encodeURIComponent(q)}`, n);
+    expect(await tim('')).toEqual([]);
+    for (const q of [p.ma, p.ma.toLowerCase(), ` ${p.ma} `]) expect(await tim(q), q).toEqual([p.id]);
+    expect(await tim(p.ma.slice(0, -1))).toEqual([]);
+    expect(await tim(p.ma, chu, 'TH')).toEqual([]);
+    expect(await tim(p.ma, kia)).toEqual([]);
+    expect(await tim(p.ma, thuNgan)).toEqual([]);
+    // Ô lọc khác vẫn có hiệu lực: chỉ kỳ là được bỏ qua.
+    expect(await ma(`chung-tu?loai=HD&${CU}&q=${p.ma}&trang_thai=huy`)).toEqual([]);
+    // Khách cầm giấy in lần đầu, hóa đơn đã sửa sau đó: gõ mã trên giấy thì thấy cả bản đang dùng.
+    const moi = await ban(h.dv, { thay_cho_id: p.id, dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 10_000 }], thanh_toan: tm(20_000) });
+    expect(moi.ma).toBe(`${p.ma}.01`);
+    expect((await tim(p.ma)).sort()).toEqual([p.id, moi.id].sort());
+    expect(await tim(moi.ma)).toEqual([moi.id]);
+    // Phiếu mua dịch vụ có danh sách riêng, cũng mở sẵn ở Tháng này.
+    const [chi] = await m.db.q<{ id: string }>(`select id from loai_thu_chi where chieu = 'chi' order by ten limit 1`);
+    const dv = await chu.post('/api/dich-vu', {
+      khoa_lap: khoa(),
+      loai_thu_chi_id: chi!.id,
+      nguoi: 'Thợ điện',
+      tong: 5000,
+      da_tra: 5000,
+      cho_quy_am: true,
+    });
+    expect(await ma(`dich-vu?${CU}&q=${dv.ma}`)).toEqual([dv.id]);
+    expect(await ma(`dich-vu?${CU}&q=${dv.ma.slice(0, -1)}`)).toEqual([]);
+    expect(await ma(`dich-vu?${CU}&q=${dv.ma}`, kia)).toEqual([]);
+  });
   it('dấu % và gạch dưới là chữ thường, ô trống thì không lọc', async () => {
     const p = await ban((await hang()).dv, { ghi_chu: `Giảm 5% ${ma6()}` });
     expect(await ma('chung-tu?loai=HD&tim_ghi_chu=5%25')).toContain(p.id);

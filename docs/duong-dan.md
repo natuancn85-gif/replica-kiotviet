@@ -298,12 +298,12 @@ Tổng cộng 290 đường dẫn.
 ### `GET /api/chung-tu`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan
-- Tham số trên địa chỉ: `loai`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `tre`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `q`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `loai`, `q`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `tre`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `sap`, `co`, `trang`
 
 ### `GET /api/chung-tu-dong`
 
 - Ai dùng được: chu quan_ly ke_toan
-- Tham số trên địa chỉ: `loai`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `tre`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `q`, `co`, `trang`
+- Tham số trên địa chỉ: `loai`, `q`, `tu`, `den`, `theo_ngay`, `trang_thai`, `nguoi`, `doi_tac`, `phuong_thuc`, `kenh`, `con_no`, `nguoi_ban`, `nguoi_lap`, `nguoi_lam`, `bang_gia`, `tre`, `so_ngoai`, `giao`, `tra_hang`, `loai_tra`, `chieu`, `khop`, `sao`, `co`, `trang`
 
 ### `GET /api/chung-tu/:id`
 
@@ -483,7 +483,7 @@ Tổng cộng 290 đường dẫn.
 ### `GET /api/dich-vu`
 
 - Ai dùng được: chu quan_ly ke_toan kho
-- Tham số trên địa chỉ: `tu`, `den`, `q`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `q`, `tu`, `den`, `sap`, `co`, `trang`
 
 ### `POST /api/dich-vu`
 

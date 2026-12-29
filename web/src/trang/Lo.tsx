@@ -148,6 +148,7 @@ function HopNhap({
           type="button"
           className="nut chinh"
           disabled={!du || (!ds.length && !sanCo)}
+          data-thieu={sr ? (go.trim() ? 'Bấm Thêm để ghi serial vừa gõ' : 'Chưa có serial nào') : 'Dòng nào cũng phải có số lô và số lượng'}
           onClick={() => luu(ds.map((d) => ({ ...d, so_lo: d.so_lo.trim() })))}
         >
           Xong, tổng {soLe(tongLo(ds))} {donVi}
@@ -301,7 +302,13 @@ function HopChon({
               Tự lấy lô gần hết hạn
             </button>
           )}
-          <button type="button" className="nut chinh" disabled={!chon.length} onClick={() => luu(chon)}>
+          <button
+            type="button"
+            className="nut chinh"
+            disabled={!chon.length}
+            data-thieu={sr ? 'Chọn ít nhất một serial' : 'Gõ số lượng lấy ở ít nhất một lô'}
+            onClick={() => luu(chon)}
+          >
             Xong, tổng {soLe(tongLo(chon))} {donVi}
           </button>
         </>

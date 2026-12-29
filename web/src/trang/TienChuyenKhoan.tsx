@@ -5,7 +5,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts';
 import { bo, gio, gui, LOAI_QUY, sua, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { cachPhay, NoiDoiTac, NoiNguoi, NoiQuy, NoiTkQuy } from './Noi.tsx';
@@ -433,6 +433,7 @@ function HopKhop({ v, dong, xong }: { v: DongTienVe; dong: () => void; xong: () 
           type="button"
           className="nut chinh"
           disabled={l.dang || !chon.length}
+          data-thieu={viSaoMo(!chon.length && 'Tích chọn phiếu thu để khớp')}
           onClick={() => l.chay(async () => (await gui(`/api/tien-ve/${v.id}/khop`, { phieu: chon.map((p) => p.id) }), bao('Đã khớp'), xong()))}
         >
           Khớp {chon.length > 1 ? `${chon.length} khoản` : ''}

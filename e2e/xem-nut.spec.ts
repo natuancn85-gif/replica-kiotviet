@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { dsMan } from './ds-man.ts';
 import { expect, goi, soiMan, test, tranNgang, vao } from './giup.ts';
 import { yen } from './mo-man.ts';
@@ -28,6 +28,22 @@ const tranDienThoai = async (page: Page) => {
   await yen(page);
   return tran ? ['tràn ngang trên điện thoại'] : [];
 };
+/** Nút chính đang mờ mà bấm vào không có câu nào thì người dùng tưởng app hỏng. Playwright không chịu bấm nút mờ nên bấm bằng tọa độ. */
+const bamNutMo = async (page: Page, vung: Locator, o: string, hong: string[]) => {
+  for (const n of await vung.locator('.nut.chinh:disabled:visible, .duoi .nut.nguy:disabled:visible').all()) {
+    const ten = (await n.innerText()).trim();
+    await n.scrollIntoViewIfNeeded();
+    const r = (await n.boundingBox())!;
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    const cau = page.locator('.bao [role=alert]');
+    const co = await cau.waitFor({ timeout: 2000 }).then(
+      () => true,
+      () => false,
+    );
+    if (co) await cau.getByRole('button', { name: 'Tắt câu báo' }).click();
+    else hong.push(`${o}: nút "${ten}" đang mờ, bấm vào không nói vì sao`);
+  }
+};
 /** Trong hộp thoại vừa mở: soi dễ tiếp cận, xem ở màn điện thoại, rồi mở từng thẻ con. */
 const soiHop = async (page: Page, o: string, hong: string[], daSoi: Set<string>) => {
   const hop = page.locator('dialog[open]').last();
@@ -37,6 +53,7 @@ const soiHop = async (page: Page, o: string, hong: string[], daSoi: Set<string>)
   daSoi.add(khoa);
   const soi = async () => [...(await soiMan(page)), ...(await tranDienThoai(page))];
   for (const l of await soi()) hong.push(`${o} › ${ten}: ${l}`);
+  await bamNutMo(page, hop, `${o} › ${ten}`, hong);
   const the = hop.getByRole('tab');
   for (let i = 0; i < (await the.count()); i++) {
     await the.nth(i).click();
@@ -67,6 +84,7 @@ for (let p = 0; p < PHAN; p++)
     const dsNut = () => page.locator(CAN).evaluateAll((ds) => ds.map((d) => (d.getAttribute('aria-label') || d.textContent || '').trim()));
     for (const t of MAN.filter((_, i) => i % PHAN === p)) {
       await taiTrang(page, t);
+      await bamNutMo(page, page.locator('main, .quay').last(), t, hong);
       const dong = page.locator('tr.bam').first();
       if (await dong.count()) {
         await dong.click();

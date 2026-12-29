@@ -292,7 +292,7 @@ export function HopVoucher({ co, khach, dong, xong }: { co: Phieu[]; khach?: str
         </button>
       }
     >
-      <O ten="Mã voucher">
+      <O ten="Mã voucher" bat>
         <input
           value={ma}
           autoCapitalize="characters"

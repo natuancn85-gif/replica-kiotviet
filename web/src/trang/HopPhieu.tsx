@@ -4,7 +4,7 @@ import type { AnTien, DongPhieu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { tienTraDong } from '../../../shared/tinh.ts';
 import { gui, soLe, sua, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Cuon, Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, O, OSo, useLenh, useToi, viSaoMo } from '../ui.tsx';
 import { guiChon, type LoDong, NutLo } from './Lo.tsx';
 import { ONguoi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
@@ -131,6 +131,11 @@ export function HopTra({ p, dong, xong }: Hop1) {
           type="button"
           className="nut chinh"
           disabled={l.dang || !chon.length || tong < 0}
+          data-thieu={viSaoMo(
+            !hang.length && 'Phiếu này đã trả hết hàng',
+            !chon.length && 'Gõ số lượng trả ở ít nhất một món',
+            tong < 0 && 'Phí trả hàng lớn hơn tiền trả khách',
+          )}
           onClick={() =>
             l.chay(async () => {
               const chung = {
@@ -287,6 +292,7 @@ export function HopNhan({ p, dong, xong }: Hop1) {
           type="button"
           className="nut chinh"
           disabled={l.dang || canLo.length > 0}
+          data-thieu={viSaoMo(canLo.length > 0 && `Chọn lô thực nhận của ${canLo.map((d) => d.ten).join(', ')}`)}
           onClick={() =>
             l.chay(async () => {
               await gui(`/api/chuyen-hang/${p.id}/nhan`, {

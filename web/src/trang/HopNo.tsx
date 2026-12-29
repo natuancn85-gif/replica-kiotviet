@@ -2,7 +2,7 @@ import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import { gui, lay, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
+import { bao, Hop, O, OSo, Tich, useCo, useLenh, viSaoMo } from '../ui.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 
 interface NguoiNo {
@@ -41,6 +41,10 @@ export function HopNo({ d, tu, dong, xong }: { d: NguoiNo; tu?: TuPhieu; dong: (
           type="button"
           className="nut chinh"
           disabled={l.dang || (!so && !ck) || (con < 0 && !choDu)}
+          data-thieu={viSaoMo(
+            !so && !ck && `Gõ số tiền ${khach ? 'thu' : 'trả'}`,
+            con < 0 && !choDu && 'Số tiền lớn hơn nợ. Hãy gõ lại, hoặc tích ô Ghi phần dư là trả trước',
+          )}
           onClick={() =>
             l.chay(() =>
               chi.ghi((them) =>

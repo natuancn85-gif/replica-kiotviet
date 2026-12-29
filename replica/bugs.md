@@ -106,3 +106,15 @@
 ### BUG-026: Tìm theo mã mà không thấy vì màn đang lọc sẵn một quỹ, hoặc đang ẩn phần đã ngừng, không có câu nào nói vì sao
 - Mức độ: S3
 - Trạng thái: đã sửa ở bản 1.7.3, có nút tìm ở cả phần còn lại; bài thử thường trực `e2e/tim-thay.spec.ts`
+
+### BUG-027: Thêm người dùng: bấm nhanh thì không có chi nhánh và nút Lưu mờ không lời giải thích; chi nhánh đầu tiên đã ngừng thì người mới lặng lẽ bị xếp vào đó
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.3, chọn sẵn chi nhánh đang đứng; bài thử thường trực `e2e/dang-nhap.spec.ts`
+
+### BUG-028: Gõ đúng mã hóa đơn của tháng trước mà danh sách Hóa đơn báo không có, vì đang mở sẵn ở Tháng này
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, đủ mã thì bỏ qua kỳ (0026 thêm chỉ mục theo mã gốc); bài thử thường trực `test/danh-sach-1-6.test.ts`, `test/du-lieu-lon.test.ts`, `e2e/tim-thay.spec.ts`
+
+### BUG-029: Bấm vào nút chính đang mờ thì app im lặng, không biết còn thiếu ô nào
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, `web/src/nut-mo.ts` nói còn thiếu gì ở mọi hộp, mọi màn; bài thử thường trực `e2e/nut-mo.spec.ts`, và `e2e/xem-nut.spec.ts` bấm từng nút mờ gặp trên đường đi

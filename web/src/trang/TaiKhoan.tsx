@@ -3,7 +3,7 @@ import { useContext, useState } from 'react';
 import { AnhSvg } from '../anh-svg.tsx';
 import { gio, gui, useTai } from '../api.ts';
 import { svgQr } from '../qr.ts';
-import { bao, Cuon, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
+import { bao, Cuon, Hop, O, Tab, ToiCtx, the, useLenh, useToi, viSaoMo } from '../ui.tsx';
 import { NoiTaiKhoan } from './Noi.tsx';
 
 const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string; doi: (s: string) => void; ac?: string }) => (
@@ -12,6 +12,7 @@ const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string;
   </O>
 );
 
+const MK_TRUOC = 'Gõ mật khẩu đang dùng trước';
 function MatKhau() {
   const toi = useToi();
   const { lai: nap } = useContext(ToiCtx);
@@ -19,6 +20,7 @@ function MatKhau() {
   const [moi, datMoi] = useState('');
   const [lai, datLai] = useState('');
   const l = useLenh();
+  const ngan = moi.length < 10 && !(toi.che_do_thu && moi === '123456');
   return (
     <div className="cot">
       <OMk ten="Mật khẩu đang dùng" v={cu} doi={datCu} />
@@ -36,7 +38,8 @@ function MatKhau() {
       <button
         type="button"
         className="nut chinh"
-        disabled={l.dang || !cu || (moi.length < 10 && !(toi.che_do_thu && moi === '123456')) || moi !== lai}
+        disabled={l.dang || !cu || ngan || moi !== lai}
+        data-thieu={viSaoMo(!cu && MK_TRUOC, ngan && 'Mật khẩu mới phải từ 10 ký tự', moi !== lai && 'Gõ lại mật khẩu mới cho giống')}
         onClick={() =>
           l.chay(async () => {
             await gui('/api/doi-mat-khau', { cu, moi });
@@ -83,11 +86,17 @@ function Pin() {
         />
       </O>
       <div className="hang-nut">
-        <button type="button" className="nut chinh" disabled={l.dang || !mk || pin.length < 4} onClick={() => luu(pin)}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !mk || pin.length < 4}
+          data-thieu={viSaoMo(!mk && MK_TRUOC, pin.length < 4 && 'PIN phải có từ 4 đến 6 số')}
+          onClick={() => luu(pin)}
+        >
           Lưu PIN
         </button>
         {toi.co_pin && (
-          <button type="button" className="nut" disabled={l.dang || !mk} onClick={() => luu('')}>
+          <button type="button" className="nut" disabled={l.dang || !mk} data-thieu={viSaoMo(!mk && MK_TRUOC)} onClick={() => luu('')}>
             Bỏ PIN
           </button>
         )}
@@ -129,6 +138,7 @@ function HaiBuoc() {
           type="button"
           className="nut nguy"
           disabled={l.dang || !mk}
+          data-thieu={viSaoMo(!mk && MK_TRUOC)}
           onClick={() =>
             l.chay(async () => (await gui('/api/toi/ma2/tat', { mat_khau: mk }), await lai(), datMk(''), bao('Đã tắt xác thực hai bước')))
           }
@@ -149,6 +159,7 @@ function HaiBuoc() {
           type="button"
           className="nut chinh"
           disabled={l.dang || !mk}
+          data-thieu={viSaoMo(!mk && MK_TRUOC)}
           onClick={() => l.chay(async () => (datQr(await gui('/api/toi/ma2/bat-dau', { mat_khau: mk })), datMk('')))}
         >
           Bắt đầu
@@ -173,6 +184,7 @@ function HaiBuoc() {
         type="button"
         className="nut chinh"
         disabled={l.dang || ma.length !== 6}
+        data-thieu={viSaoMo(ma.length !== 6 && 'Gõ đủ 6 số đang hiện trên điện thoại')}
         onClick={() =>
           l.chay(async () => {
             const r = await gui<{ ma_du_phong: string[] }>('/api/toi/ma2/bat', { ma });

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Tx } from '../server/db.ts';
 import { dung, homNay, khoa, kiemSo, type May, tm } from './giup.ts';
-import { type Bo, bo, GHI, moiDuong, XEM } from './mau-lenh.ts';
+import { type Bo, banMau, bo, GHI, moiDuong, XEM } from './mau-lenh.ts';
 
 const SO_HANG = 12_000;
 const SO_KHACH = 5_000;
@@ -184,6 +184,37 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     const ra: Record<string, number> = {};
     for (const [ten, lam] of Object.entries(lenh)) ra[ten] = await do_(lam);
     expect(Object.entries(ra).filter(([, ms]) => ms >= 500)).toEqual([]);
+  });
+
+  it('gõ đủ mã phiếu và sửa hóa đơn tìm thẳng theo mã gốc, không đọc hết 40.000 hóa đơn', async () => {
+    const hd = await b.chu.post('/api/ban-hang', banMau(b));
+    const { q, tx } = m.db;
+    const cau: [string, unknown[]][] = [];
+    const nho = (x: string, t?: unknown[]) => {
+      if (x.includes('split_part')) cau.push([x, [...(t ?? [])]]);
+    };
+    m.db.q = (x, t) => {
+      nho(x, t);
+      return q.call(m.db, x, t) as Promise<never[]>;
+    };
+    m.db.tx = (viec) =>
+      tx.call(m.db, (k) =>
+        viec({
+          q: (x, t) => {
+            nho(x, t);
+            return k.q(x, t) as Promise<never[]>;
+          },
+        }),
+      ) as Promise<never>;
+    try {
+      expect((await b.chu.post('/api/ban-hang', banMau(b, { thay_cho_id: hd.id }))).ma).toBe(`${hd.ma}.01`);
+      const ds = await b.chu.get(`/api/chung-tu?loai=HD&tu=${TU}&den=${TU}&q=${hd.ma}`);
+      expect(ds.dong.map((d: { ma: string }) => d.ma)).toEqual([`${hd.ma}.01`, hd.ma]);
+    } finally {
+      Object.assign(m.db, { q, tx });
+    }
+    expect(cau.length).toBeGreaterThanOrEqual(2);
+    for (const [x, t] of cau) expect(JSON.stringify(await m.db.q(`explain ${x}`, t)), x).toContain('Index Cond: (split_part(');
   });
 
   it('báo cáo nặng không làm treo quầy: đang chạy 6 báo cáo ba năm vẫn bán được dưới 1 giây', async () => {

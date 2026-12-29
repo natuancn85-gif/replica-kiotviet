@@ -22,7 +22,7 @@ import type { MaTen } from '../../../shared/kieu.ts';
 import { gio, layChiNhanh, vnd } from '../api.ts';
 import { dangXuat, sangChiNhanh } from '../giu-trang.tsx';
 import { boCho, type Cho, type ChoDuyet, choTheoCN, demCho } from '../mat-mang.ts';
-import { CauMay, Hop, useCo, useLenh, useToi } from '../ui.tsx';
+import { CauMay, Hop, useCo, useLenh, useToi, viSaoMo } from '../ui.tsx';
 import { ChoDuyetGui } from './BanThem.tsx';
 import type { HoaDon } from './gio-hang.ts';
 
@@ -204,7 +204,13 @@ export function HopCho({
       ten="Hóa đơn chờ gửi"
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || !cho.length} onClick={() => l.chay(guiHet)}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || !cho.length}
+          data-thieu={viSaoMo(!cho.length && 'Không còn hóa đơn nào chờ gửi')}
+          onClick={() => l.chay(guiHet)}
+        >
           Gửi ngay
         </button>
       }

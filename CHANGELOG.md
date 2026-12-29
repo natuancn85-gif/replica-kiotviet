@@ -4,7 +4,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.7.3 (chưa phát hành)
 
-Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100 lần. Cơ sở dữ liệu chỉ thêm hai chỉ mục (0025), không đổi số liệu nào.
+Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100 lần. Cơ sở dữ liệu chỉ thêm ba chỉ mục (0025, 0026), không đổi số liệu nào.
 
 **Con số bấm vào thì mở ra đúng bằng con số đó**
 
@@ -21,10 +21,14 @@ Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100
 - Màn Đối soát sổ sách tính nhanh gấp khoảng ba lần, kết quả như cũ.
 - Màn Bảo hành không còn chậm dần khi sổ dày lên: với sổ ba năm, từ 0,2 giây còn 0,02 giây.
 - Những danh sách ít đổi như tài khoản quỹ, nhóm hàng, bảng giá, nhân viên được trình duyệt nhớ nửa phút, không hỏi lại máy chủ mỗi lần mở màn. Các danh sách này chiếm khoảng ba phần mười số lần hỏi máy chủ. Máy mình vừa sửa thì thấy ngay; máy khác vừa sửa thì chậm nhất nửa phút sau mới thấy.
+- Sửa hóa đơn không còn phải đọc hết sổ để đếm hóa đơn đó đã sửa mấy lần, nên sổ dày lên cũng không chậm đi.
 - Bảng kê thuế dài hơn 1.000 dòng thì chia trang, màn không còn đứng mấy giây. Xuất file vẫn đủ mọi dòng.
 
 **Bớt thao tác, dễ thấy hơn**
 
+- **Gõ hay quét đủ mã phiếu thì phiếu hiện ra ngay, dù lập từ tháng trước.** Trước đây danh sách Hóa đơn mở sẵn ở Tháng này, khách đến trả món mua cuối tháng trước thì gõ đúng mã vẫn không thấy, phải bấm thêm Tìm toàn thời gian. Hóa đơn đã sửa thì gõ mã trên giấy in lần đầu cũng ra. Mọi danh sách phiếu đều vậy.
+- **Bấm vào nút đang mờ thì app nói còn thiếu gì.** Trước đây nút Lưu, Thanh toán, Nhận trả hàng mờ đi mà bấm vào thì im lặng, người dùng không biết phải làm gì. Nay app ghi tên ô còn thiếu và đưa con trỏ tới ô đó, giỏ trống thì nhắc thêm hàng trước. Có ở mọi hộp và mọi màn. Tắt câu báo xong thì con trỏ vẫn ở ô đang gõ.
+- **Thêm người dùng thì chi nhánh đang đứng được chọn sẵn.** Trước đây bấm Thêm quá nhanh thì người mới không có chi nhánh nào, nút Lưu mờ mà không nói vì sao; chi nhánh mở đầu tiên đã ngừng thì người mới bị xếp vào chi nhánh đó mà hộp không hiện. Trong lúc thử, ô mật khẩu nhận 123456 như máy chủ vẫn nhận.
 - **Tìm không ra thì có nút tìm rộng hơn.** Sổ quỹ đang xem một quỹ thì có nút Tìm ở mọi quỹ. Danh sách hàng, khách, nhà cung cấp, nhân viên đang ẩn phần đã ngừng thì có nút tìm cả phần đó.
 - **Sửa hóa đơn làm tổng tiền tăng thì có nút Khách trả thêm đúng số còn thiếu**, bấm một lần thay vì tự gõ lại tổng. Nút nằm ngay trên nút Thanh toán, màn laptop thấp hay điện thoại đều thấy mà không phải cuộn.
 - Mở một hóa đơn cũ để sửa, sao chép, đổi hàng mà mạng chậm thì màn bán hàng ghi "Đang mở phiếu, đợi một chút". Trước đây giỏ hàng trống trơn vài giây.

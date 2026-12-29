@@ -5,7 +5,7 @@ import type { DongXuatChiTiet } from '../../../shared/kieu.ts';
 import { gio, gui, lay, TRANG_THAI, vnd } from '../api.ts';
 import { inNhieuPhieu, type PhieuIn } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, CauLoi, type Cot, Hop, layHet, taiBang, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, CauLoi, type Cot, Hop, layHet, taiBang, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { LA_KHO } from './ChiTietPhieu.tsx';
 import type { DongDs } from './CotPhieu.tsx';
 import { type BoQua, HopBoQua, ONguoi } from './OChung.tsx';
@@ -139,6 +139,7 @@ function DoiNguoiBan({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
                 type="button"
                 className="nut chinh"
                 disabled={l.dang || !ai}
+                data-thieu={viSaoMo(!ai && 'Chọn người bán mới')}
                 onClick={() =>
                   l.chay(async () => {
                     const r = await gui<{ so_phieu: number; bo_qua: BoQua[] }>('/api/hoa-don/nguoi-ban', {

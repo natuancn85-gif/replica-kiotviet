@@ -160,3 +160,60 @@ test('1.20 mã đăng nhập không đọc được từ trang, kể cả khi gi
   expect(doc[0]).toBe('');
   for (const c of biMat) for (const k of doc) expect(k.includes(c.value), `${c.name} nằm trong kho của trang`).toBe(false);
 });
+
+test.describe('thêm người dùng', () => {
+  // Lệnh gửi máy chủ đi qua phần chạy nền của app thì thỉnh thoảng lọt khỏi chỗ giả lập mạng của bài thử.
+  test.use({ serviceWorkers: 'block' });
+  test('bấm Thêm khi danh sách chi nhánh chưa về: vẫn chọn sẵn chi nhánh đang đứng; bỏ hết chi nhánh thì nói vì sao chưa lưu được', async ({
+    page,
+  }) => {
+    await vao(page);
+    const [noi] = (await goi<{ chi_nhanh: { id: string; ten: string }[] }>(page, 'get', '/api/toi')).chi_nhanh;
+    let tha = () => {};
+    const cho = new Promise<void>((r) => (tha = r));
+    // Chi nhánh mở đầu tiên của cửa hàng nay đã ngừng: người mới không được lặng lẽ vào chi nhánh đó.
+    const ngung = { id: crypto.randomUUID(), ten: 'Chi nhánh đã ngừng', hoat_dong: false };
+    await page.route('**/api/chi-nhanh', async (r) => {
+      const ds = await (await r.fetch()).json();
+      await cho;
+      await r.fulfill({ json: [ngung, ...ds] });
+    });
+    await page.goto('/thiet-lap/nguoi-dung');
+    await page.getByRole('button', { name: 'Thêm người dùng' }).click();
+    const h = page.locator('dialog[open]');
+    await expect(h).toHaveCount(0);
+    tha();
+    const o = h.getByRole('checkbox', { name: noi!.ten, exact: true });
+    await expect(o).toBeChecked();
+    await expect(h.getByText(ngung.ten)).toHaveCount(0);
+    const ten = `moi${randomBytes(4).toString('hex')}`;
+    await h.getByLabel('Tên người dùng').fill(`Người ${ten}`);
+    await h.getByLabel('Tên đăng nhập').fill(ten);
+    const mk = h.getByLabel(/^Mật khẩu/);
+    const luu = h.getByRole('button', { name: 'Lưu', exact: true });
+    await mk.fill('123456');
+    await expect(luu).toBeDisabled();
+    await mk.fill(`mk-${randomBytes(8).toString('hex')}`);
+    await expect(luu).toBeEnabled();
+    await o.uncheck();
+    await expect(h.getByText('Chưa chọn chi nhánh nào')).toBeVisible();
+    await expect(luu).toBeDisabled();
+    await sach(page);
+    await o.check();
+    const gui = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/nguoi-dung'));
+    await luu.click();
+    expect((await gui).postDataJSON().chi_nhanh).toEqual([{ id: noi!.id, vai_tro: null }]);
+    await expect(page.getByText('Đã lưu người dùng')).toBeVisible();
+  });
+  test('đang ở chế độ thử thì đặt được mật khẩu 123456 cho người mới, và ô mật khẩu nói rõ', async ({ page }) => {
+    await vao(page);
+    await page.route('**/api/toi', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), che_do_thu: 'nha' } }));
+    await page.goto('/thiet-lap/nguoi-dung');
+    await page.getByRole('button', { name: 'Thêm người dùng' }).click();
+    const h = page.locator('dialog[open]');
+    await h.getByLabel('Tên người dùng').fill('Người thử');
+    await h.getByLabel('Tên đăng nhập').fill('nguoithu');
+    await h.getByLabel('Mật khẩu, từ 10 ký tự, hoặc 123456 trong lúc thử').fill('123456');
+    await expect(h.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled();
+  });
+});

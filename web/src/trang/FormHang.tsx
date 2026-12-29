@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DanhMucHang, Hang, MaTen, NhomHang, ThanhPhan, ThuocTinh } from '../../../shared/kieu.ts';
 import { gui, lay, oVuaDoi, sua, THUE_SUAT, useDanhMuc, useTai, vnd } from '../api.ts';
-import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi } from '../ui.tsx';
+import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi, viSaoMo } from '../ui.tsx';
 import { TrungTenHang } from './OChung.tsx';
 
 interface DvPhu {
@@ -250,6 +250,13 @@ export function FormHang({
     (!b.chi_nhanh_ids || b.chi_nhanh_ids.length > 0) &&
     b.don_vi_phu.every((d) => d.ten.trim() && d.quy_doi > 1) &&
     (!(combo || b.san_xuat) || (b.thanh_phan.length > 0 && b.thanh_phan.every((t) => t.so_luong > 0)));
+  const viSao = viSaoMo(
+    b.thuoc_tinh.some((t) => !t.ten.trim() || !t.gia_tri.trim()) && 'Thuộc tính nào cũng phải có tên và giá trị',
+    b.chi_nhanh_ids?.length === 0 && 'Chọn ít nhất một chi nhánh',
+    b.don_vi_phu.some((d) => !d.ten.trim() || d.quy_doi <= 1) && 'Đơn vị thêm nào cũng phải có tên và số quy đổi lớn hơn 1',
+    (combo || b.san_xuat) && !b.thanh_phan.length && 'Chọn hàng thành phần',
+    (combo || b.san_xuat) && b.thanh_phan.some((t) => !(t.so_luong > 0)) && 'Gõ số lượng của từng hàng thành phần',
+  );
   const vonTp = b.thanh_phan.every((t) => t.gia_von !== undefined) ? b.thanh_phan.reduce((a, t) => a + t.so_luong * t.gia_von!, 0) : null;
   const suaTp = (i: number, so_luong: number) => dat((x) => ({ ...x, thanh_phan: x.thanh_phan.map((t, j) => (j === i ? { ...t, so_luong } : t)) }));
   const ten = moi ? 'Thêm hàng hóa' : 'Sửa hàng hóa';
@@ -268,11 +275,11 @@ export function FormHang({
       duoi={
         <>
           {moi && (
-            <button type="button" className="nut" disabled={l.dang || !du} onClick={() => luu(true)}>
+            <button type="button" className="nut" disabled={l.dang || !du} data-thieu={viSao ?? ''} onClick={() => luu(true)}>
               Lưu và thêm tiếp
             </button>
           )}
-          <button type="button" className="nut chinh" disabled={l.dang || !du} onClick={() => luu(false)}>
+          <button type="button" className="nut chinh" disabled={l.dang || !du} data-thieu={viSao} onClick={() => luu(false)}>
             Lưu
           </button>
         </>

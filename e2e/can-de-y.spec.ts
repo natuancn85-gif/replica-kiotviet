@@ -20,9 +20,8 @@ const thang = (lui: number) => {
 test('mỗi dòng ở Cần để ý mở ra đúng những phiếu đã đếm', async ({ page }) => {
   test.setTimeout(90_000);
   const so = Date.now() % 1_000_000;
-  const a = (await goi(page, 'get', '/api/toi')).chi_nhanh[0].id as string;
-  await goi(page, 'post', '/api/chi-nhanh', { ten: `Kho nhì ${so}` });
-  const b = ((await goi(page, 'get', '/api/toi')).chi_nhanh as { id: string; ten: string }[]).find((c) => c.ten === `Kho nhì ${so}`)!.id;
+  // Dùng hai chi nhánh có sẵn. Mở thêm một chi nhánh mà để lại thì phiếu chuyển ở các bài sau không tự chọn nơi nhận nữa.
+  const [a, b] = ((await goi(page, 'get', '/api/toi')).chi_nhanh as { id: string }[]).map((c) => c.id) as [string, string];
   const [oA, oB] = [o(page, a), o(page, b)];
 
   const muc = page.locator('.khoi', { has: page.getByRole('heading', { name: 'Cần để ý' }) }).locator('li');

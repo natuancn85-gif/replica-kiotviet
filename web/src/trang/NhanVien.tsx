@@ -6,7 +6,7 @@ import type { DuKienLuong, MaTen } from '../../../shared/kieu.ts';
 import { locTen } from '../../../shared/tinh.ts';
 import { bo, cuoiThang, goi, gui, LoiApi, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, viSaoMo, XacNhan } from '../ui.tsx';
 import { DemCong } from './DemCong.tsx';
 import { HoSo, useHoiLai } from './HoSoNhanVien.tsx';
 import { HoaHong, Luong } from './Luong.tsx';
@@ -242,7 +242,7 @@ function Ca() {
               <input type="time" value={b.ket_thuc} onChange={(e) => dat({ ...b, ket_thuc: e.target.value })} />
             </O>
           </div>
-          <O ten="Tính mấy công">
+          <O ten="Tính mấy công" bat>
             <OSo gt={b.cong} le={2} toiDa={3} doi={(cong) => dat({ ...b, cong })} />
           </O>
           <Tich ten="Dùng cho mọi chi nhánh" co={b.moi_chi_nhanh} doi={(v) => dat({ ...b, moi_chi_nhanh: v })} />
@@ -405,6 +405,7 @@ function Lich() {
               type="button"
               className="nut chinh"
               disabled={!ca?.length}
+              data-thieu={viSaoMo(!ca?.length && 'Chưa có ca nào. Hãy vào mục Ca làm việc để thêm ca trước')}
               onClick={() => datXep({ nguoi: [], ngay: [homNay >= dau && homNay <= cuoi ? homNay : dau] })}
             >
               <Plus size={16} />
@@ -570,6 +571,7 @@ function XepLich({
           type="button"
           className="nut chinh"
           disabled={l.dang || !ng.length || !ngay.length || !caId}
+          data-thieu={viSaoMo(!ng.length && 'Chọn nhân viên', !ngay.length && 'Chọn ngày')}
           onClick={() =>
             l.chay(async () => {
               const r = await gui<{ them: number; trung: SoBuoi[] }>('/api/lich-lam', {

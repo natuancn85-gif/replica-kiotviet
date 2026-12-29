@@ -7,7 +7,7 @@ import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
 import { bo, goi, KY, ngayVN, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
-import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useCo, useLenh, useToi, viSaoMo, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
 import { cotViec, type DongViec } from './DsViec.tsx';
 import { KhachBatBuoc } from './KhachBatBuoc.tsx';
@@ -102,9 +102,9 @@ function useThietLap<K extends keyof Tl>(...k: K[]) {
     datSua((x) => Object.fromEntries(Object.entries(x).filter(([o, v]) => v !== vuaSua[o as K])) as typeof x);
     bao('Đã lưu thiết lập');
   };
-  const nut = (duoc = true) => (
+  const nut = (duoc = true, viSao = '') => (
     <div>
-      <button type="button" className="nut chinh" disabled={l.dang || !duoc} onClick={() => l.chay(luu)}>
+      <button type="button" className="nut chinh" disabled={l.dang || !duoc} data-thieu={duoc ? undefined : viSao} onClick={() => l.chay(luu)}>
         Lưu thiết lập
       </button>
     </div>
@@ -259,6 +259,7 @@ function KenhBan() {
             className="nut nguy"
             aria-label={`Bỏ ${k}`}
             disabled={ds.length < 2}
+            data-thieu={viSaoMo(ds.length < 2 && 'Phải còn ít nhất một kênh bán')}
             onClick={() => dat1(ds.filter((_, j) => j !== i))}
           >
             <Trash2 size={16} />
@@ -271,7 +272,10 @@ function KenhBan() {
           Thêm kênh
         </button>
       </div>
-      {nut(ds.every((k) => k.trim()))}
+      {nut(
+        ds.every((k) => k.trim()),
+        'Ghi tên cho từng kênh bán',
+      )}
     </Khoi>
   );
 }
@@ -390,7 +394,7 @@ function TaiKhoan() {
             <input value={b.ten} placeholder={nh ? 'Vietcombank cửa hàng' : 'Ví cửa hàng'} onChange={(e) => dat({ ...b, ten: e.target.value })} />
           </O>
           {nh && (
-            <O ten="Ngân hàng" bat>
+            <O ten="Ngân hàng">
               <select value={b.ngan_hang} onChange={(e) => dat({ ...b, ngan_hang: e.target.value })}>
                 <option value="">Ngân hàng khác, không có mã QR</option>
                 {Object.entries(NGAN_HANG)
@@ -610,7 +614,13 @@ function KhoaSo() {
                         value={ngay[c.id] ?? ''}
                         onChange={(e) => datNgay({ ...ngay, [c.id]: e.target.value })}
                       />
-                      <button type="button" className="nut chinh" disabled={l.dang || !ngay[c.id]} onClick={() => l.chay(() => luu(c, ngay[c.id]!))}>
+                      <button
+                        type="button"
+                        className="nut chinh"
+                        disabled={l.dang || !ngay[c.id]}
+                        data-thieu={viSaoMo(!ngay[c.id] && 'Chọn ngày trước, sổ khóa đến hết ngày đó')}
+                        onClick={() => l.chay(() => luu(c, ngay[c.id]!))}
+                      >
                         Khóa
                       </button>
                       {c.khoa_so && (
@@ -796,7 +806,10 @@ function ChamCong() {
           Thêm ngày lễ
         </button>
       </div>
-      {nut(b.gio_chuan >= 1 && b.ngay_le.every((n) => n.ngay && n.ten.trim() && n.he_so >= 1))}
+      {nut(
+        b.gio_chuan >= 1 && b.ngay_le.every((n) => n.ngay && n.ten.trim() && n.he_so >= 1),
+        b.gio_chuan < 1 ? 'Một công phải từ 1 giờ trở lên' : 'Ngày lễ nào cũng phải có ngày, tên và hệ số từ 1 trở lên',
+      )}
     </Khoi>
   );
 }

@@ -165,6 +165,7 @@ export function InTem() {
             type="button"
             className="nut chinh"
             disabled={!tong || tong > 5000}
+            data-thieu={tong ? 'Mỗi lần in nhiều nhất 5.000 tem' : 'Chưa có tem nào. Hãy tìm hàng rồi gõ số tem cần in'}
             onClick={() => void inPhieu(trangTem(ds, kho, hien, toi.thiet_lap.ten_cua_hang)).catch(baoLoi)}
           >
             <Printer size={16} />

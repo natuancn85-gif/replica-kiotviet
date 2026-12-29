@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MayDung, MayXin } from '../../../server/may.ts';
 import { gio, gui, lay, useTai } from '../api.ts';
-import { bao, Cuon, O, the, useLenh, XacNhan } from '../ui.tsx';
+import { bao, Cuon, O, the, useLenh, viSaoMo, XacNhan } from '../ui.tsx';
 import { NoiTaiKhoan } from './Noi.tsx';
 
 interface Zalo {
@@ -94,6 +94,7 @@ function NoiZalo({ z, lai }: { z: Zalo; lai: () => void }) {
             type="button"
             className="nut nguy"
             disabled={l.dang || !mk}
+            data-thieu={viSaoMo(!mk && 'Gõ mật khẩu của bạn')}
             onClick={() => lam(() => gui('/api/toi/zalo/bo', { mat_khau: mk }), 'Đã bỏ nối Zalo')}
           >
             Bỏ nối Zalo
@@ -139,6 +140,7 @@ function NoiZalo({ z, lai }: { z: Zalo; lai: () => void }) {
           type="button"
           className="nut chinh"
           disabled={l.dang || !khoa.trim() || !mk}
+          data-thieu={viSaoMo(!khoa.trim() && 'Dán Bot Token vào ô trên', !mk && 'Gõ mật khẩu của bạn')}
           onClick={() => lam(() => gui('/api/toi/zalo', { khoa_bot: khoa, mat_khau: mk }), 'Đã lưu. Còn bước nhắn tin cho bot')}
         >
           Lưu

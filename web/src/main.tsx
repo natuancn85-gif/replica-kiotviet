@@ -16,6 +16,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } fro
 import type { Quyen } from '../../shared/quyen.ts';
 import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, mayChuSaiGio, type Toi, useTai } from './api.ts';
 import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
+import './nut-mo.ts';
 import BanHang from './trang/BanHang.tsx';
 import { CauCoMa } from './trang/CauCoMa.tsx';
 import { LOAI } from './trang/ChiTietPhieu.tsx';

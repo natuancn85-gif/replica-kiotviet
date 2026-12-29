@@ -58,6 +58,18 @@ export function locNgay(l: Loc, c: C, cot: string) {
   if (den) l.them(`${cot} < (?::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh'`, zNgay.parse(den));
 }
 
+/**
+ * Gõ hay quét đủ mã phiếu thì tìm đúng phiếu đó, nằm ở ngày nào cũng thấy. Danh sách phiếu mở sẵn ở Tháng này, mà đầu tháng khách trả món
+ * mua cuối tháng trước là chuyện thường: mã không trùng nhau, nên kỳ đang chọn chỉ làm người tìm tưởng mất phiếu.
+ * Hóa đơn đã sửa mang mã cũ kèm .01, .02: gõ mã trên giấy in lần đầu thì thấy cả bản đang dùng.
+ */
+export function locDuMa(l: Loc, q: string, loai: string) {
+  const m = /^([a-z]{2})\d{6,}(\.\d+)?$/.exec(q);
+  if (m?.[1] !== loai.toLowerCase()) return false;
+  l.them(m[2] ? 'c.ma = ?' : `split_part(c.ma, '.', 1) = ?`, q.toUpperCase());
+  return true;
+}
+
 export function sapXep(c: C, cho: Record<string, string>, macDinh: string) {
   const [cot, chieu] = (c.req.query('sap') ?? '').split(':');
   const bt = Object.hasOwn(cho, cot ?? '') ? cho[cot!] : null;

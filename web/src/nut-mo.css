@@ -1,0 +1,5 @@
+/* Cú bấm vào nút chính đang mờ lọt xuống khung chứa nút, để nut-mo.ts biết mà nói còn thiếu gì. */
+.nut.chinh:disabled,
+.nut[data-thieu]:disabled {
+  pointer-events: none;
+}

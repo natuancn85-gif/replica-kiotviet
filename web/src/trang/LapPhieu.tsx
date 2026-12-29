@@ -6,7 +6,25 @@ import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shar
 import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
+import {
+  bao,
+  baoLoi,
+  Cuon,
+  chanBamDup,
+  GoiY,
+  type HangTim,
+  Hop,
+  O,
+  OSo,
+  Tab,
+  Tich,
+  useCo,
+  useLenh,
+  useToi,
+  veHang,
+  viSaoMo,
+  XacNhan,
+} from '../ui.tsx';
 import { LOAI, NoiPhieu, TEN_NGUOI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import {
@@ -86,7 +104,13 @@ function HopKhoDoi({ ds, dong, xong }: { ds: KhoDoi[]; dong: () => void; xong: (
       ten="Kho vừa thay đổi trong lúc kiểm"
       dong={dong}
       duoi={
-        <button type="button" className="nut chinh" disabled={l.dang || ds.some((d) => !chon[d.don_vi_id])} onClick={() => l.chay(() => xong(chon))}>
+        <button
+          type="button"
+          className="nut chinh"
+          disabled={l.dang || ds.some((d) => !chon[d.don_vi_id])}
+          data-thieu={viSaoMo(ds.some((d) => !chon[d.don_vi_id]) && 'Chọn đếm trước hay đếm sau cho từng món')}
+          onClick={() => l.chay(() => xong(chon))}
+        >
           Tiếp tục cân bằng kho
         </button>
       }
