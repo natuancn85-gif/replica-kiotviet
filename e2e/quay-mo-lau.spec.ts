@@ -8,6 +8,16 @@ test.use({ serviceWorkers: 'block' });
 const rieng = (ten: string) => `${ten} ${crypto.randomUUID().slice(0, 6)}`;
 const tong = (page: Page) => page.locator('[data-tong]');
 const ngay = (sau: number) => new Date(Date.now() + (7 + 24 * sau) * 3600_000).toISOString().slice(0, 10);
+/** Mọi câu trả lời mang giờ sai bấy nhiêu mili giây: `chu` là giờ máy chủ tự ghi, `cf` là giờ Cloudflare ghi vào ô Date. */
+const datGio = (page: Page, lech: () => { chu: number; cf: number }) =>
+  page.route('**/api/**', async (r) => {
+    const response = await r.fetch();
+    const { chu, cf } = lech();
+    await r.fulfill({
+      response,
+      headers: { ...response.headers(), 'x-gio': String(Date.now() + chu), date: new Date(Date.now() + cf).toUTCString() },
+    });
+  });
 /** Người khác vừa đổi giá bán ở màn Hàng hóa. */
 const doiGia = (page: Page, id: string, ten: string, gia_ban: number) =>
   goi(page, 'put', `/api/hang-hoa/${id}`, {
@@ -42,10 +52,7 @@ test('quầy mở qua nửa đêm: chương trình khuyến mại hết hạn h�
   await expect(tong(page)).toHaveText('90.000');
   const taiLai = page.waitForRequest('**/api/khuyen-mai/dang-chay');
   // Máy chủ cũng sang ngày mai, nếu không màn hình theo giờ máy chủ mà quay lại hôm nay.
-  await page.route('**/api/**', async (r) => {
-    const response = await r.fetch();
-    await r.fulfill({ response, headers: { ...response.headers(), 'x-gio': String(Date.now() + 24 * 3600_000) } });
-  });
+  await datGio(page, () => ({ chu: 24 * 3600_000, cf: 24 * 3600_000 }));
   await page.clock.fastForward(24 * 3600_000);
   await page.clock.runFor(31_000);
   await expect(tong(page)).toHaveText('100.000');
@@ -211,4 +218,34 @@ test('đồng hồ của máy chậm một ngày: khuyến mại bắt đầu h�
   const ma = /HD\d+/.exec(await bao.innerText())![0];
   await page.goto('/phieu/HD');
   await expect(page.locator('tr.bam', { hasText: ma })).toBeVisible();
+});
+
+test('máy chủ chậm hai ngày rưỡi sau khi mất điện: màn đăng nhập và quầy đều báo, chỉnh xong thì hết', async ({ page, browser }) => {
+  let cham = 60 * 3600_000;
+  const bao = (p: Page) => p.getByRole('alert').filter({ hasText: /^Đồng hồ máy chủ đang chậm 2 ngày 12 giờ, .* trên máy chủ rồi mới lập phiếu\.$/ });
+  const la = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const cua = await la.newPage();
+  await datGio(cua, () => ({ chu: -cham, cf: 0 }));
+  await cua.goto('/');
+  await expect(bao(cua)).toBeVisible();
+  await expect(cua.getByRole('button', { name: 'Quản lý' })).toBeInViewport();
+  cham = 4 * 60_000;
+  await cua.reload();
+  await expect(cua.getByText(/^Đồng hồ máy chủ đang chậm 4 phút, .* Hãy chỉnh lại giờ trên máy chủ\.$/)).toBeVisible();
+  await cua.unrouteAll({ behavior: 'ignoreErrors' });
+  await la.close();
+  cham = 60 * 3600_000;
+
+  const ten = rieng('Món lúc sai giờ');
+  await taoHang(page, { ten, gia_ban: 20_000 });
+  await datGio(page, () => ({ chu: -cham, cf: 0 }));
+  await page.goto('/ban-hang');
+  await expect(bao(page)).toBeVisible();
+  await them(page, ten);
+  await expect(page.getByRole('button', { name: /^Thanh toán/ })).toBeInViewport({ ratio: 1 });
+  cham = 0;
+  await page.keyboard.press('F9');
+  await expect(page.getByText(/Đã bán HD\d+, 20\.000 đ/)).toBeVisible();
+  await expect(bao(page)).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

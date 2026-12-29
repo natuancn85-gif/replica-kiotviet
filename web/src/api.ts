@@ -48,8 +48,8 @@ const CONG_KHAI = new Set([
  * Mạng treo: còn sóng mà không có đường ra thì lệnh gửi đi không bao giờ có trả lời, màn hình đứng ở "Đang ghi". Quá hạn này coi như mất mạng.
  * Ở quầy hạn ngắn để người bán chuyển sang bán lúc mất mạng được ngay; việc khác thì đợi lâu hơn. Lệnh ghi bấm lại vẫn dùng khóa cũ nên không ghi hai lần.
  */
-const hanCho = (url: string) =>
-  url.endsWith('/ban-hang') ? 20_000 : /^\/api\/(toi$|hang-hoa\/(tim|don-vi)|khuyen-mai\/(dang-chay|cua-khach))/.test(url) ? 15_000 : 120_000;
+const NGAN = /^\/api\/(toi$|hang-hoa\/(tim|don-vi)|khuyen-mai\/(dang-chay|cua-khach)|chung-tu\/[^/?]+$|mau-in$|tai-khoan-quy$)/;
+const hanCho = (url: string) => (url.endsWith('/ban-hang') ? 20_000 : NGAN.test(url) ? 15_000 : 120_000);
 
 /** Câu trả lời lấy từ bản lưu trên máy vì mất mạng: giá, tồn, khuyến mại trong đó có thể đã cũ. */
 const banLuu = new WeakSet<object>();
@@ -62,13 +62,25 @@ let lech = Number(localStorage.getItem(LECH)) || 0;
  * lúc mất mạng phải theo giờ của sổ. Độ lệch nhớ trên máy để mở app lúc mất mạng vẫn đúng.
  */
 export const bayGio = () => Date.now() + lech;
+let saiGio = 0;
+/** Máy chủ sai giờ bao nhiêu mili giây, âm là chậm, 0 là đúng. */
+export const mayChuSaiGio = () => saiGio;
 /** Máy chủ ghi giờ vào câu trả lời ở đâu đó giữa lúc gửi và lúc nhận. Độ lệch đang dùng còn nằm trong khoảng đó, hơn kém 2 giây, thì giữ nguyên. */
 function soGio(r: Response, luc: number) {
   const chu = Number(r.headers.get('x-gio'));
-  const [it, nhieu] = [chu - Date.now(), chu - luc];
-  if (!chu || (lech > it - 2000 && lech < nhieu + 2000)) return;
-  lech = Math.round((it + nhieu) / 2);
-  localStorage.setItem(LECH, String(lech));
+  if (!chu) return;
+  // Ô Date do Cloudflare ghi theo đồng hồ của nó; vào thẳng máy chủ thì nó trùng giờ máy chủ. Không lệnh nào chờ quá 2 phút, nên lệch quá 3 phút
+  // là máy chủ sai giờ, hay gặp sau khi mất điện. Lúc đó theo giờ Cloudflare, để hóa đơn bán lúc mất mạng không mang giờ sai.
+  const lechDate = chu - Date.parse(r.headers.get('date') ?? '');
+  const sai = Math.abs(lechDate) > 180_000 ? lechDate : 0;
+  const [it, nhieu] = [chu - sai - Date.now(), chu - sai - luc];
+  if (lech <= it - 2000 || lech >= nhieu + 2000) {
+    lech = Math.round((it + nhieu) / 2);
+    localStorage.setItem(LECH, String(lech));
+  }
+  if (Math.abs(sai - saiGio) < 60_000) return;
+  saiGio = sai;
+  window.dispatchEvent(new Event('gio'));
 }
 
 /** Lệnh đã gửi mà chưa biết kết quả: gửi lại đúng nội dung đó thì dùng lại khóa cũ, máy chủ sẽ không ghi hai lần. */

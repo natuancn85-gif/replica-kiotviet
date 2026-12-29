@@ -94,6 +94,8 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D77 ASSUMED: thuế mua vào chỉ cộng dòng hàng có ghi thuế suất trên phiếu nhập, trừ hàng trả nhà cung cấp, kỳ tính như báo cáo nhập hàng. Phiếu mua dịch vụ, phiếu sửa chữa không có ô thuế suất nên không có trong bảng kê; trang Thuế nói rõ số tiền còn ngoài bảng và mở ra được từng phiếu, chờ chủ dự án quyết có thêm ô thuế suất hay không
 - D78 ASSUMED: trang Phân tích khách chỉ kể phiếu tới nay còn hiệu lực, nên danh sách mở ra từ một con số ở đó cũng chỉ lấy phiếu như vậy. Khách theo tuổi, giới tính, tỉnh thành chỉ mở được khi có quyền sửa khách hoặc xuất dữ liệu, như ô lọc ở danh sách khách. Trung bình một hóa đơn và dòng Các khoản nhỏ khác là số chia, số gộp nên để chữ thường
 - D79 ASSUMED: mọi giờ, ngày trên màn hình theo giờ máy chủ, lấy từ ô `x-gio` trong từng câu trả lời; mất mạng thì dùng độ lệch đã biết lần trước. Giờ bán lúc mất mạng nằm ở tương lai thì coi như vừa bán, không từ chối, bản 1.7.2
+- D80 ASSUMED: giờ máy chủ lệch quá 3 phút so với giờ Cloudflare ghi ở ô `date` thì mọi màn báo máy chủ sai giờ, và app theo giờ Cloudflare cho tới khi máy chủ đúng lại. Chỉ báo, không chặn lập phiếu. Vào thẳng máy chủ, không qua Cloudflare, thì không có giờ nào để so nên không báo, bản 1.7.2
+- D81 ASSUMED: ghi xong một hóa đơn thì nút Thanh toán và phím F9 khóa thêm 0,6 giây, vì màn đã sang hóa đơn kế tiếp mà bấm đúp là ghi luôn hóa đơn đó. Giữ phím chỉ tính một lần bấm. Muốn đổi số giây thì sửa ở `xongPhieu` trong `web/src/trang/BanHang.tsx`, bản 1.7.2
 
 ## open
 
@@ -129,3 +131,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-25 bấm thử 1.6.7 trên máy thật, gặp máy bán có đồng hồ chậm gần 7 phút (D79), sửa ở bản 1.7.2
 - 2026-12-28 so từng đường nối dữ liệu với sơ đồ chủ dự án gửi (D62 đến D68), nối các chỗ còn thiếu, bản 1.7.0
 - 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D78), bản 1.7.1
+- 2026-12-29 máy chủ mất điện, lên lại thì chậm hơn hai ngày rưỡi mà app không báo; thêm dòng báo (D80), bản 1.7.2

@@ -39,6 +39,20 @@ Ngồi ở máy chủ. Mở ứng dụng **Terminal** (máy Mac: nhấn Command 
 
 **Đừng** gõ `docker compose down -v`. Chữ `-v` xóa hết dữ liệu.
 
+## App báo đồng hồ máy chủ sai
+
+Dòng báo màu đỏ nằm trên cùng mọi màn hình. Hay gặp sau khi mất điện: máy chủ lên lại mà đồng hồ còn ở ngày cũ. App vẫn mở được, nhưng phiếu lập lúc này ghi sai ngày và mã 6 số không khớp.
+
+1. Ngừng lập phiếu. Khách đang đợi thì ghi tay: giờ, hàng, số lượng, giá, khách trả bao nhiêu.
+2. Ở máy chủ, so đồng hồ góc trên bên phải màn hình với điện thoại.
+3. Bấm hình quả táo ở góc trên bên trái, chọn **System Settings** (Cài đặt hệ thống), rồi **General** (Cài đặt chung), rồi **Date & Time** (Ngày & Giờ).
+4. Tắt rồi bật lại nút **Set time and date automatically** (Tự động đặt ngày giờ). Máy hỏi mật khẩu thì gõ mật khẩu của máy chủ.
+5. Sau 1 phút vẫn sai thì xem máy chủ có mạng không, vì máy lấy giờ qua mạng. Chưa có mạng thì tắt nút đó, bấm **Set** (Đặt) ở dòng **Date and time**, gõ ngày giờ theo điện thoại. Có mạng lại thì bật nút lên.
+6. Đồng hồ đúng rồi thì đợi 1 phút, tải lại trang app. Dòng báo mất là lập phiếu được. App vẫn báo thì bấm hình cá voi Docker ở thanh trên cùng màn hình máy chủ, chọn **Restart**, đợi 1 phút, tải lại trang.
+7. Phiếu lỡ lập lúc sai giờ: tiền, nợ, tồn kho vẫn cộng đủ, chỉ sai ngày. Cần đúng ngày thì hủy phiếu đó rồi lập lại ngay hôm nay.
+
+Muốn khỏi gặp lại thì cắm máy chủ và cục mạng qua một bộ lưu điện (UPS).
+
 ## Web báo chỉ mở được trong mạng nhà
 
 Dòng này hiện khi chế độ thử đang bật, chỉ mở trong mạng nhà, và app thấy máy bạn không ở mạng nhà.

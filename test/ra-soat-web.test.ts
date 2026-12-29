@@ -296,6 +296,29 @@ describe('đồng hồ của máy bán chạy sai thì theo giờ máy chủ', (
     expect(await hoi(app, THAT + GIO, -407_000, { mat: 20_000, dau: { 'x-gio': String(THAT + GIO + 20) } })).toBe(dung);
     expect(await hoi(app, THAT + 2 * GIO, -407_000, { dau: {} })).toBe(dung);
   });
+  it('máy chủ sai giờ sau khi mất điện: biết nhờ giờ Cloudflare ghi, app theo giờ đó, máy chủ chỉnh xong thì hết báo', async () => {
+    const app = await moApp();
+    const doi = vi.spyOn(window, 'dispatchEvent');
+    const soLanBao = () => doi.mock.calls.filter(([e]) => e.type === 'gio').length;
+    for (const cham of [GIO / 15, 60 * GIO, THAT - 1000]) {
+      const dau = { 'x-gio': String(THAT - cham), date: new Date(THAT).toUTCString() };
+      // Máy bán chạy đúng, rồi tới trình duyệt mở ngay trên máy chủ nên sai giống máy chủ.
+      for (const may of [0, -cham]) {
+        expect(Math.abs(await hoi(app, THAT, may, { dau }))).toBeLessThanOrEqual(1000);
+        expect([app.ngayVN(), app.mayChuSaiGio()]).toEqual(['2026-12-25', -cham]);
+      }
+    }
+    expect(soLanBao()).toBe(3);
+    await hoi(app, THAT, 0);
+    expect([app.mayChuSaiGio(), soLanBao()]).toEqual([0, 4]);
+    doi.mockRestore();
+  });
+  it('máy bán sai giờ hay báo cáo chạy hai phút thì không đổ cho máy chủ', async () => {
+    const app = await moApp();
+    await hoi(app, THAT, 15 * GIO, { dau: { 'x-gio': String(THAT + 50), date: new Date(THAT).toUTCString() } });
+    await hoi(app, THAT, 15 * GIO, { mat: 120_000, dau: { 'x-gio': String(THAT + 20), date: new Date(THAT + 119_000).toUTCString() } });
+    expect(app.mayChuSaiGio()).toBe(0);
+  });
   it('đồng hồ đúng, chênh chưa tới 2 giây: không ghi gì xuống máy', async () => {
     expect(await hoi(await moApp(), THAT, 1500)).toBe(1500);
     expect(may['sq.lech_gio']).toBeUndefined();

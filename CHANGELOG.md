@@ -4,10 +4,14 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.7.2 (chưa phát hành)
 
-Đồng hồ của máy bán chạy sai không còn làm sai số. Không đổi cơ sở dữ liệu.
+Đồng hồ chạy sai, ở máy bán hay ở máy chủ, không còn âm thầm làm sai số. Sửa hai chỗ ở quầy lúc mạng treo và lúc bấm đúp. Không đổi cơ sở dữ liệu.
 
 - **Khuyến mại, giờ bán lúc mất mạng, Hôm nay và mọi ô ngày ở danh sách, sổ quỹ, kết ca, báo cáo tính theo giờ máy chủ**, không theo đồng hồ của máy đang mở app. Trước đây máy chạy chậm 7 phút thì chương trình có khung giờ bắt đầu và kết thúc trễ 7 phút ở quầy đó: khách bị tính đủ tiền lúc đáng được giảm, hoặc vẫn được giảm khi đã hết giờ.
 - Máy bán chạy nhanh hơn 5 phút, hay đặt nhầm múi giờ: hóa đơn bán lúc mất mạng có mạng lại là gửi được ngay. Trước đây máy chủ không nhận cho tới khi giờ thật đuổi kịp.
+- **Máy chủ sai giờ thì mọi màn hiện dòng báo màu đỏ**, kể cả màn đăng nhập và màn bán hàng, nói sai bao lâu và phải làm gì. Máy chủ hay bị sau khi mất điện: phiếu lập lúc đó mang ngày sai mà trước đây không màn nào cho biết. Cách chỉnh nằm ở `docs/so-tay-su-co.md`. Dòng báo chỉ có khi vào app qua Cloudflare, vì app lấy giờ của Cloudflare để so.
+- Có dòng báo nằm trên màn bán hàng thì nút Thanh toán vẫn nằm trọn trong màn hình.
+- **Bấm đúp nút Thanh toán, bấm đúp hay giữ phím F9 chỉ ghi hóa đơn đang bán.** Trước đây, khi tắt In sau khi bán mà còn hóa đơn của khách khác đang chờ ở thẻ bên cạnh, lần bấm thứ hai ghi luôn hóa đơn đó.
+- **Mạng treo đúng lúc app tải hóa đơn vừa bán để in thì khách sau vẫn tính tiền được ngay.** Trước đây nút Thanh toán đứng ở "Đang ghi hóa đơn" tới 2 phút, bấm F9 không thấy gì, dù hóa đơn trước đã vào sổ. Quá 15 giây không tải được thì app in bản đang có trên máy, vẫn đúng số hóa đơn. Bán liền nhiều khách thì hóa đơn in ra theo thứ tự bán.
 - Trang Phiên bản thôi ghi "chưa phát hành" ở bản đang chạy.
 
 ## 1.7.1 (chưa phát hành)

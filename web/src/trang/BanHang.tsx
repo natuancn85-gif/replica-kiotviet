@@ -67,6 +67,8 @@ const layKhach = async (id: string) => (await lay<{ dong: DoiTac[] }>(`/api/doi-
 
 /** Lần gần nhất tải bản lưu danh mục để bán lúc mất mạng. */
 let napCuoi = { khoa: '', luc: 0 };
+/** Các hóa đơn đang đợi in, ra lần lượt để của khách trước ra trước. */
+let hangIn: Promise<unknown> = Promise.resolve();
 
 export default function BanHang() {
   const kho = useNganGio(`sq.nhap.${useToi().id}.${layChiNhanh()}`);
@@ -586,7 +588,10 @@ function Quay({ kho }: { kho: string }) {
       nguoi_ban: nguoi?.find((n) => n.id === h.nguoiBan)?.ten ?? toi.ten,
     };
     baoXong(r);
-    await xongPhieu(() => (r.id ? lay<PhieuDayDu>(`/api/chung-tu/${r.id}`) : Promise.resolve(ban)).then((p) => inChungTu(p, tl)));
+    // In theo bản máy chủ vừa ghi. Tải không được thì in bản đang có trên máy, để khách vẫn có hóa đơn cầm về. Trừ khi hóa đơn đã ghi từ lần bấm trước:
+    // giỏ hàng có thể đã sửa, in ra là khác với sổ.
+    const banIn = () => lay<PhieuDayDu>(`/api/chung-tu/${r.id}`).catch((e) => (r.da_co ? Promise.reject(e) : { ...ban, ma: r.ma }));
+    await xongPhieu(async () => inChungTu(r.id ? await banIn() : ban, tl));
   };
   const xongPhieu = async (viecIn: () => Promise<unknown>) => {
     // Đang gõ dở ở hóa đơn của khách sau thì đừng giật con trỏ đi.
@@ -594,10 +599,15 @@ function Quay({ kho }: { kho: string }) {
     dongTab(h.khoa);
     datNapLuoi((n) => n + 1);
     if (dangXem) oTim.current?.focus();
-    if (!tuIn) return;
-    await viecIn().catch(baoLoi);
-    // In xong mà người bán đã sang ô khác của hóa đơn mới thì để yên, đừng giật con trỏ về.
-    if (!document.activeElement?.matches('input, select, textarea')) oTim.current?.focus();
+    // Không đợi in: mạng treo lúc tải hóa đơn để in thì khách sau vẫn tính tiền được.
+    if (tuIn)
+      hangIn = hangIn
+        .then(viecIn)
+        .catch(() => baoLoi(new Error('Phiếu đã lập xong, chỉ chưa in được. Có mạng thì mở phiếu đó rồi bấm In')))
+        // In xong mà người bán đã sang ô khác của hóa đơn mới thì để yên, đừng giật con trỏ về.
+        .then(() => document.activeElement?.matches('input, select, textarea') || oTim.current?.focus());
+    // Khóa nút Thanh toán thêm một nhịp: màn đã sang hóa đơn đang chờ của khách khác, bấm đúp là ghi luôn hóa đơn đó.
+    await new Promise((x) => setTimeout(x, 600));
   };
   /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. Bị từ chối vì giá thì hỏi lại giá, để dòng nào đổi giá hiện ra ngay. */
   const hoiCa = (e: LoiApi): never => {
@@ -669,6 +679,8 @@ function Quay({ kho }: { kho: string }) {
     };
     if (!viec[e.key]) return;
     e.preventDefault();
+    // Giữ phím thì máy tự bấm lặp lại: giữ F9 là ghi luôn hóa đơn kế tiếp.
+    if (e.repeat) return;
     // Hóa đơn trên màn đang gửi đi thì các phím sửa hóa đơn chưa dùng được.
     if (dangGhi !== h.khoa || !['F4', 'F6', 'F8'].includes(e.key)) viec[e.key]!();
   };

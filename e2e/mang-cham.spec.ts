@@ -1,6 +1,6 @@
 // Quầy lúc mạng chậm hoặc mạng treo. Người bán không đứng chờ máy chủ: bấm gì trong lúc đợi cũng không được mất hàng hay tính sai tiền.
 import type { Page, Response } from '@playwright/test';
-import { chonKhach, expect, goi, taoHang, test, them, vao } from './giup.ts';
+import { batIn, chonKhach, daIn, expect, goi, taoHang, test, them, vao } from './giup.ts';
 
 // Lệnh gửi máy chủ đi qua phần chạy nền của app thì thỉnh thoảng lọt khỏi chỗ giả lập mạng của bài thử.
 test.use({ serviceWorkers: 'block' });
@@ -279,6 +279,69 @@ test('mạng treo, máy chủ đã ghi mà câu trả lời không về: quá 20
   await expect(page.getByText('Giỏ hàng trống')).toBeVisible();
   expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(9);
 });
+test('mạng treo lúc tải hóa đơn vừa bán để in: khách sau tính tiền được ngay, hai hóa đơn vẫn in ra đúng thứ tự', async ({ page }) => {
+  test.setTimeout(60_000);
+  await batIn(page);
+  const [truoc, sau] = [rieng('Món khách trước'), rieng('Món khách sau')];
+  await taoHang(page, { ten: truoc, gia_ban: 10_000 });
+  await taoHang(page, { ten: sau, gia_ban: 20_000 });
+  await page.goto('/ban-hang');
+  await them(page, truoc);
+  await expect(tong(page)).toHaveText('10.000');
+  // Lần tải đầu không bao giờ có trả lời, sau đó mạng thông lại.
+  let lan = 0;
+  await page.route('**/api/chung-tu/*', (r) => (lan++ ? r.continue() : undefined));
+  await page.keyboard.press('F9');
+  const bao = page.getByText(/Đã bán HD\d+, 10\.000 đ/);
+  await expect(bao).toBeVisible();
+  const ma = /HD\d+/.exec(await bao.innerText())![0];
+  await themXong(page, sau);
+  await expect(tong(page)).toHaveText('20.000');
+  await expect(nutTra(page), 'còn đợi in hóa đơn trước').toBeEnabled({ timeout: 3000 });
+  await nutTra(page).click();
+  await expect(page.getByText(/Đã bán HD\d+, 20\.000 đ/)).toBeVisible();
+  // Quá 15 giây không tải được thì in bản đang có trên máy, vẫn mang đúng số hóa đơn.
+  await expect.poll(async () => (await daIn(page)).length, { timeout: 25_000 }).toBe(2);
+  const [to1, to2] = await daIn(page);
+  expect(to1).toContain(ma);
+  expect(to1).toContain(truoc);
+  expect(to2).toContain(sau);
+});
+
+for (const kieu of ['bấm đúp F9', 'giữ phím F9', 'bấm đúp nút Thanh toán'])
+  test(`${kieu} lúc còn hóa đơn của khách khác đang chờ: chỉ ghi hóa đơn đang bán`, async ({ page }) => {
+    const [cho, ban] = [rieng('Món đang chờ'), rieng('Món đang bán')];
+    const h = await taoHang(page, { ten: cho, gia_ban: 10_000, ton_dau: 10 });
+    await taoHang(page, { ten: ban, gia_ban: 20_000 });
+    await page.goto('/ban-hang');
+    await page.getByLabel('In sau khi bán (F2)').uncheck();
+    await themXong(page, cho);
+    await page.keyboard.press('F1');
+    await themXong(page, ban);
+    await expect(tong(page)).toHaveText('20.000');
+    // Lần bấm thứ hai rơi đúng lúc câu "Đã bán" vừa hiện, khi màn đã sang hóa đơn đang chờ.
+    await page.evaluate((nut) => {
+      const xem = new MutationObserver(() => {
+        if (!document.querySelector('.bao')?.textContent.includes('Đã bán HD')) return;
+        xem.disconnect();
+        if (nut) document.querySelector<HTMLElement>('.tra-tien .nut.tra')!.click();
+        else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F9' }));
+      });
+      xem.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, kieu.includes('nút'));
+    await page.keyboard.down('F9');
+    await expect(page.getByText(/Đã bán HD\d+, 20\.000 đ/)).toBeVisible();
+    await expect(tong(page)).toHaveText('10.000');
+    await page.waitForTimeout(800);
+    if (kieu.startsWith('giữ')) await page.keyboard.down('F9');
+    await page.keyboard.up('F9');
+    await page.waitForTimeout(300);
+    expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(10);
+    // Tới lượt khách đó thì bấm là ghi như thường.
+    await page.keyboard.press('F9');
+    await expect(page.getByText(/Đã bán HD\d+, 10\.000 đ/)).toBeVisible();
+  });
+
 test('sửa hóa đơn, máy chủ đã ghi mà mạng đứt: dặn xem danh sách Hóa đơn trước khi lập lại, bấm lại thì không ghi hai lần', async ({ page }) => {
   const ten = rieng('Món sửa dở');
   const h = await taoHang(page, { ten, gia_ban: 10_000, ton_dau: 10 });

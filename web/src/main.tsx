@@ -10,11 +10,11 @@ import './app.css';
 import './nhan-vien.css';
 import './them.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
-import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
-import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, type Toi, useTai } from './api.ts';
+import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, mayChuSaiGio, type Toi, useTai } from './api.ts';
 import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
 import BanHang from './trang/BanHang.tsx';
 import { CauCoMa } from './trang/CauCoMa.tsx';
@@ -347,6 +347,7 @@ function App() {
   return (
     <ToiCtx.Provider value={toi ? { toi, lai: nap } : null!}>
       <VeCauCtx.Provider value={vao ? veCau : chiChu}>
+        <BaoGio />
         {loi ? (
           <main className="trang">
             <p className="loi">{loi}</p>
@@ -368,6 +369,25 @@ function App() {
         <KhungBao />
       </VeCauCtx.Provider>
     </ToiCtx.Provider>
+  );
+}
+
+const ngheGio = (f: () => void) => {
+  addEventListener('gio', f);
+  return () => removeEventListener('gio', f);
+};
+/** Máy chủ sai giờ thì nhìn màn nào cũng tưởng bình thường, mà phiếu mang ngày sai. Hiện cả ở màn đăng nhập, vì mã 6 số lúc đó cũng không khớp. */
+function BaoGio() {
+  const sai = useSyncExternalStore(ngheGio, mayChuSaiGio);
+  if (!sai) return null;
+  const phut = Math.round(Math.abs(sai) / 60_000);
+  const [nam, ngay, gio] = [Math.floor(phut / 525_960), Math.floor(phut / 1440), Math.floor(phut / 60) % 24];
+  const lau = [ngay && `${ngay} ngày`, gio && `${gio} giờ`, !ngay && phut % 60 && `${phut % 60} phút`].filter(Boolean).join(' ');
+  return (
+    <p className="dai-bao" role="alert">
+      Đồng hồ máy chủ đang {sai < 0 ? 'chậm' : 'nhanh'} {nam ? `hơn ${nam} năm` : lau}, nên phiếu ghi sai ngày giờ và mã 6 số không khớp. Hãy chỉnh
+      lại giờ trên máy chủ{phut >= 60 && ' rồi mới lập phiếu'}.
+    </p>
   );
 }
 

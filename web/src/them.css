@@ -605,3 +605,15 @@ dialog .than {
 .khoi[id] {
   scroll-margin-top: 88px;
 }
+/* Có dải báo nằm trên thì màn bán thấp lại đúng bấy nhiêu, nút Thanh toán không bị đẩy khỏi màn hình. Màn hẹp thì cả trang cuộn được. */
+@media (min-width: 1001px) {
+  #goc:has(> .quay) {
+    display: flex;
+    flex-direction: column;
+  }
+  #goc > .quay {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}

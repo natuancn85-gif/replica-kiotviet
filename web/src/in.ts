@@ -263,17 +263,21 @@ function vuaGiay(f: HTMLIFrameElement, css: string) {
 const baoChuVuaGo = () => void document.activeElement?.dispatchEvent(new Event('input', { bubbles: true }));
 /** Mở hộp in của trình duyệt mà không rời trang đang làm. */
 export function inPhieu(html: string): Promise<void> {
-  return new Promise((xong) => {
+  return new Promise((xong, hong) => {
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
     f.setAttribute('aria-hidden', 'true');
     f.tabIndex = -1;
     const { than, css } = tachGiay(html);
     f.onload = () => {
-      ganKieu(f, css);
-      ganKieu(f, vuaGiay(f, css));
-      f.contentWindow!.addEventListener('afterprint', baoChuVuaGo);
-      f.contentWindow!.print();
+      try {
+        ganKieu(f, css);
+        ganKieu(f, vuaGiay(f, css));
+        f.contentWindow!.addEventListener('afterprint', baoChuVuaGo);
+        f.contentWindow!.print();
+      } catch (e) {
+        hong(e); // Không báo hỏng thì các phiếu đang đợi in phía sau đợi mãi.
+      }
       setTimeout(() => (baoChuVuaGo(), f.remove(), xong()), 500);
     };
     f.srcdoc = than;

@@ -50,3 +50,15 @@
 ### BUG-012: Đồng hồ của máy bán chạy sai thì khuyến mại theo khung giờ, bộ lọc Hôm nay và giờ bán lúc mất mạng sai theo
 - Mức độ: S2
 - Trạng thái: đã sửa ở bản 1.7.2 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-web.test.ts`, `test/ra-soat-1-6-7.test.ts`, `e2e/quay-mo-lau.spec.ts`; `e2e/man.spec.ts` đi mọi màn bằng máy đặt sai ngày
+
+### BUG-013: Máy chủ sai giờ sau khi mất điện mà không màn nào cho biết, phiếu mang ngày sai
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.2, mọi màn hiện dòng báo màu đỏ; bài thử thường trực `test/ra-soat-web.test.ts`, `e2e/quay-mo-lau.spec.ts`; cách chỉnh giờ ở `docs/so-tay-su-co.md`
+
+### BUG-014: Bấm đúp Thanh toán khi tắt In sau khi bán thì ghi luôn hóa đơn đang chờ của khách khác
+- Mức độ: S1
+- Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`
+
+### BUG-015: Mạng treo đúng lúc tải hóa đơn vừa bán để in thì khách sau không tính tiền được, tới 2 phút
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`
