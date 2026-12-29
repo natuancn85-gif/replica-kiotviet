@@ -4,17 +4,21 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 
 ## 1.7.2 (chưa phát hành)
 
-Đồng hồ chạy sai, ở máy bán hay ở máy chủ, không còn âm thầm làm sai số. Sửa hai chỗ ở quầy lúc mạng treo và lúc bấm đúp. Không đổi cơ sở dữ liệu.
+Đồng hồ chạy sai, ở máy bán hay ở máy chủ, không còn âm thầm làm sai số. Bấm đúp, chạm hai lần không còn chạy luôn việc kế tiếp. Không đổi cơ sở dữ liệu.
 
 - **Khuyến mại, giờ bán lúc mất mạng, Hôm nay và mọi ô ngày ở danh sách, sổ quỹ, kết ca, báo cáo tính theo giờ máy chủ**, không theo đồng hồ của máy đang mở app. Trước đây máy chạy chậm 7 phút thì chương trình có khung giờ bắt đầu và kết thúc trễ 7 phút ở quầy đó: khách bị tính đủ tiền lúc đáng được giảm, hoặc vẫn được giảm khi đã hết giờ.
 - Máy bán chạy nhanh hơn 5 phút, hay đặt nhầm múi giờ: hóa đơn bán lúc mất mạng có mạng lại là gửi được ngay. Trước đây máy chủ không nhận cho tới khi giờ thật đuổi kịp.
 - **Máy chủ sai giờ thì mọi màn hiện dòng báo màu đỏ**, kể cả màn đăng nhập và màn bán hàng, nói sai bao lâu và phải làm gì. Máy chủ hay bị sau khi mất điện: phiếu lập lúc đó mang ngày sai mà trước đây không màn nào cho biết. Cách chỉnh nằm ở `docs/so-tay-su-co.md`. Dòng báo chỉ có khi vào app qua Cloudflare, vì app lấy giờ của Cloudflare để so.
 - Có dòng báo nằm trên màn bán hàng thì nút Thanh toán vẫn nằm trọn trong màn hình.
 - **Bấm đúp nút Thanh toán, bấm đúp hay giữ phím F9 chỉ ghi hóa đơn đang bán.** Trước đây, khi tắt In sau khi bán mà còn hóa đơn của khách khác đang chờ ở thẻ bên cạnh, lần bấm thứ hai ghi luôn hóa đơn đó.
+- **Bán bằng điện thoại, chạm hai lần nút Dùng thông tin này ở hộp Giao hàng thì hộp chỉ đóng lại.** Trước đây lần chạm thứ hai rơi đúng vào nút Thanh toán nằm ngay bên dưới, hóa đơn vào sổ khi chưa chọn cách trả tiền. Hộp nào ở app cũng vậy: vừa đóng thì đúng chỗ vừa chạm nghỉ nhận bấm 0,4 giây.
+- **Chạm hai lần vào tên hàng trong danh sách gợi ý chỉ thêm món đó.** Trước đây, trên điện thoại, lần chạm thứ hai có khi rơi vào nút tăng số lượng hay nút xóa của món khác trong giỏ mà không báo gì.
+- **Bấm đúp nút xóa một món ở giỏ hàng, phiếu nhập, phiếu trả nhanh chỉ xóa món đó.** Trước đây món kế dồn lên đúng chỗ đó và bị xóa theo.
+- Bấm đúp nút đổi tình trạng phiếu sửa chữa, nút Ngừng bán, Bán lại ở Hàng hóa: chỉ sang một bước. Trước đây bấm đúp Bắt đầu sửa là phiếu thành Sửa xong.
 - **Mạng treo đúng lúc app tải hóa đơn vừa bán để in thì khách sau vẫn tính tiền được ngay.** Trước đây nút Thanh toán đứng ở "Đang ghi hóa đơn" tới 2 phút, bấm F9 không thấy gì, dù hóa đơn trước đã vào sổ. Quá 15 giây không tải được thì app in bản đang có trên máy, vẫn đúng số hóa đơn. Bán liền nhiều khách thì hóa đơn in ra theo thứ tự bán.
 - Trang Phiên bản thôi ghi "chưa phát hành" ở bản đang chạy.
 
-## 1.7.1 (chưa phát hành)
+## 1.7.1 (29/12/2026)
 
 Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn hình bằng năm loại tài khoản, nối nốt các chỗ còn là chữ thường. Có thay đổi cơ sở dữ liệu (0023, 0024): chỉ thêm bốn cột trống và một loại dòng công nợ, không sửa số liệu cũ.
 

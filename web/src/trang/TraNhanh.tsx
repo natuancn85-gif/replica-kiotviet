@@ -5,7 +5,7 @@ import type { DoiTac } from '../../../shared/kieu.ts';
 import { tienDong } from '../../../shared/tinh.ts';
 import { gui, thamSo, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, Cuon, GoiY, type HangTim, Hop, O, OSo, useLenh, useToi, veHang } from '../ui.tsx';
+import { bao, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, useLenh, useToi, veHang } from '../ui.tsx';
 import { type DongPhieu, tuHang } from './dong-phieu.ts';
 import { guiNhap, NutLo } from './Lo.tsx';
 import { ONguoi } from './OChung.tsx';
@@ -100,7 +100,12 @@ export function TraNhanh({ dong, xong }: { dong: () => void; xong: () => void })
                     {vnd(tienDong(d.sl ?? 0, d.gia))}
                   </td>
                   <td className="xoa-dt">
-                    <button type="button" className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
+                    <button
+                      type="button"
+                      className="nut trong"
+                      aria-label={`Bỏ ${d.ten}`}
+                      onClick={() => (dat(ds.filter((_, j) => j !== i)), chanBamDup())}
+                    >
                       <Trash2 size={16} />
                     </button>
                   </td>

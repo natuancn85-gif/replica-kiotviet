@@ -62,3 +62,19 @@
 ### BUG-015: Mạng treo đúng lúc tải hóa đơn vừa bán để in thì khách sau không tính tiền được, tới 2 phút
 - Mức độ: S2
 - Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`
+
+### BUG-016: Bán bằng điện thoại, chạm hai lần nút của hộp Giao hàng thì ghi luôn hóa đơn
+- Mức độ: S1
+- Trạng thái: đã sửa ở bản 1.7.2, chỗ vừa chạm nghỉ nhận bấm 0,4 giây; bài thử thường trực `e2e/mang-cham.spec.ts`
+
+### BUG-017: Bấm đúp Bắt đầu sửa thì phiếu sửa chữa thành Sửa xong
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/noi-tiep.spec.ts`
+
+### BUG-018: Bán bằng điện thoại, chạm hai lần vào tên hàng gợi ý thì tăng số lượng hoặc xóa món khác trong giỏ
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`
+
+### BUG-019: Bấm đúp nút xóa một món ở giỏ hàng, phiếu nhập, phiếu trả nhanh thì mất luôn món kế
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`

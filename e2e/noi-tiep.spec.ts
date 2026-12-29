@@ -152,6 +152,29 @@ test('nhận sửa từ hồ sơ khách, khách lấy máy mà còn thiếu ti�
   await expect(hop(page).locator('tr', { hasText: 'Bác Tiếp Sửa' })).toHaveCount(2);
 });
 
+test('bấm đúp nút đổi tình trạng: phiếu sửa và hàng ngừng bán chỉ sang một bước', async ({ page }) => {
+  await goi(page, 'put', '/api/thiet-lap', { dung_bao_hanh: true });
+  const h = await hang(page, { ten: 'Ấm bấm đúp', gia_ban: 90_000, ton_dau: 2 });
+  const { id } = await goi(page, 'post', '/api/sua-chua', { ten_hang: 'Ấm tiếp đúp', tinh_trang: 'Không nóng', phi: 0 });
+  const { ma } = await goi(page, 'get', `/api/sua-chua/${id}`);
+  /** Bấm hai lần liền vào đúng một chỗ. Lần thứ hai bấm ngay khi nút của bước sau vừa hiện ra ở chỗ đó. */
+  const bamDup = async (nut: string, sau: string) => {
+    const o = (await ct(page).getByRole('button', { name: nut, exact: true }).boundingBox())!;
+    const cho = [o.x + 20, o.y + o.height / 2] as const;
+    await page.mouse.click(...cho);
+    await expect(ct(page).getByRole('button', { name: sau, exact: true })).toBeVisible();
+    await page.mouse.click(...cho);
+    await page.waitForTimeout(500);
+  };
+  await page.goto(`/bao-hanh/sua-chua?q=${ma}`);
+  await bamDup('Bắt đầu sửa', 'Về mới nhận');
+  expect(await goi(page, 'get', `/api/sua-chua/${id}`)).toMatchObject({ trang_thai: 'dang_sua' });
+  await goi(page, 'post', `/api/hang-hoa/${h.id}/trang-thai`, { hoat_dong: false });
+  await page.goto(`/hang-hoa?q=${h.ma}&trang_thai=tat_ca`);
+  await bamDup('Bán lại', 'Ngừng bán');
+  expect(await goi(page, 'get', `/api/hang-hoa/${h.id}`)).toMatchObject({ hoat_dong: true });
+});
+
 test('đang trả máy mà máy khác vừa ghi lại tiền sửa: không thu theo số cũ, hộp hiện số mới để xem rồi bấm lại', async ({ page }) => {
   await goi(page, 'put', '/api/thiet-lap', { dung_bao_hanh: true });
   const k = await nguoi(page, 'khach', 'Chú Tiếp Chờ');

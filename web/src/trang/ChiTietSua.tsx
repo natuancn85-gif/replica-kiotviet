@@ -6,7 +6,7 @@ import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
 import type { PhieuSuaDayDu } from '../../../shared/kieu-noi.ts';
 import { gio, gui, LoiApi, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
-import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, quaBamDup, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
 import { NutNo } from './HopNo.tsx';
@@ -216,7 +216,7 @@ export function ChiTietSua({ id, lai }: { id: string; lai: () => void }) {
           </button>
         )}
         {KE[r.trang_thai]!.map(([k, t]) => (
-          <button type="button" key={k} className="nut" disabled={l.dang} onClick={() => l.chay(() => doi(k))}>
+          <button type="button" key={k} className="nut" disabled={l.dang} onClick={() => l.chay(() => doi(k).then(quaBamDup))}>
             {t}
           </button>
         ))}

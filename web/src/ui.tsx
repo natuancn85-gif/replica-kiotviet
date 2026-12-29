@@ -35,6 +35,22 @@ export const BaoTrongHopCtx = createContext(false);
 /** Các hộp đang mở, hộp sau nằm trên hộp trước. */
 const hopMo: HTMLElement[] = [];
 const hopTren = () => hopMo.at(-1) ?? document.body;
+/** Việc vừa xong thì nút ở đúng chỗ đó đã là của hóa đơn sau, của bước sau: đợi thêm một nhịp rồi mới mở khóa, để bấm đúp không chạy luôn việc đó. */
+export const quaBamDup = () => new Promise<void>((x) => setTimeout(x, 600));
+let vuaBam = { x: 0, y: 0 };
+window.addEventListener('pointerdown', (e) => (vuaBam = { x: e.clientX, y: e.clientY }), true);
+/** Chắn đúng chỗ vừa bấm một nhịp, để cú thứ hai của bấm đúp không trúng thứ vừa hiện ra ở đó. Hộp hay danh sách gợi ý đóng lại thì chỗ đó là nút của trang
+ *  bên dưới, ở điện thoại là nút Thanh toán, nút tăng số lượng. Xóa một món thì là nút xóa của món kế vừa dồn lên. */
+export function chanBamDup() {
+  const m = document.createElement('div');
+  m.className = 'chan-bam';
+  m.style.left = `${vuaBam.x}px`;
+  m.style.top = `${vuaBam.y}px`;
+  // Bấm trúng miếng chắn thì con trỏ vẫn ở ô đang gõ, để quét mã tiếp được ngay.
+  m.onmousedown = (e) => e.preventDefault();
+  hopTren().append(m);
+  setTimeout(() => m.remove(), 400);
+}
 let them: (cau: string, sai?: boolean) => void = () => undefined;
 let boCauLoi: () => void = () => undefined;
 let doiChoBao: () => void = () => undefined;
@@ -123,6 +139,7 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
       hopMo.splice(hopMo.indexOf(d), 1);
       d.close();
       doiChoBao();
+      chanBamDup();
     };
   }, []);
   return (
@@ -444,14 +461,14 @@ export function GoiY<T>({
               aria-selected={k === i}
               className={k === i ? 'dang' : ''}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => lay1(r)}
+              onClick={() => (lay1(r), chanBamDup())}
             >
               {ve(r)}
             </button>
           ))}
           {!ds.length && <div className="trong-rong">{loi ?? (dang || !moi ? 'Đang tìm' : 'Không thấy kết quả')}</div>}
           {nutThem && moi && (
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => (nutThem(q.trim()), datQ(''), datMo(false))}>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => (nutThem(q.trim()), datQ(''), datMo(false), chanBamDup())}>
               <b style={{ color: 'var(--accent)' }}>+ Thêm mới "{q.trim()}"</b>
             </button>
           )}

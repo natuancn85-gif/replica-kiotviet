@@ -617,3 +617,11 @@ dialog .than {
     min-height: 0;
   }
 }
+/* Miếng chắn trong suốt ở đúng chỗ vừa bấm: xem chanBamDup ở ui.tsx. */
+.chan-bam {
+  position: fixed;
+  z-index: 200;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+}

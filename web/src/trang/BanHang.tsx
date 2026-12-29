@@ -10,7 +10,7 @@ import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
 import { useNganGio } from '../ngan-gio.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
-import { bao, baoLoi, GoiY, O, OSo, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, chanBamDup, GoiY, O, OSo, quaBamDup, Tich, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { HopChonHD, HopGiao, HopQr, KhoiDoi, moDoi, TomGiao, tinhDoi } from './BanThem.tsx';
 import type { MonVao } from './ban-excel.ts';
 import { HopCa } from './Ca.tsx';
@@ -607,7 +607,7 @@ function Quay({ kho }: { kho: string }) {
         // In xong mà người bán đã sang ô khác của hóa đơn mới thì để yên, đừng giật con trỏ về.
         .then(() => document.activeElement?.matches('input, select, textarea') || oTim.current?.focus());
     // Khóa nút Thanh toán thêm một nhịp: màn đã sang hóa đơn đang chờ của khách khác, bấm đúp là ghi luôn hóa đơn đó.
-    await new Promise((x) => setTimeout(x, 600));
+    await quaBamDup();
   };
   /** Chưa mở ca thì mở luôn hộp Ca làm việc, giỏ hàng vẫn giữ nguyên. Bị từ chối vì giá thì hỏi lại giá, để dòng nào đổi giá hiện ra ngay. */
   const hoiCa = (e: LoiApi): never => {
@@ -890,7 +890,7 @@ function Quay({ kho }: { kho: string }) {
                     type="button"
                     className="nut trong xoa"
                     aria-label={`Xóa ${d.ten}`}
-                    onClick={() => doi((x) => ({ ...x, dong: x.dong.filter((y) => y.k !== d.k) }))}
+                    onClick={() => (doi((x) => ({ ...x, dong: x.dong.filter((y) => y.k !== d.k) })), chanBamDup())}
                   >
                     <Trash2 size={16} />
                   </button>

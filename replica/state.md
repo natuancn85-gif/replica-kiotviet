@@ -95,7 +95,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D78 ASSUMED: trang Phân tích khách chỉ kể phiếu tới nay còn hiệu lực, nên danh sách mở ra từ một con số ở đó cũng chỉ lấy phiếu như vậy. Khách theo tuổi, giới tính, tỉnh thành chỉ mở được khi có quyền sửa khách hoặc xuất dữ liệu, như ô lọc ở danh sách khách. Trung bình một hóa đơn và dòng Các khoản nhỏ khác là số chia, số gộp nên để chữ thường
 - D79 ASSUMED: mọi giờ, ngày trên màn hình theo giờ máy chủ, lấy từ ô `x-gio` trong từng câu trả lời; mất mạng thì dùng độ lệch đã biết lần trước. Giờ bán lúc mất mạng nằm ở tương lai thì coi như vừa bán, không từ chối, bản 1.7.2
 - D80 ASSUMED: giờ máy chủ lệch quá 3 phút so với giờ Cloudflare ghi ở ô `date` thì mọi màn báo máy chủ sai giờ, và app theo giờ Cloudflare cho tới khi máy chủ đúng lại. Chỉ báo, không chặn lập phiếu. Vào thẳng máy chủ, không qua Cloudflare, thì không có giờ nào để so nên không báo, bản 1.7.2
-- D81 ASSUMED: ghi xong một hóa đơn thì nút Thanh toán và phím F9 khóa thêm 0,6 giây, vì màn đã sang hóa đơn kế tiếp mà bấm đúp là ghi luôn hóa đơn đó. Giữ phím chỉ tính một lần bấm. Muốn đổi số giây thì sửa ở `xongPhieu` trong `web/src/trang/BanHang.tsx`, bản 1.7.2
+- D81 ASSUMED: ghi xong một hóa đơn thì nút Thanh toán và phím F9 khóa thêm 0,6 giây, vì màn đã sang hóa đơn kế tiếp mà bấm đúp là ghi luôn hóa đơn đó. Nút đổi tình trạng phiếu sửa chữa, nút Ngừng bán, Bán lại cũng vậy. Giữ phím chỉ tính một lần bấm. Đóng một hộp, chọn một dòng gợi ý, xóa một dòng hàng thì đúng chỗ vừa bấm (ô vuông 40 điểm ảnh) nghỉ nhận bấm 0,4 giây; chỗ khác vẫn bấm được ngay. Bấm nhanh nhiều lần để xóa liền mấy món thì phải chậm hơn 0,4 giây một lần. Muốn đổi số giây thì sửa ở `quaBamDup` và `chanBamDup` trong `web/src/ui.tsx`, bản 1.7.2
 
 ## open
 

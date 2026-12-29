@@ -6,7 +6,7 @@ import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shar
 import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
 import { LOAI, NoiPhieu, TEN_NGUOI } from './ChiTietPhieu.tsx';
 import { FormDoiTac } from './DoiTac.tsx';
 import {
@@ -769,7 +769,12 @@ function Lap({ loai, mo, chep, dat: tuDon, cho, suaChua, nccSan, hang, daXong, k
                       {xemVon && <GiaTri ten={TEN_GIA_TRI[loai]!} d={d} h={soLieu(d)} tri={giaTri(d)} />}
                       {nhap && <GiaNhap d={d} thue={tinhThue} doi={(x) => sua(i, x)} />}
                       <td className="xoa-dt">
-                        <button type="button" className="nut trong" aria-label={`Bỏ ${d.ten}`} onClick={() => dat(ds.filter((_, j) => j !== i))}>
+                        <button
+                          type="button"
+                          className="nut trong"
+                          aria-label={`Bỏ ${d.ten}`}
+                          onClick={() => (dat(ds.filter((_, j) => j !== i)), chanBamDup())}
+                        >
                           <Trash2 size={16} />
                         </button>
                       </td>

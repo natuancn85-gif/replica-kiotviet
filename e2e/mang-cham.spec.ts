@@ -1,5 +1,5 @@
 // Quầy lúc mạng chậm hoặc mạng treo. Người bán không đứng chờ máy chủ: bấm gì trong lúc đợi cũng không được mất hàng hay tính sai tiền.
-import type { Page, Response } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 import { batIn, chonKhach, daIn, expect, goi, taoHang, test, them, vao } from './giup.ts';
 
 // Lệnh gửi máy chủ đi qua phần chạy nền của app thì thỉnh thoảng lọt khỏi chỗ giả lập mạng của bài thử.
@@ -340,6 +340,98 @@ for (const kieu of ['bấm đúp F9', 'giữ phím F9', 'bấm đúp nút Thanh 
     // Tới lượt khách đó thì bấm là ghi như thường.
     await page.keyboard.press('F9');
     await expect(page.getByText(/Đã bán HD\d+, 10\.000 đ/)).toBeVisible();
+  });
+
+test('bán bằng điện thoại, chạm hai lần nút của hộp Giao hàng: hộp đóng, chưa ghi hóa đơn', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [ten, khach] = [rieng('Món giao'), rieng('Khách giao')];
+  const h = await taoHang(page, { ten, gia_ban: 50_000 });
+  await goi(page, 'post', '/api/doi-tac', { loai: 'khach', ten: khach, dia_chi: '12 Đường Thử' });
+  await page.goto('/ban-hang');
+  await themXong(page, ten);
+  await chonKhach(page, khach);
+  await page.getByRole('button', { name: 'Giao hàng tận nơi' }).click();
+  // Bấm theo vị trí như ngón tay: nút của hộp nằm đúng trên nút Thanh toán của trang.
+  const giua = async (nut: Locator) => {
+    const b = (await nut.boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const nut = await giua(page.getByRole('dialog').getByRole('button', { name: 'Dùng thông tin này' }));
+  const duoi = (await nutTra(page).boundingBox())!;
+  expect(nut.y, 'hai nút không còn đè nhau thì bài này không thử được gì').toBeGreaterThan(duoi.y);
+  await page.mouse.click(nut.x, nut.y);
+  await page.waitForTimeout(200);
+  await page.mouse.click(nut.x, nut.y);
+  await expect(page.getByText(`Giao cho ${khach}`)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(Number((await goi(page, 'get', `/api/hang-hoa/${h.id}`)).ton)).toBe(10);
+  // Hết nhịp đó thì chạm là ghi như thường.
+  await page.mouse.click(nut.x, nut.y);
+  await expect(page.getByText(/Đã bán HD\d+, 50\.000 đ/)).toBeVisible();
+});
+
+test('bán bằng điện thoại, chạm hai lần vào tên hàng trong danh sách gợi ý: món khác trong giỏ giữ nguyên số lượng', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const goc = rieng('Món gợi ý');
+  await page.goto('/ban-hang');
+  for (const i of [1, 2, 3, 4]) {
+    await taoHang(page, { ten: `${goc} số ${i}`, gia_ban: i * 10_000 });
+    await themXong(page, `${goc} số ${i}`);
+  }
+  const soLuong = () => page.getByLabel(/^Số lượng /).evaluateAll((ds) => ds.map((o) => (o as HTMLInputElement).value));
+  await expect.poll(soLuong).toEqual(['1', '1', '1', '1']);
+  await page.getByRole('combobox', { name: /^Tìm hàng/ }).fill(goc);
+  await expect(page.locator('.goi-y [role=option]')).toHaveCount(4);
+  // Chỗ nút tăng số lượng của một món trong giỏ nằm ngay dưới một dòng gợi ý.
+  const cho = await page.evaluate(() => {
+    const giua = (e: Element) => e.getBoundingClientRect();
+    const muc = [...document.querySelectorAll('.goi-y [role=option]')].map(giua);
+    for (const nut of document.querySelectorAll('.dong button[aria-label^="Thêm "]')) {
+      const r = giua(nut);
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      if (muc.some((m) => x > m.left && x < m.right && y > m.top && y < m.bottom)) return { x, y };
+    }
+    return null;
+  });
+  expect(cho, 'danh sách gợi ý không còn đè lên giỏ hàng thì bài này không thử được gì').not.toBeNull();
+  await page.mouse.click(cho!.x, cho!.y);
+  await expect(page.locator('.goi-y')).toHaveCount(0);
+  await page.waitForTimeout(150);
+  await page.mouse.click(cho!.x, cho!.y);
+  await page.waitForTimeout(500);
+  expect((await soLuong()).sort()).toEqual(['1', '1', '1', '2']);
+  // Con trỏ vẫn ở ô tìm để quét món kế.
+  await nhanPhim(page);
+});
+
+for (const [man, duong, chuNut, soMon] of [
+  ['giỏ hàng ở quầy', '/ban-hang', 'Xóa', 3],
+  ['phiếu nhập', '/phieu/PN/lap', 'Bỏ', 3],
+  // Đủ nhiều món thì hộp mới cao kịch màn: bớt một dòng mà hộp không thấp đi, dòng kế dồn lên đúng chỗ vừa bấm.
+  ['phiếu trả nhanh', '/phieu/TH', 'Bỏ', 8],
+] as const)
+  test(`bấm đúp nút xóa một món ở ${man}: món kế dồn lên vẫn còn`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 620 });
+    await page.goto(duong);
+    if (duong === '/phieu/TH') await page.getByRole('button', { name: 'Trả hàng không cần hóa đơn' }).click();
+    const goc = rieng('Món xóa');
+    const nut = page.getByRole('button', { name: new RegExp(`^${chuNut} ${goc}`) });
+    for (let i = 1; i <= soMon; i++) {
+      await taoHang(page, { ten: `${goc} số ${i}` });
+      await them(page, `${goc} số ${i}`);
+      await expect(nut).toHaveCount(i);
+    }
+    const o = (await nut.first().boundingBox())!;
+    const bam = () => page.mouse.click(o.x + o.width / 2, o.y + o.height / 2);
+    await bam();
+    await expect(nut).toHaveCount(soMon - 1);
+    await page.waitForTimeout(100);
+    await bam();
+    await page.waitForTimeout(500);
+    await expect(nut).toHaveCount(soMon - 1);
+    // Hết nhịp đó thì bấm đúng chỗ đó là xóa món kế như thường.
+    await bam();
+    await expect(nut).toHaveCount(soMon - 2);
   });
 
 test('sửa hóa đơn, máy chủ đã ghi mà mạng đứt: dặn xem danh sách Hóa đơn trước khi lập lại, bấm lại thì không ghi hai lần', async ({ page }) => {

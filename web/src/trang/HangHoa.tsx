@@ -3,7 +3,26 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { DanhMucHang, DongTong, Hang, NhomHang } from '../../../shared/kieu.ts';
 import { gio, goi, gui, LOAI_KHO, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
-import { Bang, BoLoc, bao, CauLoi, ChonKy, type Cot, Cuon, GoiY, Hop, LamMoiCtx, O, OTim, Tab, useCho, useCo, useLenh, XacNhan } from '../ui.tsx';
+import {
+  Bang,
+  BoLoc,
+  bao,
+  CauLoi,
+  ChonKy,
+  type Cot,
+  Cuon,
+  GoiY,
+  Hop,
+  LamMoiCtx,
+  O,
+  OTim,
+  quaBamDup,
+  Tab,
+  useCho,
+  useCo,
+  useLenh,
+  XacNhan,
+} from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { LOAI, NoiPhieu } from './ChiTietPhieu.tsx';
 import { FormHang, type HangDayDu } from './FormHang.tsx';
@@ -296,6 +315,7 @@ function ChiTiet({ r, lai, mo }: { r: Hang; lai: () => void; mo: (h: { id: strin
                 await gui(`/api/hang-hoa/${r.id}/trang-thai`, { hoat_dong: !r.hoat_dong });
                 bao(r.hoat_dong ? await cauNgungBan(r.id) : 'Đã bán lại');
                 lai();
+                await quaBamDup();
               })
             }
           >
