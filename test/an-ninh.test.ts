@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { datGuiCanhBao } from '../server/an-ninh.ts';
 import { docCauHinh } from '../server/cau-hinh.ts';
 import { CONG_KHAI } from '../server/chan.ts';
-import { doiSoatHangNgay, donDep, kiemNhatKy } from '../server/doi-soat.ts';
+import { doiSoat, doiSoatHangNgay, donDep, kiemNhatKy } from '../server/doi-soat.ts';
 import { MUC_BAM, ma2Buoc, taoMatKhau } from '../server/mat-khau.ts';
 import { MOI_QUYEN } from '../shared/quyen.ts';
 import { biMat, cookie, dung, HUY, khoa, luiNgay, type May, MK, taoHang, tm, tuMay } from './giup.ts';
@@ -489,6 +489,22 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     expect((await kiemNhatKy(m.db)).sai).not.toBeNull();
     await luiNgay(m.db, 'insert into nhat_ky select * from giu_nk', []);
     expect((await kiemNhatKy(m.db)).sai).toBeNull();
+  });
+  it('sổ lệch hơn 100 chỗ: đếm đủ số chỗ, đưa ra 100 chỗ lệch nhiều nhất, báo chủ đúng chỗ nặng nhất', async () => {
+    await m.db.q(
+      `insert into doi_tac (loai, chi_nhanh_id, ma, ten, ten_tim, diem) select 'khach', $1, 'LECH' || g, 'Khách ' || g, 'khach ' || g, g from generate_series(1, 130) g`,
+      [m.a],
+    );
+    try {
+      const d = (await doiSoat(m.db, m.a)).find((x) => x.ma === 'diem')!;
+      expect([d.so_lech, d.lech.length]).toEqual([130, 100]);
+      expect([d.lech[0], d.lech[99]]).toEqual([130, 31].map((n) => ({ ten: `LECH${n}`, so_sach: String(n), chung_tu: '0' })));
+      expect(await doiSoatHangNgay(m.db)).toMatchObject({ lech: 1 });
+      expect((await suKien('doi_soat_lech')).map((x) => x.mo_ta).join()).toContain('lệch 130 chỗ, nhiều nhất là LECH130 (sổ 130, chứng từ 0)');
+    } finally {
+      await m.db.q(`delete from doi_tac where ma like 'LECH%'`);
+    }
+    expect((await doiSoat(m.db, m.a)).filter((x) => x.so_lech)).toEqual([]);
   });
   it('kiểm nhật ký đúng lúc cửa hàng đang ghi thì không báo động giả', async () => {
     const chu = await m.vao('chu');

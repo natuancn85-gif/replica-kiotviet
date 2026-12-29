@@ -10,6 +10,8 @@ export interface MucDoiSoat {
   ten: string;
   so_sach: number;
   chung_tu: number;
+  /** Số chỗ lệch. `lech` chỉ giữ 100 chỗ lệch nhiều nhất. */
+  so_lech: number;
   lech: { ten: string; so_sach: string; chung_tu: string }[];
 }
 interface CauHoi {
@@ -144,18 +146,19 @@ const CAU: CauHoi[] = [
   },
 ];
 
-/** Mỗi mục chỉ đọc sổ một lượt: cộng hai bên và nhặt luôn những dòng lệch, nhiều nhất 100 dòng. */
+/** Mỗi mục chỉ đọc sổ một lượt: cộng hai bên và nhặt luôn những dòng lệch. Lệch nhiều nhất đứng trước, giữ 100 dòng. */
 export async function doiSoat(t: Tx, chiNhanh: string | null = null): Promise<MucDoiSoat[]> {
   const kq: MucDoiSoat[] = [];
   for (const c of CAU) {
-    const [s] = await t.q<{ so_sach: string; chung_tu: string; lech: MucDoiSoat['lech'] | null }>(
-      `select coalesce(sum(so_sach), 0)::numeric(24,4) as so_sach, coalesce(sum(chung_tu), 0)::numeric(24,4) as chung_tu,
-          to_jsonb((array_agg(jsonb_build_object('ten', ten, 'so_sach', so_sach::text, 'chung_tu', chung_tu::text)) filter (where so_sach is distinct from chung_tu))[1:100]) as lech
-        from (${c.sql}) x`,
+    const [s] = await t.q<{ so_sach: string; chung_tu: string; so_lech: number; lech: MucDoiSoat['lech'] | null }>(
+      `select y.so_sach, y.chung_tu, coalesce(cardinality(y.lech), 0) as so_lech,
+          (select jsonb_agg(z.v) from (select v from unnest(y.lech) v order by abs((v->>'so_sach')::numeric - (v->>'chung_tu')::numeric) desc, v->>'ten' limit 100) z) as lech
+        from (select coalesce(sum(so_sach), 0)::numeric(24,4) as so_sach, coalesce(sum(chung_tu), 0)::numeric(24,4) as chung_tu,
+            array_agg(jsonb_build_object('ten', ten, 'so_sach', so_sach::text, 'chung_tu', chung_tu::text)) filter (where so_sach is distinct from chung_tu) as lech
+          from (${c.sql}) x) y`,
       [chiNhanh],
     );
-    const lech = (s?.lech ?? []).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
-    kq.push({ ma: c.ma, ten: c.ten, so_sach: Number(s?.so_sach ?? 0), chung_tu: Number(s?.chung_tu ?? 0), lech });
+    kq.push({ ma: c.ma, ten: c.ten, so_sach: Number(s!.so_sach), chung_tu: Number(s!.chung_tu), so_lech: s!.so_lech, lech: s!.lech ?? [] });
   }
   return kq;
 }
@@ -182,12 +185,12 @@ export async function kiemNhatKy(t: Tx): Promise<{ so_dong: number; sai: number 
 
 /** Việc chạy hằng ngày: đối soát mọi chi nhánh, kiểm chuỗi nhật ký; có lệch thì báo chủ cửa hàng. */
 export async function doiSoatHangNgay(db: Db) {
-  const lech = (await doiSoat(db)).filter((m) => m.lech.length);
+  const lech = (await doiSoat(db)).filter((m) => m.so_lech);
   for (const m of lech)
     await suKien(
       db,
       'doi_soat_lech',
-      `${m.ten}: lệch ${m.lech.length} chỗ, đầu tiên là ${m.lech[0]?.ten} (sổ ${m.lech[0]?.so_sach}, chứng từ ${m.lech[0]?.chung_tu})`,
+      `${m.ten}: lệch ${m.so_lech} chỗ, nhiều nhất là ${m.lech[0]?.ten} (sổ ${m.lech[0]?.so_sach}, chứng từ ${m.lech[0]?.chung_tu})`,
       { nang: true },
     );
   const nk = await kiemNhatKy(db);

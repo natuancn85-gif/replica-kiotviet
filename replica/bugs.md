@@ -118,3 +118,15 @@
 ### BUG-029: Bấm vào nút chính đang mờ thì app im lặng, không biết còn thiếu ô nào
 - Mức độ: S3
 - Trạng thái: đã sửa ở bản 1.7.3, `web/src/nut-mo.ts` nói còn thiếu gì ở mọi hộp, mọi màn; bài thử thường trực `e2e/nut-mo.spec.ts`, và `e2e/xem-nut.spec.ts` bấm từng nút mờ gặp trên đường đi
+
+### BUG-030: Bấm Giao hàng tận nơi khi đơn đặt chưa mở xong thì hộp giao hàng để trống, không lấy bên giao, mã vận đơn, người nhận của đơn
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.4, phiếu mở xong thì hộp giao hàng tự điền lại theo phiếu, hộp khác đang mở của đơn trước thì đóng; bài thử thường trực `e2e/do-cho.spec.ts`
+
+### BUG-031: Số hóa đơn của nhà cung cấp có dạng PN và 6 số thì gõ đủ số đó ở danh sách Nhập hàng không ra phiếu
+- Mức độ: S4
+- Trạng thái: đã sửa ở bản 1.7.4, gõ đủ thì tìm cả mã phiếu lẫn số của nhà cung cấp, ở Nhập hàng và Mua dịch vụ; bài thử thường trực `test/danh-sach-1-6.test.ts`
+
+### BUG-032: Đối soát lệch hơn 100 chỗ thì hiện 100 chỗ bất kỳ và ghi là lệch đúng 100 chỗ
+- Mức độ: S4
+- Trạng thái: đã sửa ở bản 1.7.4, đếm đủ và đưa ra 100 chỗ lệch nhiều nhất; bài thử thường trực `test/an-ninh.test.ts`, `e2e/soat-lan-hai.spec.ts`

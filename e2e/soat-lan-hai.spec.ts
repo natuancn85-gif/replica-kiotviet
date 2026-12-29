@@ -261,3 +261,17 @@ test('hộp xác nhận báo lỗi ngay trong hộp; chia hai cách trả thì c
   await dua.first().fill('60000');
   await expect(dua.nth(1)).toHaveValue('50.000');
 });
+
+test('đối soát lệch hơn 100 chỗ: hiện đủ số chỗ lệch và nói rõ đang xem 100 chỗ lệch nhiều nhất', async ({ page }) => {
+  await vao(page);
+  await page.route('**/api/doi-soat?**', async (r) => {
+    const d = await (await r.fetch()).json();
+    const lech = Array.from({ length: 100 }, (_, i) => ({ ten: `KH${9000 - i}`, so_sach: String(2000 - i), chung_tu: '0' }));
+    d.muc = d.muc.map((m: { ma: string }) => (m.ma === 'diem' ? { ...m, so_lech: 1234, lech } : m));
+    await r.fulfill({ json: d });
+  });
+  await page.goto('/bao-cao/doi-soat');
+  await expect(page.getByText('Lệch 1.234 chỗ')).toBeVisible();
+  await expect(page.getByText('(hiện 100 chỗ lệch nhiều nhất)')).toBeVisible();
+  await expect(page.locator('main li').first()).toHaveText('KH9000: sổ 2.000, chứng từ 0');
+});

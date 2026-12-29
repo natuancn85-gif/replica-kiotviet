@@ -66,7 +66,10 @@ export function locNgay(l: Loc, c: C, cot: string) {
 export function locDuMa(l: Loc, q: string, loai: string) {
   const m = /^([a-z]{2})\d{6,}(\.\d+)?$/.exec(q);
   if (m?.[1] !== loai.toLowerCase()) return false;
-  l.them(m[2] ? 'c.ma = ?' : `split_part(c.ma, '.', 1) = ?`, q.toUpperCase());
+  const ma = m[2] ? 'c.ma = ?' : `split_part(c.ma, '.', 1) = ?`;
+  // Phiếu nhập, phiếu dịch vụ còn giữ số hóa đơn của nơi bán, mà nơi bán có khi đánh số y hệt kiểu mã của mình.
+  if (loai === 'PN' || loai === 'DV') l.them(`${ma} or lower(c.so_ngoai) = ?`, q.toUpperCase(), q);
+  else l.them(ma, q.toUpperCase());
   return true;
 }
 

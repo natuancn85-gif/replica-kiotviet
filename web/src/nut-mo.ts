@@ -9,14 +9,10 @@ import { baoLoi, dangChay } from './ui.tsx';
 const MO = '.nut.chinh:disabled, .nut[data-thieu]:disabled';
 type O = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-document.addEventListener('click', (e) => {
-  const nut = [...document.querySelectorAll<HTMLElement>(MO)].find((n) => {
-    const r = n.getBoundingClientRect();
-    return (e.target as Element).contains(n) && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-  });
-  const san = nut?.dataset.thieu;
+function noi(nut: HTMLElement) {
+  const san = nut.dataset.thieu;
   // Bấm đúp nút Lưu thì cú thứ hai trúng nút đang mờ vì đang ghi, không phải vì thiếu gì.
-  if (!nut || (dangChay.so && !san)) return;
+  if (dangChay.so && !san) return;
   const vung = nut.closest('.khoi, dialog, form, main') ?? document;
   const trong = [...vung.querySelectorAll('.o.bat')].flatMap((o) => {
     const nhap = o.querySelector<O>('input, select, textarea');
@@ -28,4 +24,18 @@ document.addEventListener('click', (e) => {
   const nhac = cau || [...vung.querySelectorAll('.con-thieu, .loi')].find((x) => x.checkVisibility())?.textContent;
   if (nhac) baoLoi(new Error(nhac));
   trong[0]?.nhap.focus();
+}
+
+document.addEventListener('click', (e) => {
+  const nut = [...document.querySelectorAll<HTMLElement>(MO)].find((n) => {
+    const r = n.getBoundingClientRect();
+    return (e.target as Element).contains(n) && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  });
+  if (nut) noi(nut);
+});
+// Gõ Enter trong một ô của khung `form` là bấm nút chính của khung đó. Nút đang mờ thì trình duyệt bỏ qua, nên cũng phải nói.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented || !(e.target instanceof HTMLInputElement)) return;
+  const nut = [...(e.target.form?.elements ?? [])].find((x) => x instanceof HTMLButtonElement && x.type === 'submit');
+  if (nut?.matches(MO)) noi(nut as HTMLElement);
 });

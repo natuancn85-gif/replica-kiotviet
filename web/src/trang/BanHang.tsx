@@ -150,6 +150,15 @@ function Quay({ kho }: { kho: string }) {
   const [tenHang, datTenHang] = useState('');
   /** Đang tải phiếu cũ để sửa, chép, đổi hay giao: mạng chậm thì giỏ hàng trống vài giây, phải nói ra cho người bán khỏi bấm lại. */
   const [dangMoCu, datDangMoCu] = useState(false);
+  /**
+   * Phiếu về tới nơi thì màn sang hóa đơn đó. Hộp bấm mở trong lúc đợi là của hóa đơn trước: để lại thì ghi nhầm số của hóa đơn trước vào phiếu này.
+   * Riêng hộp Giao hàng được giữ và điền lại theo phiếu: bấm Giao hàng ở đơn đặt xong, người ta bấm luôn nút đó.
+   */
+  const moDaTai = (x: HoaDon) => {
+    datHop((m) => (m === 'giao' && !x.doi ? m : null));
+    chanBamDup();
+    moThem(x);
+  };
   const lenh = useLenh();
   const bangGia = useDanhMuc<{ id: string; ten: string }[]>('/api/bang-gia');
   const nguoi = useDanhMuc<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
@@ -240,12 +249,14 @@ function Quay({ kho }: { kho: string }) {
     const khach = ts.get('khach');
     if (khach) {
       datTs({}, { replace: true });
+      datDangMoCu(true);
       layKhach(khach)
         .then((k) => {
           if (!k) throw new Error('Không thấy khách này ở chi nhánh đang làm');
-          moThem(doiKhach(moi(0), tuKhach(k)));
+          moDaTai(doiKhach(moi(0), tuKhach(k)));
         })
-        .catch(baoLoi);
+        .catch(baoLoi)
+        .finally(() => datDangMoCu(false));
       return;
     }
     const id = ts.get('sua') ?? ts.get('chep') ?? ts.get('don') ?? ts.get('doi');
@@ -332,7 +343,7 @@ function Quay({ kho }: { kho: string }) {
           x.giam = Math.max(0, c.giam_gia - c.tra.filter((t) => t.trang_thai !== 'huy').reduce((a, t) => a + t.giam_gia, 0));
           x.giamTay = x.giam > 0;
         }
-        moThem(x);
+        moDaTai(x);
       })
       .catch(baoLoi)
       .finally(() => datDangMoCu(false));
@@ -1319,6 +1330,7 @@ function Quay({ kho }: { kho: string }) {
       {hop === 'doi' && <HopChonHD dong={() => datHop(null)} chon={(id) => (datHop(null), datTs({ doi: id }))} />}
       {hop === 'giao' && (
         <HopGiao
+          key={h.khoa}
           cu={h.giao}
           san={giaoSan}
           coKhach={!!h.khach}

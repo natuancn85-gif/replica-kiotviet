@@ -2,6 +2,15 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.7.4 (chưa phát hành)
+
+Sửa mấy chỗ lộ ra ở vòng thử thứ hai. Không đổi cơ sở dữ liệu.
+
+- **Bấm Giao hàng ở đơn đặt rồi bấm ngay Giao hàng tận nơi thì hộp điền đủ theo đơn.** Trước đây bấm lúc đơn chưa mở xong thì hộp để trống, không có bên giao, mã vận đơn, người nhận của đơn. Hộp khác đang mở của hóa đơn trước thì đóng lại, để không ghi nhầm sang đơn vừa mở.
+- Gõ số hóa đơn của nhà cung cấp ở danh sách Nhập hàng, Mua dịch vụ: số đó trùng kiểu mã của app (PN và sáu số) thì phiếu vẫn hiện ra.
+- Màn Đối soát sổ sách: lệch hơn 100 chỗ thì ghi đủ số chỗ, và đưa ra 100 chỗ lệch nhiều nhất. Trước đây là 100 chỗ bất kỳ.
+- Gõ Enter ở khung thêm khách, nhà cung cấp, chi nhánh, bảng giá mà còn thiếu ô thì app nói thiếu ô nào, như khi bấm vào nút mờ.
+
 ## 1.7.3 (chưa phát hành)
 
 Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100 lần. Cơ sở dữ liệu chỉ thêm ba chỉ mục (0025, 0026), không đổi số liệu nào.

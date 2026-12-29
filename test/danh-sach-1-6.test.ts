@@ -215,6 +215,29 @@ describe('tìm theo từng ô', () => {
     expect(await ma(`dich-vu?${CU}&q=${dv.ma}`)).toEqual([dv.id]);
     expect(await ma(`dich-vu?${CU}&q=${dv.ma.slice(0, -1)}`)).toEqual([]);
     expect(await ma(`dich-vu?${CU}&q=${dv.ma}`, kia)).toEqual([]);
+    // Nơi bán đánh số hóa đơn giống kiểu mã phiếu của mình: gõ đủ số trên hóa đơn của họ vẫn ra phiếu.
+    const so = `9${ma6()}`.replace(/\D/g, '7').padEnd(8, '3');
+    const nhap = await chu.post('/api/nhap-hang', {
+      khoa_lap: khoa(),
+      hoan_thanh: true,
+      so_ngoai: `PN${so}`,
+      da_tra: 1,
+      cho_quy_am: true,
+      dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1 }],
+    });
+    expect(await tim(`pn${so}`, chu, 'PN')).toEqual([nhap.id]);
+    expect(await tim(nhap.ma, chu, 'PN')).toEqual([nhap.id]);
+    expect(await tim(`PN${so}`, kia, 'PN')).toEqual([]);
+    const dv2 = await chu.post('/api/dich-vu', {
+      khoa_lap: khoa(),
+      loai_thu_chi_id: chi!.id,
+      nguoi: 'Thợ điện',
+      tong: 5000,
+      da_tra: 5000,
+      cho_quy_am: true,
+      so_ngoai: `DV${so}`,
+    });
+    expect(await ma(`dich-vu?${CU}&q=DV${so}`)).toEqual([dv2.id]);
   });
   it('dấu % và gạch dưới là chữ thường, ô trống thì không lọc', async () => {
     const p = await ban((await hang()).dv, { ghi_chu: `Giảm 5% ${ma6()}` });

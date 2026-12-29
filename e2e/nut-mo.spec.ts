@@ -45,6 +45,22 @@ test('thêm hàng: bấm Lưu khi chưa gõ gì thì nói còn thiếu ô nào v
   await expect(loi(page)).toHaveCount(0);
 });
 
+test('thêm khách: gõ Enter khi chưa có tên thì cũng nói còn thiếu tên và đưa con trỏ tới đó; gõ tên rồi Enter thì lưu', async ({ page }) => {
+  await vao(page);
+  await page.goto('/doi-tac/khach');
+  await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
+  const o = (ten: string) => hop(page).getByLabel(ten, { exact: true });
+  await o('Địa chỉ').fill('Ngõ Enter');
+  await page.keyboard.press('Enter');
+  await expect(loi(page)).toContainText('Còn thiếu: Tên');
+  await expect(o('Tên')).toBeFocused();
+  const ten = `Khách Enter ${Date.now() % 1_000_000}`;
+  await page.keyboard.type(ten);
+  await page.keyboard.press('Enter');
+  await expect(hop(page)).toHaveCount(0);
+  await expect(page.getByRole('gridcell', { name: ten })).toBeVisible();
+});
+
 test('hủy phiếu mà chưa ghi lý do, trả hàng mà chưa gõ số: bấm nút thì nói phải làm gì', async ({ page }) => {
   await vao(page);
   const h = await hang(page, { ten: `Ấm chờ hủy ${Date.now() % 1_000_000}`, gia_ban: 20_000, ton_dau: 5 });

@@ -103,7 +103,9 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D86 ASSUMED: Tổng quan nhắc lương chưa trả đủ theo tháng cũ nhất còn thiếu, không cộng nhiều tháng vào một số, vì màn Bảng lương mở theo từng tháng, bản 1.7.3
 - D87 ASSUMED: hàng trùng tên chỉ nhắc, không chặn, vì có khi là hai món thật, bản 1.7.3
 - D88 ASSUMED: gõ đủ mã ở một danh sách phiếu thì bỏ qua kỳ đang chọn, các ô lọc khác vẫn giữ. Riêng Sổ quỹ vẫn theo kỳ, vì số dư đầu và cuối ở đó tính theo kỳ; tìm không thấy thì có nút Tìm toàn thời gian và Tìm ở mọi quỹ, bản 1.7.3
-- D89 ASSUMED: nút chính vẫn mờ khi còn thiếu, để không gửi nhầm; bấm vào thì nói thiếu ô nào thay vì cho bấm rồi báo lỗi. Đang ghi dở mà bấm đúp thì im, bản 1.7.3
+- D89 ASSUMED: nút chính vẫn mờ khi còn thiếu, để không gửi nhầm; bấm vào thì nói thiếu ô nào thay vì cho bấm rồi báo lỗi. Đang ghi dở mà bấm đúp thì im, bản 1.7.3. Gõ Enter ở khung thêm khách, nhà cung cấp, chi nhánh, bảng giá cũng vậy, bản 1.7.4
+- D90 ASSUMED: giá vốn bình quân giữ 4 số lẻ, các cột theo giá vốn cộng xong mới làm tròn tới đồng. Nên cộng tay các dòng trong báo cáo có lúc lệch vài đồng so với dòng tổng; dòng tổng là số đúng
+- D91 ASSUMED: màn bán hàng đang mở một phiếu cũ mà người bán đã bấm mở hộp khác thì không khóa màn, vì mạng treo sẽ làm đứng quầy; phiếu mở xong thì hộp giao hàng điền theo phiếu, hộp khác đóng lại, bản 1.7.4
 
 ## open
 
@@ -141,3 +143,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D78), bản 1.7.1
 - 2026-12-29 máy chủ mất điện, lên lại thì chậm hơn hai ngày rưỡi mà app không báo; thêm dòng báo (D80), bản 1.7.2
 - 2026-12-29 vòng thử mọi tính năng ít nhất 100 lần trên bản 1.7.1, mọi lần đối soát đều khớp; các chỗ lộ ra sửa ở bản 1.7.3 (D82 đến D89, BUG-020 đến BUG-029)
+- 2026-12-29 vòng hai trên bản 1.7.3 ở máy riêng, thêm bộ so danh sách và báo cáo với ô lọc, kỳ ngẫu nhiên; các chỗ lộ ra sửa ở bản 1.7.4 (D90, D91, BUG-030 đến BUG-032)

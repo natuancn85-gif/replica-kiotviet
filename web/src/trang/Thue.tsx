@@ -73,7 +73,7 @@ interface DongDieuChinh extends PhieuGhiSo {
   chua: boolean;
 }
 interface SoDoiSoat {
-  muc: { ma: string; ten: string; so_sach: number; chung_tu: number; lech: { ten: string; so_sach: string; chung_tu: string }[] }[];
+  muc: { ma: string; ten: string; so_sach: number; chung_tu: number; so_lech: number; lech: { ten: string; so_sach: string; chung_tu: string }[] }[];
   quy: { id: string; ten: string; thu: number; chi: number; ton: number }[];
   ca: CaBan[];
 }
@@ -433,8 +433,8 @@ export function DoiSoat() {
     { ten: 'Cộng từ chứng từ', so: true, ve: (r) => soLe(r.chung_tu), csv: (r) => r.chung_tu },
     {
       ten: 'Kết quả',
-      ve: (r) => (r.lech.length ? the([`Lệch ${r.lech.length} chỗ`, 'do']) : the(['Khớp', 'xanh'])),
-      csv: (r) => (r.lech.length ? `Lệch ${r.lech.length}` : 'Khớp'),
+      ve: (r) => (r.so_lech ? the([`Lệch ${soLe(r.so_lech)} chỗ`, 'do']) : the(['Khớp', 'xanh'])),
+      csv: (r) => (r.so_lech ? `Lệch ${r.so_lech}` : 'Khớp'),
     },
   ];
   const muc = data?.muc.map((m) => ({ ...m, khoa: m.ma })) ?? [];
@@ -456,10 +456,11 @@ export function DoiSoat() {
         </p>
         <BangTinh rong="Đang tính" dong={muc} cot={cot} />
         {muc
-          .filter((m) => m.lech.length)
+          .filter((m) => m.so_lech)
           .map((m) => (
             <div key={m.ma}>
               <b>{m.ten}</b>
+              {m.so_lech > m.lech.length && ` (hiện ${m.lech.length} chỗ lệch nhiều nhất)`}
               <ul>
                 {m.lech.map((x) => (
                   <li key={x.ten}>

@@ -6,7 +6,7 @@ export const hop = (page: Page) => page.locator('dialog[open]').last();
 export const ct = (page: Page) => page.locator('main .chi-tiet-gon').last();
 export const khoa = () => crypto.randomUUID();
 export const ngay = (them = 0) => new Date(Date.now() + 7 * 3_600_000 + them * 86_400_000).toISOString().slice(0, 10);
-export const nguoi = (page: Page, loai: 'khach' | 'ncc', ten: string, o: object = {}) =>
+export const nguoi = (page: Page, loai: 'khach' | 'ncc' | 'giao_hang', ten: string, o: object = {}) =>
   goi<{ id: string; ma: string }>(page, 'post', '/api/doi-tac', { loai, ten, ...o });
 /** Hàng riêng của bài, kèm mã và đơn vị để lập phiếu. */
 export const hang = async (page: Page, o: Record<string, unknown>) => {

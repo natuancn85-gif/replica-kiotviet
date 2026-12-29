@@ -1,6 +1,6 @@
 // Đỡ chờ, đỡ bấm: danh sách ít đổi có sẵn ở ô chọn, mở hóa đơn cũ thì màn nói đang mở, sửa xong còn thiếu tiền thì bấm một nút là đủ, bỏ chốt lương xong thì báo.
 import type { Page } from '@playwright/test';
-import { expect, goi, soiMan, test, tranNgang, vao } from './giup.ts';
+import { expect, goi, soiMan, test, them, tranNgang, vao } from './giup.ts';
 import { ban, hang, hop, ngay, nguoi } from './giup-noi.ts';
 
 test.beforeEach(async ({ page }) => vao(page));
@@ -96,6 +96,52 @@ test('mở hóa đơn cũ để sửa lúc mạng chậm thì màn bán nói đa
   await expect(page.getByText(`Đã bán ${hd.ma}.01, 150.000 đ`)).toBeVisible();
   const quy = (await goi<{ dong: { ma: string; so_tien: number; chieu: string; phuong_thuc: string }[] }>(page, 'get', `/api/so-quy?quy=tat_ca&q=${hd.ma}.01`)).dong; // biome-ignore format: gọn
   expect(quy.map((q) => [q.chieu, q.phuong_thuc, Number(q.so_tien)])).toEqual([['thu', 'chuyen_khoan', 150_000]]);
+});
+
+test('bấm nút trên màn bán khi đơn đặt chưa mở xong: hộp Giao hàng tự điền theo đơn, hộp khác thì đóng, không ghi nhầm sang đơn', async ({
+  page,
+}) => {
+  const so = Date.now() % 1_000_000;
+  const h = await hang(page, { ten: `Thùng giao ${so}`, gia_ban: 50_000, ton_dau: 20 });
+  const cu = await hang(page, { ten: `Món khách trước ${so}`, gia_ban: 30_000, ton_dau: 20 });
+  const k = await nguoi(page, 'khach', `Khách đặt giao ${so}`);
+  const ben = await nguoi(page, 'giao_hang', `Xe ôm ${so}`);
+  const giao_dat = { nguoi_nhan: 'Chị Mẫu', dia_chi: '9 Ngõ Thử', doi_tac_id: ben.id, phi: 15_000, ma_van_don: `VD${so}` };
+  const don = await goi<{ id: string; ma: string }>(page, 'post', '/api/dat-hang', {
+    khoa_lap: crypto.randomUUID(),
+    doi_tac_id: k.id,
+    giao_dat,
+    dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 50_000 }],
+  });
+  await page.goto('/ban-hang');
+  await them(page, cu.ten);
+  await expect(page.locator('[data-tong]')).toHaveText('30.000');
+  let cho = Promise.resolve();
+  await page.route(`**/api/chung-tu/${don.id}`, async (r) => (await cho, r.continue()));
+  const mo = async (nut: () => Promise<void>, ten: string) => {
+    let tha = () => {};
+    cho = new Promise<void>((x) => {
+      tha = x;
+    });
+    await page.goto(`/ban-hang?don=${don.id}`);
+    await expect(page.getByText('Đang mở phiếu, đợi một chút')).toBeVisible();
+    await nut();
+    await expect(page.getByRole('dialog', { name: ten })).toBeVisible();
+    tha();
+    await expect(page.locator('[data-tong]')).toHaveText('100.000');
+  };
+  // Nút của hộp Giao hàng nằm ngay chỗ người ta định bấm tiếp sau khi bấm Giao hàng ở đơn.
+  await mo(() => page.getByRole('button', { name: 'Giao hàng tận nơi' }).click(), 'Giao hàng');
+  await expect(hop(page).getByLabel('Người nhận', { exact: true })).toHaveValue('Chị Mẫu');
+  await expect(hop(page).getByLabel('Bên giao hàng')).toHaveValue(ben.id);
+  await expect(hop(page).getByLabel('Mã vận đơn')).toHaveValue(`VD${so}`);
+  await expect(hop(page).getByLabel('Phí cửa hàng trả bên giao')).toHaveValue('15.000');
+  await page.keyboard.press('Escape');
+
+  // Hộp Giảm giá mở cho hóa đơn trước: đơn về thì hộp đóng, đơn không bị giảm theo.
+  await mo(() => page.keyboard.press('F6'), 'Giảm giá hóa đơn');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByText(`Đang giao hàng cho đơn ${don.ma}`)).toBeVisible();
 });
 
 test('hóa đơn cũ mở không được thì báo lỗi, màn bán trở lại như thường', async ({ page }) => {
