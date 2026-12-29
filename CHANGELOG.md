@@ -7,6 +7,7 @@ Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số b�
 Sửa chỗ lộ ra ở vòng thử thứ hai trên web thật. Không đổi cơ sở dữ liệu.
 
 - **Màn Bảng giá: vừa đổi sang bảng khác thì ô giá chỉ hiện khi giá của bảng đó đã tải xong.** Trước đây ô trống hiện ra ngay, gõ số vào lúc đó thì số mất khi giá về mà không có câu nào.
+- **Món còn hơn 2.000 lô trong kho: hộp chọn lô luôn có đủ các lô gần hết hạn nhất.** Trước đây chỉ lấy 2.000 lô nhập gần đây nhất, lô cũ sắp hết hạn có thể không hiện.
 
 ## 1.7.4 (chưa phát hành)
 

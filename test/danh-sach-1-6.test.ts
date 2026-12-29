@@ -573,4 +573,15 @@ describe('lô, serial của một mặt hàng', () => {
     expect([het.length, het[0], het.at(-2), het.at(-1)]).toEqual([2000, 'CŨ CÒN', 'HẾT 2005', 'MỚI']);
     expect(het).not.toContain('HẾT 1');
   });
+  it('hàng còn hơn 2.000 lô trong kho: lô gần hết hạn nhập từ lâu vẫn có mặt và đứng đầu, chỉ bớt lô không ghi hạn dùng', async () => {
+    const h = await hang({ ton_dau: 0, gia_von_dau: 0, theo_doi: 'lo' });
+    const nhap = (lo: D[]) =>
+      chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, cho_quy_am: true, da_tra: lo.length * 100, dong: [{ don_vi_id: h.dv, so_luong: lo.length, don_gia: 100, lo: lo.map((l) => ({ ...l, so_luong: 1 })) }] }); // biome-ignore format: gọn
+    await nhap([{ so_lo: 'GẦN HẠN', han_dung: '2099-01-01' }, { so_lo: 'CŨ KHÔNG HẠN' }]);
+    await m.db.q(`update lo_hang set tao_luc = now() - interval '2 days' where hang_hoa_id = $1`, [h.id]);
+    for (const dau of ['A', 'B'])
+      await nhap(Array.from({ length: 1000 }, (_, i) => ({ so_lo: `${dau}${i}`, han_dung: dau === 'A' ? '2099-02-01' : undefined })));
+    const lo = ((await chu.get(`/api/hang-hoa/${h.id}/lo`)) as D[]).map((l) => l.so_lo);
+    expect([lo.length, lo[0], lo.includes('CŨ KHÔNG HẠN')]).toEqual([2000, 'GẦN HẠN', false]);
+  });
 });

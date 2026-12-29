@@ -661,10 +661,10 @@ export function routeHangHoa(app: Hono<Bien>) {
     if (!co(x, 'hang.xem')) can(x, 'ban.tao');
     return c.json(
       await x.db.q(
-        // Hàng theo serial bán vài năm là quá 2.000 cái: lấy cái còn trong kho và cái mới trước, rồi mới xếp theo hạn dùng.
+        // Hàng theo serial bán vài năm là quá 2.000 cái: lấy cái còn trong kho trước (gần hết hạn đứng đầu), rồi cái mới.
         `select z.id, z.so_lo, z.han_dung::text, z.ton, z.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han
         from (select l.id, l.so_lo, l.han_dung, l.tao_luc, coalesce(k.so_luong, 0) as ton from lo_hang l left join ton_lo k on k.lo_id = l.id and k.chi_nhanh_id = $1
-          where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by coalesce(k.so_luong, 0) > 0 desc, l.tao_luc desc, l.id limit 2000) z order by z.han_dung nulls last, z.tao_luc, z.id`,
+          where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by coalesce(k.so_luong, 0) > 0 desc, case when k.so_luong > 0 then l.han_dung end nulls last, l.tao_luc desc, l.id limit 2000) z order by z.han_dung nulls last, z.tao_luc, z.id`,
         [x.cn, await coHang(x, zId.parse(c.req.param('id'))), !!c.req.query('tat_ca')],
       ),
     );

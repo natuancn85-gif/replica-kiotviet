@@ -142,3 +142,7 @@
 ### BUG-035: Màn Bảng giá: vừa đổi sang bảng khác mà gõ giá ngay khi giá của bảng đó chưa về thì số vừa gõ mất, không có câu nào
 - Mức độ: S3
 - Trạng thái: đã sửa ở bản 1.7.5, giá về rồi mới có ô để gõ; bài thử thường trực `e2e/mang-cham.spec.ts`, `test/noi-tra-cuu.test.ts`
+
+### BUG-036: Món còn hơn 2.000 lô trong kho thì hộp chọn lô có thể thiếu lô cũ sắp hết hạn
+- Mức độ: S4
+- Trạng thái: đã sửa ở bản 1.7.5, lô còn trong kho xếp theo hạn dùng trước khi cắt; bài thử thường trực `test/danh-sach-1-6.test.ts`
