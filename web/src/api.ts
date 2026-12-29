@@ -97,7 +97,10 @@ function lamMoi(truoc: number): Promise<boolean> {
     const r = await fetch('/api/lam-moi', { method: 'POST', headers: { 'x-ung-dung': '1', ...(nguoi ? { 'x-nguoi': nguoi } : {}) } });
     const kq = await r.json().catch(() => ({})); // Đọc hết để trình duyệt trả lại đường truyền.
     // Máy bị gỡ, bị đăng xuất từ xa hay tài khoản bị khóa: không để lại danh sách khách, nợ, giá. Hóa đơn chưa gửi nằm ở chỗ khác, vẫn giữ.
-    if (r.status === 401 && kq.xoa_luu) await xoaNho();
+    if (r.status === 401 && kq.xoa_luu) {
+      await xoaNho();
+      window.dispatchEvent(new Event('bo-may'));
+    }
     if (r.ok) localStorage.setItem('sq.lam_moi', String(Date.now()));
     return r.ok;
   };
@@ -226,6 +229,13 @@ export function useTai<T = Dong>(url: string | null) {
     lai();
     return () => void lan.current++;
   }, [lai]);
+  // Hỏi hỏng vì hết hạn đăng nhập: vào lại thì tự hỏi lại, khỏi để màn hình đứng ở câu báo lỗi.
+  const hong = !!t.loi;
+  useEffect(() => {
+    if (!hong) return;
+    addEventListener('vao-lai', lai);
+    return () => removeEventListener('vao-lai', lai);
+  }, [hong, lai]);
   // `cu`: số đang hiện là của địa chỉ trước, ví dụ vừa đổi kỳ báo cáo mà mạng chậm. Nơi dùng phải làm mờ đi.
   return { ...t, cu: t.dang && !!t.data && t.url !== url, lai };
 }

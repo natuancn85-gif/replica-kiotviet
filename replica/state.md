@@ -106,6 +106,7 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D89 ASSUMED: nút chính vẫn mờ khi còn thiếu, để không gửi nhầm; bấm vào thì nói thiếu ô nào thay vì cho bấm rồi báo lỗi. Đang ghi dở mà bấm đúp thì im, bản 1.7.3. Gõ Enter ở khung thêm khách, nhà cung cấp, chi nhánh, bảng giá cũng vậy, bản 1.7.4
 - D90 ASSUMED: giá vốn bình quân giữ 4 số lẻ, các cột theo giá vốn cộng xong mới làm tròn tới đồng. Nên cộng tay các dòng trong báo cáo có lúc lệch vài đồng so với dòng tổng; dòng tổng là số đúng
 - D91 ASSUMED: màn bán hàng đang mở một phiếu cũ mà người bán đã bấm mở hộp khác thì không khóa màn, vì mạng treo sẽ làm đứng quầy; phiếu mở xong thì hộp giao hàng điền theo phiếu, hộp khác đóng lại, bản 1.7.4
+- D92 ASSUMED: hết hạn đăng nhập (12 giờ) giữa chừng thì màn đang làm vẫn nằm dưới màn đăng nhập, che kín, để chính người đó vào lại làm tiếp. Máy bị gỡ, tài khoản bị khóa thì gỡ hẳn màn, bản 1.7.5
 
 ## open
 

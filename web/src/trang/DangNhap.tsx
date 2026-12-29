@@ -2,7 +2,7 @@ import { ChartNoAxesCombined, Eye, EyeOff, ShoppingCart } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { gui, type LoiApi, lay } from '../api.ts';
+import { gui, type LoiApi, lay, type Toi } from '../api.ts';
 import { O, Tich } from '../ui.tsx';
 
 type Buoc = 'mat_khau' | 'ma2' | 'may' | 'pin' | 'quen' | 'dat_lai';
@@ -34,7 +34,8 @@ function OMatKhau({ v, doi, ten, ...o }: { v: string; doi: (s: string) => void; 
   );
 }
 
-export function DangNhap({ xong }: { xong: () => Promise<void> }) {
+/** `dangLam`: người đang làm dở lúc hết hạn đăng nhập. Chính người đó vào lại thì ở nguyên màn cũ. */
+export function DangNhap({ xong, dangLam }: { xong: () => Promise<Toi | undefined>; dangLam?: string }) {
   const di = useNavigate();
   const [buoc, datBuoc] = useState<Buoc>('mat_khau');
   const [ten, datTen] = useState('');
@@ -79,8 +80,8 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
     }
   };
   const vao = async (toi: string) => {
-    await xong();
-    di(toi, { replace: true });
+    const t = await xong();
+    if (!dangLam || t?.id !== dangLam) di(toi, { replace: true });
   };
   const vaoMatKhau = async (toi: string) => {
     datDich(toi);
@@ -150,6 +151,7 @@ export function DangNhap({ xong }: { xong: () => Promise<void> }) {
             Sổ Quầy
           </p>
           <h1 className={buoc === 'mat_khau' ? 'an-chu' : ''}>{buoc === 'pin' && chon ? `Chào ${chon.ten}` : TEN[buoc]}</h1>
+          {dangLam && <p>Đã hết hạn đăng nhập. Đăng nhập lại để làm tiếp, việc đang làm dở vẫn còn.</p>}
           {tin && <p role="status">{tin}</p>}
           {buoc === 'mat_khau' && (
             <>

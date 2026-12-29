@@ -146,3 +146,7 @@
 ### BUG-036: Món còn hơn 2.000 lô trong kho thì hộp chọn lô có thể thiếu lô cũ sắp hết hạn
 - Mức độ: S4
 - Trạng thái: đã sửa ở bản 1.7.5, lô còn trong kho xếp theo hạn dùng trước khi cắt; bài thử thường trực `test/danh-sach-1-6.test.ts`
+
+### BUG-037: Đang lập phiếu mà hết hạn đăng nhập thì mất phiếu đang gõ, không có câu nào nói vì sao bị đưa ra màn đăng nhập
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.5, đăng nhập lại là làm tiếp; bài thử thường trực `e2e/het-phien.spec.ts`

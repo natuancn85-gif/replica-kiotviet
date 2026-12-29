@@ -10,7 +10,7 @@ import './app.css';
 import './nhan-vien.css';
 import './them.css';
 import { ChevronDown, CircleUserRound, Menu, ShoppingCart } from 'lucide-react';
-import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
@@ -319,7 +319,9 @@ const chiChu = (cau: string) => cau;
 function App() {
   const [toi, datToi] = useState<Toi | null | undefined>(undefined);
   const [loi, datLoi] = useState('');
-  const nap = useCallback(async () => {
+  const [het, datHet] = useState(false);
+  /** `giu`: đang có việc làm dở. Hỏi hỏng thì báo ở màn đăng nhập, không thay cả màn bằng câu báo lỗi. */
+  const nap = useCallback(async (giu = false) => {
     try {
       let t: Toi;
       try {
@@ -333,20 +335,35 @@ function App() {
       if (!t.chi_nhanh.some((c) => c.id === layChiNhanh())) doiChiNhanh(t.chi_nhanh[0]?.id ?? '');
       datLoi('');
       datToi(t);
+      return t;
     } catch (e) {
+      if (giu) throw e;
       if (e instanceof LoiApi && e.ma === 401) datToi(null);
       else datLoi((e as Error).message);
     }
   }, []);
   useEffect(() => {
     void nap();
-    const f = () => datToi(null);
-    addEventListener('het-phien', f);
-    return () => removeEventListener('het-phien', f);
+    // Hết hạn đăng nhập giữa chừng thì che màn lại chứ không gỡ ra: phiếu đang lập dở còn nguyên, chính người đó vào lại là làm tiếp.
+    const het = () => datHet(true);
+    const bo = () => datToi(null);
+    addEventListener('het-phien', het);
+    addEventListener('bo-may', bo);
+    return () => {
+      removeEventListener('het-phien', het);
+      removeEventListener('bo-may', bo);
+    };
   }, [nap]);
+  const lai = useCallback(async () => void (await nap()), [nap]);
+  const vaoLai = async () => {
+    const t = await nap(!!toi);
+    datHet(false);
+    window.dispatchEvent(new Event('vao-lai'));
+    return t;
+  };
   const vao = !!toi && !toi.can_ma2 && !loi;
   return (
-    <ToiCtx.Provider value={toi ? { toi, lai: nap } : null!}>
+    <ToiCtx.Provider value={toi ? { toi, lai } : null!}>
       <VeCauCtx.Provider value={vao ? veCau : chiChu}>
         <BaoGio />
         {loi ? (
@@ -361,11 +378,16 @@ function App() {
         ) : toi === undefined ? (
           <p className="trong-rong">Đang mở</p>
         ) : toi === null ? (
-          <DangNhap xong={nap} />
+          <DangNhap xong={vaoLai} />
         ) : toi.can_ma2 ? (
           <BatBuocHaiBuoc />
         ) : (
-          <TrongApp />
+          <TrongApp key={toi.id} />
+        )}
+        {het && toi && !loi && (
+          <LopDangNhap>
+            <DangNhap xong={vaoLai} dangLam={toi.id} />
+          </LopDangNhap>
         )}
         <KhungBao />
       </VeCauCtx.Provider>
@@ -389,6 +411,21 @@ function BaoGio() {
       Đồng hồ máy chủ đang {sai < 0 ? 'chậm' : 'nhanh'} {nam ? `hơn ${nam} năm` : lau}, nên phiếu ghi sai ngày giờ và mã 6 số không khớp. Hãy chỉnh
       lại giờ trên máy chủ{phut >= 60 && ' rồi mới lập phiếu'}.
     </p>
+  );
+}
+
+/** Màn đăng nhập phủ kín lên việc đang làm dở. Phải là hộp thoại: hộp khác đang mở bên dưới thì chỉ hộp mở sau mới nhận được phím và cú bấm. */
+function LopDangNhap({ children }: { children: ReactNode }) {
+  const r = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = r.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog ref={r} className="lop-dn" aria-label="Đăng nhập lại" onCancel={(e) => e.preventDefault()} onClose={() => r.current?.showModal()}>
+      {children}
+    </dialog>
   );
 }
 
