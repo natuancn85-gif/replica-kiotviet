@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DieuKienKhach, MaTen, NhomDieuKien } from '../../../shared/kieu.ts';
-import { bo, gui, sua, useTai, vnd } from '../api.ts';
+import { bo, gui, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { chuoiDieuKien, gonDieuKien, OLocThem } from './LocDoiTac.tsx';
 
@@ -11,7 +11,7 @@ type FormNhomDk = Pick<NhomDieuKien, 'ten' | 'dieu_kien' | 'ghi_chu'> & { id?: s
 /** Đặt tên và lưu một bộ điều kiện. Mở từ màn Nhóm khách hoặc từ bộ lọc đang dùng ở danh sách khách. */
 export function HopNhomDieuKien({ san, dong, xong }: { san?: FormNhomDk; dong: () => void; xong: () => void }) {
   const [b, dat] = useState<FormNhomDk>(san ?? { ten: '', dieu_kien: {}, ghi_chu: '' });
-  const { data: nhom } = useTai<MaTen[]>('/api/nhom-khach');
+  const nhom = useDanhMuc<MaTen[]>('/api/nhom-khach');
   const co = useCo();
   const l = useLenh();
   const doi = (o: DieuKienKhach) => dat((x) => ({ ...x, dieu_kien: { ...x.dieu_kien, ...o } }));

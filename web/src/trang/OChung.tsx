@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import type { Hang, MaTen } from '../../../shared/kieu.ts';
 import { TINH_THANH } from '../../../shared/tinh-thanh.ts';
-import { thamSo, useTai } from '../api.ts';
+import { thamSo, useDanhMuc, useTai } from '../api.ts';
 import { CauMay, Hop, O, Tich, useCho, useToi } from '../ui.tsx';
 import { NoiHang } from './Noi.tsx';
 
@@ -109,7 +109,7 @@ export function OKhuVuc<T extends { khu_vuc: string; phuong_xa: string }>({
 
 /** Ô chọn một người dùng của chi nhánh đang làm. Dùng cả trong form lẫn bộ lọc. */
 export function ONguoi({ ten, gt, doi, trong = 'Tất cả' }: { ten: string; gt: string; doi: (id: string) => void; trong?: string }) {
-  const { data } = useTai<MaTen[]>('/api/nguoi-dung/ten');
+  const data = useDanhMuc<MaTen[]>('/api/nguoi-dung/ten');
   return (
     <O ten={ten}>
       <select value={gt} onChange={(e) => doi(e.target.value)}>

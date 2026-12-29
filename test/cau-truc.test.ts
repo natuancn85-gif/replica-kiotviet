@@ -162,7 +162,7 @@ it('4.14 hàm vượt ngưỡng độ rối đều nằm trong danh sách nợ k
 });
 
 describe('7.12 giao diện gọi đúng đường dẫn, đúng phương thức', () => {
-  const CACH: Record<string, string> = { gui: 'POST', sua: 'PUT', bo: 'DELETE', lay: 'GET', useTai: 'GET' };
+  const CACH: Record<string, string> = { gui: 'POST', sua: 'PUT', bo: 'DELETE', lay: 'GET', useTai: 'GET', layDanhMuc: 'GET', useDanhMuc: 'GET' };
   const goi: { cach: string; url: string; cho: string }[] = [];
   /** Chuỗi hoặc mẫu chuỗi thành một địa chỉ thử; chỗ chèn biến thay bằng một mã số. */
   const chu = (n: Nut) =>

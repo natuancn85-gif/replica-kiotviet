@@ -1,6 +1,6 @@
 // Hộp lập phiếu thu, phiếu chi và hộp chuyển tiền giữa các quỹ.
 import { useRef, useState } from 'react';
-import { gui, useTai } from '../api.ts';
+import { gui, useDanhMuc } from '../api.ts';
 import { inPhieuQuy } from '../in-quy.ts';
 import { khoaNgau } from '../khoa.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
@@ -103,7 +103,7 @@ export function FormQuy({ chieu, dong, xong }: { chieu: 'thu' | 'chi'; dong: () 
 
 /** Chuyển tiền giữa két, tài khoản, ví của cùng chi nhánh. Máy ghi hai phiếu, tổng tiền không đổi. */
 export function HopChuyenQuy({ dong, xong }: { dong: () => void; xong: () => void }) {
-  const { data } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy');
+  const data = useDanhMuc<TaiKhoanQuy[]>('/api/tai-khoan-quy');
   const [b, dat] = useState({ khoa_lap: khoaNgau(), tu_id: '', den_id: '', so_tien: 0, ghi_chu: '', nguoi_lam_id: '' });
   const l = useLenh();
   const chi = useChi<DaLap & { ma_thu: string }>((r) => (bao(`Đã chuyển quỹ, phiếu ${r.ma} và ${r.ma_thu}`), xong()));

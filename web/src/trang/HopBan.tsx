@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { DoiTac, GiaoDat, HangTim, KhoanPhuPhieu, MaTen } from '../../../shared/kieu.ts';
 import { giaMotDonVi, phanTram, tienDong } from '../../../shared/tinh.ts';
-import { soLe, thamSo, useTai, vnd } from '../api.ts';
+import { soLe, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import { GIAO_TRONG, type Giao, guiGiaoDat } from '../giao.ts';
 import { Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
@@ -18,7 +18,7 @@ import { datCua, thuocTinhCua } from './VeHangBan.tsx';
 export function Luoi({ bangGia, chon }: { bangGia: string; chon: (r: HangTim) => void }) {
   const [trang, datTrang] = useState(1);
   const [nhom, datNhom] = useState('');
-  const { data: ds } = useTai<MaTen[]>('/api/nhom-hang');
+  const ds = useDanhMuc<MaTen[]>('/api/nhom-hang');
   const { data, loi, cu } = useTai<(HangTim & { tong_so: number; anh_ban: number })[]>(
     `/api/hang-hoa/tim?${thamSo({ ban: 1, co: 24, trang, nhom, bang_gia: bangGia })}`,
   );

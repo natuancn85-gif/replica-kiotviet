@@ -1,6 +1,6 @@
 // Chọn cách trả tiền và đúng tài khoản nhận, chi tiền. Mọi hộp có tiền đều dùng chung, để sổ quỹ ghi đúng nơi tiền thật nằm.
 import { useState } from 'react';
-import { LoiApi, PHUONG_THUC, useTai } from '../api.ts';
+import { LoiApi, PHUONG_THUC, useDanhMuc } from '../api.ts';
 import { type TaiKhoanQuy, tkNhan } from '../qr.ts';
 import { O, XacNhan } from '../ui.tsx';
 
@@ -37,7 +37,7 @@ export function ChonTaiKhoan({ ds, tra, doi, ten }: { ds: TaiKhoanQuy[] | undefi
 
 /** Dùng trong hộp thu, chi: `gui` là phần gửi lên máy chủ, `o` là các ô chọn. */
 export function useTraBang(dau: string, tkDau: string | null = null) {
-  const { data } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy');
+  const data = useDanhMuc<TaiKhoanQuy[]>('/api/tai-khoan-quy');
   const [tra, dat] = useState<CachTra>({ phuong_thuc: dau, tai_khoan_id: tkDau });
   return {
     gui: roTaiKhoan(data, tra),

@@ -1,7 +1,7 @@
 // Hai cách đưa hàng vào giỏ ngoài ô tìm: đọc từ tệp Excel, và thêm nhanh một mặt hàng chưa có trong danh mục.
 import { useState } from 'react';
 import type { HangTim, NhomHang } from '../../../shared/kieu.ts';
-import { gui, useTai } from '../api.ts';
+import { gui, useDanhMuc } from '../api.ts';
 import { bao, Hop, O, OSo, useCo, useLenh } from '../ui.tsx';
 import { COT_BAN, docBan, ghepBan, type MonVao } from './ban-excel.ts';
 import { HopExcel } from './HopExcel.tsx';
@@ -43,7 +43,7 @@ export function BanExcel({ bangGia, dong, them }: { bangGia: string; dong: () =>
 export function ThemNhanh({ ten, bangGia, dong, xong }: { ten: string; bangGia: string; dong: () => void; xong: (r: HangTim) => void }) {
   const co = useCo();
   const khaiTon = co('kho.kiem') || co('nhap.tao');
-  const { data: nhom } = useTai<NhomHang[]>('/api/nhom-hang');
+  const nhom = useDanhMuc<NhomHang[]>('/api/nhom-hang');
   const [b, dat] = useState({ ten, don_vi: 'cái', gia_ban: 0, nhom_id: '', ma_vach: '', ton_dau: 0, gia_von_dau: 0 });
   // Hàng đã ghi vào danh mục mà bước tra lại hỏng thì bấm lần nữa chỉ tra lại, không tạo hàng thứ hai.
   const [id, datId] = useState('');

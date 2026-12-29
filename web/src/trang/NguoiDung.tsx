@@ -3,7 +3,7 @@ import { useContext, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { boDau } from '../../../shared/tinh.ts';
-import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
+import { bo, gio, goi, gui, sua, useDanhMuc, useTai } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { LinkNoi, NoiDoiTac, NoiNguoi } from './Noi.tsx';
@@ -62,7 +62,7 @@ function DanhSach() {
   const toi = useToi();
   const { data, loi, lai } = useTai<NguoiDungDong[]>('/api/nguoi-dung');
   const vt = useTai<VaiTroDong[]>('/api/vai-tro').data;
-  const cn = useTai<ChiNhanh[]>('/api/chi-nhanh').data;
+  const cn = useDanhMuc<ChiNhanh[]>('/api/chi-nhanh');
   const [sua1, dat] = useState<NguoiSua | null>(null);
   const [xoa, datXoa] = useState<NguoiDungDong | null>(null);
   const [ts] = useSearchParams();

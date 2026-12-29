@@ -5,7 +5,7 @@ import { type CachThem, laiMotDonVi, type MucLuong } from '../../../shared/cong.
 import type { GiaHoaHong, KyLuong, MaTen } from '../../../shared/kieu.ts';
 import type { PhieuNoi } from '../../../shared/kieu-noi.ts';
 import { locTen } from '../../../shared/tinh.ts';
-import { bo, cuoiThang, gio, goi, gui, lay, ngayVN, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { bo, cuoiThang, gio, goi, gui, lay, ngayVN, soLe, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
@@ -110,7 +110,7 @@ export function HoaHong() {
   );
 }
 function FormHoaHong({ cu, dong, xong }: { cu: BangHHNhap; dong: () => void; xong: () => void }) {
-  const nhom = useTai<MaTen[]>('/api/nhom-hang').data;
+  const nhom = useDanhMuc<MaTen[]>('/api/nhom-hang');
   const [ten, datTen] = useState(cu.ten);
   const [chung, datChung] = useState(Number(cu.muc_chung));
   const [ds, datDs] = useState(cu.dong);
@@ -415,6 +415,8 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
     (n): LuongHien => ({ ...n, thuong_tong: n.thuong_muc + n.thuong, tru_tong: n.giam_tru + n.phat, con_tra: n.thuc_nhan - n.da_tra }),
   );
   const hien = locTen(ds, q);
+  const thangNay = thang === ngayVN().slice(0, 7);
+  const ungDuoc = (n: LuongHien) => n.hoat_dong && n.trang_thai === 'tam_tinh';
   const tong = (k: CotLuong) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
   const oCong = (n: LuongHien) =>
     xemCong && Number(n.cong) ? <LinkNoi toi={`/nhan-vien/cham-cong?${thamSo({ thang, q: n.ten })}`}>{soLe(n.cong)}</LinkNoi> : soLe(n.cong);
@@ -456,6 +458,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
         {kyNay && ds && <DauBang ky={kyNay} ds={ds} />}
         <p className="mo" style={{ margin: 0 }}>
           Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
+          {!thangNay && ds?.some(ungDuoc) && ' Tiền ứng chỉ ghi cho tháng này, nên muốn ứng tiền thì chọn lại tháng này.'}
         </p>
         {loi && <p className="loi">{loi}</p>}
         <Cuon>
@@ -509,7 +512,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
                       {nut('xem', 'Phiếu lương', n)}
                       {n.trang_thai === 'tam_tinh' ? (
                         <>
-                          {n.hoat_dong && thang === ngayVN().slice(0, 7) && nut('ung', 'Ứng tiền', n)}
+                          {thangNay && ungDuoc(n) && nut('ung', 'Ứng tiền', n)}
                           {nut('chot', 'Chốt', n)}
                         </>
                       ) : (
@@ -531,7 +534,7 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
             cau={`Bỏ chốt lương của ${hop.n.ten}? Bảng lương quay về tạm tính, thưởng và phạt phải nhập lại.`}
             nut="Bỏ chốt"
             dong={dong}
-            lam={async () => (await gui(`/api/nhan-vien/${hop.n.id}/bo-chot`, { thang }), xong())}
+            lam={async () => (await gui(`/api/nhan-vien/${hop.n.id}/bo-chot`, { thang }), bao(`Đã bỏ chốt lương của ${hop.n.ten}`), xong())}
           />
         )}
         {hop?.viec === 'het' && (

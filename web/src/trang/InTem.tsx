@@ -117,11 +117,16 @@ export function InTem() {
                           className="o-hep"
                           gt={t.so}
                           toiDa={1000}
-                          doi={(so) => dat((x) => x.map((y) => (y === t ? { ...y, so } : y)))}
+                          doi={(so) => dat((x) => x.map((y) => (y.h.don_vi_id === t.h.don_vi_id ? { ...y, so } : y)))}
                         />
                       </td>
                       <td className="xoa-dt">
-                        <button type="button" className="nut trong" aria-label={`Bỏ ${t.h.ten}`} onClick={() => dat((x) => x.filter((y) => y !== t))}>
+                        <button
+                          type="button"
+                          className="nut trong"
+                          aria-label={`Bỏ ${t.h.ten}`}
+                          onClick={() => dat((x) => x.filter((y) => y.h.don_vi_id !== t.h.don_vi_id))}
+                        >
                           <Trash2 size={16} />
                         </button>
                       </td>

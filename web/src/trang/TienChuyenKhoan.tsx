@@ -3,7 +3,7 @@ import { ClipboardPaste } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { CanhBaoTien, DongTienVe, GoiYTien } from '../../../shared/kieu.ts';
-import { bo, gio, gui, LOAI_QUY, sua, thamSo, useTai, vnd } from '../api.ts';
+import { bo, gio, gui, LOAI_QUY, sua, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, BoLoc, bao, ChonKy, Cuon, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
@@ -514,7 +514,7 @@ interface CauHinh {
 }
 function CaiDat() {
   const { data, loi, lai } = useTai<CauHinh>('/api/tien-ve/cau-hinh');
-  const tk = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1').data?.filter((t) => t.loai === 'ngan_hang' && t.hoat_dong) ?? [];
+  const tk = useDanhMuc<TaiKhoanQuy[]>('/api/tai-khoan-quy?tat_ca=1')?.filter((t) => t.loai === 'ngan_hang' && t.hoat_dong) ?? [];
   const [b, dat] = useState<CauHinh | null>(null);
   const [ten, datTen] = useState('');
   const [khoa, datKhoa] = useState('');

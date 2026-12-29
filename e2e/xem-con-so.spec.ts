@@ -97,6 +97,13 @@ test('số trong báo cáo bằng đúng tổng các phiếu bấm ra, kể cả
   const huy = async (o: object) => goi(page, 'post', `/api/chung-tu/${(await ban(page, dong(2), { khach_id: k.id, ...o })).id}/huy`, { khoa_lap: khoa(), ly_do: 'Bấm nhầm' }); // biome-ignore format: gọn
   await ban(page, dong(3), { khach_id: k.id, giam_gia: 9_999, thanh_toan: [{ phuong_thuc: 'tien_mat', so_tien: 50_000 }] });
   await huy({});
+  // Phiếu có hai món, có giảm giá cả phiếu: bấm số của riêng một món thì hộp phải cộng ra phần của món đó, không phải tiền cả phiếu.
+  const nhom = await goi<{ id: string }>(page, 'post', '/api/nhom-hang', { ten: 'Nhóm số bấm' });
+  const h2 = await hang(page, { ten: 'Quả số bấm', gia_ban: 30_000, ton_dau: 40, nhom_id: nhom.id, thuong_hieu: 'Hiệu số bấm khác' });
+  const hai = await ban(page, [...dong(2), { don_vi_id: h2.dv, so_luong: 3, don_gia: 30_000 }], { khach_id: k.id, giam_gia: 13_000 });
+  const goc = (await goi<{ dong: { id: string }[] }>(page, 'get', `/api/chung-tu/${hai.id}`)).dong;
+  await goi(page, 'post', '/api/tra-hang', { khoa_lap: khoa(), hoa_don_id: hai.id, dong: goc.map((d) => ({ dong_goc_id: d.id, so_luong: 1 })) });
+  await goi(page, 'post', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: n.id, giam_gia: 7_000, dong: [{ don_vi_id: h.dv, so_luong: 2, don_gia: 41_000 }, { don_vi_id: h2.dv, so_luong: 5, don_gia: 17_000 }] }); // biome-ignore format: gọn
   // Hóa đơn bán lúc rớt mạng hôm qua, hủy hôm nay: ở kỳ hôm nay nó làm giảm doanh thu.
   await huy({ mat_mang_luc: new Date(Date.now() - 86_400_000).toISOString() });
   const sai: string[] = [];

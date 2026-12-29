@@ -5,7 +5,7 @@ import type { ThietLap as Tl } from '../../../server/ngu-canh.ts';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { phanTramCua } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, goi, KY, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, goi, KY, ngayVN, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import type { TaiKhoanQuy } from '../qr.ts';
 import { Bang, bao, ChonKy, Cuon, Hop, MucCon, O, OSo, OTim, Tich, ToiCtx, the, useCho, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { AnNinh, MayChu } from './AnNinh.tsx';
@@ -824,7 +824,7 @@ function NhatKy() {
   const [nguoi, datNguoi] = useState('');
   const [viec, datViec] = useState('');
   const [tatCa, datTatCa] = useState(false);
-  const ds = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
+  const ds = useDanhMuc<MaTen[]>('/api/nguoi-dung/ten');
   return (
     <>
       <section className="khoi">

@@ -2,7 +2,7 @@ import { bangChu } from '../../shared/bang-chu.ts';
 import type { GiaoDat, KhoanPhuPhieu } from '../../shared/kieu.ts';
 import { svgMaVach } from '../../shared/ma-vach.ts';
 import { type Hien, type MauIn, mauMacDinh } from '../../shared/mau-in.ts';
-import { bayGio, gio, lay, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
+import { bayGio, gio, layDanhMuc, PHUONG_THUC, soLe, type Toi, vnd } from './api.ts';
 import { diaChiDu, taGoi } from './giao.ts';
 import { layTk, qrChuyen, type TaiKhoanQuy, tkNhan } from './qr.ts';
 
@@ -214,15 +214,17 @@ export const baoGiaTu = (p: PhieuIn): PhieuIn => ({
 });
 /** In bằng mẫu được chọn, hoặc mẫu mặc định của loại phiếu. */
 export async function inChungTu(p: PhieuIn, tl: Toi['thiet_lap'], mauId?: string) {
-  const ds = (await lay<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).filter((m) => m.loai === p.loai);
-  const tk = tl.in_qr && p.loai === 'HD' && (p.tong ?? 0) > (p.da_tra ?? 0) ? tkNhan(await layTk()) : undefined;
-  await inPhieu(mauIn(p, tl, { tk, mau: (ds.find((m) => m.id === mauId) ?? ds.find((m) => m.mac_dinh))?.cau_hinh }));
+  const canQr = tl.in_qr && p.loai === 'HD' && (p.tong ?? 0) > (p.da_tra ?? 0);
+  // Hỏi cùng lúc: khách đang đứng chờ tờ hóa đơn.
+  const [moi, tk] = await Promise.all([layDanhMuc<MauCo[]>('/api/mau-in').catch((): MauCo[] => []), canQr ? layTk() : undefined]);
+  const ds = moi.filter((m) => m.loai === p.loai);
+  await inPhieu(mauIn(p, tl, { tk: tkNhan(tk), mau: (ds.find((m) => m.id === mauId) ?? ds.find((m) => m.mac_dinh))?.cau_hinh }));
 }
 
 /** In nhiều phiếu cùng loại trong một lần bấm, mỗi phiếu bắt đầu ở một tờ mới. */
 export async function inNhieuPhieu(ds: PhieuIn[], tl: Toi['thiet_lap']) {
   if (!ds.length) return;
-  const mau = (await lay<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).find((m) => m.loai === ds[0]!.loai && m.mac_dinh)?.cau_hinh;
+  const mau = (await layDanhMuc<MauCo[]>('/api/mau-in').catch(() => [] as MauCo[])).find((m) => m.loai === ds[0]!.loai && m.mac_dinh)?.cau_hinh;
   const tk = tl.in_qr && ds[0]!.loai === 'HD' && ds.some((p) => (p.tong ?? 0) > (p.da_tra ?? 0)) ? tkNhan(await layTk()) : undefined;
   const to = ds.map((p) => mauIn(p, tl, { mau, tk }));
   const than = to.map((h) => `<section class="to">${/<body>([\s\S]*)<\/body>/.exec(h)![1]}</section>`).join('');

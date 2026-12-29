@@ -2,7 +2,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DanhMucHang, Hang, MaTen, NhomHang, ThanhPhan, ThuocTinh } from '../../../shared/kieu.ts';
-import { gui, lay, oVuaDoi, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
+import { gui, lay, oVuaDoi, sua, THUE_SUAT, useDanhMuc, useTai, vnd } from '../api.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi } from '../ui.tsx';
 import { TrungTenHang } from './OChung.tsx';
 
@@ -128,7 +128,7 @@ export function FormHang({
   const lucMo = useRef(b);
   const [san, datSan] = useState(!id);
   const nhom = useTai<NhomHang[]>('/api/nhom-hang');
-  const bangGia = useTai<MaTen[]>('/api/bang-gia').data ?? [];
+  const bangGia = useDanhMuc<MaTen[]>('/api/bang-gia') ?? [];
   const [nhomMoi, datNhomMoi] = useState<string | null>(null);
   const [cungLoai, datCungLoai] = useState(false);
   const [them, datThem] = useState(false);
@@ -654,7 +654,7 @@ function AnhPhu({ ten, ds, doi }: { ten: string; ds: string[]; doi: (f: (cu: str
 /** Màu, cỡ, chất liệu. Gợi ý tên và giá trị đang dùng để không ghi mỗi hàng một kiểu. */
 function OThuocTinh({ ds, doi }: { ds: ThuocTinh[]; doi: (ds: ThuocTinh[]) => void }) {
   const ma = useId();
-  const dm = useTai<DanhMucHang>('/api/nhan-hang').data?.thuoc_tinh ?? [];
+  const dm = useDanhMuc<DanhMucHang>('/api/nhan-hang')?.thuoc_tinh ?? [];
   const suaO = (i: number, o: Partial<ThuocTinh>) => doi(ds.map((t, j) => (j === i ? { ...t, ...o } : t)));
   return (
     <fieldset className="o-nhom">
@@ -696,7 +696,7 @@ function OThuocTinh({ ds, doi }: { ds: ThuocTinh[]; doi: (ds: ThuocTinh[]) => vo
 
 /** Hàng bán ở chi nhánh nào. Cửa hàng một chi nhánh thì không cần hỏi. */
 function ChonChiNhanh({ ids, doi }: { ids: string[] | null; doi: (v: string[] | null) => void }) {
-  const ds = (useTai<(MaTen & { hoat_dong: boolean })[]>('/api/chi-nhanh').data ?? []).filter((n) => n.hoat_dong || ids?.includes(n.id));
+  const ds = (useDanhMuc<(MaTen & { hoat_dong: boolean })[]>('/api/chi-nhanh') ?? []).filter((n) => n.hoat_dong || ids?.includes(n.id));
   if (ds.length < 2 && !ids) return null;
   return (
     <div className="cot">

@@ -115,7 +115,26 @@ const kipHan = <T>(viec: Promise<T>, han?: AbortSignal) =>
 export const oVuaDoi = (lucMo: object, nay: object) =>
   Object.entries(nay).flatMap(([k, v]) => (JSON.stringify(v) === JSON.stringify((lucMo as Dong)[k]) ? [] : [k]));
 
+/**
+ * Danh mục ít ai sửa (người dùng, quỹ, nhóm, bảng giá, mẫu in) mà màn nào, hộp nào cũng cần để hiện tên. Nhớ lại nửa phút để ô chọn có ngay, máy chủ
+ * khỏi trả lời đi trả lời lại. Thẻ này ghi việc gì thì bỏ hết, nên vừa sửa là thấy; máy khác sửa thì chậm nhất nửa phút sau mở lại sẽ thấy.
+ */
+const GIU_DANH_MUC = 30_000;
+const danhMuc = new Map<string, { luc: number; cho: Promise<unknown>; kq?: unknown }>();
+const conMoi = (url: string | null) => {
+  const d = danhMuc.get(url ?? '');
+  return d && performance.now() - d.luc < GIU_DANH_MUC ? d : undefined;
+};
+/** Bán xong là in ngay bằng mẫu in và tài khoản vừa dùng, không hỏi lại. Hai đường kia gửi bằng POST nhưng chỉ đọc. */
+const KHONG_SUA_DANH_MUC = new Set(['/api/ban-hang', '/api/hang-hoa/don-vi', '/api/phieu/hang']);
+
 export async function goi<T = Dong>(method: string, url: string, body?: unknown): Promise<T> {
+  if (method === 'GET' || KHONG_SUA_DANH_MUC.has(url)) return goi1<T>(method, url, body);
+  // Bỏ cả lúc gửi lẫn lúc xong: danh mục hỏi giữa chừng có thể còn là bản trước khi sửa.
+  danhMuc.clear();
+  return goi1<T>(method, url, body).finally(() => danhMuc.clear());
+}
+async function goi1<T>(method: string, url: string, body?: unknown): Promise<T> {
   const chu = body === undefined ? undefined : JSON.stringify(body);
   const lenh = method === 'GET' ? '' : `${chiNhanh} ${method} ${url} ${chu ?? ''}`;
   const khoa = lenh && (dangCho.get(lenh) ?? khoaNgau());
@@ -209,6 +228,37 @@ export function useTai<T = Dong>(url: string | null) {
   }, [lai]);
   // `cu`: số đang hiện là của địa chỉ trước, ví dụ vừa đổi kỳ báo cáo mà mạng chậm. Nơi dùng phải làm mờ đi.
   return { ...t, cu: t.dang && !!t.data && t.url !== url, lai };
+}
+
+/** Hỏi một danh mục ít đổi. Nhiều nơi cùng hỏi một lúc thì chỉ gửi một lệnh. */
+export function layDanhMuc<T>(url: string): Promise<T> {
+  const co = conMoi(url);
+  if (co) return co.cho as Promise<T>;
+  const moi: { luc: number; cho: Promise<T>; kq?: T } = { luc: performance.now(), cho: lay<T>(url) };
+  danhMuc.set(url, moi);
+  const quen = () => void (danhMuc.get(url) === moi && danhMuc.delete(url));
+  // Hỏi hỏng, hay mạng đứt phải dùng bản lưu trên máy, thì lần sau hỏi lại ngay.
+  moi.cho.then((kq) => {
+    if (laBanLuu(kq as object)) quen();
+    else moi.kq = kq;
+  }, quen);
+  return moi.cho;
+}
+/** Danh mục cho ô chọn, ô lọc. Màn dùng để sửa chính danh mục đó thì dùng `useTai`, vì cần số mới nhất và cần tải lại sau khi lưu. */
+export function useDanhMuc<T>(url: string | null): T | undefined {
+  const [t, dat] = useState(() => ({ url, kq: conMoi(url)?.kq as T | undefined }));
+  useEffect(() => {
+    let con = true;
+    if (url)
+      layDanhMuc<T>(url).then(
+        (kq) => con && dat((x) => (x.url === url && x.kq === kq ? x : { url, kq })),
+        () => undefined,
+      );
+    return () => {
+      con = false;
+    };
+  }, [url]);
+  return t.url === url ? t.kq : undefined;
 }
 
 export const thamSo = (o: Record<string, unknown>) => {

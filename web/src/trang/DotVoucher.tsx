@@ -2,7 +2,7 @@
 import { Plus } from 'lucide-react';
 import { type Dispatch, type ReactNode, type SetStateAction, useState } from 'react';
 import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
-import { giamVoucher, gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
+import { giamVoucher, gui, ngayVN, sua, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
@@ -201,8 +201,8 @@ const guiDot = (b: BanDot) => ({
   hoat_dong: b.hoat_dong,
 });
 function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> }) {
-  const nhomHang = useTai<MaTen[]>('/api/nhom-hang').data;
-  const nhomKhach = useTai<MaTen[]>('/api/nhom-khach').data;
+  const nhomHang = useDanhMuc<MaTen[]>('/api/nhom-hang');
+  const nhomKhach = useDanhMuc<MaTen[]>('/api/nhom-khach');
   const [moSan] = useState(() => b.gop || !!b.chi_nhanh_ids || [b.hang, b.nhom, b.nhom_khach, b.ghi_chu].some((x) => x.length));
   return (
     <details className="them-km" open={moSan}>

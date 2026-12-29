@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { type BacKM, HINH_THUC, type HinhThuc } from '../../../shared/khuyen-mai.ts';
 import type { DotVoucher, MaTen, MonKm } from '../../../shared/kieu.ts';
-import { gui, ngayVN, sua, thamSo, useTai } from '../api.ts';
+import { gui, ngayVN, sua, thamSo, useDanhMuc, useTai } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { bao, GoiY, type HangTim, Hop, O, OSo, Tich, useLenh, useToi, veHang } from '../ui.tsx';
 import { ChonMon, ChonNhieu, ChonSo } from './ChonNhieu.tsx';
@@ -176,8 +176,8 @@ const coThem = (b: BanKm) =>
     Boolean,
   );
 function ThemKm({ b, dat }: { b: BanKm; dat: Dispatch<SetStateAction<BanKm>> }) {
-  const nhomKhach = useTai<MaTen[]>('/api/nhom-khach').data;
-  const nguoi = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
+  const nhomKhach = useDanhMuc<MaTen[]>('/api/nhom-khach');
+  const nguoi = useDanhMuc<MaTen[]>('/api/nguoi-dung/ten');
   const [moSan] = useState(() => coThem(b));
   return (
     <details className="them-km" open={moSan}>
@@ -244,7 +244,7 @@ function ThemKm({ b, dat }: { b: BanKm; dat: Dispatch<SetStateAction<BanKm>> }) 
 
 export function FormKm({ k, dong, xong }: { k: ChuongTrinh | null; dong: () => void; xong: () => void }) {
   const toi = useToi();
-  const nhom = useTai<MaTen[]>('/api/nhom-hang').data;
+  const nhom = useDanhMuc<MaTen[]>('/api/nhom-hang');
   const [b, dat] = useState(() => banDau(k));
   const [bac, datBac] = useState(() => mucCua(k));
   const [hang, datHang] = useState(k?.hang ?? '');

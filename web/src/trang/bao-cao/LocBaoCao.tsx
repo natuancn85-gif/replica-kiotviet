@@ -2,7 +2,7 @@
 import { X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { DanhMucHang, MaTen, NhomHang } from '../../../../shared/kieu.ts';
-import { PHUONG_THUC, TRANG_THAI, thamSo, useTai } from '../../api.ts';
+import { PHUONG_THUC, TRANG_THAI, thamSo, useDanhMuc, useTai } from '../../api.ts';
 import { GoiY, O, Tich, useCho, useCo, useToi } from '../../ui.tsx';
 
 export type TenO =
@@ -70,11 +70,11 @@ function useDanhSach({ o, ky }: CachLoc, mo: boolean) {
   const co = useCo();
   const toi = useToi();
   const can = (...t: TenO[]) => mo && t.some((x) => o.includes(x));
-  const nhom = useTai<NhomHang[]>(can('nhom') ? '/api/nhom-hang' : null).data;
-  const nhan = useTai<DanhMucHang>(can('thuong_hieu', 'thuoc_tinh') ? '/api/nhan-hang' : null).data;
-  const bangGia = useTai<MaTen[]>(can('bang_gia') ? '/api/bang-gia' : null).data;
-  const nguoi = useTai<MaTen[]>(can('nguoi_ban', 'nguoi_tao') ? '/api/nguoi-dung/ten' : null).data;
-  const nhomDt = useTai<MaTen[]>(can('nhom_khach') ? '/api/nhom-khach' : can('nhom_ncc') && co('ncc.sua', 'nhap.tao') ? '/api/nhom-ncc' : null).data;
+  const nhom = useDanhMuc<NhomHang[]>(can('nhom') ? '/api/nhom-hang' : null);
+  const nhan = useDanhMuc<DanhMucHang>(can('thuong_hieu', 'thuoc_tinh') ? '/api/nhan-hang' : null);
+  const bangGia = useDanhMuc<MaTen[]>(can('bang_gia') ? '/api/bang-gia' : null);
+  const nguoi = useDanhMuc<MaTen[]>(can('nguoi_ban', 'nguoi_tao') ? '/api/nguoi-dung/ten' : null);
+  const nhomDt = useDanhMuc<MaTen[]>(can('nhom_khach') ? '/api/nhom-khach' : can('nhom_ncc') && co('ncc.sua', 'nhap.tao') ? '/api/nhom-ncc' : null);
   const daBan = useTai<{ dong: { ten: string }[] }>(
     can('kenh') && co('bao_cao.xem') ? `/api/bao-cao/ban-hang?${thamSo({ theo: 'kenh', tu: ky[0], den: ky[1] })}` : null,
   ).data;

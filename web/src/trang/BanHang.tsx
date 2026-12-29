@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
-import { bayGio, gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useTai, vnd } from '../api.ts';
+import { bayGio, gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { dangThuHo, diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
@@ -148,13 +148,15 @@ function Quay({ kho }: { kho: string }) {
   >(null);
   const [tenKhach, datTenKhach] = useState('');
   const [tenHang, datTenHang] = useState('');
+  /** Đang tải phiếu cũ để sửa, chép, đổi hay giao: mạng chậm thì giỏ hàng trống vài giây, phải nói ra cho người bán khỏi bấm lại. */
+  const [dangMoCu, datDangMoCu] = useState(false);
   const lenh = useLenh();
-  const { data: bangGia } = useTai<{ id: string; ten: string }[]>('/api/bang-gia');
-  const { data: nguoi } = useTai<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
-  const { data: taiKhoan } = useTai<TaiKhoanQuy[]>('/api/tai-khoan-quy');
+  const bangGia = useDanhMuc<{ id: string; ten: string }[]>('/api/bang-gia');
+  const nguoi = useDanhMuc<{ id: string; ten: string }[]>('/api/nguoi-dung/ten');
+  const taiKhoan = useDanhMuc<TaiKhoanQuy[]>('/api/tai-khoan-quy');
 
   const km = useKm(h, toi.id);
-  const { data: khoanSan } = useTai<KhoanPhu[]>('/api/khoan-phu?dang_dung=1&loai=thu_khac');
+  const khoanSan = useDanhMuc<KhoanPhu[]>('/api/khoan-phu?dang_dung=1&loai=thu_khac');
 
   // Mất mạng: hóa đơn vào hàng đợi trên máy, có mạng thì tự gửi.
   const khoCho = `sq.cho.${toi.id}.${layChiNhanh()}`;
@@ -252,16 +254,20 @@ function Quay({ kho }: { kho: string }) {
     const laDon = !!ts.get('don');
     const laDoi = !!ts.get('doi');
     datTs({}, { replace: true });
+    datDangMoCu(true);
     lay<PhieuDayDu>(`/api/chung-tu/${id}`)
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: phần lớn nhánh là ẩn hiện từng ô trên màn hình
       .then(async (c) => {
-        const k = c.doi_tac_id ? await layKhach(c.doi_tac_id).catch(() => undefined) : undefined;
+        const [k, tuTinh] = await Promise.all([
+          c.doi_tac_id ? layKhach(c.doi_tac_id).catch(() => undefined) : undefined,
+          // Phần giảm nhờ chương trình thì để máy tính lại theo số lượng mới, phần người bán tự gõ thì giữ nguyên.
+          laSua
+            ? lay<{ tu_tinh: { dong: boolean[]; hoa_don: number } }>(`/api/khuyen-mai/cua-khach?${thamSo({ khach: c.doi_tac_id, sua: c.id })}`).then(
+                (r) => r.tu_tinh,
+              )
+            : null,
+        ]);
         const giamCu = giamConLai({ ...c, tien_hang: c.tien_hang ?? 0 }, tl.diem_gia);
-        // Phần giảm nhờ chương trình thì để máy tính lại theo số lượng mới, phần người bán tự gõ thì giữ nguyên.
-        const tuTinh = laSua
-          ? (await lay<{ tu_tinh: { dong: boolean[]; hoa_don: number } }>(`/api/khuyen-mai/cua-khach?${thamSo({ khach: c.doi_tac_id, sua: c.id })}`))
-              .tu_tinh
-          : null;
         const hdTuTinh = tuTinh?.hoa_don === giamCu;
         const x: HoaDon = {
           ...moi(0),
@@ -328,7 +334,8 @@ function Quay({ kho }: { kho: string }) {
         }
         moThem(x);
       })
-      .catch(baoLoi);
+      .catch(baoLoi)
+      .finally(() => datDangMoCu(false));
   }, [ts]);
 
   const kq = useMemo(
@@ -765,7 +772,12 @@ function Quay({ kho }: { kho: string }) {
         <div className={`gio ${luoi ? 'co-luoi' : ''}`}>
           <section className="khoi ds-dong" aria-label="Giỏ hàng" inert={dangGhi === h.khoa}>
             {h.doi && <KhoiDoi d={h.doi} doi={(d) => doi((x) => ({ ...x, doi: d }))} />}
-            {!h.dong.length && (
+            {dangMoCu && (
+              <p className="trong-rong" role="status">
+                Đang mở phiếu, đợi một chút
+              </p>
+            )}
+            {!h.dong.length && !dangMoCu && (
               <div className="trong-rong">
                 <p>
                   <b>Giỏ hàng trống</b>
@@ -1197,6 +1209,11 @@ function Quay({ kho }: { kho: string }) {
                   {vnd(no > 0 ? no - truTruoc : tt.thua)}
                 </b>
               </div>
+              {h.thayCho && mot && no > 0 && !h.giao?.thu_ho && (
+                <button type="button" className="nut" onClick={() => doiTra({ so_tien: phaiThu })}>
+                  Khách trả thêm {vnd(no)} đ cho đủ
+                </button>
+              )}
             </>
           )}
           {quaNo && <p className="loi">Khách này được nợ tối đa {vnd(h.khach!.noToiDa)} đ. Hãy thu thêm tiền.</p>}

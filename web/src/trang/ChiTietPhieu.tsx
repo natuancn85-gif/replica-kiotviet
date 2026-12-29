@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { LoaiKhoan } from '../../../shared/kieu.ts';
 import type { PhieuNoi } from '../../../shared/kieu-noi.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
-import { gio, gui, layChiNhanh, ngayCua, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, TT_SUA, TT_TIN, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, layChiNhanh, ngayCua, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, TT_SUA, TT_TIN, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import { catTen } from '../cat-ten.ts';
 import { diaChiDu } from '../giao.ts';
 import { baoGiaTu, inChungTu, type MauCo } from '../in.ts';
@@ -411,7 +411,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const { data: p, loi, lai: nap } = useTai<PhieuXem>(`/api/chung-tu/${id}`);
   const [hop, datHop] = useState<null | 'huy' | 'sua' | 'tra' | 'nhan' | 'ket' | 'ghi'>(null);
   const [mau, datMau] = useState('');
-  const mauCo = useTai<MauCo[]>('/api/mau-in').data?.filter((m) => m.loai === p?.loai) ?? [];
+  const mauCo = useDanhMuc<MauCo[]>('/api/mau-in')?.filter((m) => m.loai === p?.loai) ?? [];
   const xong = () => (datHop(null), nap(), lai());
   if (loi) return <p className="loi">{loi}</p>;
   if (!p) return <p className="mo">Đang tải</p>;

@@ -1,6 +1,6 @@
 import { encode } from 'uqr';
 import { vietQr } from '../../shared/viet-qr.ts';
-import { lay } from './api.ts';
+import { layDanhMuc } from './api.ts';
 
 /** Tài khoản quỹ: két tiền mặt, tài khoản ngân hàng hoặc ví. */
 export interface TaiKhoanQuy {
@@ -29,4 +29,4 @@ export const tkNhan = <T extends Pick<TaiKhoanQuy, 'id' | 'loai' | 'ngan_hang' |
 ): T | undefined => (id ? ds?.filter((t) => t.id === id) : ds)?.find((t) => t.loai === 'ngan_hang' && t.ngan_hang && t.so_tai_khoan);
 export const qrChuyen = (tk: Pick<TaiKhoanQuy, 'ngan_hang' | 'so_tai_khoan'>, soTien: number, noiDung: string) =>
   svgQr(vietQr({ nganHang: tk.ngan_hang, taiKhoan: tk.so_tai_khoan, soTien, noiDung }));
-export const layTk = () => lay<TaiKhoanQuy[]>('/api/tai-khoan-quy').catch((): TaiKhoanQuy[] => []);
+export const layTk = () => layDanhMuc<TaiKhoanQuy[]>('/api/tai-khoan-quy').catch((): TaiKhoanQuy[] => []);

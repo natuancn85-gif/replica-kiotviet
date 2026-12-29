@@ -1,7 +1,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { KhoanPhu, KhoanPhuPhieu, LoaiKhoan } from '../../../shared/kieu.ts';
-import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, gui, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { type KhoanChon, tuDanhMuc } from './dong-phieu.ts';
 
@@ -190,7 +190,7 @@ export function OKhoanPhu({
   ds: KhoanChon[];
   doi: (ds: KhoanChon[]) => void;
 }) {
-  const { data } = useTai<KhoanPhu[]>(`/api/khoan-phu?dang_dung=1&loai=${loai}`);
+  const data = useDanhMuc<KhoanPhu[]>(`/api/khoan-phu?dang_dung=1&loai=${loai}`);
   const cua = ds.map((k, i) => ({ k, i })).filter((x) => x.k.loai === loai);
   const s = (i: number, o: KhoanChon) => doi(ds.map((k, j) => (j === i ? o : k)));
   const them = (v: string) => {

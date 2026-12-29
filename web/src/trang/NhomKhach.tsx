@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, gui, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
 import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
@@ -31,7 +31,7 @@ interface FormNhom {
 /** Nhóm khách: giảm giá, bảng giá riêng, tự xếp nhóm khi mua đủ tiền. */
 export function NhomKhach() {
   const { data, loi, lai } = useTai<NhomKhachDong[]>('/api/nhom-khach');
-  const { data: bg } = useTai<MaTen[]>('/api/bang-gia');
+  const bg = useDanhMuc<MaTen[]>('/api/bang-gia');
   const [b, dat] = useState<FormNhom | null>(null);
   const [xoa, datXoa] = useState<NhomKhachDong | null>(null);
   const l = useLenh();

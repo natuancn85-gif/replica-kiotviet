@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DoiTac, MaTen } from '../../../shared/kieu.ts';
 import type { PhieuSuaDayDu } from '../../../shared/kieu-noi.ts';
-import { gio, gui, LoiApi, soLe, sua, TT_SUA, thamSo, useTai, vnd } from '../api.ts';
+import { gio, gui, LoiApi, soLe, sua, TT_SUA, thamSo, useDanhMuc, useTai, vnd } from '../api.ts';
 import { an, CUON, inPhieu } from '../in.ts';
 import { bao, Cuon, GoiY, Hop, LamMoiCtx, O, OSo, quaBamDup, Tich, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
@@ -321,7 +321,7 @@ export function FormSua({ cu, mon: g, dong, xong }: { cu?: PhieuSuaDayDu; mon: M
           phi: 0,
         },
   );
-  const { data: tho } = useTai<MaTen[]>('/api/nguoi-dung/ten');
+  const tho = useDanhMuc<MaTen[]>('/api/nguoi-dung/ten');
   const l = useLenh();
   const o = (k: 'ten_hang' | 'serial' | 'tinh_trang' | 'ket_qua', ten: string, bat = false) => (
     <O ten={ten} bat={bat}>

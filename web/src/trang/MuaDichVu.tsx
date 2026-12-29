@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LoaiThuChi, PhieuDichVu } from '../../../shared/kieu.ts';
-import { gio, gui, KY, TRANG_THAI, useTai, vnd } from '../api.ts';
+import { gio, gui, KY, TRANG_THAI, useDanhMuc, vnd } from '../api.ts';
 import { khoaNgau } from '../khoa.ts';
 import { Bang, BoLoc, bao, ChonKy, type Cot, Hop, O, OSo, OTim, the, useCho, useCo, useLenh } from '../ui.tsx';
 import { ChiTietPhieu } from './ChiTietPhieu.tsx';
@@ -43,7 +43,7 @@ export function MuaDichVu() {
   const [b, datB] = useState(LOC_TRONG);
   const [lap, datLap] = useState(false);
   const [lan, datLan] = useState(0);
-  const loai = useTai<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1').data?.filter((l) => l.chieu === 'chi') ?? [];
+  const loai = useDanhMuc<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1')?.filter((l) => l.chieu === 'chi') ?? [];
   const chon = (k: keyof typeof LOC_TRONG, ten: string, ds: [string, string][]) => (
     <O ten={ten}>
       <select value={b[k]} onChange={(e) => datB({ ...b, [k]: e.target.value })}>

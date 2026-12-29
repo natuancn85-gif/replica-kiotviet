@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { MaTen, NhanVien } from '../../../shared/kieu.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { NGAN_HANG } from '../../../shared/viet-qr.ts';
-import { bo, goi, gui, LoiApi, layChiNhanh, ngayVN, useTai, vnd } from '../api.ts';
+import { bo, goi, gui, LoiApi, layChiNhanh, ngayVN, useDanhMuc, useTai, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
 import { bao, type Cot, Cuon, Hop, O, OTim, Tich, the, useChonCot, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { LOAI_LUONG } from './Luong.tsx';
@@ -447,7 +447,7 @@ function ThongTinThem({ b, doi, o, anhCu }: { b: FormNv; doi: (v: Partial<FormNv
 function FormHoSo({ cu, dong, xong }: { cu: HoSoNhap; dong: () => void; xong: () => void }) {
   const co = useCo();
   const toi = useToi();
-  const nd = useTai<MaTen[]>('/api/nguoi-dung/ten').data;
+  const nd = useDanhMuc<MaTen[]>('/api/nguoi-dung/ten');
   const [dau] = useState<FormNv>({
     ...cu,
     cccd: cu.cccd ?? '',

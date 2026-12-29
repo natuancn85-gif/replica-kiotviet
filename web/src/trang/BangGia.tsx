@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DongGia, MaTen, NhomHang } from '../../../shared/kieu.ts';
-import { gui, soLe, sua, useTai, vnd } from '../api.ts';
+import { gui, soLe, sua, useDanhMuc, useTai, vnd } from '../api.ts';
 import { Bang, BoLoc, bao, CauLoi, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
 import { LOAI } from './ChiTietPhieu.tsx';
 import { DsPhieu } from './DsNoi.tsx';
@@ -23,7 +23,7 @@ interface KqCongThuc {
 /** Bảng này đang áp cho nhóm khách nào, và đã bán những hóa đơn nào theo nó. */
 function DungBang({ b }: { b: MaTen }) {
   const co = useCo();
-  const nhom = useTai<NhomKhachDong[]>('/api/nhom-khach').data?.filter((n) => n.bang_gia_id === b.id);
+  const nhom = useDanhMuc<NhomKhachDong[]>('/api/nhom-khach')?.filter((n) => n.bang_gia_id === b.id);
   return (
     <p className="mo" style={{ margin: 0 }}>
       {nhom && !nhom.length && 'Chưa nhóm khách nào theo bảng này, người bán tự chọn ở quầy. '}
@@ -53,7 +53,7 @@ export function BangGia() {
 }
 function Trang() {
   const { data: ds, lai } = useTai<MaTen[]>('/api/bang-gia');
-  const nhom = useTai<NhomHang[]>('/api/nhom-hang').data ?? [];
+  const nhom = useDanhMuc<NhomHang[]>('/api/nhom-hang') ?? [];
   const [id, datId] = useState(useSearchParams()[0].get('bang') ?? '');
   const [canh, datCanh] = useState<string[]>([]);
   const [q, datQ] = useState('');

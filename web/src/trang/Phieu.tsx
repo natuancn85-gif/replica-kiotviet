@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { KY, PHUONG_THUC, TRANG_THAI, useTai } from '../api.ts';
+import { KY, PHUONG_THUC, TRANG_THAI, useDanhMuc } from '../api.ts';
 import { Bang, BoLoc, ChonKy, O, OTim, useCho, useCo, useToi } from '../ui.tsx';
 import { ChiTietPhieu, LA_KHO, LOAI } from './ChiTietPhieu.tsx';
 import { cotPhieu, type DongDs } from './CotPhieu.tsx';
@@ -36,7 +36,7 @@ type Loc = Record<string, string>;
 /** Ô lọc riêng của từng loại phiếu. */
 function LocRieng({ loai, loc, doi }: { loai: string; loc: Loc; doi: (o: Loc) => void }) {
   const kenh = useToi().thiet_lap.kenh_ban;
-  const { data: bangGia } = useTai<MaTen[]>(loai === 'HD' ? '/api/bang-gia' : null);
+  const bangGia = useDanhMuc<MaTen[]>(loai === 'HD' ? '/api/bang-gia' : null);
   const chon = (k: string, ten: string, ds: [string, string][]) => (
     <O ten={ten}>
       <select value={loc[k] ?? ''} onChange={(e) => doi({ [k]: e.target.value })}>

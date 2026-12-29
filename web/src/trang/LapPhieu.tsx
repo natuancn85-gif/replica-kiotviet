@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangCuaPhieu, KhoanPhu, MaTen, PhieuDayDu, ThanhPhan } from '../../../shared/kieu.ts';
 import { giaTriVon, themThue, tienDong, tinhHoaDon, veDong } from '../../../shared/tinh.ts';
-import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useTai, vnd } from '../api.ts';
+import { DaGhi, gui, type LoiApi, lay, layChiNhanh, soLe, THUE_SUAT, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { khoaNgau } from '../khoa.ts';
 import { bao, baoLoi, Cuon, chanBamDup, GoiY, type HangTim, Hop, O, OSo, Tab, Tich, useCo, useLenh, useToi, veHang, XacNhan } from '../ui.tsx';
@@ -320,7 +320,7 @@ function Lap({ loai, mo, chep, dat: tuDon, cho, suaChua, nccSan, hang, daXong, k
   const [ncc, datNcc] = useState<DoiTacChon | null>(null);
   const [themNcc, datThemNcc] = useState<string | null>(null);
   const [hoi, datHoi] = useState(false);
-  const { data: cn } = useTai<(MaTen & { hoat_dong: boolean })[]>(chuyen ? '/api/chi-nhanh' : null);
+  const cn = useDanhMuc<(MaTen & { hoat_dong: boolean })[]>(chuyen ? '/api/chi-nhanh' : null);
   const o = useRef<HTMLInputElement>(null);
   const l = useLenh();
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ nạp phiếu một lần lúc mở trang, chạy lại sẽ mất dòng đang sửa
