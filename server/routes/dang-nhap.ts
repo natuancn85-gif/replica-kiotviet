@@ -131,6 +131,9 @@ export const batDangNhap =
         )
       : [];
     if (!p) throw new Loi(401, 'Bạn cần đăng nhập');
+    // Thẻ khác của trình duyệt vừa đổi sang người khác: màn này vẫn là của người trước, lệnh của nó không được mang tên người mới.
+    const lam = c.req.header('x-nguoi-lam');
+    if (lam && lam !== p.nguoi_dung_id) throw new Loi(401, 'Trình duyệt này vừa đổi sang người khác. Hãy đăng nhập lại');
     if (p.vai_tro !== 'chu' && !trongGio(p.gio_vao)) throw new Loi(401, 'Đã hết giờ được dùng phần mềm của tài khoản này');
     const canMa2 = ch.moiTruong === 'that' && !ch.cheDoThu && VAI_TRO_2_BUOC.includes(p.vai_tro) && !p.ma2_bat;
     if (canMa2 && !DUOC_KHI_CHUA_MA2.has(c.req.path)) throw new Loi(403, 'Tài khoản này phải bật xác thực hai bước trước khi làm việc');

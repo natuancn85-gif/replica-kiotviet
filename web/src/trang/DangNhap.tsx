@@ -2,7 +2,7 @@ import { ChartNoAxesCombined, Eye, EyeOff, ShoppingCart } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { MaTen } from '../../../shared/kieu.ts';
-import { gui, type LoiApi, lay, type Toi } from '../api.ts';
+import { gui, type LoiApi, lamMoi, lay, type Toi } from '../api.ts';
 import { O, Tich } from '../ui.tsx';
 
 type Buoc = 'mat_khau' | 'ma2' | 'may' | 'pin' | 'quen' | 'dat_lai';
@@ -72,6 +72,8 @@ export function DangNhap({ xong, dangLam }: { xong: () => Promise<Toi | undefine
       await viec();
     } catch (x) {
       datLoi((x as Error).message);
+      // Bị từ chối có thể vì tài khoản đang làm dở vừa bị khóa: hỏi lại, đúng vậy thì màn đang che phải gỡ hẳn.
+      if (dangLam && (x as LoiApi).ma) await lamMoi().catch(() => false);
       // Mất mạng, hay chờ chủ gỡ máy cũ: mã vẫn đúng, để nguyên cho bấm lại. Mã hai bước thì máy chủ đã nhận là hết dùng.
       const ma = (x as LoiApi).ma;
       if (ma !== 0 && (ma !== 409 || buoc === 'ma2')) datMa('');

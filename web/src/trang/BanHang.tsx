@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { DoiTac, HangTim, KhoanPhu, PhieuDayDu } from '../../../shared/kieu.ts';
 import { maQuay } from '../../../shared/tien-ve.ts';
 import { menhGia, phanTram, tienDong, tienThuHo, tinhThanhToan } from '../../../shared/tinh.ts';
-import { bayGio, gui, type LoiApi, laBanLuu, lay, layChiNhanh, PHUONG_THUC, soLe, thamSo, useDanhMuc, vnd } from '../api.ts';
+import { bayGio, gui, LoiApi, laBanLuu, lay, layChiNhanh, layNguoiLam, PHUONG_THUC, soLe, thamSo, useDanhMuc, vnd } from '../api.ts';
 import { dangThuHo, diaChiDu, type Giao, guiGiao, tuGiao, tuGiaoDat } from '../giao.ts';
 import { baoGiaTu, inChungTu, inPhieu, mauIn } from '../in.ts';
 import { conDanhMuc, DANH_MUC, docChoDuyet, guiCho, themCho, useCho1, useMang } from '../mat-mang.ts';
@@ -174,7 +174,10 @@ function Quay({ kho }: { kho: string }) {
   const choDuyet = co('ban.giam_gia') ? docChoDuyet(toi.id, layChiNhanh()) : [];
   const mang = useMang();
   const guiHet = async () => {
-    const ma = await guiCho(khoCho, (b) => gui('/api/ban-hang', b));
+    // Người khác vừa đăng nhập mà màn này chưa kịp gỡ: hóa đơn chờ là của người này, để lại cho người này gửi.
+    const ma = await guiCho(khoCho, (b) =>
+      layNguoiLam() === toi.id ? gui('/api/ban-hang', b) : Promise.reject(new LoiApi(401, 'Bạn cần đăng nhập')),
+    );
     if (ma.length) bao(`Đã gửi ${ma.length} hóa đơn bán lúc mất mạng: ${ma.join(', ')}`);
   };
   const dsBangGia = bangGia?.map((b) => b.id).join();
@@ -195,8 +198,10 @@ function Quay({ kho }: { kho: string }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đặt lại hẹn giờ khi mạng hoặc số hóa đơn chờ đổi; guiHet tạo mới mỗi lần vẽ
   useEffect(() => {
     if (cho.some((c) => !c.loi)) void guiHet();
-    const t = setInterval(() => cho.some((c) => !c.loi) && void guiHet(), 20_000);
-    return () => clearInterval(t);
+    const gui = () => cho.some((c) => !c.loi) && void guiHet();
+    const t = setInterval(gui, 20_000);
+    addEventListener('vao-lai', gui); // Vừa đăng nhập lại thì gửi ngay, khỏi đợi lượt sau.
+    return () => (clearInterval(t), removeEventListener('vao-lai', gui));
   }, [mang, cho.length]);
 
   // Đơn vị, giá, tồn hiện hành của hàng trong giỏ. `cua`: đã tra cho hóa đơn nào, bảng giá nào, những hàng nào.

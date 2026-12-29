@@ -370,3 +370,22 @@ describe('thứ đang mở vừa bị người khác làm xong hoặc xóa', () 
     }
   });
 });
+
+it('lệnh của màn thuộc người trước bị từ chối khi trình duyệt đã đổi sang người khác, kể cả lệnh chỉ đọc', async () => {
+  const [truoc, sau] = [await m.vao('chu'), await m.vao('thungan')];
+  const idCua = async (n: Nguoi) => (await n.get('/api/toi')).id as string;
+  const goi = (cachGoi: string, u: string, lam: string) =>
+    m.app.request(u, {
+      method: cachGoi,
+      headers: { cookie: sau.cookie, 'x-ung-dung': '1', 'x-chi-nhanh': m.a, 'x-nguoi-lam': lam, 'content-type': 'application/json' },
+      body: cachGoi === 'GET' ? undefined : '{}',
+    });
+  for (const [cachGoi, u] of [
+    ['GET', '/api/chung-tu?loai=HD'],
+    ['POST', '/api/ban-hang'],
+  ] as const) {
+    const r = await goi(cachGoi, u, await idCua(truoc));
+    expect([r.status, (await r.json()).loi]).toEqual([401, 'Trình duyệt này vừa đổi sang người khác. Hãy đăng nhập lại']);
+    expect((await goi(cachGoi, u, await idCua(sau))).status).toBe(cachGoi === 'GET' ? 200 : 400);
+  }
+});

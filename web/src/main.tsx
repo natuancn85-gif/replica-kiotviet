@@ -14,7 +14,7 @@ import { Component, type ComponentType, lazy, type ReactNode, Suspense, useCallb
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { Quyen } from '../../shared/quyen.ts';
-import { doiChiNhanh, gui, LoiApi, lay, layChiNhanh, mayChuSaiGio, type Toi, useTai } from './api.ts';
+import { datNguoiLam, doiChiNhanh, gui, LoiApi, lay, layChiNhanh, mayChuSaiGio, type Toi, useTai } from './api.ts';
 import { dangXuat, sangChiNhanh } from './giu-trang.tsx';
 import './nut-mo.ts';
 import BanHang from './trang/BanHang.tsx';
@@ -334,6 +334,7 @@ function App() {
       }
       if (!t.chi_nhanh.some((c) => c.id === layChiNhanh())) doiChiNhanh(t.chi_nhanh[0]?.id ?? '');
       datLoi('');
+      datNguoiLam(t.id);
       datToi(t);
       return t;
     } catch (e) {
@@ -382,7 +383,7 @@ function App() {
         ) : toi.can_ma2 ? (
           <BatBuocHaiBuoc />
         ) : (
-          <TrongApp key={toi.id} />
+          <TrongApp key={`${toi.id} ${layChiNhanh()}`} />
         )}
         {het && toi && !loi && (
           <LopDangNhap>
@@ -423,7 +424,14 @@ function LopDangNhap({ children }: { children: ReactNode }) {
     return () => d.close();
   }, []);
   return (
-    <dialog ref={r} className="lop-dn" aria-label="Đăng nhập lại" onCancel={(e) => e.preventDefault()} onClose={() => r.current?.showModal()}>
+    <dialog
+      ref={r}
+      className="lop-dn"
+      aria-label="Đăng nhập lại"
+      onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
+      onCancel={(e) => e.preventDefault()}
+      onClose={() => r.current?.showModal()}
+    >
       {children}
     </dialog>
   );

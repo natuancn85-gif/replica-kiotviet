@@ -27,6 +27,16 @@ export class DaGhi extends LoiApi {
   }
 }
 
+/** Người mà màn hình đang mở phục vụ. Gửi kèm mọi lệnh, để thẻ khác đổi sang người khác thì máy chủ từ chối, không ghi việc của người này thành của người kia. */
+let nguoiLam = '';
+/** Hết hạn đăng nhập, màn đang bị che: việc chạy nền (gửi hóa đơn chờ, hỏi lại giá) phải đứng yên tới khi biết ai vừa vào. */
+let dangChe = false;
+export const layNguoiLam = () => nguoiLam;
+export function datNguoiLam(id: string) {
+  nguoiLam = id;
+  dangChe = false;
+}
+
 let chiNhanh = localStorage.getItem('sq.chi_nhanh') ?? '';
 export const layChiNhanh = () => chiNhanh;
 export function doiChiNhanh(id: string) {
@@ -89,7 +99,7 @@ const dangCho = new Map<string, string>();
 let dangLamMoi: Promise<boolean> | undefined;
 const lucLamMoi = () => Number(localStorage.getItem('sq.lam_moi') ?? 0);
 /** Đổi mã phiên hết hạn. Mỗi mã làm mới chỉ dùng một lần, nên các thẻ đang mở phải xếp hàng, không cùng gửi một mã. `truoc`: lần đổi gần nhất lúc gửi lệnh bị từ chối. */
-function lamMoi(truoc: number): Promise<boolean> {
+export function lamMoi(truoc = lucLamMoi()): Promise<boolean> {
   const doi = async () => {
     // Thẻ khác đã đổi sau khi lệnh này gửi đi: dùng luôn mã đó. Đổi thêm lần nữa sẽ làm hỏng lệnh thẻ kia đang gửi.
     if (lucLamMoi() > truoc) return true;
@@ -137,7 +147,16 @@ export async function goi<T = Dong>(method: string, url: string, body?: unknown)
   danhMuc.clear();
   return goi1<T>(method, url, body).finally(() => danhMuc.clear());
 }
+/** Câu trả lời muộn của người trước không được che màn của người vừa vào. */
+function baoHetPhien(nguoi: string) {
+  if (nguoi !== nguoiLam) return;
+  dangChe = !!nguoi;
+  window.dispatchEvent(new Event('het-phien'));
+}
 async function goi1<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const rieng = !CONG_KHAI.has(url) && url !== '/api/toi';
+  if (dangChe && rieng) throw new LoiApi(401, 'Bạn cần đăng nhập');
+  const nguoi = rieng ? nguoiLam : '';
   const chu = body === undefined ? undefined : JSON.stringify(body);
   const lenh = method === 'GET' ? '' : `${chiNhanh} ${method} ${url} ${chu ?? ''}`;
   const khoa = lenh && (dangCho.get(lenh) ?? khoaNgau());
@@ -151,6 +170,7 @@ async function goi1<T>(method: string, url: string, body?: unknown): Promise<T> 
         'x-ung-dung': '1',
         ...(khoa ? { 'x-khoa-lap': khoa } : {}),
         ...(chiNhanh ? { 'x-chi-nhanh': chiNhanh } : {}),
+        ...(nguoi ? { 'x-nguoi-lam': nguoi } : {}),
         ...(chu === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: chu,
@@ -198,7 +218,7 @@ async function goi1<T>(method: string, url: string, body?: unknown): Promise<T> 
   window.dispatchEvent(new CustomEvent('mang', { detail: true }));
   // Máy chủ đã trả lời dứt khoát thì bỏ khóa. Lỗi 5xx có thể là đã ghi rồi mới đứt, nên giữ khóa cho lần gửi lại.
   if (r.status < 500) dangCho.delete(lenh);
-  if (r.status === 401 && !CONG_KHAI.has(url) && url !== '/api/toi') window.dispatchEvent(new Event('het-phien'));
+  if (r.status === 401 && rieng) baoHetPhien(nguoi);
   if (!r.ok) throw new LoiApi(r.status, kq.loi ?? 'Có lỗi xảy ra. Hãy thử lại', kq);
   if (method === 'GET') void nho(chiNhanh, url, kq).catch(() => undefined);
   // Lần bấm trước đã vào sổ rồi mạng mới đứt, sau đó người dùng sửa số và bấm lại: sổ giữ số cũ, đừng để màn hình báo đã ghi số mới.

@@ -9,6 +9,7 @@ Sửa chỗ lộ ra ở vòng thử thứ hai trên web thật. Không đổi c�
 - **Màn Bảng giá: vừa đổi sang bảng khác thì ô giá chỉ hiện khi giá của bảng đó đã tải xong.** Trước đây ô trống hiện ra ngay, gõ số vào lúc đó thì số mất khi giá về mà không có câu nào.
 - **Món còn hơn 2.000 lô trong kho: hộp chọn lô luôn có đủ các lô gần hết hạn nhất.** Trước đây chỉ lấy 2.000 lô nhập gần đây nhất, lô cũ sắp hết hạn có thể không hiện.
 - **Hết hạn đăng nhập giữa chừng thì không mất việc đang làm dở.** Màn đăng nhập phủ lên trên; đúng người đó đăng nhập lại là làm tiếp, phiếu và hộp đang mở còn nguyên. Người khác đăng nhập thì mở màn mới. Máy bị gỡ thì vẫn xóa sạch như trước. Trước đây app gỡ cả màn, phiếu đang gõ mất mà không có câu nào.
+- **Hai thẻ trong cùng một trình duyệt, thẻ này đổi sang người khác thì thẻ kia phải đăng nhập lại.** Việc của người trước không bị ghi thành của người sau.
 
 ## 1.7.4 (chưa phát hành)
 
