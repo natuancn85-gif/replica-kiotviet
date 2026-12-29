@@ -275,3 +275,32 @@ test('đối soát lệch hơn 100 chỗ: hiện đủ số chỗ lệch và nó
   await expect(page.getByText('(hiện 100 chỗ lệch nhiều nhất)')).toBeVisible();
   await expect(page.locator('main li').first()).toHaveText('KH9000: sổ 2.000, chứng từ 0');
 });
+
+test('hàng có hơn 300 lô: hộp chọn lô nói rõ đang xem 300 lô, gõ số lô thì lấy được lô nằm ngoài', async ({ page }) => {
+  await vao(page);
+  const ten = rieng('Món nhiều lô');
+  const { id } = await taoHang(page, { ten, theo_doi: 'lo' });
+  const dv = (await goi(page, 'get', `/api/hang-hoa/${id}`)).don_vi_id;
+  const lo = Array.from({ length: 305 }, (_, i) => ({
+    so_lo: `L${1000 + i}`,
+    han_dung: new Date(Date.now() + (100 + i) * 86_400_000).toISOString().slice(0, 10),
+    so_luong: 1,
+  }));
+  const nhap = { khoa_lap: uuid(), hoan_thanh: true, cho_quy_am: true, da_tra: 305_000, dong: [{ don_vi_id: dv, so_luong: 305, don_gia: 1000, lo }] };
+  await goi(page, 'post', '/api/nhap-hang', nhap);
+  await page.goto('/ban-hang');
+  await them(page, ten);
+  await page.getByRole('button', { name: `Lô của ${ten}` }).click();
+  const hop = page.getByRole('dialog', { name: /^Chọn lô/ });
+  await expect(hop).toContainText('Đang hiện 300 trong 305 lô. Gõ số lô vào ô tìm ở trên để thấy lô khác.');
+  await expect(hop.getByLabel('Lấy từ lô L1304')).toHaveCount(0);
+  expect(await soiMan(page)).toEqual([]);
+  await hop.getByLabel('Quét hoặc tìm').fill('l1304');
+  await expect(hop.getByText('Đang hiện 300')).toHaveCount(0);
+  await hop.getByLabel('Lấy từ lô L1304').fill('1');
+  await hop.getByRole('button', { name: /^Xong, tổng 1 / }).click();
+  await page.keyboard.press('F9');
+  await expect(page.getByText(/Đã bán HD\d+/)).toBeVisible();
+  const con: { so_lo: string }[] = await goi(page, 'get', `/api/hang-hoa/${id}/lo`);
+  expect(con.map((l) => l.so_lo)).toEqual(lo.slice(0, 304).map((l) => l.so_lo));
+});

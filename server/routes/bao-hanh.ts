@@ -235,7 +235,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
   const kiem = async (t: Tx, x: NguCanh, b: z.infer<typeof zSc>, cu?: BangSua) => {
     await nguoiLam(t, x, b.ky_thuat_id, cu?.ky_thuat_id, 'thợ sửa');
     if (b.doi_tac_id && !(await t.q(`select 1 from doi_tac where id = $1 and loai = 'khach' and chi_nhanh_id = $2`, [b.doi_tac_id, x.cn])).length)
-      throw new Loi(400, 'Khách không thuộc chi nhánh này');
+      throw new Loi(400, 'Khách này không có hoặc không thuộc chi nhánh này. Hãy chọn lại');
     if (
       b.dong_id &&
       !(await t.q('select 1 from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id where y.id = $1 and c.chi_nhanh_id = $2', [b.dong_id, x.cn]))

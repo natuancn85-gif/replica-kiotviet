@@ -3,7 +3,7 @@ import { gio, gui, useTai, vnd } from '../api.ts';
 import { demCho } from '../mat-mang.ts';
 import { bao, Cuon, Hop, O, OSo, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { CauCoMa } from './CauCoMa.tsx';
-import { KhungBam, NoiNguoi } from './Noi.tsx';
+import { KhungBam, LinkNoi, NoiNguoi } from './Noi.tsx';
 
 interface CaDang {
   id: string;
@@ -23,6 +23,8 @@ interface SoCa {
   dong: CaDaKet[];
 }
 
+/** Hộp ca ở quầy chỉ bày từng này ca đã kết. */
+const GAN_DAY = 20;
 export const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
 
 /** Ghi tiền thừa, thiếu của một ca đã kết thành phiếu thu, chi. Người gọi tự kiểm quyền lập phiếu thu chi. */
@@ -60,7 +62,8 @@ export function HopCa({ dong }: { dong: () => void }) {
   const [vuaKet, datVuaKet] = useState('');
   // Phiếu vừa ghi tiền lệch của ca này rồi thì không mời ghi nữa.
   const [daGhi, datDaGhi] = useState('');
-  const ghiQuy = useCo()('quy.lap');
+  const co = useCo();
+  const ghiQuy = co('quy.lap');
   const l = useLenh();
   const chuaGui = demCho(useToi().id);
   const c = data?.dang;
@@ -184,7 +187,7 @@ export function HopCa({ dong }: { dong: () => void }) {
               </tr>
             </thead>
             <tbody>
-              {data.dong.slice(0, 20).map((r) => (
+              {data.dong.slice(0, GAN_DAY).map((r) => (
                 <tr key={r.id}>
                   <td className="ca-dong" data-ten="Người">
                     <NoiNguoi ten={r.nguoi} />
@@ -210,6 +213,11 @@ export function HopCa({ dong }: { dong: () => void }) {
             </tbody>
           </table>
         </Cuon>
+      )}
+      {(data?.dong.length ?? 0) > GAN_DAY && (
+        <p className="mo">
+          Trên đây là {GAN_DAY} ca kết gần nhất. {co('bao_cao.xem') && <LinkNoi toi="/ket-ca">Xem mọi ca</LinkNoi>}
+        </p>
       )}
     </Hop>
   );

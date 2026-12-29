@@ -130,3 +130,11 @@
 ### BUG-032: Đối soát lệch hơn 100 chỗ thì hiện 100 chỗ bất kỳ và ghi là lệch đúng 100 chỗ
 - Mức độ: S4
 - Trạng thái: đã sửa ở bản 1.7.4, đếm đủ và đưa ra 100 chỗ lệch nhiều nhất; bài thử thường trực `test/an-ninh.test.ts`, `e2e/soat-lan-hai.spec.ts`
+
+### BUG-033: Món có hơn 300 lô hay serial đang còn thì hộp chọn lô bày thiếu mà không nói
+- Mức độ: S4
+- Trạng thái: đã sửa ở bản 1.7.4, hộp ghi rõ đang bày bao nhiêu trên tổng số và chỉ cách tìm; bài thử thường trực `e2e/soat-lan-hai.spec.ts`, `test/danh-sach-1-6.test.ts`
+
+### BUG-034: Phiếu tạm, khách, nhà cung cấp vừa bị người khác xóa thì câu báo không nói chuyện gì xảy ra
+- Mức độ: S4
+- Trạng thái: đã sửa ở bản 1.7.4; bài thử thường trực `test/soat-lan-hai.test.ts`. Bài `test/viec-chen-nhau.test.ts` cho hai đến bốn người làm việc khác nhau trên một phiếu cùng lúc, ở 23 cảnh, rồi soát lại sổ

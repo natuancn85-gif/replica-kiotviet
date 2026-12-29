@@ -90,6 +90,8 @@ export function TrangLo() {
 /** `nhac`: số ngày báo trước ở Thiết lập. Tô vàng đúng những lô mà Tổng quan nhắc. */
 const tinhHan = (n: number | null, nhac: number): [string, string] =>
   n === null ? ['Không có hạn', ''] : n < 0 ? [`Quá hạn ${-n} ngày`, 'do'] : n <= nhac ? [`Còn ${n} ngày`, 'vang'] : [`Còn ${n} ngày`, 'xanh'];
+/** Máy chủ trả nhiều nhất từng này lô, serial của một mặt hàng. */
+const LIET_KE = 2000;
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
   const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);
@@ -128,6 +130,11 @@ export const DsLo = ({ hang }: { hang: string }) => {
         </table>
       </Cuon>
       {data?.length === 0 && <p className="mo">Chưa có lô nào</p>}
+      {(data?.length ?? 0) >= LIET_KE && (
+        <p className="mo">
+          Chỉ liệt kê {vnd(LIET_KE)} dòng: cái còn trong kho trước, rồi tới cái mới nhất. Tìm cái cũ hơn ở menu Hàng hóa, mục Lô, hạn dùng, serial.
+        </p>
+      )}
     </>
   );
 };

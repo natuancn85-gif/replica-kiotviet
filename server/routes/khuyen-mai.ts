@@ -8,8 +8,8 @@ import { maMoi } from '../dot-voucher.ts';
 import { giamTuTinh, khachDuoc, kmCuaHoaDon, kmDangChay } from '../khuyen-mai-ban.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
-import { le3 } from '../phieu-chung.ts';
-import { ghiDiem } from '../so-cai.ts';
+import { KHONG_THAY_PHIEU, le3 } from '../phieu-chung.ts';
+import { ghiDiem, thieuDiem } from '../so-cai.ts';
 import { body, Loc, sapXep, trang, zId } from './chung.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
@@ -154,7 +154,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     const khach = c.req.query('khach') ? zId.parse(c.req.query('khach')) : null;
     const sua = c.req.query('sua') ? zId.parse(c.req.query('sua')) : null;
     if (sua && !(await x.db.q('select 1 from chung_tu where id = $1 and chi_nhanh_id = $2', [sua, x.cn])).length)
-      throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
+      throw new Loi(404, KHONG_THAY_PHIEU);
     return c.json({
       duoc: [...(await khachDuoc(x.db, x.cn, khach, await kmDangChay(x.db, x.cn), { bo: sua }))],
       giu: sua ? await kmCuaHoaDon(x.db, sua) : [],
@@ -270,7 +270,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
         if (!d) throw new Loi(404, 'Không thấy khách ở chi nhánh này');
         if (b.diem > 0) can(x, 'no.dieu_chinh', 'Bạn chỉ được trừ điểm khi khách đổi quà. Cộng điểm cần người quản lý');
         if (d.diem !== b.diem_cu) throw vuong('Điểm vừa thay đổi. Hãy mở lại rồi sửa');
-        if (b.diem < 0 && d.diem + b.diem < 0) throw vuong(`Khách chỉ có ${d.diem} điểm`);
+        if (b.diem < 0 && d.diem + b.diem < 0) throw vuong(thieuDiem(d.diem));
         await ghiDiem(t, { khach: d.id, diem: b.diem, ghiChu: b.ghi_chu });
         await nhatKy(t, x, 'diem', `${b.diem < 0 ? 'Trừ' : 'Cộng'} ${Math.abs(b.diem)} điểm của ${d.ma}: ${b.ghi_chu}`);
         return { diem: d.diem + b.diem };

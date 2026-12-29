@@ -325,6 +325,8 @@ export async function ghiDiem(t: Tx, d: { khach: string; diem: number; chungTu?:
   ]);
 }
 
+/** Hủy hóa đơn đã tích điểm mà khách tiêu điểm rồi thì điểm xuống dưới 0. */
+export const thieuDiem = (con: number) => (con < 0 ? `Khách đang âm ${-con} điểm nên chưa dùng điểm được` : `Khách chỉ có ${con} điểm`);
 /** Điểm của một hóa đơn = phần nguyên (tiền tính điểm / mức). Gọi lại sau mỗi lần bán, trả, hủy; chỉ ghi phần chênh. */
 export async function tinhLaiDiem(t: Tx, hd: string, ghiChu: string) {
   const [h] = await t.q<{ doi_tac_id: string | null; diem_muc: number; trang_thai: string; con: number; da_co: number }>(

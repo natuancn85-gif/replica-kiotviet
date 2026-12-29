@@ -10,6 +10,9 @@ Sửa mấy chỗ lộ ra ở vòng thử thứ hai. Không đổi cơ sở dữ
 - Gõ số hóa đơn của nhà cung cấp ở danh sách Nhập hàng, Mua dịch vụ: số đó trùng kiểu mã của app (PN và sáu số) thì phiếu vẫn hiện ra.
 - Màn Đối soát sổ sách: lệch hơn 100 chỗ thì ghi đủ số chỗ, và đưa ra 100 chỗ lệch nhiều nhất. Trước đây là 100 chỗ bất kỳ.
 - Gõ Enter ở khung thêm khách, nhà cung cấp, chi nhánh, bảng giá mà còn thiếu ô thì app nói thiếu ô nào, như khi bấm vào nút mờ.
+- **Món có hơn 300 lô hay serial đang còn thì hộp chọn nói rõ là mới bày 300 lô**, và chỉ cách gõ số lô vào ô tìm để thấy lô khác. Trước đây các lô sau không hiện mà không có câu nào, người bán tưởng đã hết. Trang lô của món có hơn 2.000 lô đã qua tay cũng nói như vậy, và bày lô đang còn trước. Hộp Ca làm việc ghi rõ đó là 20 ca gần nhất, có đường sang màn Kết ca.
+- Phiếu tạm mà người khác vừa hoàn thành hoặc xóa, khách hay nhà cung cấp mà người khác vừa xóa: app nói đúng chuyện vừa xảy ra và phải làm gì, thay vì chỉ báo không thấy.
+- Khách đang âm điểm mà bấm dùng điểm thì app nói khách đang âm bao nhiêu điểm. Trước đây câu báo là khách chỉ có -5 điểm.
 
 ## 1.7.3 (chưa phát hành)
 

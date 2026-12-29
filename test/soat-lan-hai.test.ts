@@ -320,3 +320,53 @@ describe('hàng giao bị hoàn', () => {
     expect([await soCho(), await no(k), (await ton(chu, h.id))[0]]).toEqual([dau, 0, 10]);
   });
 });
+
+describe('thứ đang mở vừa bị người khác làm xong hoặc xóa', () => {
+  it('phiếu tạm: người mở sau xem, xóa hay lưu đều được chỉ sang danh sách phiếu', async () => {
+    const h = await taoHang(chu, 'Phiếu tạm hai người', { ton_dau: 10 });
+    const than = { khoa_lap: khoa(), hoan_thanh: false, ly_do: 'Hỏng', dong: [{ don_vi_id: h.dv, so_luong: 1 }] };
+    const { id } = await chu.post('/api/xuat-huy', than);
+    await chu.post('/api/xuat-huy', { ...than, khoa_lap: khoa(), id, hoan_thanh: true });
+    for (const [cach, duong, body] of [
+      ['GET', `/api/chung-tu/${id}`],
+      ['POST', `/api/chung-tu/${id}/huy`, HUY],
+      ['POST', '/api/xuat-huy', { ...than, khoa_lap: khoa(), id }],
+    ] as const) {
+      const r = await chu.thu(cach, duong, body);
+      expect([404, 409]).toContain(r.status);
+      expect(r.body.loi).toMatch(/người khác (vừa )?hoàn thành hoặc xóa.*mở lại danh sách phiếu/);
+    }
+  });
+  it('nhà cung cấp, khách vừa bị xóa thì bảo chọn lại', async () => {
+    const h = await taoHang(chu, 'Người vừa bị xóa', { gia_ban: 100_000, ton_dau: 10 });
+    const ncc = (await chu.post('/api/doi-tac', { loai: 'ncc', ten: 'Nguồn sắp xóa' })).id;
+    const k = await khach();
+    for (const x of [ncc, k]) expect((await chu.thu('DELETE', `/api/doi-tac/${x}`)).status).toBe(200);
+    const nhap = await chu.thu('POST', '/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, ncc_id: ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 1000 }] }); // biome-ignore format: gọn
+    expect([nhap.status, nhap.body.loi]).toEqual([400, 'Nhà cung cấp này không có hoặc không thuộc chi nhánh này. Hãy chọn lại']);
+    for (const [duong, body] of [
+      ['/api/ban-hang', banMot(h.dv, { khach_id: k })],
+      ['/api/sua-chua', { doi_tac_id: k, ten_hang: 'Quạt', tinh_trang: 'Kêu', phi: 0 }],
+    ] as const) {
+      const r = await chu.thu('POST', duong, body);
+      expect([r.status, r.body.loi]).toEqual([400, 'Khách này không có hoặc không thuộc chi nhánh này. Hãy chọn lại']);
+    }
+  });
+  it('điểm xuống dưới 0 vì hủy hóa đơn đã tích điểm: nói rõ đang âm, không cho dùng thêm', async () => {
+    await chu.put('/api/thiet-lap', { diem_muc: 1000, diem_gia: 100 });
+    try {
+      const h = await taoHang(chu, 'Điểm âm', { gia_ban: 100_000, ton_dau: 10 });
+      const k = await khach();
+      const dau = await chu.post('/api/ban-hang', banMot(h.dv, { khach_id: k }));
+      await chu.post('/api/ban-hang', banMot(h.dv, { khach_id: k, diem_dung: 100, giam_gia: 10_000, thanh_toan: tm(90_000) }));
+      await chu.post(`/api/chung-tu/${dau.id}/huy`, HUY);
+      const [d] = await m.db.q<{ diem: number }>('select diem from doi_tac where id = $1', [k]);
+      expect(d!.diem).toBeLessThan(0);
+      const dung1 = await chu.thu('POST', '/api/ban-hang', banMot(h.dv, { khach_id: k, diem_dung: 1, giam_gia: 100, thanh_toan: tm(99_900) }));
+      const tru = await chu.thu('POST', `/api/doi-tac/${k}/diem`, { diem_cu: d!.diem, diem: -1, ghi_chu: 'Đổi quà' });
+      for (const r of [dung1, tru]) expect([r.status, r.body.loi]).toEqual([409, `Khách đang âm ${-d!.diem} điểm nên chưa dùng điểm được`]);
+    } finally {
+      await chu.put('/api/thiet-lap', { diem_muc: 0, diem_gia: 0 });
+    }
+  });
+});

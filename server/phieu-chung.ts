@@ -127,7 +127,7 @@ export async function kiemDoiTac(t: Tx, c: NguCanh, id: string | null | undefine
   if (!id) return null;
   const [r] = await t.q<BangDoiTac>('select * from doi_tac where id = $1 for update', [id]);
   const goi = { khach: 'Khách', ncc: 'Nhà cung cấp', giao_hang: 'Bên giao hàng' }[loai];
-  if (!r || r.loai !== loai || r.chi_nhanh_id !== c.cn) throw sai(`${goi} không thuộc chi nhánh này`);
+  if (!r || r.loai !== loai || r.chi_nhanh_id !== c.cn) throw sai(`${goi} này không có hoặc không thuộc chi nhánh này. Hãy chọn lại`);
   if (moi && !r.hoat_dong) throw vuong(`${goi} ${r.ten} đã ngừng giao dịch. Mở lại ở hồ sơ rồi làm tiếp, hoặc chọn người khác`);
   return r;
 }
@@ -146,9 +146,12 @@ export async function thueDaTra(t: Tx, goc: string | undefined): Promise<Map<str
   return new Map(r.map((x) => [x.id, x.n]));
 }
 
+/** Phiếu không có và phiếu của chi nhánh khác báo cùng một câu, để không lộ phiếu của chi nhánh kia. Phiếu tạm làm xong thì mang id mới, nên máy đang mở bản cũ cũng gặp câu này. */
+export const KHONG_THAY_PHIEU =
+  'Không thấy chứng từ ở chi nhánh này. Nếu là phiếu tạm thì người khác vừa hoàn thành hoặc xóa, hãy mở lại danh sách phiếu để xem';
 export async function khoaChungTu(t: Tx, c: NguCanh, id: string, loai?: string) {
   const [r] = await t.q<BangChungTu>('select * from chung_tu where id = $1 for update', [id]);
-  if (!r || (loai && r.loai !== loai) || r.chi_nhanh_id !== c.cn) throw new Loi(404, 'Không thấy chứng từ ở chi nhánh này');
+  if (!r || (loai && r.loai !== loai) || r.chi_nhanh_id !== c.cn) throw new Loi(404, KHONG_THAY_PHIEU);
   return r;
 }
 

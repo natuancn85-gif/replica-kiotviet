@@ -79,7 +79,7 @@ import {
   zGiao,
   zGoiHang,
 } from './quay.ts';
-import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
+import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, thieuDiem, tinhLaiDiem } from './so-cai.ts';
 import { type HoaDonCu, nhoHoaDonCu, theoHoaDonMoi } from './theo-phieu-moi.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
@@ -508,7 +508,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
     let truDiem = 0;
     if (b.diem_dung) {
       if (!tl.diem_gia) throw vuong('Cửa hàng chưa bật trả bằng điểm');
-      if (!khach || khach.diem < b.diem_dung) throw vuong(khach ? `Khách chỉ có ${khach.diem} điểm` : 'Trả bằng điểm thì phải chọn khách');
+      if (!khach || khach.diem < b.diem_dung) throw vuong(khach ? thieuDiem(khach.diem) : 'Trả bằng điểm thì phải chọn khách');
       truDiem = b.diem_dung * tl.diem_gia;
       if (b.giam_gia < truDiem) throw sai('Giảm giá chưa gồm phần trả bằng điểm');
     }

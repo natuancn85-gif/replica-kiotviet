@@ -1,6 +1,6 @@
 import { Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { lay, soLe, useTai } from '../api.ts';
+import { lay, soLe, useTai, vnd } from '../api.ts';
 import { bao, baoLoi, Cuon, Hop, OSo } from '../ui.tsx';
 
 /** Lô của một dòng phiếu; số lượng luôn tính theo đơn vị cơ bản. Serial là lô có đúng một cái. */
@@ -20,6 +20,8 @@ export interface LoCuaHang {
   ton: string;
   het_han: boolean | null;
 }
+/** Hộp chọn bày nhiều nhất từng này lô, serial cho nhẹ máy. Còn nữa thì hộp nói ra và chỉ sang ô tìm. */
+const TOI_DA = 300;
 export const ngayLo = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 export const tongLo = (ds?: LoDong[] | null) => Math.round((ds ?? []).reduce((a, l) => a + l.so_luong, 0) * 1000) / 1000;
 export const guiChon = (ds?: LoDong[] | null) => (ds?.length ? ds.map((l) => ({ id: l.id, so_luong: l.so_luong })) : null);
@@ -344,7 +346,7 @@ function HopChon({
             </tr>
           </thead>
           <tbody>
-            {hien.slice(0, 300).map((l) => (
+            {hien.slice(0, TOI_DA).map((l) => (
               <tr key={l.id}>
                 {sr && (
                   <td>
@@ -385,6 +387,12 @@ function HopChon({
           </tbody>
         </table>
       </Cuon>
+      {hien.length > TOI_DA && (
+        <p className="mo" style={{ margin: 0 }}>
+          Đang hiện {TOI_DA} trong {vnd(hien.length)} {sr ? 'serial' : 'lô'}. Gõ {sr ? 'serial' : 'số lô'} vào ô tìm ở trên để thấy{' '}
+          {sr ? 'serial' : 'lô'} khác.
+        </p>
+      )}
       <p className="mo" style={{ margin: 0 }}>
         Dòng hàng đang cần {soLe(can)} {donVi}. Bấm Xong thì số lượng đổi theo tổng đã chọn.
       </p>

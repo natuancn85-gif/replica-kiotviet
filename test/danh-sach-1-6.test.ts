@@ -554,3 +554,23 @@ describe('làm nhiều dòng một lần', () => {
     expect([await ai(a), await ai(b)]).toEqual([null, 'thungan']);
   });
 });
+
+describe('lô, serial của một mặt hàng', () => {
+  it('hàng đã qua hơn 2.000 serial: xem tất cả thì cái còn trong kho và cái mới nhất luôn có mặt, chỉ bớt cái cũ đã hết', async () => {
+    const h = await hang({ ton_dau: 0, gia_von_dau: 0, theo_doi: 'serial' });
+    const nhap = (so_lo: string) =>
+      chu.post('/api/nhap-hang', { khoa_lap: khoa(), hoan_thanh: true, cho_quy_am: true, da_tra: 6000, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 6000, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
+    await nhap('CŨ CÒN');
+    await m.db.q(`update lo_hang set tao_luc = now() - interval '2 days' where hang_hoa_id = $1`, [h.id]);
+    await m.db.q(
+      `insert into lo_hang (hang_hoa_id, so_lo, tao_luc) select $1, 'HẾT ' || i, now() - interval '1 day' + i * interval '1 second' from generate_series(1, 2005) i`,
+      [h.id],
+    );
+    await nhap('MỚI');
+    const lo = async (q = '') => ((await chu.get(`/api/hang-hoa/${h.id}/lo${q}`)) as D[]).map((l) => l.so_lo);
+    expect(await lo()).toEqual(['CŨ CÒN', 'MỚI']);
+    const het = await lo('?tat_ca=1');
+    expect([het.length, het[0], het.at(-2), het.at(-1)]).toEqual([2000, 'CŨ CÒN', 'HẾT 2005', 'MỚI']);
+    expect(het).not.toContain('HẾT 1');
+  });
+});
