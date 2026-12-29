@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { soLe, useTai, vnd } from '../api.ts';
-import { Bang, Cuon, OTim, Tab, the, useCho, useCo } from '../ui.tsx';
+import { Bang, Cuon, OTim, Tab, the, useCho, useCo, useToi } from '../ui.tsx';
 import { LichSuLo } from './ChiTietLo.tsx';
 import { type LoCuaHang, ngayLo } from './Lo.tsx';
 import { NoiHang, NoiLo } from './Noi.tsx';
@@ -27,6 +27,7 @@ export function TrangLo() {
   const [xuat, datXuat] = useState('');
   const von = co('gia_von.xem');
   const lo = tab === 'lo';
+  const { nhac_han_ngay: nhac } = useToi().thiet_lap;
   return (
     <main className="trang">
       <div className="tua">
@@ -37,6 +38,7 @@ export function TrangLo() {
             <option value="">Mọi hạn dùng</option>
             <option value="het">Đã hết hạn</option>
             <option value="sap">Sắp hết hạn</option>
+            <option value="het_sap">Đã hết hoặc sắp hết hạn</option>
             <option value="con">Còn hạn dài</option>
           </select>
         ) : (
@@ -67,7 +69,7 @@ export function TrangLo() {
           ...(lo
             ? [
                 { ten: 'Hạn dùng', ve: (r: LoTrongKho) => ngayLo(r.han_dung) },
-                { ten: 'Tình trạng', ve: (r: LoTrongKho) => the(tinhHan(r.con_ngay)), csv: (r: LoTrongKho) => tinhHan(r.con_ngay)[0] },
+                { ten: 'Tình trạng', ve: (r: LoTrongKho) => the(tinhHan(r.con_ngay, nhac)), csv: (r: LoTrongKho) => tinhHan(r.con_ngay, nhac)[0] },
                 { ten: 'Còn', so: true, ve: (r: LoTrongKho) => `${soLe(r.ton)} ${r.don_vi}`, csv: (r: LoTrongKho) => Number(r.ton) },
               ]
             : []),
@@ -85,8 +87,9 @@ export function TrangLo() {
     </main>
   );
 }
-const tinhHan = (n: number | null): [string, string] =>
-  n === null ? ['Không có hạn', ''] : n < 0 ? [`Quá hạn ${-n} ngày`, 'do'] : n <= 30 ? [`Còn ${n} ngày`, 'vang'] : [`Còn ${n} ngày`, 'xanh'];
+/** `nhac`: số ngày báo trước ở Thiết lập. Tô vàng đúng những lô mà Tổng quan nhắc. */
+const tinhHan = (n: number | null, nhac: number): [string, string] =>
+  n === null ? ['Không có hạn', ''] : n < 0 ? [`Quá hạn ${-n} ngày`, 'do'] : n <= nhac ? [`Còn ${n} ngày`, 'vang'] : [`Còn ${n} ngày`, 'xanh'];
 export const DsLo = ({ hang }: { hang: string }) => {
   const [het, dat] = useState('');
   const { data, loi } = useTai<LoCuaHang[]>(`/api/hang-hoa/${hang}/lo${het ? '?tat_ca=1' : ''}`);

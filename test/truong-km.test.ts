@@ -133,6 +133,24 @@ describe('chạy thật qua máy chủ', () => {
     expect([(await gui(thuNgan)).status, (await gui(chu)).status]).toEqual([403, 200]);
   });
 
+  it('tắt phần Khuyến mại trong Thiết lập thì chương trình đang chạy thôi giảm, bật lại thì chạy tiếp; hóa đơn cũ sửa lại vẫn giữ phần đã giảm', async () => {
+    const { id } = await taoKm({ ten: 'Giảm cả hóa đơn', kieu: 'phan_tram', muc: 10 });
+    const dangChay = async () => (await thuNgan.get('/api/khuyen-mai/dang-chay')).some((k: { id: string }) => k.id === id);
+    const ban = () => thuNgan.thu('POST', '/api/ban-hang', hd([d1(a, 1, 100_000)], { giam_gia: 10_000, thanh_toan: tm(90_000) }));
+    const cu = await ban();
+    expect([await dangChay(), cu.status]).toEqual([true, 200]);
+    await chu.put('/api/thiet-lap', { dung_khuyen_mai: false });
+    try {
+      expect([await dangChay(), (await ban()).status]).toEqual([false, 403]);
+      const sua = await thuNgan.get(`/api/khuyen-mai/cua-khach?sua=${cu.body.id}`);
+      expect([sua.giu.map((k: { id: string }) => k.id), sua.tu_tinh.hoa_don]).toEqual([[id], 10_000]);
+    } finally {
+      await chu.put('/api/thiet-lap', { dung_khuyen_mai: true });
+    }
+    expect([await dangChay(), (await ban()).status]).toEqual([true, 200]);
+    await dung1(id);
+  });
+
   it('giảm hàng kèm và hóa đơn cùng lúc đủ tiền: thu ngân bán đúng mức thì được, quá mức thì chặn', async () => {
     const { id } = await taoKm({ ten: 'Kèm khăn nửa giá', pham_vi: 'hang', hang_hoa_id: a.id, hinh_thuc: 'giam_hang', kem_tien_tu: 240_000, bac: [{ sl_tu: 2, kieu: 'phan_tram', muc: 50, qua: [b.dv], so_luong: 1 }] }); // biome-ignore format: gọn
     const ban = (sl: number, giam: number) => thuNgan.thu('POST', '/api/ban-hang', hd([d1(a, 2, 100_000), d1(b, sl, 20_000, { giam_gia: giam })], { thanh_toan: tm(200_000 + sl * 20_000 - giam) })); // biome-ignore format: gọn

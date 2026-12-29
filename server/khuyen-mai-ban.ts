@@ -31,11 +31,13 @@ const COT = `k.id, k.ten, k.pham_vi, k.nhom_id, array${CAY_K} as nhom_ids, k.han
 /**
  * Chương trình trong hạn ở chi nhánh vào lúc `luc`. Hóa đơn bán lúc mất mạng thì lấy giờ bán, không lấy giờ gửi lên.
  * Giờ, thứ, khách, người bán lọc sau bằng locKm. Khung giờ qua đêm của ngày cuối còn chạy sang sáng hôm sau.
+ * Cửa hàng tắt phần khuyến mại thì không chương trình nào chạy nữa: menu đã ẩn, để giảm tiếp thì không ai thấy mà tắt.
  */
 export const kmDangChay = (t: Tx, cn: string, luc = Date.now()) =>
   t.q<KmChay>(
     `select ${COT} from khuyen_mai k where k.hoat_dong and (k.chi_nhanh_id is null or k.chi_nhanh_id = $1)
-      and $2::date between k.tu_ngay and k.den_ngay + case when k.gio_tu > k.gio_den then 1 else 0 end order by k.tao_luc`,
+      and $2::date between k.tu_ngay and k.den_ngay + case when k.gio_tu > k.gio_den then 1 else 0 end
+      and not exists (select 1 from thiet_lap s where s.khoa = 'dung_khuyen_mai' and s.gia_tri = 'false') order by k.tao_luc`,
     [cn, gioVN(luc).ngay],
   );
 

@@ -52,8 +52,8 @@ export async function canhBaoViec(x: NguCanh, tl: ThietLap): Promise<CanhBaoViec
       tl.dung_thue && co(x, 'bao_cao.xem'),
       `count(*)::int ${TU_DIEU_CHINH} where t.chi_nhanh_id = $1 and ${PHAI_DIEU_CHINH} and ${CHUA_DIEU_CHINH}`,
     ],
-    ['luong_chua_tra', tl.dung_nhan_vien && co(x, 'luong.xem'), `count(*)::int ${luong}`],
-    // Mở đúng tháng lâu nhất còn chưa trả.
+    // Bảng lương mở theo từng tháng, nên chỉ đếm tháng lâu nhất còn chưa trả và mở đúng tháng đó. Trả xong thì tới tháng sau.
+    ['luong_chua_tra', tl.dung_nhan_vien && co(x, 'luong.xem'), `count(*)::int ${luong} and b.thang = (select min(b.thang) ${luong})`],
     ['luong_thang', tl.dung_nhan_vien && co(x, 'luong.xem'), `min(b.thang)::text ${luong}`],
   ];
   const duoc = muc.filter(([, co]) => co);

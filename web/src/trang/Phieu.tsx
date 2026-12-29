@@ -131,7 +131,7 @@ function DanhSach({ loai }: { loai: string }) {
   const [ky, datKy] = useState<[string, string]>(() => (ts.get('tt') || ts.get('tre') ? ['', ''] : KY.thang_nay![1]()));
   const [q, datQ] = useState('');
   const qCho = useCho(q);
-  const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '', tre: ts.get('tre') ?? '' });
+  const [loc, datLoc] = useState<Loc>({ trang_thai: ts.get('tt') ?? '', tre: ts.get('tre') ?? '', chieu: ts.get('chieu') ?? '' });
   const [nhanh, datNhanh] = useState(false);
   const [lan, datLan] = useState(0);
   const tim = useTimTheoO(TIM_PHIEU(loai));

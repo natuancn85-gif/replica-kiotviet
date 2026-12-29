@@ -207,7 +207,7 @@ function CachBan() {
 const TINH_NANG = [
   ['dung_dat_hang', 'Đặt hàng', 'Khách đặt trước, đặt cọc, giao sau'],
   ['dung_giao_hang', 'Giao hàng', 'Phiếu giao, thu hộ, đối tác giao hàng'],
-  ['dung_khuyen_mai', 'Khuyến mại, voucher', 'Chương trình khuyến mại, voucher, coupon'],
+  ['dung_khuyen_mai', 'Khuyến mại, voucher', 'Chương trình khuyến mại, voucher, coupon. Tắt thì chương trình đang chạy cũng thôi giảm giá'],
   ['dung_lo', 'Lô, hạn dùng', 'Theo dõi hàng theo số lô và ngày hết hạn'],
   ['dung_serial', 'Serial, IMEI', 'Theo dõi từng chiếc theo số máy'],
   ['dung_san_xuat', 'Sản xuất', 'Ghép nguyên liệu thành hàng bán'],

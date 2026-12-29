@@ -52,6 +52,7 @@ function useDangTai() {
   }, []);
   return [r, dang] as const;
 }
+const thangLuong = (t?: string | null) => t?.slice(0, 7).split('-').reverse().join('/');
 /** Mỗi dòng mở đúng danh sách đã đếm ra con số bên cạnh. */
 function CanDeY({ cb }: { cb: NonNullable<SoTongQuan['canh_bao']> }) {
   const co = useCo();
@@ -74,11 +75,11 @@ function CanDeY({ cb }: { cb: NonNullable<SoTongQuan['canh_bao']> }) {
         </li>
         {co('kho.chuyen') && (
           <li>
-            <Link to="/phieu/CH?tt=dang_chuyen">Phiếu chuyển chờ nhận</Link>
+            <Link to="/phieu/CH?tt=dang_chuyen&chieu=den">Phiếu chuyển chờ nhận</Link>
             <b className={cb.cho_nhan ? 'am' : ''}>{cb.cho_nhan}</b>
           </li>
         )}
-        {dong('Lô hết hạn hoặc sắp hết hạn', '/lo?han=sap', cb.sap_het_han)}
+        {dong('Lô hết hạn hoặc sắp hết hạn', '/lo?han=het_sap', cb.sap_het_han)}
         {dong('Đơn khách đặt quá hẹn giao', '/phieu/DH?tre=1', cb.don_khach_tre)}
         {dong('Hàng đặt nhà cung cấp quá hẹn chưa về', '/phieu/DN?tre=1', cb.don_nhap_tre)}
         {co('giao_hang.sua') && dong('Đơn đang chờ giao', '/giao-hang?tt=cho_giao,dang_giao,dang_hoan', cb.dang_giao, true)}
@@ -103,7 +104,11 @@ function CanDeY({ cb }: { cb: NonNullable<SoTongQuan['canh_bao']> }) {
           <b>{vnd(cb.phai_tra)} đ</b>
         </li>
         {dong('Hóa đơn thuế phải điều chỉnh, chưa ghi số', '/bao-cao/thue?chua=1', cb.thue_dieu_chinh)}
-        {dong('Nhân viên chưa nhận đủ lương đã chốt', `/nhan-vien/luong?thang=${cb.luong_thang?.slice(0, 7)}`, cb.luong_chua_tra)}
+        {dong(
+          `Nhân viên chưa nhận đủ lương tháng ${thangLuong(cb.luong_thang)}`,
+          `/nhan-vien/luong?thang=${cb.luong_thang?.slice(0, 7)}`,
+          cb.luong_chua_tra,
+        )}
       </ul>
     </section>
   );

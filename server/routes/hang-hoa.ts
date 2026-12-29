@@ -691,6 +691,8 @@ export function routeHangHoa(app: Hono<Bien>) {
     const { nhac_han_ngay } = await docThietLap(x.db);
     if (han === 'het') l.them(`o.han_dung < ${NAY}`);
     if (han === 'sap') l.them(`o.han_dung >= ${NAY} and o.han_dung <= ${NAY} + ?::int`, nhac_han_ngay);
+    // Dòng nhắc ở Tổng quan đếm cả lô đã quá hạn, nên mở ra cũng phải thấy đủ cả hai.
+    if (han === 'het_sap') l.them(`o.han_dung <= ${NAY} + ?::int`, nhac_han_ngay);
     if (han === 'con') l.them(`o.han_dung is null or o.han_dung > ${NAY} + ?::int`, nhac_han_ngay);
     const tu = `from ton_lo k join lo_hang o on o.id = k.lo_id join hang_hoa h on h.id = o.hang_hoa_id join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_goc left join ton_kho t on t.hang_hoa_id = h.id and t.chi_nhanh_id = k.chi_nhanh_id ${l.sql}`;
     const dong = await x.db.q(

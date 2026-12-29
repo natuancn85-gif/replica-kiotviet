@@ -251,7 +251,7 @@ export function routeBaoCao(app: Hono<Bien>) {
         (select coalesce(sum(no),0)::bigint from doi_tac where loai='khach' and chi_nhanh_id = $1 and no > 0) as phai_thu,
         (select coalesce(sum(no),0)::bigint from doi_tac where loai='ncc' and chi_nhanh_id = $1 and no > 0) as phai_tra,
         (select count(*)::int from chung_tu where loai='CH' and trang_thai='dang_chuyen' and chi_nhanh_den_id = $1) as cho_nhan,
-        (select count(*)::int from ton_lo k join lo_hang o on o.id = k.lo_id where k.chi_nhanh_id = $1 and k.so_luong > 0 and o.han_dung <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + $2::int) as sap_het_han,
+        (select count(*)::int from ton_lo k join lo_hang o on o.id = k.lo_id join hang_hoa h on h.id = o.hang_hoa_id and h.theo_doi = 'lo' where k.chi_nhanh_id = $1 and k.so_luong > 0 and o.han_dung <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + $2::int) as sap_het_han,
         (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and g.trang_thai in ('cho_giao','dang_giao','dang_hoan')) as dang_giao,
         (select count(*)::int from giao_hang g join chung_tu c on c.id = g.chung_tu_id where c.chi_nhanh_id = $1 and ${CHO_XU_LY}) as hoan_cho_xu_ly,
         (select coalesce(json_agg(json_build_object('id', q.id, 'ten', q.ten, 'so', q.so) order by q.ten), '[]') from (select k.id, k.ten, sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end)::bigint as so
