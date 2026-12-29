@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
-import type { MaTen } from '../../../shared/kieu.ts';
+import type { Hang, MaTen } from '../../../shared/kieu.ts';
 import { TINH_THANH } from '../../../shared/tinh-thanh.ts';
-import { useTai } from '../api.ts';
+import { thamSo, useTai } from '../api.ts';
 import { CauMay, Hop, O, Tich, useCho, useToi } from '../ui.tsx';
 import { NoiHang } from './Noi.tsx';
 
@@ -39,6 +39,22 @@ export function useTimTheoO(ds: [string, string][]): { loc: Record<string, strin
 export const OSao = ({ gt, doi }: { gt: string; doi: (v: string) => void }) => (
   <Tich ten="Chỉ xem dòng có dấu sao" co={!!gt} doi={(v) => doi(v ? '1' : '')} />
 );
+
+/**
+ * Tên vừa gõ đã có ở một món khác. Hai món trùng tên thì ở quầy khó phân biệt, nên nhắc; vẫn lưu được vì có khi là hai món thật.
+ * `bo`: mã của chính món đang sửa và của mẫu hàng nó thuộc về, vì các màu, cỡ của một mẫu thường để cùng tên.
+ */
+export function TrungTenHang({ ten, bo = [] }: { ten: string; bo?: (string | null | undefined)[] }) {
+  const go = useCho(ten.trim(), 400);
+  const url = go ? `/api/hang-hoa?${thamSo({ trung_ten: go, trang_thai: 'tat_ca', co: 15 })}` : null;
+  const { data, cu } = useTai<{ dong: Hang[] }>(url);
+  const h = url && !cu && data?.dong.find((r) => !bo.includes(r.id) && !(r.cung_loai && bo.includes(r.cung_loai)));
+  return h ? (
+    <span className="mo nho" role="status">
+      Đã có {h.ma} cùng tên này{h.hoat_dong ? '' : ', đang ngừng bán'}. Nếu là món khác thì cứ lưu.
+    </span>
+  ) : null;
+}
 
 export interface BoQua {
   ten: string;

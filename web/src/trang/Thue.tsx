@@ -86,33 +86,57 @@ const cotKhach: Cot<{ khach: string | null; khach_ma: string | null }> = {
 const tenThue = (m: string) => THUE_SUAT[m] ?? 'Chưa ghi thuế suất';
 const ngay = (s: string | null) => s?.split('-').reverse().join('/') ?? '';
 
+/** Bảng kê của kỳ dài có cả chục nghìn dòng, vẽ hết một lượt thì màn đứng mấy giây. Xuất file vẫn đủ mọi dòng. */
+const MOI_TRANG = 1000;
 function BangTinh<T extends { khoa: string }>({ cot, dong, rong }: { cot: Cot<T>[]; dong: T[]; rong: string }) {
+  const dau = dong[0]?.khoa;
+  // Đổi kỳ thì dòng đầu đổi theo, xem lại từ trang 1.
+  const [xem, datXem] = useState({ dau, trang: 1 });
   if (!dong.length) return <div className="trong-rong">{rong}</div>;
+  const cuoi = Math.ceil(dong.length / MOI_TRANG);
+  const trang = xem.dau === dau ? Math.min(xem.trang, cuoi) : 1;
+  const tu = (trang - 1) * MOI_TRANG;
+  const hien = dong.slice(tu, tu + MOI_TRANG);
   return (
-    <Cuon>
-      <table className="the-dt du-ten">
-        <thead>
-          <tr>
-            {cot.map((c) => (
-              <th key={c.ten} className={c.so ? 'so' : ''}>
-                {c.ten}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {dong.map((d) => (
-            <tr key={d.khoa}>
-              {cot.map((c, i) => (
-                <td key={c.ten} className={`${c.so ? 'so' : ''} ${i ? '' : 'ca-dong'}`} data-ten={c.ten}>
-                  {c.ve(d)}
-                </td>
+    <>
+      <Cuon>
+        <table className="the-dt du-ten">
+          <thead>
+            <tr>
+              {cot.map((c) => (
+                <th key={c.ten} className={c.so ? 'so' : ''}>
+                  {c.ten}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </Cuon>
+          </thead>
+          <tbody>
+            {hien.map((d) => (
+              <tr key={d.khoa}>
+                {cot.map((c, i) => (
+                  <td key={c.ten} className={`${c.so ? 'so' : ''} ${i ? '' : 'ca-dong'}`} data-ten={c.ten}>
+                    {c.ve(d)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Cuon>
+      {cuoi > 1 && (
+        <div className="phan-trang">
+          <button type="button" className="nut" disabled={trang <= 1} onClick={() => datXem({ dau, trang: trang - 1 })}>
+            Trước
+          </button>
+          <button type="button" className="nut" disabled={trang >= cuoi} onClick={() => datXem({ dau, trang: trang + 1 })}>
+            Sau
+          </button>
+          <span className="mo">
+            {soLe(tu + 1)} – {soLe(tu + hien.length)} trong {soLe(dong.length)}
+          </span>
+        </div>
+      )}
+    </>
   );
 }
 

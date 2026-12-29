@@ -697,6 +697,10 @@ function DanhSach() {
           file="hang-hoa"
           sao={{ loai: 'hang', nhan: (r) => r.ma }}
           rong="Chưa có hàng nào ở đây. Bấm Thêm hàng, hoặc Nhập từ Excel để đưa cả danh sách vào. Đang tìm hay lọc thì bỏ bớt điều kiện"
+          moRong={
+            loc.trang_thai === 'dang_ban' &&
+            [qCho, ...Object.values(tim.loc)].some((s) => s.trim()) && ['Tìm cả hàng đã ngừng bán', () => datLoc({ ...loc, trang_thai: 'tat_ca' })]
+          }
           chonDong={
             co('hang.sua', 'nhap.tao')
               ? {

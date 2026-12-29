@@ -490,6 +490,23 @@ describe('dữ liệu cá nhân và nhật ký', () => {
     await luiNgay(m.db, 'insert into nhat_ky select * from giu_nk', []);
     expect((await kiemNhatKy(m.db)).sai).toBeNull();
   });
+  it('kiểm nhật ký đúng lúc cửa hàng đang ghi thì không báo động giả', async () => {
+    const chu = await m.vao('chu');
+    let lan = 0;
+    // Cứ sau một câu lệnh của phép kiểm lại có một dòng nhật ký mới, như lúc đông khách.
+    const dangBan = {
+      ...m.db,
+      q: async (sql: string, ts?: unknown[]) => {
+        const r = await m.db.q(sql, ts);
+        await chu.post('/api/doi-tac', { loai: 'khach', ten: `Khách ghi chen ${++lan}` });
+        return r;
+      },
+    } as typeof m.db;
+    const truoc = await kiemNhatKy(m.db);
+    expect(await kiemNhatKy(dangBan)).toEqual(truoc);
+    expect(lan).toBeGreaterThan(0);
+    expect(await kiemNhatKy(m.db)).toEqual({ so_dong: truoc.so_dong + lan, sai: null });
+  });
   it('3.12 dọn đồ hết hạn, không đụng nhật ký, chứng từ, sổ', async () => {
     const dem = async () =>
       (

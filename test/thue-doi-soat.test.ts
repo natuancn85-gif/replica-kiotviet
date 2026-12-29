@@ -164,6 +164,15 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     await luiNgay(m.db, pha, []);
     const muc = await doiSoat(m.db);
     expect(muc.find((x) => x.ma === ma)!.lech.length).toBeGreaterThan(0);
+    // Xem riêng từng chi nhánh: cộng lại đúng bằng cả cửa hàng, từng con số lẫn từng chỗ lệch.
+    const cn = (await m.db.q<{ id: string }>('select id from chi_nhanh')).map((r) => r.id);
+    const tung = await Promise.all(cn.map((id) => doiSoat(m.db, id)));
+    const cong = (o: 'so_sach' | 'chung_tu', i: number) => tung.reduce((a, r) => a + r[i]![o], 0);
+    muc.forEach((x, i) => {
+      expect([x.ma, cong('so_sach', i), cong('chung_tu', i)]).toEqual([x.ma, expect.closeTo(x.so_sach, 3), expect.closeTo(x.chung_tu, 3)]);
+      const chuoi = (ds: object[]) => ds.map((d) => JSON.stringify(d)).sort();
+      expect([x.ma, chuoi(tung.flatMap((r) => r[i]!.lech))]).toEqual([x.ma, chuoi(x.lech)]);
+    });
     expect((await doiSoatHangNgay(m.db)).lech).toBeGreaterThan(0);
     const moi = (await canh()).slice(truoc);
     expect(moi.join('\n')).toContain(muc.find((x) => x.ma === ma)!.ten);

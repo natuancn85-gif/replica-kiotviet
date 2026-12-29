@@ -309,7 +309,18 @@ export function HoSo() {
             ))}
           </tbody>
         </table>
-        {ds?.length === 0 && <div className="trong-rong">Không có nhân viên nào khớp</div>}
+        {ds?.length === 0 && (
+          <div className="trong-rong">
+            Không có nhân viên nào khớp
+            {tt === 'lam' && q.trim() && (
+              <p style={{ marginTop: 12 }}>
+                <button type="button" className="nut" onClick={() => datTt('tat_ca')}>
+                  Tìm cả người đã nghỉ
+                </button>
+              </p>
+            )}
+          </div>
+        )}
       </Cuon>
       {b && <FormHoSo cu={b} dong={() => dat(null)} xong={() => (dat(null), lai())} />}
       {muc && <FormMuc n={muc} dong={() => datMuc(null)} xong={() => (datMuc(null), lai())} />}

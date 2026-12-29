@@ -632,6 +632,7 @@ export function Bang<T = Dong>({
   moSan,
   lamMoi = 0,
   toanThoiGian,
+  moRong,
   chonDong,
   sao,
   nutThem,
@@ -650,6 +651,8 @@ export function Bang<T = Dong>({
   moSan?: string;
   lamMoi?: number;
   toanThoiGian?: () => void;
+  /** Màn đang lọc sẵn một phần, như chỉ quỹ tiền mặt hay chỉ hàng đang bán. Tìm không thấy thì hiện nút này để tìm ở cả phần còn lại. */
+  moRong?: [ten: string, lam: () => void] | false;
   /** Cho đánh dấu nhiều dòng để làm cùng một việc. `nhan` là tên ngắn của dòng cho máy đọc màn hình; `lam` vẽ các nút, nhận những dòng đang chọn. */
   chonDong?: { nhan: (r: T) => string; lam: (ds: T[], boChon: () => void) => ReactNode };
   /** Có nút sao ở đầu mỗi dòng; máy chủ gửi kèm ô `sao`. */
@@ -858,11 +861,18 @@ export function Bang<T = Dong>({
       {!d.length && (
         <div className="trong-rong">
           {dang ? 'Đang tải' : rong}
-          {!dang && toanThoiGian && loc.tu ? (
-            <p style={{ marginTop: 12 }}>
-              <button type="button" className="nut" onClick={toanThoiGian}>
-                Tìm toàn thời gian
-              </button>
+          {!dang && (moRong || (toanThoiGian && loc.tu)) ? (
+            <p className="hang-nut" style={{ marginTop: 12, justifyContent: 'center' }}>
+              {moRong && (
+                <button type="button" className="nut" onClick={moRong[1]}>
+                  {moRong[0]}
+                </button>
+              )}
+              {toanThoiGian && loc.tu ? (
+                <button type="button" className="nut" onClick={toanThoiGian}>
+                  Tìm toàn thời gian
+                </button>
+              ) : null}
             </p>
           ) : null}
         </div>

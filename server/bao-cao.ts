@@ -210,6 +210,17 @@ export function locPhieuCoHang(l: BoGom, cot: string, b: LocBaoCao, tim: string[
   if (m) l.them(`${cot} in ${m.sql}`, ...m.ts);
 }
 /**
+ * Phần của riêng những món qua được ô lọc hàng trong phiếu `c`: `sl` theo đơn vị gốc, `tien` đã trừ phần giảm chung chia cho từng món,
+ * cùng cách tính với báo cáo theo hàng. Không lọc hàng thì trả về null, vì khi đó số của cả phiếu đã là số cần xem.
+ */
+export const phanRieng = (b: LocBaoCao, tim: string[]) =>
+  maCua(
+    `coalesce(sum(y.so_luong * y.quy_doi),0) as sl, coalesce(sum(y.thanh_tien - y.giam_phan_bo),0)::bigint as tien
+       from chung_tu_dong y join hang_hoa h on h.id = y.hang_hoa_id`,
+    (o) => locHang(o, b, tim),
+    ['y.chung_tu_id = c.id'],
+  );
+/**
  * Bảng giá và phương thức bán của phiếu trả là của hóa đơn gốc, cũng như kênh bán. Trả nhanh không có hóa đơn gốc thì không xác định.
  * `w` là hóa đơn đó. Hóa đơn giao từ đơn đặt có goc_id trỏ về đơn, nên chỉ phiếu trả mới đi theo goc_id.
  */

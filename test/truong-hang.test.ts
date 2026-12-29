@@ -266,6 +266,22 @@ describe('Khách đặt, đặt nhà cung cấp, sức bán, giá nhập cuối'
 });
 
 describe('Lọc danh sách hàng', () => {
+  it('hỏi món trùng tên: khớp cả tên, không kể dấu, chữ hoa, khoảng trắng; món đã ngừng bán cũng ra', async () => {
+    const trung = async (ten: string, them = '&trang_thai=tat_ca') =>
+      (await chu.get(`/api/hang-hoa?trung_ten=${encodeURIComponent(ten)}${them}`)).dong.map((h: { ma: string }) => h.ma).sort();
+    const a = await taoHang(chu, 'Bánh Đậu  trùng tên 100%', { ma: 'TRT-01' });
+    await taoHang(chu, 'Bánh đậu trùng tên 100% loại to', { ma: 'TRT-02' });
+    await taoHang(chu, 'Bánh đậu trùng tên 1000', { ma: 'TRT-03' });
+    expect(await trung('banh dau TRÙNG ten 100%')).toEqual(['TRT-01']);
+    expect(await trung('Bánh đậu trùng tên')).toEqual([]);
+    expect(await trung('Bánh đậu trùng tên 100_')).toEqual([]);
+    // Tên kèm mã là chữ dùng để tìm, không phải tên.
+    expect(await trung('Bánh đậu trùng tên 100% TRT-01')).toEqual([]);
+    await chu.post('/api/hang-hoa/nhieu', { hang: [a.id], viec: 'ngung' });
+    expect(await trung('bánh đậu trùng tên 100%')).toEqual(['TRT-01']);
+    expect(await trung('bánh đậu trùng tên 100%', '')).toEqual([]);
+  });
+
   it('thuộc tính, giá trị, bán trực tiếp, nhà cung cấp, thời gian tạo: có dòng ra, có dòng mất', async () => {
     const a = await taoHang(chu, 'Lọc đỏ', { thuoc_tinh: [{ ten: 'Màu sơn', gia_tri: 'Đỏ' }] });
     await taoHang(chu, 'Lọc xanh', { thuoc_tinh: [{ ten: 'Màu sơn', gia_tri: 'Xanh' }], ban_truc_tiep: false });

@@ -642,6 +642,9 @@ function DanhSach({ loai }: { loai: Loai }) {
           moSan={qSan && qCho === qSan ? qSan : undefined}
           file={khach ? 'khach-hang' : giao ? 'ben-giao-hang' : 'nha-cung-cap'}
           rong={`Chưa có ${TEN[loai]} nào ở đây. Bấm nút Thêm ở góc trên. Đang tìm hay lọc thì bỏ bớt điều kiện`}
+          moRong={
+            tt === 'dang_dung' && [qCho, ...Object.values(tim.loc)].some((s) => s.trim()) && [`Tìm cả ${TEN[loai]} đã ngừng`, () => datTt('tat_ca')]
+          }
           chonDong={
             khach && duocSua ? { nhan: (r) => r.ma, lam: (ds, bo) => <DoiPhuTrach ds={ds} xong={() => (bo(), datLan((n) => n + 1))} /> } : undefined
           }

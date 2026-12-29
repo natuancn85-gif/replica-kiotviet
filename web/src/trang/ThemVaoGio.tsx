@@ -5,6 +5,7 @@ import { gui, useTai } from '../api.ts';
 import { bao, Hop, O, OSo, useCo, useLenh } from '../ui.tsx';
 import { COT_BAN, docBan, ghepBan, type MonVao } from './ban-excel.ts';
 import { HopExcel } from './HopExcel.tsx';
+import { TrungTenHang } from './OChung.tsx';
 
 const traMa = (o: { ma?: string[]; hang?: string[] }, bangGia: string) =>
   gui<HangTim[]>('/api/ban-hang/tra-ma', { ...o, bang_gia_id: bangGia || null });
@@ -70,6 +71,7 @@ export function ThemNhanh({ ten, bangGia, dong, xong }: { ten: string; bangGia: 
       <O ten="Tên hàng" bat>
         <input value={b.ten} maxLength={300} onChange={(e) => dat({ ...b, ten: e.target.value })} />
       </O>
+      {!id && <TrungTenHang ten={b.ten} />}
       <div className="luoi2">
         <O ten="Giá bán">
           <OSo gt={b.gia_ban} toiDa={1e10} doi={(gia_ban) => dat((x) => ({ ...x, gia_ban }))} />

@@ -22,6 +22,7 @@ import {
   NOI_GOP,
   NOI_HANG_BAN,
   phanKy,
+  phanRieng,
   type SoBan,
   soBan,
   trongKy,
@@ -101,10 +102,14 @@ function routeCuoiNgay(app: Hono<Bien>) {
     // Trang Phân tích khách chỉ kể phiếu lập trong kỳ mà tới nay còn hiệu lực.
     if (c.req.query('con_hieu_luc') === '1') l.them(`c.trang_thai = 'hoan_thanh' and ${ky('c.thoi_gian')}`);
     const W = `left join chung_tu w on w.id = case c.loai when 'TH' then c.goc_id else c.id end`;
+    // Đang xem riêng một món, một nhóm: kèm phần của nó trong từng phiếu. Cộng lại thì đúng bằng số ở báo cáo theo hàng.
+    const phan = phanRieng(b, tim.hang);
+    const NOI_PHAN = phan ? `cross join lateral ${l.danhSo(phan.sql, ...phan.ts)} m` : '';
     const cong = `count(*)::int as tong_so, coalesce(sum(greatest(z.dau, 0)),0)::int as so_phieu, coalesce(sum(greatest(z.dau, 0)) filter (where c.giam_gia > 0),0)::int as so_giam,
         ${['tien_hang', 'giam_gia', 'phu_phi', 'thu_khac_hoan', 'tong', 'da_tra'].map((k) => `coalesce(sum(z.dau * c.${k}),0)::bigint as ${k}`).join(', ')},
+        ${phan ? 'coalesce(sum(z.dau * m.sl),0) as sl_rieng, coalesce(sum(z.dau * m.tien),0)::bigint as tien_rieng,' : ''}
         coalesce(sum(z.dau * c.tien_hang) filter (where c.giam_gia > 0),0)::bigint as tien_hang_giam
-      from chung_tu c cross join lateral (select ${dau} as dau) z`;
+      from chung_tu c cross join lateral (select ${dau} as dau) z ${NOI_PHAN}`;
     // Tỷ lệ giảm giá so với cả những hóa đơn không giảm, nên phần này tính trước khi chỉ lấy hóa đơn có giảm.
     const [ca] = await x.db.q(`select ${cong} ${l.sql}`, l.ts);
     const { tong_so: caSo, ...tatCa } = ca!;
@@ -114,7 +119,14 @@ function routeCuoiNgay(app: Hono<Bien>) {
     const { tong_so, ...tong } = s!;
     const sx = sapXep(
       c,
-      { ma: 'c.ma', thoi_gian: 'c.thoi_gian', tong: 'c.tong', giam_gia: 'c.giam_gia', tien_hang: 'c.tien_hang' },
+      {
+        ma: 'c.ma',
+        thoi_gian: 'c.thoi_gian',
+        tong: 'c.tong',
+        giam_gia: 'c.giam_gia',
+        tien_hang: 'c.tien_hang',
+        ...(phan && { sl_rieng: 'm.sl', tien_rieng: 'm.tien' }),
+      },
       'c.thoi_gian desc, c.ma desc',
     );
     const dong = await x.db.q<PhieuBaoCao>(
@@ -123,8 +135,8 @@ function routeCuoiNgay(app: Hono<Bien>) {
           case when c.loai = 'DH' then c.giao_dat is not null when w.id is not null then exists (select 1 from giao_hang z where z.chung_tu_id = w.id) end as giao,
           (select coalesce(sum(y.so_luong * y.quy_doi),0) from chung_tu_dong y where y.chung_tu_id = c.id) as so_luong,
           (select coalesce(sum(y.giam_gia),0)::bigint from chung_tu_dong y where y.chung_tu_id = c.id) as giam_dong,
-          c.tien_hang, c.giam_gia, c.phu_phi, c.thu_khac_hoan, c.tong, c.da_tra
-        from chung_tu c ${W} left join doi_tac d on d.id = c.doi_tac_id left join nguoi_dung u on u.id = c.nguoi_ban_id join nguoi_dung n on n.id = c.nguoi_tao_id ${l.sql} ${sx} ${trang(c)}`,
+          c.tien_hang, c.giam_gia, c.phu_phi, c.thu_khac_hoan, c.tong, c.da_tra ${phan ? ', m.sl as sl_rieng, m.tien as tien_rieng' : ''}
+        from chung_tu c ${NOI_PHAN} ${W} left join doi_tac d on d.id = c.doi_tac_id left join nguoi_dung u on u.id = c.nguoi_ban_id join nguoi_dung n on n.id = c.nguoi_tao_id ${l.sql} ${sx} ${trang(c)}`,
       l.ts,
     );
     return c.json({ dong, tong_so: giam ? tong_so : caSo, tong, tat_ca: tatCa });

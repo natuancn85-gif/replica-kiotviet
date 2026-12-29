@@ -32,14 +32,17 @@ describe('một phiếu', () => {
       (await n.get(`/api/nhat-ky?phieu=${id}${them}`)) as { dong: Record<string, any>[]; tong_so: number };
     const mot = await cua(k1.id);
     expect(mot.tong_so).toBe(2);
-    expect(mot.dong.map((d) => [d.chung_tu_id, d.o_day, d.mo_ta.includes(k1.ma)])).toEqual([
-      [k1.id, true, true],
-      [k1.id, true, true],
+    expect(mot.dong.map((d) => [d.chung_tu_id, d.ma_phieu, d.o_day, d.mo_ta.includes(k1.ma)])).toEqual([
+      [k1.id, k1.ma, true, true],
+      [k1.id, k1.ma, true, true],
     ]);
     expect((await cua(k2.id)).tong_so).toBe(1);
     // Đứng ở chi nhánh kia: xem riêng thì không có dòng nào, xem mọi chi nhánh thì thấy chữ nhưng không mở được phiếu.
     expect((await cua(k1.id, chuB)).tong_so).toBe(0);
-    expect((await cua(k1.id, chuB, '&tat_ca=1')).dong.map((d) => d.o_day)).toEqual([false, false]);
+    expect((await cua(k1.id, chuB, '&tat_ca=1')).dong.map((d) => [d.o_day, d.ma_phieu])).toEqual([
+      [false, k1.ma],
+      [false, k1.ma],
+    ]);
     expect((await chuB.thu('GET', `/api/chung-tu/${k1.id}`)).status).toBe(404);
     expect((await (await m.vao('thungan')).thu('GET', `/api/nhat-ky?phieu=${k1.id}`)).status).toBe(403);
   });

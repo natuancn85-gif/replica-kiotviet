@@ -15,7 +15,10 @@ export interface MucDoiSoat {
 interface CauHoi {
   ma: string;
   ten: string;
-  /** Trả về mỗi dòng: ten, so_sach, chung_tu. $1 là chi nhánh, trống là mọi chi nhánh. */
+  /**
+   * Trả về mỗi dòng: ten, so_sach, chung_tu. $1 là chi nhánh, trống là mọi chi nhánh.
+   * Phần cộng sổ bên trong cũng phải lọc chi nhánh, nếu không thì xem một chi nhánh mà máy phải đọc sổ của mọi chi nhánh.
+   */
   sql: string;
   soLuong?: boolean;
 }
@@ -27,20 +30,20 @@ const CAU: CauHoi[] = [
     ten: 'Số lượng tồn với thẻ kho',
     soLuong: true,
     sql: `select h.ma || ' ' || h.ten as ten, k.so_luong as so_sach, coalesce(s.sl, 0) as chung_tu from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id
-      left join (select chi_nhanh_id, hang_hoa_id, sum(so_luong) as sl from the_kho group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
+      left join (select t.chi_nhanh_id, t.hang_hoa_id, sum(t.so_luong) as sl from the_kho t where ${CN('t.chi_nhanh_id')} group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
   },
   {
     ma: 'gia_tri_ton',
     ten: 'Giá trị tồn với thẻ kho',
     sql: `select h.ma || ' ' || h.ten as ten, k.gia_tri as so_sach, coalesce(s.gt, 0) as chung_tu from ton_kho k join hang_hoa h on h.id = k.hang_hoa_id
-      left join (select chi_nhanh_id, hang_hoa_id, sum(gia_tri + dieu_chinh) as gt from the_kho group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
+      left join (select t.chi_nhanh_id, t.hang_hoa_id, sum(t.gia_tri + t.dieu_chinh) as gt from the_kho t where ${CN('t.chi_nhanh_id')} group by 1, 2) s using (chi_nhanh_id, hang_hoa_id) where ${CN('k.chi_nhanh_id')}`,
   },
   {
     ma: 'lo',
     ten: 'Từng lô, serial với sổ lô',
     soLuong: true,
     sql: `select h.ma || ' ' || l.so_lo as ten, k.so_luong as so_sach, coalesce(s.sl, 0) as chung_tu from ton_lo k join lo_hang l on l.id = k.lo_id join hang_hoa h on h.id = l.hang_hoa_id
-      left join (select chi_nhanh_id, lo_id, sum(so_luong) as sl from the_lo group by 1, 2) s using (chi_nhanh_id, lo_id) where ${CN('k.chi_nhanh_id')}`,
+      left join (select t.chi_nhanh_id, t.lo_id, sum(t.so_luong) as sl from the_lo t where ${CN('t.chi_nhanh_id')} group by 1, 2) s using (chi_nhanh_id, lo_id) where ${CN('k.chi_nhanh_id')}`,
   },
   {
     ma: 'serial',
@@ -58,7 +61,7 @@ const CAU: CauHoi[] = [
   ).map(([loai, ten]) => ({
     ma: `no_${loai}`,
     ten,
-    sql: `select d.ma as ten, d.no as so_sach, coalesce(s.t, 0) as chung_tu from doi_tac d left join (select doi_tac_id, sum(so_tien) as t from so_no group by 1) s on s.doi_tac_id = d.id where d.loai = '${loai}' and ${CN('d.chi_nhanh_id')}`,
+    sql: `select d.ma as ten, d.no as so_sach, coalesce(sum(s.so_tien), 0) as chung_tu from doi_tac d left join so_no s on s.doi_tac_id = d.id where d.loai = '${loai}' and ${CN('d.chi_nhanh_id')} group by d.id`,
   })),
   {
     ma: 'quy_chung_tu',
@@ -116,8 +119,8 @@ const CAU: CauHoi[] = [
   {
     ma: 'diem',
     ten: 'Điểm của khách với sổ điểm',
-    sql: `select d.ma as ten, d.diem as so_sach, coalesce(s.t, 0) as chung_tu from doi_tac d left join (select doi_tac_id, sum(diem) as t from so_diem group by 1) s on s.doi_tac_id = d.id
-      where d.loai = 'khach' and ${CN('d.chi_nhanh_id')}`,
+    sql: `select d.ma as ten, d.diem as so_sach, coalesce(sum(s.diem), 0) as chung_tu from doi_tac d left join so_diem s on s.doi_tac_id = d.id
+      where d.loai = 'khach' and ${CN('d.chi_nhanh_id')} group by d.id`,
   },
   ...(
     [
@@ -128,9 +131,10 @@ const CAU: CauHoi[] = [
     ma,
     ten,
     soLuong,
-    sql: `select c.ma as ten, g.n as so_sach, coalesce(r.n, 0) as chung_tu from (select chung_tu_id, sum(${goc}) as n from chung_tu_dong group by 1) g
-      join chung_tu c on c.id = g.chung_tu_id and c.loai in ('HD','PN') and ${CN('c.chi_nhanh_id')}
-      left join (select x.goc_id, sum(y.${cot}) as n from chung_tu x join chung_tu_dong y on y.chung_tu_id = x.id where x.loai in ('TH','TN') and x.trang_thai <> 'huy' group by 1) r on r.goc_id = c.id`,
+    sql: `select c.ma as ten, sum(g.${goc}) as so_sach, coalesce(r.n, 0) as chung_tu from chung_tu c join chung_tu_dong g on g.chung_tu_id = c.id
+      left join (select o.id, sum(y.${cot}) as n from chung_tu o join chung_tu x on x.goc_id = o.id and x.loai in ('TH','TN') and x.trang_thai <> 'huy'
+        join chung_tu_dong y on y.chung_tu_id = x.id where ${CN('o.chi_nhanh_id')} group by 1) r on r.id = c.id
+      where c.loai in ('HD','PN') and ${CN('c.chi_nhanh_id')} group by c.id, r.n`,
   })),
   {
     ma: 'dong',
@@ -140,17 +144,17 @@ const CAU: CauHoi[] = [
   },
 ];
 
+/** Mỗi mục chỉ đọc sổ một lượt: cộng hai bên và nhặt luôn những dòng lệch, nhiều nhất 100 dòng. */
 export async function doiSoat(t: Tx, chiNhanh: string | null = null): Promise<MucDoiSoat[]> {
   const kq: MucDoiSoat[] = [];
   for (const c of CAU) {
-    const [s] = await t.q<{ so_sach: string; chung_tu: string }>(
-      `select coalesce(sum(so_sach), 0)::numeric(24,4) as so_sach, coalesce(sum(chung_tu), 0)::numeric(24,4) as chung_tu from (${c.sql}) x`,
+    const [s] = await t.q<{ so_sach: string; chung_tu: string; lech: MucDoiSoat['lech'] | null }>(
+      `select coalesce(sum(so_sach), 0)::numeric(24,4) as so_sach, coalesce(sum(chung_tu), 0)::numeric(24,4) as chung_tu,
+          to_jsonb((array_agg(jsonb_build_object('ten', ten, 'so_sach', so_sach::text, 'chung_tu', chung_tu::text)) filter (where so_sach is distinct from chung_tu))[1:100]) as lech
+        from (${c.sql}) x`,
       [chiNhanh],
     );
-    const lech = await t.q<MucDoiSoat['lech'][number]>(
-      `select ten, so_sach::text, chung_tu::text from (${c.sql}) x where so_sach is distinct from chung_tu order by ten limit 100`,
-      [chiNhanh],
-    );
+    const lech = (s?.lech ?? []).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
     kq.push({ ma: c.ma, ten: c.ten, so_sach: Number(s?.so_sach ?? 0), chung_tu: Number(s?.chung_tu ?? 0), lech });
   }
   return kq;
@@ -164,18 +168,16 @@ export const caLech = (t: Tx, chiNhanh: string, tu: string, den: string) =>
     [chiNhanh, tu, den],
   );
 
-/** Kiểm chuỗi băm của nhật ký thao tác. Trả về dòng đầu tiên bị sửa hoặc bị xóa. */
+/** Kiểm chuỗi băm của nhật ký thao tác. Trả về dòng đầu tiên bị sửa hoặc bị xóa.
+ *  Đọc trong đúng một câu lệnh: tách ra nhiều câu thì dòng vừa ghi thêm giữa hai câu làm số dòng lệch với đầu chuỗi, thành báo động giả lúc cửa hàng đang bán. */
 export async function kiemNhatKy(t: Tx): Promise<{ so_dong: number; sai: number | null }> {
   const [r] = await t.q<{ so_dong: number; sai: number | null }>(
-    `select count(*)::int as so_dong, min(x.stt) filter (where x.bam is distinct from x.dung or x.noi <> x.thu) as sai from (
-       select k.stt, k.noi, k.bam, row_number() over (order by k.noi) as thu, bam_nhat_ky(coalesce(lag(k.bam) over (order by k.noi), ''), k, k.noi) as dung from nhat_ky k where k.noi is not null) x`,
+    `select x.so_dong, coalesce(x.sai, case when d.noi is distinct from x.so_dong or c.bam is distinct from nullif(d.bam, '') then coalesce(c.stt, 0) + 1 end) as sai from (
+       select count(*)::int as so_dong, min(y.stt) filter (where y.bam is distinct from y.dung or y.noi <> y.thu) as sai from (
+         select k.stt, k.noi, k.bam, row_number() over (order by k.noi) as thu, bam_nhat_ky(coalesce(lag(k.bam) over (order by k.noi), ''), k, k.noi) as dung from nhat_ky k where k.noi is not null) y) x
+     left join nhat_ky_dau d on true left join lateral (select k.stt, k.bam from nhat_ky k where k.noi is not null order by k.noi desc limit 1) c on true`,
   );
-  const [d] = await t.q<{ noi: number; bam: string }>('select noi, bam from nhat_ky_dau');
-  const [c] = await t.q<{ stt: number; bam: string }>('select stt, bam from nhat_ky where noi is not null order by noi desc limit 1');
-  const so_dong = r?.so_dong ?? 0;
-  if (r?.sai) return { so_dong, sai: r.sai };
-  // Mất dòng cuối: con số ở đầu chuỗi lớn hơn số dòng còn lại.
-  return { so_dong, sai: d && (d.noi !== so_dong || (c && c.bam !== d.bam)) ? (c?.stt ?? 0) + 1 : null };
+  return { so_dong: r?.so_dong ?? 0, sai: r?.sai ?? null };
 }
 
 /** Việc chạy hằng ngày: đối soát mọi chi nhánh, kiểm chuỗi nhật ký; có lệch thì báo chủ cửa hàng. */

@@ -20,10 +20,14 @@ export const ghepVuaDoi = <T extends { vua_doi?: string[] | undefined }>(gui: T,
 export class Loc {
   dk: string[] = [];
   ts: unknown[] = [];
+  /** Đổi ? thành số thứ tự của tham số. Gọi thẳng khi đoạn câu lệnh nằm ngoài WHERE. */
+  danhSo(sql: string, ...v: unknown[]) {
+    let i = 0;
+    return sql.replace(/\?/g, () => (this.ts.push(v[i++]), `$${this.ts.length}`));
+  }
   /** Dùng ? cho tham số. */
   them(sql: string, ...v: unknown[]) {
-    let i = 0;
-    this.dk.push(sql.replace(/\?/g, () => (this.ts.push(v[i++]), `$${this.ts.length}`)));
+    this.dk.push(this.danhSo(sql, ...v));
     return this;
   }
   get sql() {

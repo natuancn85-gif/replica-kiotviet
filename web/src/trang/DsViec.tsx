@@ -10,6 +10,7 @@ export interface DongViec {
   mo_ta: string;
   thoi_gian: string;
   chung_tu_id: string | null;
+  ma_phieu: string | null;
   /** Phiếu mở được ở chi nhánh đang làm. */
   o_day: boolean;
   nguoi: string | null;
@@ -21,8 +22,8 @@ export const cotViec: Record<'luc' | 'nguoi' | 'noi_dung' | 'phieu', Cot<DongVie
   noi_dung: { ten: 'Nội dung', ve: (r) => <CauCoMa cau={r.mo_ta} />, csv: (r) => r.mo_ta },
   phieu: {
     ten: 'Phiếu',
-    ve: (r) => r.chung_tu_id && (r.o_day ? <NoiPhieuMa id={r.chung_tu_id} ma="Xem phiếu" /> : 'Ở chi nhánh khác'),
-    csv: () => '',
+    ve: (r) => r.chung_tu_id && (r.o_day ? <NoiPhieuMa id={r.chung_tu_id} ma={r.ma_phieu!} /> : `${r.ma_phieu} ở chi nhánh khác`),
+    csv: (r) => r.ma_phieu,
   },
 };
 /** Việc của một phiếu, hoặc của một người. */

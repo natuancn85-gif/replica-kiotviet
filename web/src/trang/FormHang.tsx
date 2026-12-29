@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { DanhMucHang, Hang, MaTen, NhomHang, ThanhPhan, ThuocTinh } from '../../../shared/kieu.ts';
 import { gui, lay, oVuaDoi, sua, THUE_SUAT, useTai, vnd } from '../api.ts';
 import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, Tich, useCo, useLenh, useToi } from '../ui.tsx';
+import { TrungTenHang } from './OChung.tsx';
 
 interface DvPhu {
   id?: string | null;
@@ -278,7 +279,10 @@ export function FormHang({
       }
     >
       <div className="luoi2">
-        {chu('ten', 'Tên hàng')}
+        <div>
+          {chu('ten', 'Tên hàng')}
+          <TrungTenHang ten={b.ten} bo={[chep ? null : id, chep && !cungLoai ? null : b.cung_loai]} />
+        </div>
         <O ten="Nhóm hàng">
           {nhomMoi === null ? (
             <select value={b.nhom_id} onChange={(e) => (e.target.value === '+' ? datNhomMoi('') : dat({ ...b, nhom_id: e.target.value }))}>

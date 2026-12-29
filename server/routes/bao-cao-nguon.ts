@@ -3,7 +3,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { DongNoKy, PhieuNguon } from '../../shared/kieu.ts';
-import { canGiaNhap, dauNgay, hetNgay, locDoiTac, locPhieuCoHang, locTheoDoiTac, locTheoHang, phanKy, trongKy } from '../bao-cao.ts';
+import { canGiaNhap, dauNgay, hetNgay, locDoiTac, locPhieuCoHang, locTheoDoiTac, locTheoHang, phanKy, phanRieng, trongKy } from '../bao-cao.ts';
 import { type Bien, can, co } from '../ngu-canh.ts';
 import { docKy, docLoc, locKy, sapXep, tenNguoi, trang, zId } from './chung.ts';
 
@@ -56,19 +56,23 @@ export function routeBaoCaoNguon(app: Hono<Bien>) {
     // Phiếu mua dịch vụ ghi vào đúng một loại chi phí.
     if (c.req.query('loai_phi')) l.them('c.loai_thu_chi_id = ?', zId.parse(c.req.query('loai_phi')));
     locTheoDoiTac(l, 'c.doi_tac_id', b, tim.doiTac);
+    // Phiếu nhập, trả nhập ghi tiền của cả phiếu. Đang xem riêng một món thì kèm số lượng và tiền của món đó.
+    const phan = kho ? null : phanRieng(b, tim.hang);
     const nen = kho
-      ? `with s as (select c.id, ${dau} as dau, -sum(k.so_luong) as so_luong, -sum(${kho[1]}) as so_tien from the_kho k join chung_tu c on c.id = k.chung_tu_id ${l.sql}
+      ? `with s as (select c.id, ${dau} as dau, -sum(k.so_luong) as so_luong, -sum(${kho[1]}) as so_tien, null::bigint as tien_rieng from the_kho k join chung_tu c on c.id = k.chung_tu_id ${l.sql}
           group by c.id having sum(k.so_luong) <> 0 or sum(${kho[1]}) <> 0)`
-      : `with s as (select c.id, ${dau} as dau, null::numeric as so_luong, ${dau} * c.tong as so_tien from chung_tu c ${l.sql})`;
-    const [tong] = await x.db.q<{ tong_so: number; so_phieu: number; so_luong: string | null; so_tien: number }>(
-      `${nen} select count(*)::int as tong_so, coalesce(sum(greatest(s.dau, 0)),0)::int as so_phieu, sum(s.so_luong)::text as so_luong, round(coalesce(sum(s.so_tien),0))::bigint as so_tien from s`,
+      : `with s as (select c.id, ${dau} as dau, ${dau} * m.sl as so_luong, ${dau} * c.tong as so_tien, ${dau} * m.tien as tien_rieng
+          from chung_tu c cross join lateral ${phan ? l.danhSo(phan.sql, ...phan.ts) : '(select null::numeric as sl, null::bigint as tien)'} m ${l.sql})`;
+    const [tong] = await x.db.q<{ tong_so: number; so_phieu: number; so_luong: string | null; so_tien: number; tien_rieng: number | null }>(
+      `${nen} select count(*)::int as tong_so, coalesce(sum(greatest(s.dau, 0)),0)::int as so_phieu, sum(s.so_luong)::text as so_luong, round(coalesce(sum(s.so_tien),0))::bigint as so_tien,
+          sum(s.tien_rieng)::bigint as tien_rieng from s`,
       l.ts,
     );
     const dong = await x.db.q<PhieuNguon>(
       `${nen} select c.id, c.ma, case when c.loai = 'XH' and c.loai_xuat = 'noi_bo' then 'XN' else c.loai end as loai, c.thoi_gian, c.trang_thai, s.dau, d.loai as doi_tac_loai, d.ma as doi_tac_ma,
-          coalesce(d.ten, nullif(c.nguoi_nhan, '')) as doi_tac, c.nguoi_nop_id, ${tenNguoi('c.nguoi_tao_id')} as nguoi_tao, c.ghi_chu, s.so_luong::text as so_luong, round(s.so_tien)::bigint as so_tien
+          coalesce(d.ten, nullif(c.nguoi_nhan, '')) as doi_tac, c.nguoi_nop_id, ${tenNguoi('c.nguoi_tao_id')} as nguoi_tao, c.ghi_chu, s.so_luong::text as so_luong, round(s.so_tien)::bigint as so_tien, s.tien_rieng
         from s join chung_tu c on c.id = s.id left join doi_tac d on d.id = c.doi_tac_id
-        ${sapXep(c, { ma: 'c.ma', thoi_gian: 'c.thoi_gian', so_tien: 's.so_tien' }, 'c.thoi_gian desc, c.ma desc')} ${trang(c)}`,
+        ${sapXep(c, { ma: 'c.ma', thoi_gian: 'c.thoi_gian', so_luong: 's.so_luong', so_tien: 's.so_tien', tien_rieng: 's.tien_rieng' }, 'c.thoi_gian desc, c.ma desc')} ${trang(c)}`,
       l.ts,
     );
     const { tong_so, ...con } = tong!;

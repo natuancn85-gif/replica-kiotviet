@@ -7,8 +7,8 @@ import { CauCoMa } from '../CauCoMa.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
 import { NoiDongNo } from '../DsNoi.tsx';
 import { NoiDoiTac, NoiNguoi, NoiNguoiQuy, NutHop } from '../Noi.tsx';
-import { cotMaHang, cotTenHang, luong, TheSo } from './chung.tsx';
-import { cotPhieu, tinhTrang, tongPhieu } from './phieu-ban.tsx';
+import { cotMaHang, cotTenHang, tien as cotTien, luong, TheSo } from './chung.tsx';
+import { CauPhanXem, cotPhieu, phanDangXem, tinhTrang, tongPhieu } from './phieu-ban.tsx';
 import { BangThuChi } from './ThuChi.tsx';
 
 type Loc = Record<string, unknown>;
@@ -33,14 +33,17 @@ const Mo = ({ chu, co, ten, loc, children }: SoBam & { children: ReactNode }) =>
 
 const TEN_BAN = { HD: 'Hóa đơn', TH: 'Phiếu trả hàng', DH: 'Đơn đặt hàng' };
 const BangPhieuBan = ({ loai, loc }: { loai: keyof typeof TEN_BAN; loc: Loc }) => (
-  <Bang<PhieuBaoCao>
-    url="/api/bao-cao/phieu-ban"
-    tenCot={`nguon-${loai}`}
-    loc={{ ...loc, loai, co_tinh: 1 }}
-    cot={cotPhieu(loai)}
-    file={`nguon-${loai.toLowerCase()}`}
-    rong="Không có phiếu nào"
-  />
+  <>
+    <CauPhanXem phan={phanDangXem(loc)} />
+    <Bang<PhieuBaoCao>
+      url="/api/bao-cao/phieu-ban"
+      tenCot={`nguon-${loai}`}
+      loc={{ ...loc, loai, co_tinh: 1 }}
+      cot={cotPhieu(loai, false, phanDangXem(loc))}
+      file={`nguon-${loai.toLowerCase()}`}
+      rong="Không có phiếu nào"
+    />
+  </>
 );
 /** Hóa đơn, phiếu trả, đơn đặt. `loc` nhận mọi ô lọc của báo cáo bán hàng, cùng `hang`, `nhom_dung`, `khach` của dòng vừa bấm. */
 export const MoPhieuBan = ({ loai, them = '', ...o }: Omit<SoBam, 'ten'> & { loai: keyof typeof TEN_BAN; them?: string }) => (
@@ -112,6 +115,8 @@ const NGUON: Record<LoaiNguon, [ten: string, tien: string, kho?: true]> = {
 function BangNguon({ loai, loc }: { loai: LoaiNguon; loc: Loc }) {
   const von = useCo()('gia_von.xem');
   const [, tien, kho] = NGUON[loai];
+  // Loại tính theo thẻ kho thì mọi số đã là của riêng hàng đang xem.
+  const phan = kho ? '' : phanDangXem(loc);
   const cot: Cot<PhieuNguon>[] = [
     {
       ten: 'Mã phiếu',
@@ -137,12 +142,17 @@ function BangNguon({ loai, loc }: { loai: LoaiNguon; loc: Loc }) {
     { ten: 'Người lập', ve: (r) => <NoiNguoi ten={r.nguoi_tao} />, csv: (r) => r.nguoi_tao },
     { ten: 'Ghi chú', ve: (r) => <CauCoMa cau={r.ghi_chu} />, csv: (r) => r.ghi_chu },
     ...(kho && loai !== 'chenh' ? [luong(loai === 'KK' ? 'Số lượng thiếu' : 'Số lượng', 'so_luong')] : []),
-    ...(kho && !von
-      ? []
-      : [{ ten: tien, so: true, sap: 'so_tien', ve: (r: PhieuNguon) => vnd(r.so_tien), csv: (r: PhieuNguon) => r.so_tien, tong: (t: { so_tien?: unknown }) => vnd(t.so_tien as number) }]), // biome-ignore format: gọn
+    ...(phan
+      ? [
+          { ...luong(`Số lượng ${phan}`, 'so_luong'), sap: 'so_luong' },
+          { ...cotTien(`Tiền ${phan}`, 'tien_rieng'), sap: 'tien_rieng' },
+        ]
+      : []),
+    ...(kho && !von ? [] : [{ ...cotTien(phan ? `${tien} cả phiếu` : tien, 'so_tien'), sap: 'so_tien' }]),
   ];
   return (
     <>
+      <CauPhanXem phan={phan} />
       {loai === 'KK' && (
         <p className="mo" style={{ margin: 0 }}>
           Số âm là đếm ra thừa.

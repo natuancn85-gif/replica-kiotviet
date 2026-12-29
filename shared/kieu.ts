@@ -966,6 +966,9 @@ export interface PhieuBaoCao {
   thu_khac_hoan: number;
   tong: number;
   da_tra: number;
+  /** Phần của riêng món, nhóm hàng đang xem trong phiếu. Chỉ có khi đang lọc theo hàng. */
+  sl_rieng?: string;
+  tien_rieng?: number;
 }
 export interface PhieuQuyBaoCao {
   id: string;
@@ -989,7 +992,10 @@ export interface PhieuQuyBaoCao {
   da_huy: boolean;
   la_huy: boolean;
 }
-/** Phiếu đứng sau một con số của báo cáo. `so_tien`: tiền của phiếu nhập, phiếu dịch vụ, hay giá trị hàng ra khỏi kho; trống khi không được xem giá vốn. */
+/**
+ * Phiếu đứng sau một con số của báo cáo. `so_tien`: tiền của phiếu nhập, phiếu dịch vụ, hay giá trị hàng ra khỏi kho; trống khi không được xem giá vốn.
+ * Phiếu nhập, trả nhập đang lọc theo hàng thì `so_luong`, `tien_rieng` là phần của riêng hàng đó.
+ */
 export interface PhieuNguon {
   id: string;
   ma: string;
@@ -1006,6 +1012,7 @@ export interface PhieuNguon {
   ghi_chu: string;
   so_luong: string | null;
   so_tien?: number;
+  tien_rieng: number | null;
 }
 /** Dòng sổ nợ của mọi người trong kỳ. */
 export interface DongNoKy {

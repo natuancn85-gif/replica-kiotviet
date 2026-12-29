@@ -5,6 +5,7 @@ import { gio, soLe, TRANG_THAI, vnd } from '../../api.ts';
 import { type Cot, the } from '../../ui.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
 import { NoiBangGia, NoiDoiTac, NoiNguoi } from '../Noi.tsx';
+import { LOC_HANG } from './LocBaoCao.tsx';
 
 const so = (
   ten: string,
@@ -27,7 +28,19 @@ export const tongPhieu = (t: DongTong) => `Tổng ${vnd(t.so_phieu)} phiếu`;
 
 const tenGia = (r: PhieuBaoCao) => r.bang_gia ?? (r.giao === null ? 'Không xác định' : 'Giá chung');
 
-export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBaoCao>[] {
+/** Đang xem riêng phần hàng nào trong phiếu. Trống là xem cả phiếu. */
+export const phanDangXem = (loc: Record<string, unknown>) =>
+  loc.hang ? 'món này' : loc.nhom_dung ? 'nhóm này' : LOC_HANG.some((k) => loc[k]) ? 'hàng đang lọc' : '';
+/** Phiếu có thể có cả món khác, nên nói rõ cột nào là của riêng món đang xem. */
+export const CauPhanXem = ({ phan }: { phan: string }) =>
+  phan && (
+    <p className="mo" style={{ margin: 0 }}>
+      Một phiếu có thể có nhiều món. Cột Số lượng {phan} và cột Tiền {phan} cộng lại đúng bằng số ở báo cáo. Tổng tiền cả phiếu thì gồm mọi món.
+    </p>
+  );
+
+/** `phan` là tên phần hàng đang xem riêng, thì có thêm hai cột của phần đó và bớt các cột tiền của cả phiếu. */
+export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false, phan = ''): Cot<PhieuBaoCao>[] {
   const tra = loai === 'TH';
   const dat = loai === 'DH';
   return [
@@ -67,22 +80,43 @@ export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBa
     { ten: 'Kênh bán', an: true, ve: (r) => r.kenh || 'Chưa ghi kênh' },
     { ten: 'Bảng giá', an: true, ve: (r) => <NoiBangGia id={r.bang_gia_id} ten={tenGia(r)} />, csv: tenGia },
     { ten: 'Cách bán', an: true, ve: (r) => (r.giao === null ? 'Không xác định' : r.giao ? 'Giao hàng' : 'Tại quầy') },
-    { ten: 'Số lượng', so: true, an: !tra, ve: (r) => soLe(r.dau * Number(r.so_luong)), csv: (r) => r.dau * Number(r.so_luong) },
+    ...(phan
+      ? ([
+          {
+            ten: `Số lượng ${phan}`,
+            so: true,
+            sap: 'sl_rieng',
+            ve: (r) => soLe(r.dau * Number(r.sl_rieng)),
+            csv: (r) => r.dau * Number(r.sl_rieng),
+            tong: (t) => soLe(t.sl_rieng),
+          },
+          {
+            ten: `Tiền ${phan}`,
+            so: true,
+            sap: 'tien_rieng',
+            ve: (r) => vnd(r.dau * Number(r.tien_rieng)),
+            csv: (r) => r.dau * Number(r.tien_rieng),
+            tong: (t) => vnd(t.tien_rieng),
+          },
+        ] satisfies Cot<PhieuBaoCao>[])
+      : []),
+    { ten: 'Số lượng', so: true, an: !tra || !!phan, ve: (r) => soLe(r.dau * Number(r.so_luong)), csv: (r) => r.dau * Number(r.so_luong) },
     { ten: 'Giảm trên từng dòng hàng', so: true, an: true, ve: (r) => vnd(r.dau * r.giam_dong), csv: (r) => r.dau * r.giam_dong },
-    so(tra ? 'Tiền hàng trả' : 'Tiền hàng', 'tien_hang', { sap: 'tien_hang' }),
+    so(tra ? 'Tiền hàng trả' : 'Tiền hàng', 'tien_hang', { sap: 'tien_hang', an: !!phan }),
     ...(tra
       ? ([
           so('Thu khác hoàn lại', 'thu_khac_hoan', { an: true }),
           {
             ten: 'Phí trả hàng',
             so: true,
+            an: !!phan,
             ve: (r: PhieuBaoCao) => vnd(r.dau * (r.phu_phi + r.thu_khac_hoan)),
             csv: (r: PhieuBaoCao) => r.dau * (r.phu_phi + r.thu_khac_hoan),
             tong: (t) => vnd(Number(t.phu_phi) + Number(t.thu_khac_hoan)),
           },
         ] satisfies Cot<PhieuBaoCao>[])
       : [
-          so('Giảm giá', 'giam_gia', { sap: 'giam_gia' }),
+          so('Giảm giá', 'giam_gia', { sap: 'giam_gia', an: !!phan }),
           ...(giamGia
             ? [
                 {
@@ -95,7 +129,7 @@ export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBa
             : []),
           ...(dat ? [] : [so('Thu khác', 'phu_phi', { an: true })]),
         ]),
-    so(tra ? 'Tổng tiền trả' : 'Tổng tiền', 'tong', { sap: 'tong' }),
-    so(dat ? 'Khách đặt cọc' : 'Đã thanh toán', 'da_tra', { an: giamGia }),
+    so(`${tra ? 'Tổng tiền trả' : 'Tổng tiền'}${phan && ' cả phiếu'}`, 'tong', { sap: 'tong' }),
+    so(dat ? 'Khách đặt cọc' : 'Đã thanh toán', 'da_tra', { an: giamGia || !!phan }),
   ];
 }

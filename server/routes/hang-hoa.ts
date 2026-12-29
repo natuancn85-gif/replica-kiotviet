@@ -388,6 +388,9 @@ function locHang(x: NguCanh, c: Context<Bien>) {
       q,
       q,
     );
+  // Đúng cả tên, không kể dấu và chữ hoa. `ten_tim` là tên kèm mã, nên phần đầu lọc bằng chỉ mục rồi mới so trọn.
+  const trung = boDau(c.req.query('trung_ten') ?? '');
+  if (trung) l.them(`h.ten_tim like ? and h.ten_tim = ? || ' ' || bo_dau(h.ma)`, `${trung.replace(/[\\%_]/g, '\\$&')} %`, trung);
   if (c.req.query('thuong_hieu')) l.them('h.thuong_hieu = ?', c.req.query('thuong_hieu'));
   if (c.req.query('vi_tri')) l.them('h.vi_tri = ?', c.req.query('vi_tri'));
   if (c.req.query('don_vi'))

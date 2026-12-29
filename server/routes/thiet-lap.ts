@@ -199,7 +199,7 @@ export function routeThietLap(app: Hono<Bien>) {
       );
     const tu = 'from nhat_ky k left join nguoi_dung n on n.id = k.nguoi_dung_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id';
     const dong = await x.db.q(
-      `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, n.ten as nguoi, cn.ten as chi_nhanh,
+      `select k.stt, k.viec, k.mo_ta, k.thoi_gian, k.chung_tu_id, (select u.ma from chung_tu u where u.id = k.chung_tu_id) as ma_phieu, n.ten as nguoi, cn.ten as chi_nhanh,
         exists (select 1 from chung_tu u where u.id = k.chung_tu_id and $${l.ts.length + 1} in (u.chi_nhanh_id, u.chi_nhanh_den_id)) as o_day ${tu} ${l.sql} order by k.stt desc ${trang(c)}`,
       [...l.ts, x.cn],
     );

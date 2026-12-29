@@ -217,6 +217,7 @@ function Trang() {
           sao={{ loai: 'quy', nhan: (r) => r.ma }}
           rong="Không có phiếu nào trong kỳ"
           toanThoiGian={() => datKy(['', ''])}
+          moRong={hep && (quy !== 'tat_ca' || !!tk) && ['Tìm ở mọi quỹ', () => (datQuy('tat_ca'), datTk(''))]}
           cot={COT}
           chiTiet={(r) => <ChiTietQuy id={r.id} lai={nap} />}
         />

@@ -23,6 +23,13 @@ const lay = (url: string, n = chu) => n.get(`/api/bao-cao/${url}&co=5000`) as Pr
 const so = (v: unknown) => Math.round(Number(v ?? 0) * 1000) / 1000 || 0;
 /** Cộng lại từng dòng trả về, không tin số tổng máy chủ gửi kèm. */
 const congDong = (ds: Dong[], cot: string) => so(ds.reduce((a, d) => a + Number(d[cot] ?? 0), 0));
+/** Phần của riêng hàng đang lọc trong các hóa đơn, phiếu trả mở ra. */
+const rieng = async (loc: string, loai: 'HD' | 'TH') => {
+  const { dong, tong } = await lay(`phieu-ban?${loc}&loai=${loai}&co_tinh=1`);
+  const cong = (cot: string) => so(dong.reduce((a, d) => a + d.dau * Number(d[cot]), 0));
+  expect([so(tong.sl_rieng), so(tong.tien_rieng)]).toEqual([cong('sl_rieng'), cong('tien_rieng')]);
+  return { so_phieu: tong.so_phieu as number, sl: cong('sl_rieng'), tien: cong('tien_rieng') };
+};
 
 beforeAll(async () => {
   m = await dung();
@@ -69,11 +76,16 @@ beforeAll(async () => {
   await kho('xhCuHuy', '/api/xuat-huy', { ly_do: 'Ướt', dong: dong(gao, 3) });
   await kho('xnCuHuy', '/api/xuat-huy', { ly_do: 'Nấu thử', loai_xuat: 'noi_bo', dong: dong(gao, 1) });
   await dv('dvCuHuy', 7_000);
+  // Hai món trên một phiếu, có giảm giá chung: số của riêng từng món phải khác số của cả phiếu.
+  const haiMon = (a: number, b: number, gia?: [number, number]) => [...dong(gao, a, gia?.[0]), ...dong(muoi, b, gia?.[1])];
+  await ban('hd2MonCuHuy', gao, 0, 0, { khach_id: ID.binh, giam_gia: 7_777, dong: haiMon(1, 3, [50_000, 9_000]) });
+  await kho('pn2MonCuHuy', '/api/nhap-hang', { ncc_id: ID.ncc, da_tra: 0, giam_gia: 1_111, dong: haiMon(2, 5, [30_000, 4_000]) });
   await luiNgay(m.db, `update chung_tu set thoi_gian = thoi_gian - interval '40 days'`, []);
   for (const b of ['the_kho', 'so_no', 'phieu_quy']) await luiNgay(m.db, `update ${b} set thoi_gian = thoi_gian - interval '40 days'`, []);
 
   // Kỳ này: hủy các phiếu kỳ trước, rồi mỗi loại phiếu một tờ, thêm một hóa đơn vừa bán vừa hủy.
-  for (const k of ['hdCuHuy', 'hdLeCuHuy', 'pnCuHuy', 'xhCuHuy', 'xnCuHuy', 'dvCuHuy']) await chu.post(`/api/chung-tu/${ID[k]}/huy`, HUY);
+  for (const k of ['hdCuHuy', 'hdLeCuHuy', 'pnCuHuy', 'xhCuHuy', 'xnCuHuy', 'dvCuHuy', 'hd2MonCuHuy', 'pn2MonCuHuy'])
+    await chu.post(`/api/chung-tu/${ID[k]}/huy`, HUY);
   await ban('hd1', gao, 4, 50_000, { khach_id: ID.an, giam_gia: 3_333, thanh_toan: tm(50_000), kenh: 'Zalo' });
   await ban('hd2', gao, 1, 48_000, { thanh_toan: tm(48_000) });
   await ban('hd3', gao, 2, 50_000, { khach_id: ID.binh, giao: { nguoi_nhan: 'Anh Bình', sdt: '0900000001', dia_chi: 'Ngõ 1', doi_tac_id: ID.xe, phi: 15_000 } }); // biome-ignore format: gọn
@@ -91,6 +103,16 @@ beforeAll(async () => {
   const ton = Number((await chu.get(`/api/hang-hoa/${gao.id}`)).ton);
   await kho('kk', '/api/kiem-kho', { dong: [{ don_vi_id: gao.dv, so_luong: ton - 2, ton_luc_dem: ton }] });
   await dv('dv', 9_000);
+  await kho('pn2Mon', '/api/nhap-hang', { ncc_id: ID.ncc, da_tra: 0, giam_gia: 5_555, chi_phi: 900, dong: haiMon(3, 10, [29_500, 4_250]) });
+  const gocNhap = (await chu.get(`/api/chung-tu/${ID.pn2Mon}`)).dong as Dong[];
+  await kho('tn2Mon', '/api/tra-nhap', { phieu_nhap_id: ID.pn2Mon, dong: gocNhap.map((d, i) => ({ dong_goc_id: d.id, so_luong: i + 0.5 })) });
+  await ban('hd2Mon', gao, 0, 0, { khach_id: ID.an, giam_gia: 12_345, dong: haiMon(2, 6, [50_000, 9_000]) });
+  const gocBan = (await chu.get(`/api/chung-tu/${ID.hd2Mon}`)).dong as Dong[];
+  await kho('th2Mon', '/api/tra-hang', {
+    hoa_don_id: ID.hd2Mon,
+    phi_tra: 700,
+    dong: gocBan.map((d, i) => ({ dong_goc_id: d.id, so_luong: i + 0.25 })),
+  });
   await chu.post(`/api/doi-tac/${ID.an}/thanh-toan`, { khoa_lap: khoa(), so_tien: 20_000, chiet_khau: 1_500 });
   await chu.post(`/api/doi-tac/${ID.ncc}/thanh-toan`, { khoa_lap: khoa(), so_tien: 5_000, chiet_khau: 700, cho_quy_am: true });
   await chu.post('/api/so-quy', { khoa_lap: khoa(), chieu: 'chi', so_tien: 6_000, dien_giai: 'Tiền rác', loai_thu_chi_id: phi.id, cho_quy_am: true });
@@ -170,13 +192,56 @@ describe.each(Object.entries(KY))('%s', (_, ky) => {
         expect(hd.dong.every((d) => d.dau !== 0)).toBe(true);
         dem++;
       }
-    // Theo hàng, theo nhóm thì một hóa đơn có nhiều hàng, nên chỉ so số hóa đơn.
+    // Theo hàng, theo nhóm thì một hóa đơn có nhiều hàng, nên so với phần của riêng hàng đó trong từng phiếu.
     for (const [theo, loc] of [['hang', (r: Dong) => `hang=${r.id}`], ['nhom', (r: Dong) => `nhom_dung=${r.id ?? 'trong'}`]] as const) // biome-ignore format: gọn
       for (const r of (await lay(`ban-hang?theo=${theo}&${ky}`)).dong) {
-        expect([r.ten, (await lay(`phieu-ban?${ky}&${loc(r)}&loai=HD&co_tinh=1`)).tong.so_phieu]).toEqual([r.ten, r.so_hoa_don]);
+        const [hd, th] = [await rieng(`${ky}&${loc(r)}`, 'HD'), await rieng(`${ky}&${loc(r)}`, 'TH')];
+        expect([r.ten, hd.so_phieu, hd.tien, th.tien, so(hd.sl - th.sl)]).toEqual([r.ten, r.so_hoa_don, r.tien_ban, r.tien_tra, so(r.so_luong)]);
         dem++;
       }
-    expect(dem).toBeGreaterThan(5);
+    // Đang lọc theo hàng mà chia theo ngày, theo khách thì cũng chỉ tính phần của hàng đó.
+    for (const loc of [`nhom=${ID.nhom}`, 'q=muoi', 'loai_hang=hang'])
+      for (const theo of ['ngay', 'khach'])
+        for (const r of (await lay(`ban-hang?theo=${theo}&${ky}&${loc}`)).dong) {
+          const cua = `${LOC[theo]!(r)}&${loc}`;
+          expect([loc, r.ten, (await rieng(cua, 'HD')).tien, (await rieng(cua, 'TH')).tien]).toEqual([loc, r.ten, r.tien_ban, r.tien_tra]);
+          dem++;
+        }
+    expect(dem).toBeGreaterThan(10);
+  });
+
+  test('từng cặp hàng và người, hàng nhập theo nhà cung cấp, hàng trong ngày: số lượng và tiền đúng bằng phần của món đó trong các phiếu mở ra', async () => {
+    let dem = 0;
+    for (const [theo, loc] of [['khach', (ai: string) => `khach=${ai || 'le'}`], ['nhan_vien', (ai: string) => `nguoi_ban=${ai}`]] as const) // biome-ignore format: gọn
+      for (const r of (await lay(`hang-ban?theo=${theo}&${ky}`)).dong) {
+        const [mon, ai] = r.id.split(':');
+        const [hd, th] = [await rieng(`${ky}&hang=${mon}&${loc(ai)}`, 'HD'), await rieng(`${ky}&hang=${mon}&${loc(ai)}`, 'TH')];
+        expect([r.ten, r.nguoi, hd.so_phieu, hd.tien, th.tien, so(hd.sl - th.sl)]).toEqual([r.ten, r.nguoi, r.so_hoa_don, r.tien_ban, r.tien_tra, so(r.so_luong)]); // biome-ignore format: gọn
+        dem++;
+      }
+    for (const r of (await lay(`hang-nhap?${ky}`)).dong) {
+      const [mon, ai] = r.id.split(':');
+      const cua = async (loai: string) => {
+        const { dong, tong } = await lay(`phieu-ky?${ky}&loai=${loai}&hang=${mon}&khach=${ai || 'le'}`);
+        expect([so(tong.so_luong), so(tong.tien_rieng)]).toEqual([congDong(dong, 'so_luong'), congDong(dong, 'tien_rieng')]);
+        return [congDong(dong, 'so_luong'), congDong(dong, 'tien_rieng')];
+      };
+      expect([r.ten, await cua('PN'), await cua('TN')]).toEqual([r.ten, [so(r.sl_nhap), r.nhap], [so(r.sl_tra), r.tra]]);
+      dem++;
+    }
+    for (const r of (await lay(`hang-trong-ngay?${ky}`)).dong) {
+      const xuat = async (loai: string) => so((await lay(`phieu-ky?${ky}&loai=${loai}&hang=${r.id}`)).tong.so_luong);
+      const [hd, th] = [await rieng(`${ky}&hang=${r.id}`, 'HD'), await rieng(`${ky}&hang=${r.id}`, 'TH')];
+      expect([r.ten, hd.sl, th.sl, await xuat('XH'), await xuat('XN'), hd.tien - th.tien]).toEqual([r.ten, so(r.ban), so(r.tra), so(r.huy), so(r.dung), r.doanh_thu]); // biome-ignore format: gọn
+      dem++;
+    }
+    expect(dem).toBeGreaterThan(6);
+    // Không lọc theo hàng thì không có phần riêng, và không sắp theo nó được.
+    const ca = await lay(`phieu-ban?${ky}&loai=HD&sap=tien_rieng:desc`);
+    expect([ca.dong[0], ca.tong].map((d) => [d!.sl_rieng, d!.tien_rieng])).toEqual([[undefined, undefined], [undefined, undefined]]); // biome-ignore format: gọn
+    expect((await lay(`phieu-ky?${ky}&loai=PN`)).tong).toMatchObject({ so_luong: null, tien_rieng: null });
+    const xep = (await lay(`phieu-ban?${ky}&loai=HD&hang=${ID.gao}&sap=sl_rieng:desc`)).dong.map((d) => Number(d.sl_rieng));
+    expect(xep).toEqual([...xep].sort((a, b) => b - a));
   });
 
   test('xuất nhập tồn: từng ô của từng hàng bằng đúng các dòng thẻ kho mở ra', async () => {
