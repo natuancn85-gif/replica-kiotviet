@@ -261,6 +261,28 @@ test('vừa đổi bảng giá mà lưới hàng còn hiện giá cũ: chưa b�
   await expect(tong(page)).toHaveText('60.000');
 });
 
+test('vừa đổi sang bảng giá khác mà giá chưa về: chưa có ô để gõ, giá về rồi gõ thì lưu đúng', async ({ page }) => {
+  const { ten, bang } = await nhieuGia(page, [70_000, 60_000]);
+  await page.goto('/bang-gia');
+  const chon = page.getByRole('main').getByRole('combobox', { name: 'Bảng giá', exact: true });
+  const o = page.getByLabel(new RegExp(`^Giá ${ten}`));
+  await chon.selectOption({ label: bang[0]!.ten });
+  await page.getByPlaceholder('Tìm hàng').fill(ten);
+  await expect(o).toHaveValue('70.000');
+  const tha = await giuTraLoi(page, (u) => u.pathname === '/api/bang-gia/gia' && u.searchParams.get('bang') === bang[1]!.id);
+  await chon.selectOption({ label: bang[1]!.ten });
+  // Trước bản 1.7.5 ô trống hiện ra ngay, số gõ vào đó mất lặng lẽ khi giá của bảng này về.
+  await expect(page.getByRole('row', { name: ten })).toContainText('Đang tải');
+  await expect(o).toHaveCount(0);
+  tha();
+  await expect(o).toHaveValue('60.000');
+  await o.fill('55000');
+  await o.blur();
+  await expect(page.getByText(`Đã lưu giá ${ten}`)).toBeVisible();
+  const { dong } = await goi(page, 'get', `/api/bang-gia/gia?bang=${bang[1]!.id}&q=${encodeURIComponent(ten)}`);
+  expect(dong[0].gia[bang[1]!.id]).toBe(55_000);
+});
+
 test('mạng treo, máy chủ đã ghi mà câu trả lời không về: quá 20 giây thì giữ hóa đơn trên máy rồi tự gửi, không ghi hai lần', async ({ page }) => {
   test.setTimeout(60_000);
   const ten = rieng('Món mạng treo');

@@ -741,7 +741,7 @@ export interface DongGia {
   loai: string;
   quy_doi: string;
   gia_chung: number;
-  gia: Record<string, number>;
+  gia: Record<string, number | null>;
   ton: string;
   gia_von?: string;
   gia_nhap_cuoi?: string | null;

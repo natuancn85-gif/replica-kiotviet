@@ -97,7 +97,8 @@ export function routeBangGia(app: Hono<Bien>) {
     );
   });
 
-  // Giá của tối đa 5 bảng cạnh nhau. Mỗi dòng là một đơn vị bán.
+  // Giá của tối đa 5 bảng cạnh nhau. Mỗi dòng là một đơn vị bán. Bảng nào được hỏi cũng có mặt trong `gia`, chưa đặt giá thì là null:
+  // màn Bảng giá nhìn vào đó để biết số của bảng vừa chọn đã về hay chưa.
   app.get('/api/bang-gia/gia', async (c) => {
     const x = c.get('ctx');
     can(x, 'gia.sua');
@@ -121,7 +122,7 @@ export function routeBangGia(app: Hono<Bien>) {
     l.ts.push(bang);
     const dong = await x.db.q<DongGia>(
       `select d.id as don_vi_id, h.ma, h.ten, d.ten as don_vi, d.quy_doi, d.gia_ban as gia_chung, h.loai, ${TON} as ton, ${VON} as gia_von, ${NHAP} as gia_nhap_cuoi,
-          coalesce((select json_object_agg(g.bang_gia_id, g.gia) from bang_gia_dong g where g.don_vi_id = d.id and g.bang_gia_id = any($${l.ts.length}::uuid[])), '{}') as gia
+          coalesce((select json_object_agg(b.id, g.gia) from unnest($${l.ts.length}::uuid[]) b(id) left join bang_gia_dong g on g.don_vi_id = d.id and g.bang_gia_id = b.id), '{}') as gia
         ${TU} ${l.sql} order by h.ten_tim, h.id, d.quy_doi ${trang(c)}`,
       l.ts,
     );

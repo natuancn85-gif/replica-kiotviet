@@ -2,6 +2,12 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.7.5 (chưa phát hành)
+
+Sửa chỗ lộ ra ở vòng thử thứ hai trên web thật. Không đổi cơ sở dữ liệu.
+
+- **Màn Bảng giá: vừa đổi sang bảng khác thì ô giá chỉ hiện khi giá của bảng đó đã tải xong.** Trước đây ô trống hiện ra ngay, gõ số vào lúc đó thì số mất khi giá về mà không có câu nào.
+
 ## 1.7.4 (chưa phát hành)
 
 Sửa mấy chỗ lộ ra ở vòng thử thứ hai. Không đổi cơ sở dữ liệu.

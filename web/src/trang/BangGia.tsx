@@ -107,17 +107,21 @@ function Trang() {
         ten: b.ten,
         so: true,
         csv: (r) => r.gia[b.id],
-        ve: (r) => (
-          <OGia
-            key={`${r.gia[b.id]}`}
-            nhan={`Giá ${r.ten} ${r.don_vi}${xem.length > 1 ? `, ${b.ten}` : ''}`}
-            cot={b.id}
-            gia={r.gia[b.id] ?? null}
-            luu={async (gia) => (
-              await sua(`/api/bang-gia/${b.id}/gia`, { don_vi_id: r.don_vi_id, gia }), bao(`Đã lưu giá ${r.ten}`), datLan((n) => n + 1)
-            )}
-          />
-        ),
+        // Vừa đổi sang bảng khác thì dòng trên màn còn là của lượt tải trước, chưa có giá bảng này. Bày ô ra lúc đó thì số gõ vào mất khi giá về.
+        ve: (r) =>
+          !(b.id in r.gia) ? (
+            <span className="mo">Đang tải</span>
+          ) : (
+            <OGia
+              key={`${r.gia[b.id]}`}
+              nhan={`Giá ${r.ten} ${r.don_vi}${xem.length > 1 ? `, ${b.ten}` : ''}`}
+              cot={b.id}
+              gia={r.gia[b.id] ?? null}
+              luu={async (gia) => (
+                await sua(`/api/bang-gia/${b.id}/gia`, { don_vi_id: r.don_vi_id, gia }), bao(`Đã lưu giá ${r.ten}`), datLan((n) => n + 1)
+              )}
+            />
+          ),
       }),
     ),
   ];

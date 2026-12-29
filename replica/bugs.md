@@ -138,3 +138,7 @@
 ### BUG-034: Phiếu tạm, khách, nhà cung cấp vừa bị người khác xóa thì câu báo không nói chuyện gì xảy ra
 - Mức độ: S4
 - Trạng thái: đã sửa ở bản 1.7.4; bài thử thường trực `test/soat-lan-hai.test.ts`. Bài `test/viec-chen-nhau.test.ts` cho hai đến bốn người làm việc khác nhau trên một phiếu cùng lúc, ở 23 cảnh, rồi soát lại sổ
+
+### BUG-035: Màn Bảng giá: vừa đổi sang bảng khác mà gõ giá ngay khi giá của bảng đó chưa về thì số vừa gõ mất, không có câu nào
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.5, giá về rồi mới có ô để gõ; bài thử thường trực `e2e/mang-cham.spec.ts`, `test/noi-tra-cuu.test.ts`

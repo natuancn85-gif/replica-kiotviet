@@ -383,9 +383,9 @@ describe('Bảng giá', () => {
     const lo = await taoHang(chu, 'So lỗ', { gia_ban: 900, ton_dau: 5, gia_von_dau: 1000, gia_bang: [{ bang_gia_id: y, gia: 1200 }] });
     const lai = await taoHang(chu, 'So lãi', { gia_ban: 2000, gia_bang: [{ bang_gia_id: x, gia: 1800 }] });
     const goi = async (o: string) =>
-      (await chu.get(`/api/bang-gia/gia?q=So l&${o}`)).dong as { don_vi_id: string; ten: string; gia: Record<string, number>; ton: string }[];
+      (await chu.get(`/api/bang-gia/gia?q=So l&${o}`)).dong as { don_vi_id: string; ten: string; gia: Record<string, number | null>; ton: string }[];
     const r = await goi(`bang=${x},${y}`);
-    expect(Object.fromEntries(r.map((d) => [d.don_vi_id, d.gia]))).toEqual({ [lo.dv]: { [y]: 1200 }, [lai.dv]: { [x]: 1800 } });
+    expect(Object.fromEntries(r.map((d) => [d.don_vi_id, d.gia]))).toEqual({ [lo.dv]: { [x]: null, [y]: 1200 }, [lai.dv]: { [x]: 1800, [y]: null } });
     const ten = async (o: string) => (await goi(o)).map((d) => d.ten).sort();
     expect(await ten('ton=con')).toEqual(['So lỗ']);
     expect(await ten('ton=het')).toEqual(['So lãi']);

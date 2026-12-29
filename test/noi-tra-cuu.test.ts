@@ -243,6 +243,10 @@ test('bảng giá ngừng dùng rồi dùng lại: giá cũ còn nguyên, lịch
   expect(await dang()).toBe(true);
   const { dong } = await chu.get(`/api/bang-gia/gia?bang=${id}&q=${MA.hang}`);
   expect(dong.find((d: { don_vi_id: string }) => d.don_vi_id === dv).gia[id]).toBe(8_500);
+  // Món chưa đặt giá thì bảng vẫn có mặt với giá trị null, để màn Bảng giá phân biệt với bảng chưa tải xong.
+  const het = (await chu.get(`/api/bang-gia/gia?bang=${id}&co=200`)).dong as { don_vi_id: string; gia: Record<string, number | null> }[];
+  expect(het.filter((d) => d.don_vi_id !== dv).length).toBeGreaterThan(0);
+  for (const d of het) expect(d.gia[id]).toBe(d.don_vi_id === dv ? 8_500 : null);
   const cau = (await m.db.q<{ mo_ta: string }>(`select mo_ta from nhat_ky where mo_ta like '%bảng giá Giá quen' order by stt`)).map((n) => n.mo_ta);
   expect(cau).toEqual(['Thêm bảng giá Giá quen', 'Ngừng dùng bảng giá Giá quen', 'Dùng lại bảng giá Giá quen']);
   expect((await (await m.vao('thungan')).thu('PUT', `/api/bang-gia/${id}`, { ten: 'Giá quen', hoat_dong: true })).status).toBe(403);
