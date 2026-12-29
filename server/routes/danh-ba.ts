@@ -1,9 +1,10 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { NhomDieuKien } from '../../shared/kieu.ts';
+import type { DieuKienKhach, NhomDieuKien } from '../../shared/kieu.ts';
 import { moAnh } from '../anh.ts';
 import { zTien } from '../chung-tu.ts';
-import type { Db } from '../db.ts';
+import { coDu } from '../dang-dung.ts';
+import type { Db, Tx } from '../db.ts';
 import { canXem, cotHoSo, type DongHoSo, khoaDoiTac, luuHoSo, quyenSua, TEN_LOAI, xemDu } from '../ho-so.ts';
 import { locHoSo, MAU_DIEU_KIEN, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -187,12 +188,24 @@ export function routeDanhBa(app: Hono<Bien>) {
     for (const n of ds) kq.push({ ...n, so_khach: c.req.query('dem') ? await demKhach(x.db, x, n.dieu_kien) : null });
     return c.json(kq);
   });
+  /** Điều kiện nhớ nhóm khách bằng tên, nhớ người bằng mã. Lưu một thứ đã xóa thì nhóm này không bao giờ có khách nào. */
+  const soatDieuKien = async (t: Tx, d: DieuKienKhach) => {
+    await coDu(t, 'nhom_khach', 'ten', d.nhom ? [d.nhom] : [], 'Nhóm khách đã chọn không còn. Hãy chọn nhóm khác');
+    await coDu(
+      t,
+      'nguoi_dung',
+      'id',
+      [d.phu_trach, d.nguoi_tao].flatMap((n) => n ?? []),
+      'Người phụ trách hoặc người tạo đã chọn không còn. Hãy chọn người khác',
+    );
+  };
   app.post('/api/nhom-dieu-kien', async (c) => {
     const x = c.get('ctx');
     can(x, 'khuyen_mai.sua');
     const b = await body(c, zNhomDk);
     return c.json(
       await motLan(x, async (t) => {
+        await soatDieuKien(t, b.dieu_kien);
         const [s] = await t.q<{ n: number }>('select count(*)::int as n from nhom_dieu_kien');
         if (s!.n >= 50) throw vuong('Đã có 50 nhóm theo điều kiện. Hãy xóa bớt nhóm không dùng');
         const [r] = await t.q('insert into nhom_dieu_kien (ten, dieu_kien, ghi_chu) values ($1, $2::jsonb, $3) returning id', [
@@ -210,6 +223,7 @@ export function routeDanhBa(app: Hono<Bien>) {
     can(x, 'khuyen_mai.sua');
     const b = await body(c, zNhomDk);
     await motLan(x, async (t) => {
+      await soatDieuKien(t, b.dieu_kien);
       const [r] = await t.q('update nhom_dieu_kien set ten = $2, dieu_kien = $3::jsonb, ghi_chu = $4 where id = $1 returning id', [
         zId.parse(c.req.param('id')),
         b.ten,

@@ -1,9 +1,14 @@
 // Bảng giá: xem tối đa 5 bảng cạnh nhau, gõ giá từng ô, đổi giá hàng loạt theo công thức.
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DongGia, MaTen, NhomHang } from '../../../shared/kieu.ts';
 import { gui, soLe, sua, useTai, vnd } from '../api.ts';
-import { Bang, BoLoc, bao, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, type Cot, Cuon, Hop, O, OSo, OTim, useCho, useCo, useLenh } from '../ui.tsx';
+import { LOAI } from './ChiTietPhieu.tsx';
+import { DsPhieu } from './DsNoi.tsx';
+import type { NhomKhachDong } from './NhomKhach.tsx';
+import { LinkNoi, NoiHang, NutHop } from './Noi.tsx';
 
 /** Số bảng giá xem cạnh nhau nhiều nhất, như máy chủ. */
 const NHIEU_NHAT = 5;
@@ -15,10 +20,41 @@ interface KqCongThuc {
   da_ghi: boolean;
 }
 
+/** Bảng này đang áp cho nhóm khách nào, và đã bán những hóa đơn nào theo nó. */
+function DungBang({ b }: { b: MaTen }) {
+  const co = useCo();
+  const nhom = useTai<NhomKhachDong[]>('/api/nhom-khach').data?.filter((n) => n.bang_gia_id === b.id);
+  return (
+    <p className="mo" style={{ margin: 0 }}>
+      {nhom && !nhom.length && 'Chưa nhóm khách nào theo bảng này, người bán tự chọn ở quầy. '}
+      {!!nhom?.length && (
+        <>
+          Tự áp cho nhóm khách{' '}
+          {nhom.map((n, i) => (
+            <span key={n.id}>
+              {i > 0 && ', '}
+              {co('khach.sua', 'khach.no', 'ban.tao') ? <LinkNoi toi={`/doi-tac/khach?nhom=${encodeURIComponent(n.ten)}`}>{n.ten}</LinkNoi> : n.ten}
+            </span>
+          ))}
+          .{' '}
+        </>
+      )}
+      {co(...LOAI.HD!.quyen) && (
+        <NutHop chu="Hóa đơn đã bán theo bảng này" ten={`Hóa đơn bán theo ${b.ten}`}>
+          {() => <DsPhieu loai="HD" nguoi loc={{ bang_gia: b.id, trang_thai: 'hoan_thanh' }} />}
+        </NutHop>
+      )}
+    </p>
+  );
+}
+
 export function BangGia() {
+  return <Trang key={useLocation().key} />;
+}
+function Trang() {
   const { data: ds, lai } = useTai<MaTen[]>('/api/bang-gia');
   const nhom = useTai<NhomHang[]>('/api/nhom-hang').data ?? [];
-  const [id, datId] = useState('');
+  const [id, datId] = useState(useSearchParams()[0].get('bang') ?? '');
   const [canh, datCanh] = useState<string[]>([]);
   const [q, datQ] = useState('');
   const [loc, datLoc] = useState({ nhom: '', ton: '', so_gia: '', so_phep: 'nho', so_voi: 'von' });
@@ -27,7 +63,8 @@ export function BangGia() {
   const [lan, datLan] = useState(0);
   const l = useLenh();
   const von = useCo()('gia_von.xem');
-  const dang = id || ds?.[0]?.id;
+  const chinh = ds?.find((b) => b.id === id) ?? ds?.[0];
+  const dang = chinh?.id;
   const cho = useCho(q);
   const xem = ds?.filter((b) => b.id === dang || canh.includes(b.id)).sort((a, b) => Number(b.id === dang) - Number(a.id === dang)) ?? [];
   const con = ds?.filter((b) => !xem.includes(b)) ?? [];
@@ -44,7 +81,7 @@ export function BangGia() {
     </O>
   );
   const cot: Cot<DongGia>[] = [
-    { ten: 'Mã hàng', ve: (r) => r.ma },
+    { ten: 'Mã hàng', ve: (r) => <NoiHang ma={r.ma} ten={r.ma} />, csv: (r) => r.ma },
     { ten: 'Tên hàng', ve: (r) => r.ten },
     { ten: 'Đơn vị', ve: (r) => r.don_vi },
     {
@@ -111,6 +148,7 @@ export function BangGia() {
         </span>
       </div>
       {ds && !ds.length && <div className="khoi trong-rong">Chưa có bảng giá nào. Thêm bảng giá, ví dụ Giá sỉ, rồi nhập giá cho từng hàng.</div>}
+      {chinh && <DungBang key={chinh.id} b={chinh} />}
       {dang && (
         <div className="co-loc">
           <BoLoc>
@@ -314,11 +352,7 @@ function DoiHangLoat({
           </select>
         </O>
       </div>
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
-      )}
+      <CauLoi cau={l.loi} />
       {kq && (
         <>
           <p>

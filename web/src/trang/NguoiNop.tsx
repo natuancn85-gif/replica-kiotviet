@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 import type { LoaiThuChi, NguoiNop, NguoiTim } from '../../../shared/kieu.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
 import { DOI_TUONG, gui, sua, thamSo, useTai } from '../api.ts';
-import { Bang, BoLoc, bao, GoiY, Hop, O, OTim, Tich, the, useCho, useCo, useLenh } from '../ui.tsx';
+import { Bang, BoLoc, bao, CauLoi, GoiY, Hop, O, OTim, Tich, the, useCho, useCo, useLenh } from '../ui.tsx';
+import { DsQuy } from './DsNoi.tsx';
 import { HopLoai } from './LoaiThuChi.tsx';
 
 /** Thêm hoặc sửa một người trong danh bạ. */
@@ -49,10 +50,43 @@ export function HopNguoiNop({ cu, tenSan = '', dong, xong }: { cu?: NguoiNop; te
         </O>
       </div>
       {cu && <Tich ten="Đang dùng" co={b.hoat_dong} doi={(hoat_dong) => dat({ ...b, hoat_dong })} />}
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
+      <CauLoi cau={l.loi} />
+    </Hop>
+  );
+}
+
+/** Một người trong danh bạ kèm mọi phiếu thu chi với họ. `lai`: gọi sau khi sửa. */
+function ChiTietNop({ r, lai }: { r: NguoiNop; lai: () => void }) {
+  const co = useCo();
+  const [hop, datHop] = useState(false);
+  return (
+    <div className="cot">
+      {co('quy.lap') && (
+        <div>
+          <button type="button" className="nut" onClick={() => datHop(true)}>
+            Sửa
+          </button>
+        </div>
+      )}
+      <DsQuy loc={{ nguoi_nop: r.id }} rong="Chưa có phiếu thu chi nào với người này" />
+      {hop && <HopNguoiNop cu={r} dong={() => datHop(false)} xong={() => (datHop(false), lai())} />}
+    </div>
+  );
+}
+/** Mở từ tên người nộp, nhận trên phiếu thu chi, phiếu mua dịch vụ. */
+export function HopNop({ id, ma: ten, dong, daDoi }: { id: string; ma: string; dong: () => void; daDoi: () => void }) {
+  const { data: r, loi, lai } = useTai<NguoiNop>(`/api/nguoi-nop-nhan/${id}`);
+  return (
+    <Hop rong ten={`${ten}, người nộp, nhận`} dong={dong}>
+      {loi && <p className="loi">{loi}</p>}
+      {!r && !loi && <p className="mo">Đang tải</p>}
+      {r && (
+        <>
+          <p style={{ margin: 0 }}>
+            {[r.ma, r.sdt, r.dia_chi, r.ghi_chu].filter(Boolean).join(', ')} {!r.hoat_dong && the(['Đã ngừng', 'do'])}
+          </p>
+          <ChiTietNop r={r} lai={() => (lai(), daDoi())} />
+        </>
       )}
     </Hop>
   );
@@ -63,8 +97,9 @@ export function DanhBa({ dong }: { dong: () => void }) {
   const co = useCo();
   const [q, datQ] = useState('');
   const [tt, datTt] = useState('dang_dung');
-  const [hop, datHop] = useState<{ cu?: NguoiNop } | null>(null);
+  const [them, datThem] = useState(false);
   const [lan, datLan] = useState(0);
+  const lai = () => datLan((n) => n + 1);
   return (
     <Hop rong ten="Danh bạ người nộp, nhận khác" dong={dong}>
       <p className="mo" style={{ margin: 0 }}>
@@ -73,7 +108,7 @@ export function DanhBa({ dong }: { dong: () => void }) {
       <div className="hang-nut">
         <OTim gt={q} doi={datQ} goiY="Tìm tên, mã, điện thoại" />
         {co('quy.lap') && (
-          <button type="button" className="nut chinh" onClick={() => datHop({})}>
+          <button type="button" className="nut chinh" onClick={() => datThem(true)}>
             <Plus size={16} />
             Thêm người
           </button>
@@ -106,15 +141,9 @@ export function DanhBa({ dong }: { dong: () => void }) {
             csv: (r) => (r.hoat_dong ? 'Đang dùng' : 'Đã ngừng'),
           },
         ]}
-        chiTiet={(r) =>
-          co('quy.lap') ? (
-            <button type="button" className="nut" onClick={() => datHop({ cu: r })}>
-              Sửa
-            </button>
-          ) : null
-        }
+        chiTiet={(r) => <ChiTietNop r={r} lai={lai} />}
       />
-      {hop && <HopNguoiNop cu={hop.cu} dong={() => datHop(null)} xong={() => (datHop(null), datLan((n) => n + 1))} />}
+      {them && <HopNguoiNop dong={() => datThem(false)} xong={() => (datThem(false), lai())} />}
     </Hop>
   );
 }

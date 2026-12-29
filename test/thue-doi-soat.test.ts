@@ -102,7 +102,7 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       dong: [{ don_vi_id: b.n.hang.dv, so_luong: 1, don_gia: 1000 }],
       coc: 200,
     });
-    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen', 'POST /api/voucher/phat-hanh']) {
+    for (const d of ['POST /api/dich-vu', 'POST /api/so-quy/chuyen', 'POST /api/voucher/phat-hanh', 'POST /api/ca/:id/ghi-lech']) {
       const l = await chuanBi(b, d);
       await chu.post(l.url, l.body);
     }
@@ -113,6 +113,12 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
       const h = await taoHang(chu, `Theo ${theo_doi}`, { theo_doi });
       await chu.post('/api/nhap-hang', { cho_quy_am: true, khoa_lap: khoa(), hoan_thanh: true, ncc_id: b.n.ncc, dong: [{ don_vi_id: h.dv, so_luong: 1, don_gia: 100, lo: [{ so_lo, so_luong: 1 }] }] }); // biome-ignore format: gọn
     }
+  });
+  // Khách lấy máy sửa khi mới trả một phần tiền: một phần nằm ở phiếu thu, phần còn lại ở sổ nợ.
+  beforeAll(async () => {
+    const { id } = await chu.post('/api/sua-chua', { doi_tac_id: b.n.khach, ten_hang: 'Máy khoan', tinh_trang: 'Không quay', phi: 500 });
+    await chu.post(`/api/sua-chua/${id}/trang-thai`, { trang_thai: 'xong' });
+    await chu.post(`/api/sua-chua/${id}/trang-thai`, { trang_thai: 'da_tra', khach_tra: 200 });
   });
   // Một người vừa là khách vừa là nhà cung cấp, đã cấn trừ nợ hai bên.
   beforeAll(async () => {
@@ -138,10 +144,12 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     no_dich_vu: [`update chung_tu set tong = tong + 1 where loai = 'DV'`, `update chung_tu set tong = tong - 1 where loai = 'DV'`],
     chuyen_quy: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'chuyen_quy' and chieu = 'thu'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'chuyen_quy' and chieu = 'thu'`],
     ban_voucher: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'ban_voucher'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'ban_voucher'`],
+    lech_ca: [`update phieu_quy set so_tien = so_tien + 1 where loai = 'lech_ca'`, `update phieu_quy set so_tien = so_tien - 1 where loai = 'lech_ca'`],
     diem: [`update doi_tac set diem = diem + 1 where loai = 'khach'`, `update doi_tac set diem = diem - 1 where loai = 'khach'`],
     sl_da_tra: [`update chung_tu_dong d set so_da_tra = d.so_da_tra + 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`, `update chung_tu_dong d set so_da_tra = d.so_da_tra - 0.001 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'HD'`],
     tien_da_tra: [`update chung_tu_dong d set tien_da_tra = d.tien_da_tra + 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`, `update chung_tu_dong d set tien_da_tra = d.tien_da_tra - 1 from chung_tu c where c.id = d.chung_tu_id and c.loai = 'PN'`],
     dong: [`update chung_tu set tong = tong + 1 where loai = 'HD'`, `update chung_tu set tong = tong - 1 where loai = 'HD'`],
+    tien_sua: [`update sua_chua set phi = phi + 1 where trang_thai = 'da_tra'`, `update sua_chua set phi = phi - 1 where trang_thai = 'da_tra'`],
   }; // biome-ignore format: gọn
   it('mọi mục đối soát đều có cách làm hỏng ở đây', async () => {
     expect((await doiSoat(m.db)).map((x) => x.ma).sort()).toEqual(Object.keys(HONG).sort());
@@ -169,7 +177,12 @@ describe('2.17 tự đối soát hằng ngày, lệch thì báo chủ', () => {
     expect(ca.status).toBe(409); // lệch mà không ghi lý do thì không cho kết
     await chu.post('/api/ca/ket', { tien_dem: 99_000, ly_do: 'Thối nhầm' });
     const r = await chu.get(`/api/doi-soat?tu=${homNay()}&den=${homNay()}`);
-    expect(r.ca).toEqual([expect.objectContaining({ lech: -1000, ly_do: 'Thối nhầm', nguoi: 'chu' })]);
+    // Ca kết trước còn lại từ đầu bài đã ghi phiếu trên sổ quỹ, ca vừa kết thì chưa.
+    const chung = { lech: -1000, ly_do: 'Thối nhầm', nguoi: 'chu' };
+    expect(r.ca).toEqual([
+      expect.objectContaining({ ...chung, phieu_lech: null }),
+      expect.objectContaining({ ...chung, phieu_lech: expect.objectContaining({ ma: expect.any(String) }) }),
+    ]);
   });
   it('2.20 đối chiếu cuối tháng: giá trị tồn, nợ, quỹ bằng đúng số cộng tay từ sổ', async () => {
     const r = await chu.get(`/api/doi-soat?tu=${homNay()}&den=${homNay()}`);

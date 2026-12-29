@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gui, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { bao, Cuon, Hop, O, useLenh } from '../ui.tsx';
+import { bao, CauMay, Cuon, Hop, O, useLenh } from '../ui.tsx';
 
 type Loai = 'khach' | 'ncc';
 const COT: [string, string, Loai?][] = [
@@ -88,7 +88,7 @@ function BangXem({ ds, kq, cot }: { ds: { so: number; h: Dong }[]; kq: Kq; cot: 
             {hien.map((d) => (
               <tr key={d.so}>
                 <td>{d.so}</td>
-                {loi.size > 0 && <td className="am">{d.loi}</td>}
+                {loi.size > 0 && <td className="am">{d.loi && <CauMay cau={d.loi} />}</td>}
                 {cotCo.map(([k]) => (
                   <td key={k}>{String(d.h[k] ?? '')}</td>
                 ))}

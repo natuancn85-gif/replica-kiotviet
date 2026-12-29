@@ -1,8 +1,11 @@
 // Trang của chủ cửa hàng: báo động an ninh, máy đang đăng nhập, tình trạng máy chủ, phiên bản.
 import { useContext, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { gio, gui, useTai, vnd } from '../api.ts';
 import { Bang, bao, Cuon, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { MayDuocDung } from './May.tsx';
+import { LinkNoi, NoiTaiKhoan } from './Noi.tsx';
 import { MayDangNhap } from './TaiKhoan.tsx';
 
 const LOAI: Record<string, string> = {
@@ -43,6 +46,8 @@ export function AnNinh() {
   const l = useLenh();
   // Bấm Xem ngay ở dải báo thì phải thấy báo động ngay, không phải cuộn xuống tìm. Giữ nguyên chỗ sau khi đánh dấu đã xem.
   const [truoc] = useState(toi.bao_an_ninh > 0);
+  // Mở từ danh sách người dùng thì chỉ hiện máy và báo động của người đó.
+  const ten = useSearchParams()[0].get('q') ?? '';
   if (toi.vai_tro !== 'chu') return <p className="loi">Chỉ chủ cửa hàng xem được mục này.</p>;
   const baoDong = (
     <>
@@ -53,7 +58,9 @@ export function AnNinh() {
           (kiem.data.sai ? (
             <p className="loi">Lịch sử thao tác bị sửa hoặc xóa từ dòng {kiem.data.sai}. Hãy giữ nguyên máy chủ và gọi người phụ trách kỹ thuật.</p>
           ) : (
-            <p className="duong">Lịch sử thao tác nguyên vẹn, {vnd(kiem.data.so_dong)} dòng.</p>
+            <p className="duong">
+              <LinkNoi toi="/thiet-lap/nhat-ky">Lịch sử thao tác</LinkNoi> nguyên vẹn, {vnd(kiem.data.so_dong)} dòng.
+            </p>
           ))}
         {toi.bao_an_ninh > 0 && (
           <div>
@@ -71,12 +78,13 @@ export function AnNinh() {
       <Bang<SuKien>
         khoa="stt"
         url="/api/an-ninh"
-        loc={{}}
+        loc={{ nguoi: ten }}
         rong="Chưa có việc nào cần chú ý"
         cot={[
           { ten: 'Thời gian', ve: (r) => gio(r.thoi_gian) },
           { ten: 'Loại', ve: (r) => the([LOAI[r.loai] ?? r.loai, r.nang ? 'do' : 'xanh']) },
-          { ten: 'Nội dung', ve: (r) => (r.da_xem || !r.nang ? r.mo_ta : <b>{r.mo_ta}</b>) },
+          { ten: 'Tài khoản', ve: (r) => r.nguoi && <NoiTaiKhoan ten={r.nguoi} /> },
+          { ten: 'Nội dung', ve: (r) => (r.da_xem || !r.nang ? <CauCoMa cau={r.mo_ta} /> : <b><CauCoMa cau={r.mo_ta} /></b>) }, // biome-ignore format: gọn
           { ten: 'Địa chỉ mạng', ve: (r) => r.ip ?? '' },
         ]}
       />
@@ -84,12 +92,17 @@ export function AnNinh() {
   );
   return (
     <>
+      {ten && (
+        <p style={{ margin: 0 }}>
+          Đang xem riêng máy và báo động của <b>{ten}</b>. <LinkNoi toi="/thiet-lap/an-ninh">Xem của mọi người</LinkNoi>
+        </p>
+      )}
       {truoc && baoDong}
-      <MayDuocDung />
+      <MayDuocDung cua={ten} />
       {!truoc && baoDong}
       <section className="khoi cot">
         <h2>Máy đang đăng nhập</h2>
-        <MayDangNhap tatCa />
+        <MayDangNhap tatCa cua={ten} />
       </section>
     </>
   );

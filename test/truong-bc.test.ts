@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cacKy } from '../server/bao-cao.ts';
 import { doiSoat } from '../server/doi-soat.ts';
-import { chiaKhach } from '../server/phan-tich-khach.ts';
+import { chiaKhach, xepKhach } from '../server/phan-tich-khach.ts';
 import { LOAI_NHAP, LOAI_XUAT } from '../shared/kieu.ts';
 import { dung, HUY, homNay, khoa, kiemSo, luiNgay, type May, type Nguoi, taoHang, tm } from './giup.ts';
 
@@ -439,15 +439,11 @@ describe('phân tích khách', () => {
   });
   it('mốc tuổi, tên tỉnh viết hoa thường khác nhau, quá mười tỉnh thì gộp', () => {
     const k = (tuoi: number | null, khu_vuc = '', mua = 1) => ({ tuoi, khu_vuc, mua, gioi_tinh: '' });
-    const so = (ds: ReturnType<typeof k>[]) => chiaKhach(ds).tuoi.map((x) => x.so);
+    const so = (ds: ReturnType<typeof k>[]) => chiaKhach(xepKhach(ds)).tuoi.map((x) => x.so);
     expect(so([17, 18, 24, 25, 34, 35, 44, 45, 54, 55, 120].map((t) => k(t)))).toEqual([1, 2, 2, 2, 2, 2]);
     expect(so([k(null), k(-1)])).toEqual([0, 0, 0, 0, 0, 0, 2]);
-    const t = chiaKhach([
-      k(1, 'Cần Thơ', 100),
-      k(1, ' cần thơ ', 100),
-      k(1),
-      ...Array.from({ length: 11 }, (_, i) => k(1, `Tỉnh ${i}`, 50 - i)),
-    ]).tinh_thanh;
+    const ds = xepKhach([k(1, 'Cần Thơ', 100), k(1, ' cần thơ ', 100), k(1), ...Array.from({ length: 11 }, (_, i) => k(1, `Tỉnh ${i}`, 50 - i))]);
+    const t = chiaKhach(ds).tinh_thanh;
     expect(t[0]).toEqual({ ten: 'Cần Thơ', so: 2, tien: 200 });
     expect(t.slice(10)).toEqual([{ ten: 'Các tỉnh khác', so: 2, tien: 81 }, { ten: 'Chưa rõ', so: 1, tien: 1 }]); // biome-ignore format: gọn
   });

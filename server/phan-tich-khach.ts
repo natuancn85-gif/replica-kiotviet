@@ -36,10 +36,15 @@ function gop<T extends { mua: number }>(ds: T[], ten: (k: T) => string): NhomKha
 const theoThuTu = (ds: NhomKhachMua[], ten: string[]) =>
   [...ten, CHUA_RO].flatMap((t) => ds.find((o) => o.ten === t) ?? (t === CHUA_RO ? [] : [{ ten: t, so: 0, tien: 0 }]));
 
-/** Cộng một cách chia bất kỳ thì ra đúng số khách và số tiền của cả kỳ. */
-export function chiaKhach(ds: OChiaKhach[]): { tuoi: NhomKhachMua[]; gioi_tinh: NhomKhachMua[]; tinh_thanh: NhomKhachMua[] } {
+export const CACH_CHIA = ['tuoi', 'gioi_tinh', 'tinh_thanh'] as const;
+type CachChia = (typeof CACH_CHIA)[number];
+/** Tỉnh mua nhiều nhất đứng trước. */
+const xepTinh = (a: NhomKhachMua, b: NhomKhachMua) => b.tien - a.tien || b.so - a.so || (a.ten < b.ten ? -1 : 1);
+
+/** Mỗi khách thuộc dòng nào ở từng cách chia. Số khách của một dòng và danh sách mở ra từ dòng đó cùng lấy ở đây nên luôn khớp nhau. */
+export function xepKhach<T extends OChiaKhach>(ds: T[]): (T & { thuoc: Record<CachChia, string> })[] {
   const tuoi = (n: number | null) => (n === null || n < 0 ? CHUA_RO : TUOI.find(([, den]) => n < den)![0]);
-  // Cùng một tỉnh mà gõ hoa, thường khác nhau thì là một: lấy cách viết gặp đầu tiên.
+  // Cùng một tỉnh mà gõ hoa, thường khác nhau thì là một: lấy cách viết gặp đầu tiên, nên nơi gọi phải đưa khách theo một thứ tự cố định.
   const viet = new Map<string, string>();
   const tinh = (s: string) => {
     const t = s.trim();
@@ -48,19 +53,30 @@ export function chiaKhach(ds: OChiaKhach[]): { tuoi: NhomKhachMua[]; gioi_tinh: 
     if (!viet.has(khoa)) viet.set(khoa, t);
     return viet.get(khoa)!;
   };
-  const theoTinh = gop(ds, (k) => tinh(k.khu_vuc));
-  const co = theoTinh.filter((o) => o.ten !== CHUA_RO).sort((a, b) => b.tien - a.tien || b.so - a.so || (a.ten < b.ten ? -1 : 1));
-  const khac = co.slice(SO_TINH).reduce((a, o) => ({ ten: TINH_KHAC, so: a.so + o.so, tien: a.tien + o.tien }), { ten: TINH_KHAC, so: 0, tien: 0 });
+  const theoTinh = gop(ds, (k) => tinh(k.khu_vuc)).filter((o) => o.ten !== CHUA_RO);
+  const khac = new Set(
+    theoTinh
+      .sort(xepTinh)
+      .slice(SO_TINH)
+      .map((o) => o.ten),
+  );
+  return ds.map((k) => {
+    const t = tinh(k.khu_vuc);
+    return { ...k, thuoc: { tuoi: tuoi(k.tuoi), gioi_tinh: GIOI[k.gioi_tinh] ?? CHUA_RO, tinh_thanh: khac.has(t) ? TINH_KHAC : t } };
+  });
+}
+/** Cộng một cách chia bất kỳ thì ra đúng số khách và số tiền của cả kỳ. */
+export function chiaKhach(ds: ReturnType<typeof xepKhach>): Record<CachChia, NhomKhachMua[]> {
+  const theo = (o: CachChia) => gop(ds, (k) => k.thuoc[o]);
+  const tinh = theo('tinh_thanh');
+  const cuoi = [TINH_KHAC, CHUA_RO];
   return {
     tuoi: theoThuTu(
-      gop(ds, (k) => tuoi(k.tuoi)),
+      theo('tuoi'),
       TUOI.map(([t]) => t),
     ),
-    gioi_tinh: theoThuTu(
-      gop(ds, (k) => GIOI[k.gioi_tinh] ?? CHUA_RO),
-      Object.values(GIOI),
-    ),
-    tinh_thanh: [...co.slice(0, SO_TINH), ...(khac.so ? [khac] : []), ...theoTinh.filter((o) => o.ten === CHUA_RO)],
+    gioi_tinh: theoThuTu(theo('gioi_tinh'), Object.values(GIOI)),
+    tinh_thanh: [...tinh.filter((o) => !cuoi.includes(o.ten)).sort(xepTinh), ...cuoi.flatMap((t) => tinh.find((o) => o.ten === t) ?? [])],
   };
 }
 

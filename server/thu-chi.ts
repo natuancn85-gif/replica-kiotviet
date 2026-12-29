@@ -24,6 +24,14 @@ const TEN_DT: Record<DoiTuong, string> = {
   nhan_vien: 'Nhân viên',
   khac: 'Người nộp, nhận',
 };
+/** Ô lọc loại thu chi: loại máy ghi (ban_hang, thu_no...) hoặc `tu:` kèm mã loại tự đặt. `khac` là phiếu lập tay chưa ghi loại. */
+export const zLoaiQuy = z.string().regex(/^([a-z][a-z_]{0,19}|tu:[0-9a-f-]{36})$/);
+export function locLoaiQuy(l: { them(sql: string, ...v: unknown[]): unknown }, loai: string) {
+  if (loai.startsWith('tu:')) l.them('p.loai_thu_chi_id = ?', zId.parse(loai.slice(3)));
+  else if (loai === 'khac') l.them(`p.loai = 'khac' and p.loai_thu_chi_id is null`);
+  else l.them('p.loai = ?', loai);
+}
+
 export interface NguoiDaKiem {
   ten: string;
   doiTac: string | null;
@@ -191,12 +199,17 @@ async function traLaiNo(t: Tx, p: BangQuy, huy: { id: string; ma: string }) {
   await ghiNo(t, { ...chung, loai: 'chiet_khau', soTien: -n!.chiet_khau });
 }
 
+/** Phiếu mà chính người lập hủy được dù không có quyền hủy chứng từ: phiếu lập tay, chuyển quỹ, ghi tiền thừa thiếu của ca. */
+const TU_HUY = ['khac', 'chuyen_quy', 'lech_ca'];
+/** Người đang xem được hủy phiếu `p`. Màn hình hỏi cùng luật này, để không mời bấm rồi mới báo không có quyền. */
+export const duocHuyQuy = (x: NguCanh, p: Pick<BangQuy, 'nguoi_tao_id' | 'loai'>) =>
+  co(x, 'chung_tu.huy') || (p.nguoi_tao_id === x.nd.id && TU_HUY.includes(p.loai));
+
 export async function huyPhieuQuy(t: Tx, x: NguCanh, id: string) {
   const { p, cap } = await khoaPhieu(t, x, id);
   if (p.chung_tu_id) throw vuong('Phiếu này sinh ra từ chứng từ. Hãy hủy chứng từ đó');
   if (p.dao_cua_id) throw vuong('Đây là phiếu hủy, không hủy tiếp được');
-  if (!co(x, 'chung_tu.huy') && (p.nguoi_tao_id !== x.nd.id || !['khac', 'chuyen_quy'].includes(p.loai)))
-    throw new Loi(403, 'Bạn không có quyền hủy phiếu này');
+  if (!duocHuyQuy(x, p)) throw new Loi(403, 'Bạn không có quyền hủy phiếu này');
   if (p.loai === 'tam_ung' && (await conUng(t, p.nhan_vien_id!, p.chi_nhanh_id)) < p.so_tien)
     throw vuong('Bảng lương đã chốt có trừ khoản ứng này. Bỏ chốt lương trước');
   if (p.loai === 'ban_voucher') throw vuong('Phiếu này sinh ra từ lần bán voucher. Hãy mở màn Voucher và hủy voucher đó');

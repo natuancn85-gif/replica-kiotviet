@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { gio, gui, useTai, vnd } from '../api.ts';
 import { demCho } from '../mat-mang.ts';
-import { bao, Cuon, Hop, O, OSo, useLenh, useToi } from '../ui.tsx';
+import { bao, Cuon, Hop, O, OSo, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
+import { KhungBam, NoiNguoi } from './Noi.tsx';
 
 interface CaDang {
   id: string;
@@ -21,7 +23,33 @@ interface SoCa {
   dong: CaDaKet[];
 }
 
-const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
+export const chuLech = (n: number) => (n ? `${n > 0 ? 'Thừa' : 'Thiếu'} ${vnd(Math.abs(n))}` : 'Không lệch');
+
+/** Ghi tiền thừa, thiếu của một ca đã kết thành phiếu thu, chi. Người gọi tự kiểm quyền lập phiếu thu chi. */
+export function NutGhiLech({ id, nguoi, lech, xong }: { id: string; nguoi: string; lech: number; xong: () => void }) {
+  const [hoi, dat] = useState(false);
+  const so = `${vnd(Math.abs(lech))} đ`;
+  return (
+    <KhungBam>
+      <button type="button" className="nut" onClick={() => dat(true)}>
+        Ghi vào sổ quỹ
+      </button>
+      {hoi && (
+        <XacNhan
+          thuong
+          cau={`Ca của ${nguoi} ${lech > 0 ? 'thừa' : 'thiếu'} ${so}. App ghi một phiếu ${lech > 0 ? 'thu' : 'chi'} ${so} để tiền mặt trên sổ bằng tiền trong két, và tính vào kết quả kinh doanh. Nếu do đếm nhầm, hoặc đã tự lập phiếu thu chi cho khoản này rồi, thì đừng ghi: ghi nữa là tính hai lần.`}
+          nut="Ghi vào sổ quỹ"
+          dong={() => dat(false)}
+          lam={async () => {
+            const p = await gui<{ ma: string }>(`/api/ca/${id}/ghi-lech`);
+            bao(`Đã ghi phiếu ${p.ma}`);
+            xong();
+          }}
+        />
+      )}
+    </KhungBam>
+  );
+}
 
 export function HopCa({ dong }: { dong: () => void }) {
   const { data, loi, lai } = useTai<SoCa>('/api/ca');
@@ -30,6 +58,9 @@ export function HopCa({ dong }: { dong: () => void }) {
   const [daDem, datDaDem] = useState(false);
   const [lyDo, datLyDo] = useState('');
   const [vuaKet, datVuaKet] = useState('');
+  // Phiếu vừa ghi tiền lệch của ca này rồi thì không mời ghi nữa.
+  const [daGhi, datDaGhi] = useState('');
+  const ghiQuy = useCo()('quy.lap');
   const l = useLenh();
   const chuaGui = demCho(useToi().id);
   const c = data?.dang;
@@ -61,8 +92,24 @@ export function HopCa({ dong }: { dong: () => void }) {
             <span>Lệch</span>
             <b className={xong.tien_dem === xong.tien_phai_co ? 'duong' : 'am'}>{chuLech(xong.tien_dem - xong.tien_phai_co)}</b>
           </div>
-          {xong.ly_do && <p>Lý do: {xong.ly_do}</p>}
+          {xong.ly_do && (
+            <p>
+              Lý do: <CauCoMa cau={xong.ly_do} />
+            </p>
+          )}
+          {xong.tien_dem !== xong.tien_phai_co && (
+            <p className="mo">
+              {daGhi === xong.id
+                ? 'Tiền lệch của ca này đã ghi vào sổ quỹ.'
+                : ghiQuy
+                  ? 'Tiền mặt trên sổ quỹ đang khác tiền trong két. Đếm lại vẫn lệch thì bấm Ghi vào sổ quỹ.'
+                  : 'Tiền mặt trên sổ quỹ đang khác tiền trong két. Người quản lý ghi phần lệch này ở menu Sổ quỹ, mục Kết ca.'}
+            </p>
+          )}
           <div className="hang-nut">
+            {xong.tien_dem !== xong.tien_phai_co && ghiQuy && daGhi !== xong.id && (
+              <NutGhiLech id={xong.id} nguoi={xong.nguoi} lech={xong.tien_dem - xong.tien_phai_co} xong={() => datDaGhi(xong.id)} />
+            )}
             <button type="button" className="nut chinh" onClick={dong}>
               Xong
             </button>
@@ -140,7 +187,7 @@ export function HopCa({ dong }: { dong: () => void }) {
               {data.dong.slice(0, 20).map((r) => (
                 <tr key={r.id}>
                   <td className="ca-dong" data-ten="Người">
-                    {r.nguoi}
+                    <NoiNguoi ten={r.nguoi} />
                   </td>
                   <td data-ten="Mở ca">{gio(r.mo_luc)}</td>
                   <td data-ten="Kết ca">{gio(r.ket_luc)}</td>
@@ -152,7 +199,11 @@ export function HopCa({ dong }: { dong: () => void }) {
                   </td>
                   <td className="ca-dong so" data-ten="Lệch">
                     <span className={r.tien_dem !== r.tien_phai_co ? 'am' : ''}>{vnd(r.tien_dem - r.tien_phai_co)}</span>
-                    {r.ly_do && <div className="mo nho">{r.ly_do}</div>}
+                    {r.ly_do && (
+                      <div className="mo nho">
+                        <CauCoMa cau={r.ly_do} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

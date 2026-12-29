@@ -2,13 +2,107 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
-## 1.6.8 (chưa phát hành)
+## 1.7.2 (chưa phát hành)
 
 Đồng hồ của máy bán chạy sai không còn làm sai số. Không đổi cơ sở dữ liệu.
 
-- **Khuyến mại, Hôm nay, giờ bán lúc mất mạng tính theo giờ máy chủ**, không theo đồng hồ của máy đang bán. Trước đây máy chạy chậm 7 phút thì chương trình có khung giờ bắt đầu và kết thúc trễ 7 phút ở quầy đó: khách bị tính đủ tiền lúc đáng được giảm, hoặc vẫn được giảm khi đã hết giờ.
+- **Khuyến mại, giờ bán lúc mất mạng, Hôm nay và mọi ô ngày ở danh sách, sổ quỹ, kết ca, báo cáo tính theo giờ máy chủ**, không theo đồng hồ của máy đang mở app. Trước đây máy chạy chậm 7 phút thì chương trình có khung giờ bắt đầu và kết thúc trễ 7 phút ở quầy đó: khách bị tính đủ tiền lúc đáng được giảm, hoặc vẫn được giảm khi đã hết giờ.
 - Máy bán chạy nhanh hơn 5 phút, hay đặt nhầm múi giờ: hóa đơn bán lúc mất mạng có mạng lại là gửi được ngay. Trước đây máy chủ không nhận cho tới khi giờ thật đuổi kịp.
 - Trang Phiên bản thôi ghi "chưa phát hành" ở bản đang chạy.
+
+## 1.7.1 (chưa phát hành)
+
+Rà lại một lượt nữa mọi nút, mọi tên, mọi con số trên màn hình bằng năm loại tài khoản, nối nốt các chỗ còn là chữ thường. Có thay đổi cơ sở dữ liệu (0023, 0024): chỉ thêm bốn cột trống và một loại dòng công nợ, không sửa số liệu cũ.
+
+**Sửa hóa đơn, gộp đơn không làm đứt liên kết**
+
+- Sửa hóa đơn thì app ghi ra số mới và hủy số cũ. Từ bản này các thứ gắn với số cũ đi theo số mới: dấu sao, phiếu sửa máy của món đã bán, phiếu trả của lần đổi hàng. Hàng đang trên đường thì vẫn là **Đang giao**, trừ khi đổi bên giao hoặc người giao.
+- Tiền chuyển khoản đã khớp tay cũng đi theo hóa đơn đã sửa, nếu số tiền chuyển khoản và tài khoản vẫn như cũ. Số tiền đã khác thì khoản đó về lại danh sách chờ để xem lại. Cảnh báo chưa thấy tiền mà đã xem rồi thì không báo lại.
+- Gộp đơn đặt hàng thì dấu sao trên các đơn cũ chuyển sang đơn mới.
+
+**Sửa chữa nối với công nợ và doanh thu**
+
+- Khách lấy máy mà chưa trả đủ tiền sửa: gõ số khách trả ngay, phần còn thiếu tự vào công nợ của khách. Bấm vào dòng nợ là mở đúng phiếu sửa. Mở lại phiếu sửa thì phần tiền và phần nợ đều rút ra.
+- Đang mở hộp trả máy mà máy khác vừa ghi lại tiền sửa thì app báo số mới để xem lại, không thu theo số cũ rồi tự ghi phần chênh thành nợ.
+- Báo cáo tài chính có dòng **Cộng tiền sửa chữa**, gồm phần đã thu và phần khách còn nợ.
+
+**Sang việc tiếp theo mà không phải tìm lại**
+
+- Mở một khách: có nút **Bán hàng**, **Nhận sửa chữa**. Mở một nhà cung cấp: có nút **Nhập hàng**, **Đặt hàng nhập**. Mở một món hàng: có nút **Nhập hàng**, **Kiểm kho**, **Chuyển hàng**, **Xuất hủy**, in tem. Tên khách, tên hàng đã điền sẵn ở màn kế.
+- Mở một hóa đơn: có nút **Thu nợ** điền sẵn phần hóa đơn đó còn thiếu, nút sang đơn giao, nút sang bảo hành. Mở một phiếu nhập: có nút **Trả nợ** và in tem đúng số vừa nhập.
+- Bảng giá đã ngừng dùng thì bấm **Dùng lại** được, giá đã nhập vẫn còn.
+- Bấm **Ngừng bán** mà món đó còn nằm trong combo, khuyến mại, đợt voucher đang chạy thì app nói rõ ở đâu.
+
+**Tên, mã, con số đều bấm được**
+
+- Tên người lập, người bán, người giao, nhân viên bấm vào là thấy đó là ai và đã lập những phiếu nào. Hai người trùng tên thì app cho chọn.
+- Mã phiếu, mã khách, mã hàng nằm giữa một câu ghi chú, một dòng lịch sử hay một câu app vừa báo cũng bấm mở được. Ví dụ app báo phải hủy phiếu khác trước thì bấm thẳng vào mã trong câu đó.
+- Tên quỹ, loại thu chi, nhóm hàng, nhóm khách, thương hiệu, bảng hoa hồng, vai trò bấm vào là ra danh sách của nó.
+- Các con số ở Tổng quan, mọi báo cáo và trang Phân tích bấm vào là ra đúng những phiếu đã cộng thành số đó. Báo cáo Xuất nhập tồn và Công nợ cũng vậy. Riêng nợ nhà cung cấp thì phải được xem giá vốn hoặc được nhập hàng mới bấm mở được, vì trong đó có tiền của từng phiếu nhập.
+- Trang Phân tích khách: bấm số khách mới, khách cũ, khách mua lại là ra danh sách những khách đó. Bấm số tiền của một độ tuổi, một giới tính, một tỉnh cũng vậy, nếu tài khoản được xem thông tin riêng của khách.
+- Chỗ nào bấm được thì chữ màu xanh và có gạch chân, ở máy tính lẫn điện thoại.
+- Hồ sơ khách và hóa đơn cho biết tin Zalo cảm ơn đã gửi chưa, chưa gửi thì vì sao.
+- Từ một ca làm việc xem được ai làm ca đó. Từ danh sách người dùng xem được máy và báo động của từng người.
+- Mở một phiếu thu, phiếu chi tiền mặt thì thấy tiền đó nằm trong ca của ai, bấm vào là sang đúng ca. Phiếu lương có hoa hồng thì bấm mở được các hóa đơn, các phiếu khách trả đã tính vào doanh thu của người đó.
+- Danh sách chi nhánh: bấm số người dùng là thấy những ai vào được chi nhánh đó. Trang Zalo: bấm số khách đã đồng ý nhận tin là ra danh sách khách, và lọc khách theo ô **Tin Zalo cảm ơn** được.
+
+**Thuế: hóa đơn phải điều chỉnh, thuế mua vào**
+
+- Hóa đơn đã ghi số hóa đơn điện tử mà sau đó được sửa thì danh sách **Phải lập hóa đơn điều chỉnh** chỉ ra hóa đơn thay cho nó, và ghi số cho hóa đơn đó ngay tại dòng. Hủy hẳn thì ghi được số của hóa đơn điều chỉnh, số cũ vẫn giữ. Trước đây các dòng hóa đơn hủy cứ nằm mãi ở **Chưa lập**.
+- Tổng quan nhắc còn bao nhiêu hóa đơn phải điều chỉnh mà chưa ghi số, bấm vào là tới đúng những dòng đó. Chỉ hiện khi bật Thuế GTGT.
+- Số hóa đơn điện tử ghi trên hóa đơn, phiếu trả bấm vào là sang bảng kê thuế đúng ngày đó.
+- Báo cáo **Thuế** (trước tên là Thuế bán ra) có thêm phần **Mua vào**: cộng tiền thuế đã ghi trên các phiếu nhập, trừ hàng trả nhà cung cấp, kèm mã số thuế và số hóa đơn của từng nhà cung cấp, xuất file được. Trước đây thuế gõ trên phiếu nhập chỉ nằm ở phiếu đó. Bấm tiền thuế trên một phiếu nhập hay một hóa đơn là sang đúng bảng kê ngày đó.
+- Tiền sửa chữa và tiền mua dịch vụ không ghi thuế suất nên không có trong bảng kê. Báo cáo Thuế nay nói rõ trong kỳ còn bao nhiêu tiền như vậy, bấm vào là thấy từng phiếu, để kê thêm bằng tay khoản nào có hóa đơn thuế.
+
+**Sửa sai**
+
+- Báo cáo bán hàng theo ngày, theo tháng đếm thiếu hóa đơn bị hủy vào ngày khác, tháng khác. Tiền vẫn đúng, chỉ số hóa đơn bị thiếu.
+- Trang Phân tích có chỗ lệch 1 đồng do làm tròn từng dòng.
+- Đang nhập trong một hộp mà app hiện câu báo thì nút tắt câu báo bấm không ăn; trên điện thoại cú chạm đó còn trúng nút đóng hộp nằm ngay bên dưới, mất phần đang gõ. Nay tắt được ngay, và mã phiếu nằm trong câu báo đó cũng bấm mở được.
+
+## 1.7.0 (chưa phát hành)
+
+Nối các phần của app với nhau: đứng ở một khách, một món hàng, một phiếu hay một ca là bấm sang được mọi thứ liên quan. Có thay đổi cơ sở dữ liệu (0022): chỉ thêm ba cột trống và một loại phiếu thu chi, không sửa số liệu cũ.
+
+**Khách hàng, nhà cung cấp, bên giao**
+
+- Bấm vào một khách thấy đủ hóa đơn, đơn đặt, hàng đã mua, phiếu thu chi, đơn giao, máy đang bảo hành hoặc sửa, voucher của khách. Dòng **Đang có** ở đầu nhắc việc còn dở: đơn chưa giao xong, tiền cọc chưa dùng, máy đang sửa, voucher còn dùng được.
+- Bấm vào một nhà cung cấp thấy đơn đã đặt, phiếu nhập, hàng đã nhập kèm giá lần gần nhất, phiếu trả, phiếu thu chi. Bấm vào một bên giao thấy các đơn đã giao và đang giao.
+- Dòng nợ nào cũng mở được phiếu tạo ra nó, kể cả tiền thu hộ và phí giao.
+
+**Hàng hóa, mua hàng**
+
+- Bấm vào một món hàng thấy đơn đang chờ, khách đã mua, nhà cung cấp đã bán món đó, và nơi đang dùng nó: combo, khuyến mại, voucher, bảng hoa hồng. Số Khách đặt, Đặt nhà cung cấp ở danh sách bấm vào là ra đúng các đơn làm nên số đó.
+- Đơn của khách thiếu hàng thì bấm **Đặt nhà cung cấp**: app điền sẵn số còn thiếu, sau khi trừ hàng đang có và hàng đang về. Hai đơn chỉ sang nhau.
+- Lúc lập phiếu nhập, app cho biết giá nhập lần trước, số khách đang đặt, và đơn nào của nhà cung cấp đó còn chưa giao đủ.
+- Hàng trong combo, mã voucher, chương trình khuyến mại, số lô, số máy trên hóa đơn đều bấm mở được. Phiếu còn nợ thì ghi thêm khách đang nợ, hoặc cửa hàng đang nợ nhà cung cấp, bao nhiêu lúc này.
+
+**Kết ca, sổ quỹ**
+
+- Màn mới **Sổ quỹ, Kết ca**: từng ca phải có bao nhiêu tiền, đếm được bao nhiêu, thừa hay thiếu. Người được lập phiếu thu chi bấm **Ghi vào sổ quỹ** thì phần thừa, thiếu thành một phiếu thu hoặc phiếu chi, để tiền mặt trên sổ bằng tiền trong két. Hủy phiếu đó thì ca trở lại chưa ghi, và chính người đã ghi tự hủy được.
+- Ca lệch từ trước bản này cũng hiện ra để ghi, Tổng quan nhắc các ca trong 30 ngày gần đây. Khoản nào cửa hàng đã tự lập phiếu thu, phiếu chi rồi thì đừng bấm ghi, vì sẽ tính hai lần. App nhắc điều này trước khi ghi.
+- Báo cáo Cuối ngày có thêm các ca trong ngày. Đối soát sổ sách kiểm thêm các phiếu ghi tiền thừa, thiếu.
+- Phiếu thu chi chỉ rõ sinh ra từ đâu: hóa đơn, ca, phiếu sửa chữa, lương, voucher đã bán, tiền chuyển khoản đã về.
+
+**Bảo hành, sửa chữa**
+
+- Phiếu sửa chữa có nút **Xuất phụ tùng**: kho trừ ngay, phiếu sửa ghi món đã lấy và giá bán của món đó. Muốn hủy phiếu sửa thì hủy phiếu xuất trước để hàng về kho.
+- Bấm vào số máy thấy cả đời của máy: nhập của ai, bán cho ai, đã sửa mấy lần.
+
+**Tổng quan, nhân viên, khuyến mại, báo cáo**
+
+- Tổng quan nhắc thêm: đơn của khách và đơn đặt nhà cung cấp quá hẹn, máy quá hẹn trả khách, khách nợ quá lâu, ca lệch chưa ghi sổ, ca quên kết, lương chưa trả. Bấm vào số nào là mở đúng danh sách của số đó.
+- Bấm vào một nhân viên thấy hóa đơn đã bán, ca, máy đã sửa, đơn đã giao, khách phụ trách, lương và phiếu thu chi.
+- Khuyến mại và voucher cho biết hóa đơn nào đã hưởng, đã giảm bao nhiêu. Nhóm khách, nhóm hàng, bảng giá, tài khoản ngân hàng, loại thu chi cũng mở được danh sách của mình. Tên hàng, tên khách trong báo cáo bấm vào là tới nơi.
+- Chủ cửa hàng xem được ngay trên từng phiếu: ai đã lập, sửa, hủy phiếu đó và lúc nào.
+
+**Chặn xóa nhầm**
+
+- Hàng, đơn vị tính, nhóm hàng, nhóm khách, khách, nhân viên, người dùng, chi nhánh đang được nơi khác dùng thì app không cho xóa và nói rõ đang dùng ở đâu. Khuyến mại, voucher đã hết hạn hoặc đã dừng thì không cản.
+- Đợt voucher cũ mà chi nhánh dùng nó đã bị xóa: muốn gia hạn thì phải chọn lại chi nhánh, app không tự cho dùng ở mọi nơi.
+- Dấu sao trên phiếu tạm không còn bị mất khi lưu lại.
+
+**Quyền xem không đổi:** ai không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ, không có chỗ bấm. Người chỉ xem được phiếu của mình thì các bảng ghi rõ là chỉ tính phiếu của họ, bấm vào phiếu người khác lập thì app nói vì sao không xem được. Phiếu thu chi mà tài khoản không hủy được thì không hiện nút Hủy phiếu.
 
 ## 1.6.7 (25/12/2026)
 

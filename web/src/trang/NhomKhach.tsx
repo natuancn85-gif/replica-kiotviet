@@ -3,7 +3,9 @@ import { useState } from 'react';
 import type { MaTen } from '../../../shared/kieu.ts';
 import { bo, gui, soLe, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, OSo, useLenh, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { KhoiNhomDieuKien } from './NhomDieuKien.tsx';
+import { cachPhay, duongUuDai, LinkNoi, NoiBangGia, NoiNhomKhach } from './Noi.tsx';
 
 export interface NhomKhachDong {
   id: string;
@@ -14,6 +16,8 @@ export interface NhomKhachDong {
   mua_tu: number;
   ghi_chu: string;
   so_khach: number;
+  /** Khuyến mại, đợt voucher đang chạy hoặc sắp chạy mà chỉ nhóm này được hưởng. */
+  uu_dai: { loai: 'km' | 'dot'; ma: string; ten: string }[];
 }
 interface FormNhom {
   id?: string;
@@ -62,6 +66,7 @@ export function NhomKhach() {
                 <th>Bảng giá</th>
                 <th className="so">Tự vào nhóm khi mua đủ</th>
                 <th className="so">Số khách</th>
+                <th>Ưu đãi riêng</th>
                 <th>Ghi chú</th>
                 <th>Việc</th>
               </tr>
@@ -70,19 +75,34 @@ export function NhomKhach() {
               {data?.map((n) => (
                 <tr key={n.id}>
                   <td className="ca-dong" data-ten="Tên nhóm">
-                    <b>{n.ten}</b>
+                    <b>
+                      <NoiNhomKhach ten={n.ten} />
+                    </b>
                   </td>
                   <td className="so" data-ten="Giảm giá">
                     {soLe(n.giam)}%
                   </td>
-                  <td data-ten="Bảng giá">{n.bang_gia ?? 'Giá chung'}</td>
+                  <td data-ten="Bảng giá">
+                    <NoiBangGia id={n.bang_gia_id} ten={n.bang_gia ?? 'Giá chung'} />
+                  </td>
                   <td className="so" data-ten="Tự vào nhóm khi mua đủ">
                     {n.mua_tu ? vnd(n.mua_tu) : 'Không tự động'}
                   </td>
                   <td className="so" data-ten="Số khách">
-                    {n.so_khach}
+                    {n.so_khach ? <LinkNoi toi={`/doi-tac/khach?nhom=${encodeURIComponent(n.ten)}`}>{vnd(n.so_khach)}</LinkNoi> : 0}
                   </td>
-                  <td data-ten="Ghi chú">{n.ghi_chu}</td>
+                  <td data-ten="Ưu đãi riêng">
+                    {cachPhay(
+                      n.uu_dai.map((u) => (
+                        <LinkNoi key={u.loai + u.ma + u.ten} toi={duongUuDai(u.loai, u)}>
+                          {u.ten}
+                        </LinkNoi>
+                      )),
+                    )}
+                  </td>
+                  <td data-ten="Ghi chú">
+                    <CauCoMa cau={n.ghi_chu} />
+                  </td>
                   <td className="ca-dong">
                     <span className="hang-nut">
                       <button type="button" className="nut" onClick={() => dat({ ...n, giam: Number(n.giam) })}>

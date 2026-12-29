@@ -27,7 +27,6 @@ Mỗi dòng là một chỗ mã chưa gọn như mong muốn, có lý do và cá
 | `web/src/trang/LapPhieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/LapPhieu.tsx` | `Lap` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 | `web/src/trang/LapPhieu.tsx` | `ghi` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
-| `web/src/trang/LapPhieu.tsx` | `them` | Nhiều ô ẩn hiện theo loại phiếu và quyền | Tách khối thành thành phần riêng khi sửa màn này lần tới |
 
 ## Nợ khác
 

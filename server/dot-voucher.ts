@@ -1,6 +1,7 @@
 // Đợt voucher: tạo mã hàng loạt, phát hành (tặng hoặc bán) cho khách, hủy phát hành.
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
+import { coDu } from './dang-dung.ts';
 import type { BangQuy, Tx } from './db.ts';
 import { maConLai, nhomCua, phatHanh } from './khuyen-mai-ban.ts';
 import { Loi, sai, vuong } from './loi.ts';
@@ -24,13 +25,6 @@ export async function maMoi(t: Tx, loai: string, bang: 'khuyen_mai' | 'dot_vouch
     const ma = await layMa(t, loai);
     if (!(await t.q(`select 1 from ${bang} where ma = $1`, [ma])).length) return ma;
   }
-}
-/** Mảng mã lưu trên chương trình không có khóa ngoại, nên kiểm ở đây. */
-export async function coDu(t: Tx, bang: string, cot: 'id' | 'ten', ds: string[], cau: string) {
-  const mot = [...new Set(ds)];
-  if (!mot.length) return;
-  const [r] = await t.q<{ n: number }>(`select count(*)::int as n from ${bang} where ${cot} = any($1::${cot === 'id' ? 'uuid' : 'text'}[])`, [mot]);
-  if (r!.n !== mot.length) throw sai(cau);
 }
 
 export const zDau = z

@@ -177,6 +177,10 @@ export async function kiemSo(db: Db) {
   await rong(
     `select c.ma from chung_tu c where c.loai = 'DV' and (select coalesce(sum(n.so_tien), 0) from so_no n where n.chung_tu_id = c.id) <> case when c.trang_thai = 'huy' then 0 else c.tong - c.da_tra end`,
   );
+  // Tiền sửa chữa của phiếu đã trả khách bằng phiếu thu cộng phần ghi nợ; chưa trả, mở lại hay hủy thì cả hai bằng 0.
+  await rong(
+    `select s.ma from sua_chua s left join phieu_quy p on p.id = s.phieu_id and not p.da_huy where case when s.trang_thai = 'da_tra' then s.phi else 0 end <> coalesce(p.so_tien, 0) + coalesce((select sum(n.so_tien) from so_no n where n.sua_chua_id = s.id), 0)`,
+  );
   await rong(
     `select p.ma from phieu_quy p left join phieu_quy t on t.chuyen_tu_id = p.id where p.loai = 'chuyen_quy' and p.chieu = 'chi' and p.dao_cua_id is null and (t.so_tien, t.da_huy, t.chi_nhanh_id) is distinct from (p.so_tien, p.da_huy, p.chi_nhanh_id)`,
   );

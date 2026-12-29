@@ -1,6 +1,8 @@
 // Đối soát: cộng lại từ chứng từ gốc rồi so với số dư đang giữ. Không sửa gì, chỉ báo chỗ lệch.
 
+import type { CaBan } from '../shared/kieu-noi.ts';
 import { suKien } from './an-ninh.ts';
+import { CA_LECH, COT_CA } from './ca.ts';
 import type { Db, Tx } from './db.ts';
 
 export interface MucDoiSoat {
@@ -76,6 +78,12 @@ const CAU: CauHoi[] = [
       from chung_tu c where c.loai = 'DV' and ${CN('c.chi_nhanh_id')}`,
   },
   {
+    ma: 'tien_sua',
+    ten: 'Tiền sửa chữa của phiếu đã trả khách với phiếu thu và phần ghi nợ',
+    sql: `select s.ma as ten, case when s.trang_thai = 'da_tra' then s.phi else 0 end as so_sach, coalesce((select p.so_tien from phieu_quy p where p.id = s.phieu_id and not p.da_huy), 0) + coalesce((select sum(n.so_tien) from so_no n where n.sua_chua_id = s.id), 0) as chung_tu
+      from sua_chua s where ${CN('s.chi_nhanh_id')}`,
+  },
+  {
     ma: 'chuyen_quy',
     ten: 'Hai phiếu của mỗi lần chuyển quỹ',
     sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select t.so_tien from phieu_quy t where t.chuyen_tu_id = p.id and t.da_huy = p.da_huy and t.chi_nhanh_id = p.chi_nhanh_id), 0) as chung_tu
@@ -86,6 +94,12 @@ const CAU: CauHoi[] = [
     ten: 'Phiếu thu bán voucher với các voucher đã bán',
     sql: `select p.ma as ten, p.so_tien as so_sach, coalesce((select sum(v.gia_ban) from voucher v where v.phieu_id = p.id and v.hoat_dong = not p.da_huy), 0) as chung_tu
       from phieu_quy p where p.loai = 'ban_voucher' and p.dao_cua_id is null and ${CN('p.chi_nhanh_id')}`,
+  },
+  {
+    ma: 'lech_ca',
+    ten: 'Phiếu ghi tiền thừa, thiếu khi kết ca với số đếm của ca',
+    sql: `select p.ma as ten, ${CO_DAU} as so_sach, coalesce((select a.tien_dem - a.tien_phai_co from ca_lam a where a.id = p.ca_lech_id), 0) as chung_tu
+      from phieu_quy p where p.loai = 'lech_ca' and p.dao_cua_id is null and not p.da_huy and ${CN('p.chi_nhanh_id')}`,
   },
   {
     ma: 'can_tru',
@@ -142,11 +156,11 @@ export async function doiSoat(t: Tx, chiNhanh: string | null = null): Promise<Mu
   return kq;
 }
 
-/** Két tiền mặt: ca đã kết mà số đếm khác số phải có. */
+/** Két tiền mặt: ca đã kết mà số đếm khác số phải có, kèm phiếu đã ghi tiền thừa, thiếu vào sổ quỹ. */
 export const caLech = (t: Tx, chiNhanh: string, tu: string, den: string) =>
-  t.q(
-    `select a.id, n.ten as nguoi, a.mo_luc, a.ket_luc, a.tien_phai_co, a.tien_dem, a.tien_dem - a.tien_phai_co as lech, a.ly_do from ca_lam a join nguoi_dung n on n.id = a.nguoi_dung_id
-      where a.chi_nhanh_id = $1 and a.ket_luc is not null and a.tien_dem <> a.tien_phai_co and a.ket_luc >= ($2::date)::timestamp at time zone 'Asia/Ho_Chi_Minh' and a.ket_luc < ($3::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh' order by a.ket_luc desc limit 500`,
+  t.q<CaBan>(
+    `select ${COT_CA} from ca_lam a where a.chi_nhanh_id = $1 and ${CA_LECH}
+      and a.ket_luc >= ($2::date)::timestamp at time zone 'Asia/Ho_Chi_Minh' and a.ket_luc < ($3::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh' order by a.ket_luc desc limit 500`,
     [chiNhanh, tu, den],
   );
 

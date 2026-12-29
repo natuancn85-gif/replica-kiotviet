@@ -102,7 +102,7 @@ export function KhoiNhomDieuKien() {
                   </td>
                   <td data-ten="Gồm những ai">{n.ghi_chu}</td>
                   <td className="so" data-ten="Số khách">
-                    {n.so_khach === null ? '' : vnd(n.so_khach)}
+                    {n.so_khach === null ? '' : <Link to={`/doi-tac/khach?${chuoiDieuKien(n.dieu_kien)}`}>{vnd(n.so_khach)}</Link>}
                   </td>
                   <td className="ca-dong">
                     <span className="hang-nut">

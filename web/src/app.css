@@ -574,7 +574,7 @@ dialog .duoi {
   border-radius: 8px;
   box-shadow: var(--pop);
 }
-.bao button {
+.bao > div > button {
   flex: none;
   display: inline-flex;
   padding: 6px;
@@ -587,6 +587,12 @@ dialog .duoi {
 .bao div.sai {
   background: var(--danger);
   color: var(--on-accent);
+}
+/* Mã phiếu bấm được trong câu báo lấy màu chữ của câu, vì nền ở đây tối. */
+.bao span a,
+.bao span .noi {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .tim {

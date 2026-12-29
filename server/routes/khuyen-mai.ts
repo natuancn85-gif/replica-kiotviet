@@ -2,8 +2,9 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { HINH_THUC } from '../../shared/khuyen-mai.ts';
 import { zTien } from '../chung-tu.ts';
+import { coDu } from '../dang-dung.ts';
 import type { BangDoiTac, Tx } from '../db.ts';
-import { coDu, maMoi } from '../dot-voucher.ts';
+import { maMoi } from '../dot-voucher.ts';
 import { giamTuTinh, khachDuoc, kmCuaHoaDon, kmDangChay } from '../khuyen-mai-ban.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, motLan, nhatKy } from '../ngu-canh.ts';
@@ -117,7 +118,7 @@ function chuanBac(b: Km) {
 /** Tên các món được tặng, được giảm và tên đợt voucher của chương trình `k`, để màn hình khỏi phải hỏi lại từng món. */
 const COT_MON = `(select coalesce(json_agg(json_build_object('don_vi_id', d.id, 'hang_hoa_id', h.id, 'ma', h.ma, 'ten', h.ten, 'don_vi', d.ten, 'con_ban', h.hoat_dong and d.hoat_dong) order by h.ten), '[]') from don_vi_tinh d join hang_hoa h on h.id = d.hang_hoa_id
     where d.id in (select x::uuid from jsonb_array_elements(k.bac) m, jsonb_array_elements_text(coalesce(m->'qua', '[]')) x)) as mon,
-  (select coalesce(json_agg(json_build_object('id', o.id, 'ten', o.ten)), '[]') from dot_voucher o where o.id in (select (m->>'dot_id')::uuid from jsonb_array_elements(k.bac) m)) as dot`;
+  (select coalesce(json_agg(json_build_object('id', o.id, 'ma', o.ma, 'ten', o.ten)), '[]') from dot_voucher o where o.id in (select (m->>'dot_id')::uuid from jsonb_array_elements(k.bac) m)) as dot`;
 
 async function kiemThamChieu(t: Tx, b: Km) {
   await coDu(
@@ -163,7 +164,7 @@ export function routeKhuyenMai(app: Hono<Bien>) {
   app.get('/api/khuyen-mai', async (c) => {
     const x = c.get('ctx');
     can(x, 'khuyen_mai.sua');
-    const l = new Loc();
+    const l = new Loc().them('?::uuid is not null', x.cn); // luôn là tham số $1
     const q = (c.req.query('q') ?? '').trim();
     if (q) l.them('k.ma ilike ? or k.ten ilike ? or k.ghi_chu ilike ?', ...Array(3).fill(`%${q.replace(/[\\%_]/g, '\\$&')}%`));
     const tt = c.req.query('trang_thai') ?? '';
@@ -172,10 +173,12 @@ export function routeKhuyenMai(app: Hono<Bien>) {
     if (Object.hasOwn(HINH_THUC, ht)) l.them('k.hinh_thuc = ?', ht);
     return c.json({
       dong: await x.db.q(
-        `select k.*, k.tu_ngay::text, k.den_ngay::text, to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, n.ten as nhom, h.ten as hang, cn.ten as chi_nhanh, u.ten as nguoi_tao,
+        `select k.*, k.tu_ngay::text, k.den_ngay::text, to_char(k.gio_tu, 'HH24:MI') as gio_tu, to_char(k.gio_den, 'HH24:MI') as gio_den, n.ten as nhom, h.ten as hang, h.ma as hang_ma, cn.ten as chi_nhanh, u.ten as nguoi_tao,
           (select coalesce(json_agg(json_build_object('id', b.id, 'ten', b.ten) order by b.ten), '[]') from nguoi_dung b where b.id = any(k.nguoi_ban_ids)) as nguoi_ban, ${COT_MON},
-          ${NAY} > k.den_ngay as het_han, ${NAY} < k.tu_ngay as chua_toi
-        from khuyen_mai k left join nhom_hang n on n.id = k.nhom_id left join hang_hoa h on h.id = k.hang_hoa_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id left join nguoi_dung u on u.id = k.nguoi_tao_id ${l.sql}
+          ${NAY} > k.den_ngay as het_han, ${NAY} < k.tu_ngay as chua_toi, coalesce(a.so, 0) as so_hoa_don, coalesce(a.giam, 0) as da_giam
+        from khuyen_mai k left join lateral (select count(*)::int as so, sum(m.giam)::bigint as giam from chung_tu_khuyen_mai m join chung_tu d on d.id = m.chung_tu_id
+            where m.khuyen_mai_id = k.id and d.chi_nhanh_id = $1 and d.trang_thai <> 'huy') a on true
+           left join nhom_hang n on n.id = k.nhom_id left join hang_hoa h on h.id = k.hang_hoa_id left join chi_nhanh cn on cn.id = k.chi_nhanh_id left join nguoi_dung u on u.id = k.nguoi_tao_id ${l.sql}
         ${sapXep(c, { ma: 'k.ma', ten: 'k.ten', tu_ngay: 'k.tu_ngay' }, 'k.tao_luc desc, k.id')} ${trang(c)}`,
         l.ts,
       ),

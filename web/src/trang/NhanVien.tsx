@@ -1,16 +1,17 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { gomLuot, type LoaiCong, type LuotCong, type TinhTrangCong } from '../../../shared/cong.ts';
 import type { DuKienLuong, MaTen } from '../../../shared/kieu.ts';
 import { locTen } from '../../../shared/tinh.ts';
-import { bo, goi, gui, LoiApi, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
+import { bo, cuoiThang, goi, gui, LoiApi, ngayVN, soLe, sua, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { bao, baoLoi, Cuon, Hop, MucCon, O, OSo, OTim, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
 import { DemCong } from './DemCong.tsx';
 import { HoSo, useHoiLai } from './HoSoNhanVien.tsx';
 import { HoaHong, Luong } from './Luong.tsx';
 import { MauLuongs } from './MucLuong.tsx';
+import { cachPhay, LinkNoi, NoiDoiTac } from './Noi.tsx';
 
 /** Ca làm việc. Chi nhánh trống là ca dùng cho mọi chi nhánh. */
 interface CaLam extends MaTen {
@@ -29,7 +30,7 @@ interface CaNhap {
   moi_chi_nhanh: boolean;
   hoat_dong: boolean;
 }
-type NguoiLich = MaTen & { chuc_danh: string };
+type NguoiLich = MaTen & { ma: string; chuc_danh: string };
 /** Một lần chấm công. Ca trống là chấm theo ngày. */
 interface LanCham {
   nhan_vien_id: string;
@@ -61,7 +62,11 @@ export function NhanVien() {
   const tab = useParams().tab!;
   const co = useCo();
   const luong = co('luong.xem');
-  const [thang, datThang] = useState(ngayVN().slice(0, 7));
+  const { key } = useLocation();
+  const thangSan = useSearchParams()[0].get('thang');
+  const [thang, datThang] = useState(thangSan ?? ngayVN().slice(0, 7));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bấm lại đúng đường dẫn cũ thì chỉ key đổi, vẫn phải về tháng ghi trong đường dẫn
+  useEffect(() => void (thangSan && datThang(thangSan)), [thangSan, key]);
   const oThang = (
     <input type="month" aria-label="Tháng" style={{ width: 'auto' }} value={thang} onChange={(e) => e.target.value && datThang(e.target.value)} />
   );
@@ -99,7 +104,7 @@ export function NhanVien() {
         ]}
       >
         {tab === 'ho-so' ? (
-          <HoSo />
+          <HoSo key={key} />
         ) : tab === 'lich' ? (
           <Lich />
         ) : tab === 'ca' ? (
@@ -149,6 +154,7 @@ function Ca() {
               <th className="so">Số công</th>
               <th>Áp dụng</th>
               <th>Trạng thái</th>
+              <th>Lịch làm</th>
               {co && <th>Thao tác</th>}
             </tr>
           </thead>
@@ -167,6 +173,9 @@ function Ca() {
                 </td>
                 <td data-ten="Áp dụng">{c.chi_nhanh_id ? 'Chi nhánh này' : 'Mọi chi nhánh'}</td>
                 <td data-ten="Trạng thái">{the(c.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã ngừng', 'do'])}</td>
+                <td data-ten="Lịch làm">
+                  <LinkNoi toi={`/nhan-vien/lich?ca=${c.id}`}>Xem ai làm ca này</LinkNoi>
+                </td>
                 {co && (
                   <td className="ca-dong">
                     <span className="hang-nut mot-hang">
@@ -252,13 +261,15 @@ function Ca() {
   );
 }
 
-/** Khi đang chọn một tình trạng: buổi nào thuộc tình trạng đó, và người nào có buổi như vậy. */
-const locLuot = (luot: LuotCong[], tt: TinhTrangCong | '') => {
-  const co = tt ? luot.filter((k) => k.tt.includes(tt)) : [];
+/** Khi đang chọn một tình trạng hoặc một ca: buổi nào đúng như vậy, và người nào có buổi đó. */
+const locLuot = (luot: LuotCong[], tt: TinhTrangCong | '', caXem = '', moiBuoi: Pick<LanCham, 'nhan_vien_id' | 'ngay' | 'ca_id'>[] = luot) => {
+  const loc = tt || caXem;
+  // Ca mới xếp, chưa tới ngày thì chưa có tình trạng nào, nên xem theo ca phải lấy từ mọi buổi chứ không từ các buổi đã đếm.
+  const co = (tt ? luot.filter((k) => k.tt.includes(tt)) : moiBuoi).filter((k) => !caXem || k.ca_id === caXem);
   return {
     dung: (nv: string, ngay: string, ca?: string | null) =>
-      !tt || co.some((k) => k.nhan_vien_id === nv && k.ngay === ngay && (ca === undefined || k.ca_id === ca)),
-    coLuot: (nv: string) => !tt || co.some((k) => k.nhan_vien_id === nv),
+      !loc || co.some((k) => k.nhan_vien_id === nv && k.ngay === ngay && (ca === undefined || k.ca_id === ca)),
+    coLuot: (nv: string) => !loc || co.some((k) => k.nhan_vien_id === nv),
   };
 };
 
@@ -284,8 +295,7 @@ const chuCham = (k: LanCham | undefined, ngay: string, caNgay: boolean): [string
 /** Tháng chứa ngày giữa tuần, để tuần vắt qua hai tháng tính cho tháng có nhiều ngày hơn. */
 const thangCua = (dau: string) => {
   const t = cong(dau, 3).slice(0, 7);
-  const [y, m] = t.split('-').map(Number) as [number, number];
-  return { ten: `${t.slice(5)}/${t.slice(0, 4)}`, tu: `${t}-01`, den: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+  return { ten: `${t.slice(5)}/${t.slice(0, 4)}`, tu: `${t}-01`, den: cuoiThang(t) };
 };
 /** Lương dự kiến của tuần đang xem và của cả tháng. */
 function useDuKien(dau: string, cuoi: string, lich: unknown) {
@@ -304,6 +314,24 @@ function useDuKien(dau: string, cuoi: string, lich: unknown) {
     lai: () => (tuan.lai(), ca.lai()),
   };
 }
+/** Số buổi máy không chấm, không xếp được của từng người. `chi_nhanh`: nơi đang giữ buổi đó. */
+interface SoBuoi {
+  ma: string;
+  ten: string;
+  so: number;
+  chi_nhanh?: string;
+}
+const CacBuoi = ({ ds }: { ds: SoBuoi[] }) => (
+  <b>
+    {cachPhay(
+      ds.map((n) => (
+        <>
+          <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={n.ten} /> {n.so} buổi{n.chi_nhanh && ` ở ${n.chi_nhanh}`}
+        </>
+      )),
+    )}
+  </b>
+);
 function Lich() {
   const co = useCo()('cham_cong.sua');
   const homNay = ngayVN();
@@ -318,17 +346,21 @@ function Lich() {
   const l = useLenh();
   const ngay = Array.from({ length: 7 }, (_, i) => cong(dau, i));
   const tenNgay = (d: string) => `${THU[new Date(d).getUTCDay()]} ${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
-  const [boQua, datBoQua] = useState('');
-  const [trung, datTrung] = useState('');
-  const [q, datQ] = useState('');
+  const [boQua, datBoQua] = useState<SoBuoi[]>([]);
+  const [trung, datTrung] = useState<SoBuoi[]>([]);
+  const [ts] = useSearchParams();
+  const [q, datQ] = useState(ts.get('q') ?? '');
+  const [caXem, datCaXem] = useState(ts.get('ca') ?? '');
   const [tt, datTt] = useState<TinhTrangCong | ''>('');
   const timThay = locTen(data?.nguoi, q);
-  const luot = gomLuot(data?.lich ?? [], data?.cham ?? [], homNay).filter((k) => timThay?.some((n) => n.id === k.nhan_vien_id));
-  const { dung, coLuot } = locLuot(luot, tt);
+  const luot = gomLuot(data?.lich ?? [], data?.cham ?? [], homNay).filter(
+    (k) => (!caXem || k.ca_id === caXem) && timThay?.some((n) => n.id === k.nhan_vien_id),
+  );
+  const { dung, coLuot } = locLuot(luot, tt, caXem, [...(data?.lich ?? []), ...(data?.cham ?? [])]);
   const nguoi = timThay?.filter((n) => coLuot(n.id));
   const duKien = useDuKien(dau, cuoi, data);
   const napLai = () => (lai(), duKien.lai());
-  const sangTuan = (n: number) => (datDau(cong(dau, n)), datBoQua(''), datTrung(''));
+  const sangTuan = (n: number) => (datDau(cong(dau, n)), datBoQua([]), datTrung([]));
   return (
     <section className="khoi cot">
       <div className="hang-nut">
@@ -342,6 +374,16 @@ function Lich() {
           <ChevronRight size={16} />
         </button>
         <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
+        {!!ca?.length && (
+          <select aria-label="Ca làm việc" style={{ width: 'auto' }} value={caXem} onChange={(e) => datCaXem(e.target.value)}>
+            <option value="">Mọi ca</option>
+            {ca.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.ten}
+              </option>
+            ))}
+          </select>
+        )}
         {co && (
           <span className="hang-nut day">
             <button
@@ -350,12 +392,9 @@ function Lich() {
               disabled={l.dang || dau > homNay}
               onClick={() =>
                 l.chay(async () => {
-                  const r = await gui<{ cham: number; bo_qua: { ten: string; so: number }[] }>('/api/nhan-vien/cham-hang-loat', {
-                    tu: dau,
-                    den: cuoi,
-                  });
+                  const r = await gui<{ cham: number; bo_qua: SoBuoi[] }>('/api/nhan-vien/cham-hang-loat', { tu: dau, den: cuoi });
                   bao(r.cham ? `Đã chấm đủ công ${r.cham} buổi` : r.bo_qua.length ? 'Không chấm thêm buổi nào' : 'Không còn buổi nào chưa chấm');
-                  datBoQua(r.bo_qua.map((n) => `${n.ten} ${n.so} buổi`).join(', '));
+                  datBoQua(r.bo_qua);
                   napLai();
                 })
               }
@@ -379,14 +418,14 @@ function Lich() {
         {ca?.length === 0 && ' Chưa có ca nào, hãy vào mục Ca làm việc để thêm.'}
       </p>
       <DemCong luot={luot} loc={tt} doi={datTt} />
-      {boQua && (
+      {boQua.length > 0 && (
         <p role="status" style={{ margin: 0 }}>
-          Đã bỏ qua vì ngày đó đã chấm công rồi: <b>{boQua}</b>. Muốn đổi sang chấm theo ca thì bấm vào từng buổi.
+          Đã bỏ qua vì ngày đó đã chấm công rồi: <CacBuoi ds={boQua} />. Muốn đổi sang chấm theo ca thì bấm vào từng buổi.
         </p>
       )}
-      {trung && (
+      {trung.length > 0 && (
         <p role="status" style={{ margin: 0 }}>
-          Chưa xếp vì đã có lịch cùng ca đó ở chi nhánh khác: <b>{trung}</b>.
+          Chưa xếp vì đã có lịch cùng ca đó ở chi nhánh khác: <CacBuoi ds={trung} />.
         </p>
       )}
       {loi && <p className="loi">{loi}</p>}
@@ -407,7 +446,7 @@ function Lich() {
             {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td className="ca-dong">
-                  <b>{n.ten}</b>
+                  <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} />
                   <div className="mo nho">{n.chuc_danh}</div>
                 </td>
                 {ngay.map((d) => {
@@ -455,7 +494,11 @@ function Lich() {
         </table>
         {nguoi?.length === 0 && (
           <div className="trong-rong">
-            {tt ? 'Không có buổi nào như vậy' : data?.nguoi.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}
+            {tt || caXem
+              ? 'Tuần này không có buổi nào như vậy'
+              : data?.nguoi.length
+                ? 'Không có nhân viên nào khớp'
+                : 'Chi nhánh này chưa có nhân viên'}
           </div>
         )}
       </Cuon>
@@ -506,7 +549,7 @@ function XepLich({
   ca: CaLam[];
   tuan: string[];
   dong: () => void;
-  xong: (trung: string) => void;
+  xong: (trung: SoBuoi[]) => void;
 }) {
   const [ng, datNg] = useState(san.nguoi);
   const [ngay, datNgay] = useState(san.ngay);
@@ -529,14 +572,14 @@ function XepLich({
           disabled={l.dang || !ng.length || !ngay.length || !caId}
           onClick={() =>
             l.chay(async () => {
-              const r = await gui<{ them: number; trung: { ten: string; chi_nhanh: string; so: number }[] }>('/api/lich-lam', {
+              const r = await gui<{ them: number; trung: SoBuoi[] }>('/api/lich-lam', {
                 nhan_vien: ng,
                 ca_id: caId,
                 ngay,
                 lap_den: lap || null,
               });
               bao(r.them ? `Đã xếp ${r.them} buổi` : r.trung.length ? 'Chưa xếp được buổi nào' : 'Các buổi này đã có trong lịch');
-              xong(r.trung.map((t) => `${t.ten} ${t.so} buổi ở ${t.chi_nhanh}`).join(', '));
+              xong(r.trung);
             })
           }
         >
@@ -691,7 +734,7 @@ function ChamBuoi({ b, dong, xong }: { b: Buoi; dong: () => void; xong: () => vo
 const MUC = [0, 1, 0.5]; // bấm ô để đổi lần lượt: nghỉ, đủ công, nửa công
 function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const co = useCo()('cham_cong.sua');
-  const { data, loi, lai } = useTai<{ nguoi: (MaTen & { hoat_dong: boolean })[]; cong: CongNgay[]; luot: LuotCong[] }>(
+  const { data, loi, lai } = useTai<{ nguoi: (MaTen & { ma: string; hoat_dong: boolean })[]; cong: CongNgay[]; luot: LuotCong[] }>(
     `/api/nhan-vien/cham-cong?thang=${thang}`,
   );
   const [sua1, datSua] = useState<Record<string, number>>({});
@@ -702,7 +745,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const soCong = (k: string) => sua1[k] ?? goc.get(k)?.cong ?? 0;
   const tong = (n: MaTen, f: 'cong' | 'phut_muon' | 'phut_them') =>
     ngay.reduce((a, d) => a + (f === 'cong' ? soCong(`${n.id}|${d}`) : (goc.get(`${n.id}|${d}`)?.[f] ?? 0)), 0);
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(useSearchParams()[0].get('q') ?? '');
   const [tt, datTt] = useState<TinhTrangCong | ''>('');
   const timThay = locTen(data?.nguoi, q);
   const luot = data?.luot.filter((k) => timThay?.some((n) => n.id === k.nhan_vien_id)) ?? [];
@@ -811,7 +854,7 @@ function ChamCong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
             {nguoi?.map((n) => (
               <tr key={n.id}>
                 <td>
-                  <b>{n.ten}</b>
+                  <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} />
                   {!n.hoat_dong && <div>{the(['Đã nghỉ', 'do'])}</div>}
                 </td>
                 <td className="so">

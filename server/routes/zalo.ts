@@ -45,7 +45,11 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
               count(*) filter (where gui_luc >= date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh')::int as thang_nay
          from tin_zalo where trang_thai in ('dang_gui', 'da_gui', 'khong_ro')`,
     );
-    const [s] = await x.db.q<{ n: number }>('select count(*)::int as n from zalo_khach where dong_y');
+    // Danh sách khách chỉ mở được của chi nhánh đang chọn và không kể khách đã ngừng, nên đếm riêng phần đó.
+    const [s] = await x.db.q<{ khach_dong_y: number; khach_o_day: number }>(
+      `select count(*)::int as khach_dong_y, count(*) filter (where d.chi_nhanh_id = $1 and d.hoat_dong)::int as khach_o_day from zalo_khach z join doi_tac d on d.id = z.doi_tac_id where z.dong_y`,
+      [x.cn],
+    );
     return c.json({
       bat: k.bat,
       da_noi: !!k.ma_lam_moi,
@@ -56,7 +60,7 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
       moi_ngay: k.moi_ngay,
       loi: k.loi,
       ...d,
-      khach_dong_y: s!.n,
+      ...s,
       tham_so: Object.entries(THAM_SO).map(([ten, nghia]) => ({ ten, nghia, co: k.mau_tham_so.some((p) => p.ten === ten) })),
       chay_thu: ch.moiTruong !== 'that',
     });
@@ -64,14 +68,18 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
 
   app.get('/api/zalo/tin', async (c) => {
     const x = c.get('ctx');
-    chiChu(x);
-    const tu = 'from tin_zalo t join chung_tu h on h.id = t.chung_tu_id join doi_tac d on d.id = t.doi_tac_id where h.chi_nhanh_id = $1';
+    // Cả cửa hàng thì chỉ chủ xem. Của một khách thì ai làm hồ sơ khách cũng xem được, để biết khách đã nhận tin chưa.
+    const khach = c.req.query('khach');
+    if (khach) can(x, 'khach.sua');
+    else chiChu(x);
+    const ts = khach ? [x.cn, (await khachCua(x.db, x, khach)).id] : [x.cn];
+    const tu = `from tin_zalo t join chung_tu h on h.id = t.chung_tu_id join doi_tac d on d.id = t.doi_tac_id where h.chi_nhanh_id = $1${khach ? ' and t.doi_tac_id = $2' : ''}`;
     return c.json({
       dong: await x.db.q(
-        `select t.id, t.trang_thai, t.luc, t.gui_luc, t.ghi_chu, h.id as chung_tu_id, h.ma, d.ten as khach ${tu} order by t.luc desc, t.id ${trang(c)}`,
-        [x.cn],
+        `select t.id, t.trang_thai, t.luc, t.gui_luc, t.ghi_chu, h.id as chung_tu_id, h.ma, d.ten as khach, d.ma as khach_ma ${tu} order by t.luc desc, t.id ${trang(c)}`,
+        ts,
       ),
-      tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, [x.cn]))[0]!.n,
+      tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, ts))[0]!.n,
     });
   });
 
@@ -217,7 +225,8 @@ export function routeZalo(app: Hono<Bien>, ch: CauHinh, mang: GoiMang) {
     can(x, 'khach.sua');
     const d = await khachCua(x.db, x, c.req.param('id'));
     const [k] = await x.db.q('select dong_y, dong_y_luc from zalo_khach where doi_tac_id = $1', [d.id]);
-    return c.json({ bat: (await docKetNoi(x.db)).bat, dong_y: k?.dong_y ?? null, dong_y_luc: k?.dong_y_luc ?? null });
+    const [t] = await x.db.q<{ n: number }>('select count(*)::int as n from tin_zalo where doi_tac_id = $1', [d.id]);
+    return c.json({ bat: (await docKetNoi(x.db)).bat, dong_y: k?.dong_y ?? null, dong_y_luc: k?.dong_y_luc ?? null, so_tin: t!.n });
   });
   app.put('/api/zalo/khach/:id/dong-y', async (c) => {
     const x = c.get('ctx');

@@ -217,6 +217,7 @@ describe('2.24 lập rồi hủy thì mọi số về như trước', () => {
     tam_ung: theoLenh('POST /api/nhan-vien/:id/tam-ung'),
     luong: theoLenh('POST /api/nhan-vien/:id/tra-luong'),
     chuyen_quy: theoLenh('POST /api/so-quy/chuyen'),
+    lech_ca: theoLenh('POST /api/ca/:id/ghi-lech'),
     ban_hang: 'sinh theo hóa đơn, hủy cùng hóa đơn (đã thử ở HD)',
     tra_hang: 'sinh theo phiếu trả, hủy cùng phiếu trả (đã thử ở TH)',
     nhap_hang: 'sinh theo phiếu nhập (đã thử ở PN)',
@@ -344,7 +345,7 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       [CUOI, `${CUOI} 23:59:59.999+07`, 1],
       [DAU, `${DAU} 00:00:00+07`, 2],
     ] as const) {
-      const p = await chu.post('/api/nhap-hang', nhapMau(b, { dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 50_000 }] }));
+      const p = await chu.post('/api/nhap-hang', nhapMau(b, { dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 50_000, thue: '5' }] }));
       const x = await chu.post('/api/ban-hang', banMau(b, { khach_id: k, dong: [{ don_vi_id: h.dv, so_luong: sl, don_gia: 111_000 }], thanh_toan: [{ phuong_thuc: 'chuyen_khoan', so_tien: sl * 11_000, tai_khoan_id: tk }], giao: { doi_tac_id: b.n.giao, nguoi_nhan: 'A', dia_chi: 'B', phi: sl * 1000, thu_ho: false } })); // biome-ignore format: gọn
       const v = await chu.post('/api/dich-vu', dvMau(await loaiChi(b), { nguoi_id: b.n.ncc, tong: sl * 1000, da_tra: 0 }));
       const s = await chu.post('/api/sua-chua', { doi_tac_id: k, ten_hang: 'Máy', tinh_trang: `lần ${sl}`, phi: 0 });
@@ -409,13 +410,19 @@ describe('2.25 ranh giới ngày và kỳ, giờ Việt Nam', () => {
       'GET /api/bao-cao/kho-chi-tiet': (x) => Number(x.tong.ban),
       'GET /api/bao-cao/xuat-huy': (x) => dem1(x.dong, Number(x.tong.huy)),
       'GET /api/bao-cao/dat-hang': (x) => dem1(x.dong, Number(x.tong.dat)),
+      'GET /api/bao-cao/phieu-ky': (x) => dem1(x.dong, Number(x.tong.so_luong)),
+      'GET /api/bao-cao/no-ky': (x) => dem1(x.dong, x.tong.so_tien / 100_000),
+      'GET /api/bao-cao/dong-kho': (x) => dem1(x.dong, Number(x.tong.so_luong)),
       'GET /api/doi-soat': (x) => dem1(x.ca, x.ca[0].lech),
+      'GET /api/ca/danh-sach': (x) => dem1(x.dong, x.tong.lech),
       'GET /api/lich-lam': (x) => dem1(x.lich, 2 * Number(x.cham.find((c: { cong: string }) => Number(c.cong) > 0)?.cong)),
       'GET /api/lich-lam/du-kien': (x) => x.find((n: { tong: number }) => n.tong > 0).tong / 300_000,
       'GET /api/phan-tich/hang-hoa': (x) => dem1(x.phan_loai, x.phan_loai[0].so_luong),
       'GET /api/phan-tich/khach-hang': (x) => (x.khach.length === 1 ? doanhThu(x.khach[0].mua) : Number.NaN),
+      'GET /api/phan-tich/khach-da-mua': (x) => dem1(x.dong, doanhThu(x.tong.mua)),
       'GET /api/phan-tich/kinh-doanh': (x) => dem1(x.theo_ngay, doanhThu(x.nay.doanh_thu)),
       'GET /api/thue/bang-ke': (x) => dem1(x.dong, x.tong.chua_thue / (111_000 - thueTrong(111_000, '10'))),
+      'GET /api/thue/mua-vao': (x) => dem1(x.dong, x.tong.tong / 50_000),
       'GET /api/nhan-vien/cham-cong': (x) => 2 * Number(x.cong.find((c: { ngay: string; cong: string }) => Number(c.cong) > 0).cong),
       'GET /api/nhan-vien/luong/ky': (x) => Number(x.ma.slice(7, 9)) - 2,
       'GET /api/nhan-vien/luong': (x) => 2 * x.find((n: { ten: string }) => /Người làm/.test(n.ten)).cong,

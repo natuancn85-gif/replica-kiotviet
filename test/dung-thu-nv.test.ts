@@ -30,8 +30,9 @@ const lui = (n: number) => new Date(Date.parse(homNay()) - n * 86400_000).toISOS
 const nv = async (o: object = {}) => {
   const ten = `NV ${khoa().slice(0, 6)}`;
   const { id } = await chu.post('/api/nhan-vien', { ten, chi_nhanh_id: m.a, chi_nhanh: [m.a, m.b], ...o });
+  const [{ ma }] = (await m.db.q<{ ma: string }>('select ma from nhan_vien where id = $1', [id])) as [{ ma: string }];
   await chu.put(`/api/nhan-vien/${id}/muc`, { loai_luong: 'cong', muc_luong: 200_000 });
-  return { id: id as string, ten };
+  return { id: id as string, ma, ten };
 };
 const ca = async (bat_dau = '08:00', ket_thuc = '17:00', cong = 1) => {
   const ten = `Ca ${khoa().slice(0, 6)}`;
@@ -51,11 +52,11 @@ describe('một ngày không tính công hai lần', () => {
     expect((await cham(n.id, { cong: 1 })).status).toBe(200);
     await xep(n.id, c.id);
     await xep(k.id, c.id);
-    expect(await hangLoat()).toEqual({ cham: 1, bo_qua: [{ ten: n.ten, so: 1 }] });
+    expect(await hangLoat()).toEqual({ cham: 1, bo_qua: [{ ma: n.ma, ten: n.ten, so: 1 }] });
     // 1 công × 200.000.
     expect([(await luong(n.id)).cong, (await luong(n.id)).luong_chinh]).toEqual([1, 200_000]);
     expect((await luong(k.id)).luong_chinh).toBe(200_000);
-    expect(await hangLoat()).toEqual({ cham: 0, bo_qua: [{ ten: n.ten, so: 1 }] });
+    expect(await hangLoat()).toEqual({ cham: 0, bo_qua: [{ ma: n.ma, ten: n.ten, so: 1 }] });
     await cham(n.id, { xoa: true });
     expect((await hangLoat()).cham).toBe(1);
   });
@@ -84,13 +85,13 @@ describe('một ngày không tính công hai lần', () => {
     const [n, c] = [await nv(), await ca()];
     await xep(n.id, c.id);
     const lap = { nhan_vien: [n.id], ca_id: c.id, ngay: [homNay()] };
-    expect(await chuHai.post('/api/lich-lam', lap)).toEqual({ them: 0, trung: [{ ten: n.ten, chi_nhanh: 'Một', so: 1 }] });
+    expect(await chuHai.post('/api/lich-lam', lap)).toEqual({ them: 0, trung: [{ ma: n.ma, ten: n.ten, chi_nhanh: 'Một', so: 1 }] });
     expect(await chu.post('/api/lich-lam', lap)).toEqual({ them: 0, trung: [] });
     expect((await cham(n.id, { ca_id: c.id }, chuHai)).status).toBe(200);
     const r = await cham(n.id, { ca_id: c.id });
     expect([r.status, r.body.trung_cong]).toEqual([409, undefined]);
     expect(r.body.loi).toContain('ở Hai');
-    expect(await hangLoat()).toEqual({ cham: 0, bo_qua: expect.arrayContaining([{ ten: n.ten, so: 1 }]) });
+    expect(await hangLoat()).toEqual({ cham: 0, bo_qua: expect.arrayContaining([{ ma: n.ma, ten: n.ten, so: 1 }]) });
     expect((await luong(n.id)).cong).toBe(0);
     // Nghỉ không lương ở một nơi không cản đi làm ở nơi kia.
     await cham(n.id, { ca_id: c.id, loai: 'nghi' }, chuHai);
@@ -134,7 +135,8 @@ describe('nhân viên đã nghỉ mà còn lương', () => {
     expect(r.body.loi).toContain(`tháng ${thang.slice(5)}/${thang.slice(0, 4)} 200.000 đ ở Một`);
     expect((await nghi(n, { van_nghi: true })).status).toBe(200);
     expect(await luong(n.id)).toMatchObject({ hoat_dong: false, thuc_nhan: 200_000, trang_thai: 'tam_tinh' });
-    expect((await chu.get(`/api/nhan-vien/cham-cong?thang=${thang}`)).nguoi).toContainEqual({ id: n.id, ten: n.ten, hoat_dong: false });
+    const { nguoi } = await chu.get(`/api/nhan-vien/cham-cong?thang=${thang}`);
+    expect(nguoi).toContainEqual(expect.objectContaining({ id: n.id, ten: n.ten, hoat_dong: false }));
     await chu.post(`/api/nhan-vien/${n.id}/chot-luong`, { thang });
     await nghi(n, { hoat_dong: true });
     // Đã chốt mà chưa trả thì vẫn nhắc.
@@ -153,7 +155,11 @@ describe('nhân viên đã nghỉ mà còn lương', () => {
     expect((await luong(coUng.id)).no_ung).toBe(50_000);
     expect((await chu.thu('POST', `/api/nhan-vien/${sach.id}/chot-luong`, { thang })).status).toBe(409);
     const het = await chu.post('/api/nhan-vien/chot-het', { thang });
-    expect(het.bo_qua).toContainEqual({ ten: coUng.ten, ly_do: 'Đã nghỉ việc, tháng này không có công, chỉ còn tiền ứng' });
+    expect(het.bo_qua).toContainEqual({
+      ma: coUng.ma,
+      ten: coUng.ten,
+      ly_do: 'Đã nghỉ việc, tháng này không có công, chỉ còn tiền ứng',
+    });
     const s = await m.db.q('select nhan_vien_id as id, thuc_nhan from bang_luong where nhan_vien_id = any($1::uuid[])', [
       [coCong.id, coUng.id, sach.id],
     ]);
@@ -183,7 +189,7 @@ describe('bảng lương và quỹ', () => {
     await cham(a.id, { cong: 1 });
     await chu.put(`/api/nhan-vien/${am.id}/muc`, { muc_luong: 200_000, giam_tru: [{ ten: 'Bảo hiểm', kieu: 'thang', so: 150_000 }] });
     const r = await chu.post('/api/nhan-vien/chot-het', { thang });
-    expect(r.bo_qua).toContainEqual({ ten: am.ten, ly_do: 'Giảm trừ lớn hơn lương 150.000 đ' });
+    expect(r.bo_qua).toContainEqual({ ma: am.ma, ten: am.ten, ly_do: 'Giảm trừ lớn hơn lương 150.000 đ' });
     expect(r.chot).toBeGreaterThan(0);
     expect((await luong(a.id)).trang_thai).toBe('da_chot');
     expect((await luong(am.id)).trang_thai).toBe('tam_tinh');

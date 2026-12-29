@@ -5,7 +5,7 @@ import type { DongXuatChiTiet } from '../../../shared/kieu.ts';
 import { gio, gui, lay, TRANG_THAI, vnd } from '../api.ts';
 import { inNhieuPhieu, type PhieuIn } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, type Cot, Hop, layHet, taiBang, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, CauLoi, type Cot, Hop, layHet, taiBang, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
 import { LA_KHO } from './ChiTietPhieu.tsx';
 import type { DongDs } from './CotPhieu.tsx';
 import { type BoQua, HopBoQua, ONguoi } from './OChung.tsx';
@@ -158,11 +158,7 @@ function DoiNguoiBan({ ds, xong }: { ds: DongDs[]; xong: () => void }) {
         >
           <ONguoi ten="Người bán mới" gt={ai} doi={datAi} trong="Chọn người bán" />
           <p className="mo">Hoa hồng của các hóa đơn này sẽ tính cho người bán mới. Tháng đã chốt lương thì không đổi được.</p>
-          {l.loi && (
-            <p className="loi" role="alert">
-              {l.loi}
-            </p>
-          )}
+          <CauLoi cau={l.loi} />
         </Hop>
       )}
     </>

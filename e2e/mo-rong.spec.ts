@@ -420,6 +420,7 @@ test('một màn bị lỗi: menu vẫn dùng được, sang màn khác là ch�
   expect(than.man).toBe('/doi-tac/khach');
   expect(than.loi).not.toBe('');
   await page.unroute('**/api/doi-tac?*');
+  await page.getByRole('button', { name: 'Sổ quỹ', exact: true }).click();
   await page.getByRole('link', { name: 'Sổ quỹ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sổ quỹ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' })).toHaveCount(0);

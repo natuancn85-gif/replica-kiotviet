@@ -7,6 +7,7 @@ import { goi, taoHang } from './giup.ts';
 const ANH = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const ngay = (them = 0) => new Date(Date.now() + 7 * 3_600_000 + them * 86_400_000).toISOString().slice(0, 10);
 
+/** `truong.spec.ts` tìm các dòng này ở trang đầu của từng danh sách, nên chúng phải mới nhất: tệp nào chạy trước nó theo tên thì đừng gọi hàm này. */
 export async function gieo(page: Page) {
   const lay = <T = any>(url: string) => goi<T>(page, 'get', url);
   const gui = <T = any>(url: string, data: unknown) => goi<T>(page, 'post', url, data);

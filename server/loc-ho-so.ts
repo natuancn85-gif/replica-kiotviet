@@ -35,6 +35,7 @@ export const zDieuKien = z.strictObject({
   mua_trong_ngay: nNgay,
   vang_ngay: nNgay,
   moi_trong_ngay: nNgay,
+  zalo: z.enum(['co', 'khong']).optional(),
 }) satisfies z.ZodType<DieuKienKhach>;
 
 /** Bốn nhóm có sẵn, dùng được ngay khi chưa tạo nhóm nào. */
@@ -125,7 +126,8 @@ function locNo(l: BoGom, loai: string, dk: DieuKienKhach) {
 
 /** `duocXem`: người này được xem đủ hồ sơ. Không được thì cũng không cho lọc, vì lọc ra ai là biết ô đó của người ấy. */
 export function locHoSo(l: BoGom, loai: string, dk: DieuKienKhach, duocXem: boolean) {
-  if (!duocXem && (dk.sinh_nhat || dk.gioi_tinh || dk.khu_vuc)) throw new Loi(403, 'Bạn không có quyền lọc theo thông tin cá nhân của khách');
+  if (!duocXem && (dk.sinh_nhat || dk.gioi_tinh || dk.khu_vuc || dk.zalo))
+    throw new Loi(403, 'Bạn không có quyền lọc theo thông tin cá nhân của khách');
   if (dk.nhom) l.them('d.nhom = ? or ? = any(d.nhom_phu)', dk.nhom, dk.nhom);
   locNo(l, loai, dk);
   locMua(l, loai, dk);
@@ -138,6 +140,7 @@ export function locHoSo(l: BoGom, loai: string, dk: DieuKienKhach, duocXem: bool
   if (dk.gioi_tinh) l.them('d.gioi_tinh = ?', dk.gioi_tinh === 'chua' ? '' : dk.gioi_tinh);
   if (dk.sinh_nhat) l.them(SINH_NHAT[dk.sinh_nhat]!);
   if (dk.khu_vuc) l.them('lower(d.khu_vuc) = lower(?)', dk.khu_vuc);
+  if (dk.zalo) l.them(`exists (select 1 from zalo_khach z where z.doi_tac_id = d.id and z.dong_y) = (? = 'co')`, dk.zalo);
 }
 
 export interface OTinh {

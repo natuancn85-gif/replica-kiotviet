@@ -9,10 +9,11 @@ import { diaChiDu, GIAO_TRONG, type Giao, taGoi } from '../giao.ts';
 import { khoaNgau } from '../khoa.ts';
 import { boCho, type ChoDuyet } from '../mat-mang.ts';
 import { qrChuyen, type TaiKhoanQuy } from '../qr.ts';
-import { bao, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
+import { bao, CauMay, GoiY, Hop, O, OSo, Tich, useCo, useLenh } from '../ui.tsx';
 import { ChonNoiNhan } from './ChonNoiNhan.tsx';
 import { conHoan, NhacQua } from './HopPhieu.tsx';
 import { type LoDong, NutLo } from './Lo.tsx';
+import { NoiNguoi, NoiPhieuMa } from './Noi.tsx';
 import { OKhuVuc } from './OChung.tsx';
 import { OGoiHang } from './OGiao.tsx';
 
@@ -91,7 +92,7 @@ export function KhoiDoi({ d, doi }: { d: Doi; doi: (x: Doi) => void }) {
   return (
     <div style={{ background: 'var(--warning-soft)', padding: 12, borderBottom: '2px solid var(--warning)' }}>
       <h2>
-        <ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo {d.ma}
+        <ArrowLeftRight size={16} style={{ verticalAlign: 'middle' }} /> Khách trả lại, theo <NoiPhieuMa id={d.id} ma={d.ma} />
       </h2>
       {!d.dong.length && <p>Hóa đơn này đã trả hết hàng.</p>}
       <NhacQua dong={d.dong.map((x) => ({ ten: x.ten, qua: !!x.qua }))} tang={d.tang ?? []} />
@@ -330,9 +331,10 @@ export function ChoDuyetGui({ ds, nguoi }: { ds: ChoDuyet[]; nguoi: MaTen[] | un
           <div>
             <b>{vnd(c.tong)} đ</b> <span className="mo">{gio(c.luc)}</span>
             <br />
-            Người bán: {nguoi?.find((n) => n.id === c.nguoi)?.ten ?? 'không rõ'}
+            Người bán: <NoiNguoi ten={nguoi?.find((n) => n.id === c.nguoi)?.ten} />
+            {!nguoi?.some((n) => n.id === c.nguoi) && 'không rõ'}
             <p className="loi" style={{ margin: 0 }}>
-              {c.loi}
+              {c.loi && <CauMay cau={c.loi} />}
             </p>
           </div>
           <button

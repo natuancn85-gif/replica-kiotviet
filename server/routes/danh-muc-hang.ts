@@ -2,6 +2,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { DanhMucHang, NhomHang } from '../../shared/kieu.ts';
+import { soatXoaHang } from '../dang-dung.ts';
 import type { Tx } from '../db.ts';
 import { CAP_NHOM } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -145,6 +146,7 @@ export function routeDanhMucHang(app: Hono<Bien>) {
           throw vuong('Nhóm còn hàng nên chưa xóa được. Hãy chuyển hàng sang nhóm khác');
         const [con] = await t.q<{ ten: string }>('select ten from nhom_hang where cha_id = $1 order by ten limit 1', [id]);
         if (con) throw vuong(`Nhóm còn nhóm con ${con.ten} nên chưa xóa được. Hãy chuyển hoặc xóa nhóm con trước`);
+        await soatXoaHang(t, 'nhom', id);
         const [r] = await t.q('delete from nhom_hang where id = $1 returning ten', [id]);
         if (!r) throw new Loi(404, 'Không thấy nhóm này');
         await nhatKy(t, x, 'hang_hoa', `Xóa nhóm hàng ${r.ten}`);

@@ -540,3 +540,68 @@ ul.ds-voucher b {
 .o-ten {
   min-width: 160px;
 }
+/* Chữ bấm được nằm lẫn trong câu hay trong ô của bảng: mã phiếu, tên khách, con số. Nơi mở hộp, nơi sang trang khác nhưng trông phải như nhau. */
+.nut.noi {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: var(--accent);
+  font-weight: inherit;
+  text-align: left;
+  text-decoration: underline;
+  white-space: normal;
+}
+.ds-noi {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.ds-noi li {
+  margin-bottom: 4px;
+}
+/* Khung nhỏ nói phiếu đang lập nối với đơn, phiếu nào. */
+.khung-noi {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.khung-noi p {
+  margin: 0;
+}
+.khung-noi .hang-nut {
+  flex-wrap: nowrap;
+}
+/* Hộp mở từ một con số thì không lấy kiểu chữ của ô chứa số đó: ô số trong bảng cấm xuống dòng, số ở Tổng quan to và đậm. */
+dialog {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: normal;
+  cursor: auto;
+}
+/* Câu báo lúc đang mở hộp nằm ở trên: nút Lưu của hộp cao nằm sát mép dưới, câu báo ở dưới thì che mất nút đó. */
+@media (min-width: 641px) {
+  dialog .bao {
+    inset: 16px auto auto 50%;
+  }
+}
+/* Điện thoại: câu báo đè đúng lên nút đóng hộp. Nút tắt để bên trái, để lỡ chạm hai lần thì không đóng luôn hộp đang nhập. */
+@media (max-width: 640px) {
+  dialog .bao > div {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  dialog .bao > div > button {
+    margin: -6px 0 -6px -8px;
+  }
+}
+/* Bảng rộng hơn hộp thì cuộn trong khung của bảng, không đẩy cả hộp. */
+dialog .than {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Bấm con số ở đầu trang thì nhảy xuống bảng: chừa chỗ cho thanh menu dính trên cùng. */
+.khoi[id] {
+  scroll-margin-top: 88px;
+}

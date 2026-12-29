@@ -290,7 +290,7 @@ test('T051 T052 T053 T055 vai trò riêng, khóa sổ, tắt tính năng thì �
   await expect(page.getByLabel('Chủ nhật từ')).toHaveCount(0);
   await gio.uncheck();
   await hop(page).getByRole('button', { name: 'Lưu' }).click();
-  await expect(page.getByRole('cell', { name: 'phukho', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /^phukho/ })).toBeVisible();
   const p2 = await (await browser.newContext({ baseURL })).newPage();
   await vao(p2, 'phukho');
   await expect(p2.getByRole('link', { name: 'Bán hàng', exact: true })).toHaveCount(0);

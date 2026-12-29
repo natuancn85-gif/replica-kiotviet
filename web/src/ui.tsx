@@ -1,10 +1,12 @@
 import { ChevronDown, ChevronUp, Columns3, Download, ListFilter, Search, Star, X } from 'lucide-react';
 import { createContext, Fragment, type InputHTMLAttributes, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import type { DongTong } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { type Dong, KY, lay, soLe, sua, type Toi, thamSo, useTai, vnd } from './api.ts';
 import { taiExcel } from './excel.ts';
+import { cacManh } from './tim-ma.ts';
 
 export const ToiCtx = createContext<{ toi: Toi; lai: () => Promise<void> }>(null!);
 export const useToi = () => useContext(ToiCtx).toi;
@@ -13,13 +15,35 @@ export const useCo = () => {
   return (...q: Quyen[]) => q.some((x) => t.quyen.includes(x));
 };
 
+/** Cách tải lại số đang hiện ở bảng, ở trang bên dưới. Hộp chi tiết mở từ đó mà có ghi gì thì đóng hộp xong gọi tới, để số bên dưới không cũ. */
+export const LamMoiCtx = createContext<() => void>(() => undefined);
+
+/** Cách vẽ câu máy trả lời: mã phiếu nằm trong câu thì bấm mở được. main.tsx đưa vào, vì tệp vẽ ô bấm nhập tệp này. Chưa đăng nhập thì chỉ là chữ. */
+export const VeCauCtx = createContext<(cau: string) => ReactNode>((cau) => cau);
+export const CauMay = ({ cau }: { cau: string }) => useContext(VeCauCtx)(cau);
+/** Câu báo lỗi hiện ngay tại chỗ đang làm. */
+export const CauLoi = ({ cau }: { cau: string }) =>
+  cau && (
+    <p className="loi" role="alert">
+      <CauMay cau={cau} />
+    </p>
+  );
+
 // ---------------------------------------------------------------- báo tin
+/** Câu báo đang nằm trong một hộp. Đường sang trang khác trong câu đó chỉ là chữ, vì sang trang thì mất phần đang nhập ở hộp. */
+export const BaoTrongHopCtx = createContext(false);
+/** Các hộp đang mở, hộp sau nằm trên hộp trước. */
+const hopMo: HTMLElement[] = [];
+const hopTren = () => hopMo.at(-1) ?? document.body;
 let them: (cau: string, sai?: boolean) => void = () => undefined;
 let boCauLoi: () => void = () => undefined;
+let doiChoBao: () => void = () => undefined;
 export const bao = (cau: string) => them(cau);
 export const baoLoi = (e: unknown) => them((e as Error).message, true);
 export function KhungBao() {
   const [ds, dat] = useState<{ id: number; cau: string; sai?: boolean }[]>([]);
+  // Câu báo phải nằm trong hộp trên cùng. Trình duyệt khóa mọi thứ ở ngoài hộp đó: để ngoài thì bấm tắt không ăn, mà lại trúng nút đóng hộp ở ngay bên dưới.
+  const [cho, datCho] = useState({ noi: document.body as HTMLElement, lan: 0 });
   const khung = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let n = 0;
@@ -27,27 +51,38 @@ export function KhungBao() {
       const id = ++n;
       // Câu mới cùng loại thay câu cũ, để không chồng cao che mất nút.
       dat((x) => [...x.filter((y) => !!y.sai !== !!sai), { id, cau, sai }]);
-      setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai ? 8000 : 4000);
+      datCho({ noi: hopTren(), lan: id });
+      // Câu có mã phiếu để lâu hơn, cho kịp bấm vào mã.
+      setTimeout(() => dat((x) => x.filter((y) => y.id !== id)), sai || cacManh(cau).some((m) => m.ma) ? 8000 : 4000);
     };
     boCauLoi = () => dat((x) => (x.some((y) => y.sai) ? x.filter((y) => !y.sai) : x));
+    // Hộp giữ câu báo vừa đóng: dời câu sang hộp bên dưới, hết hộp thì ra trang. Đợi hết lượt vẽ, vì có khi hộp khác mở ra ngay trong lượt đó.
+    doiChoBao = () => queueMicrotask(() => datCho((c) => (c.noi.isConnected ? c : { ...c, noi: hopTren() })));
   }, []);
-  // popover nằm trên cả hộp thoại đang mở; mở lại để luôn ở trên cùng.
+  const trong = !ds.length;
+  // popover nằm trên cả hộp thoại đang mở; có câu mới thì mở lại để ở trên cùng.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cho là cớ chạy, mỗi câu mới và mỗi lần dời chỗ là một lượt
   useEffect(() => {
     const k = khung.current!;
     if (k.matches(':popover-open')) k.hidePopover();
-    if (ds.length) k.showPopover();
-  }, [ds]);
-  return (
+    if (!trong && k.isConnected) k.showPopover();
+  }, [cho, trong]);
+  return createPortal(
     <div className="bao" popover="manual" ref={khung} aria-live="polite">
-      {ds.map((d) => (
-        <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
-          <span>{d.cau}</span>
-          <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
-            <X size={16} />
-          </button>
-        </div>
-      ))}
-    </div>
+      <BaoTrongHopCtx.Provider value={cho.noi !== document.body}>
+        {ds.map((d) => (
+          <div key={d.id} className={d.sai ? 'sai' : ''} role={d.sai ? 'alert' : 'status'}>
+            <span>
+              <CauMay cau={d.cau} />
+            </span>
+            <button type="button" aria-label="Tắt câu báo" onClick={() => dat((x) => x.filter((y) => y.id !== d.id))}>
+              <X size={16} />
+            </button>
+          </div>
+        ))}
+      </BaoTrongHopCtx.Provider>
+    </div>,
+    cho.noi,
   );
 }
 
@@ -82,8 +117,13 @@ export function Hop({ ten, dong, children, duoi, rong }: { ten: string; dong: ()
   useEffect(() => {
     const d = r.current!;
     d.showModal();
+    hopMo.push(d);
     (d.querySelector<HTMLElement>('.than input, .than select, .than textarea') ?? d.querySelector<HTMLElement>('.duoi button'))?.focus();
-    return () => d.close();
+    return () => {
+      hopMo.splice(hopMo.indexOf(d), 1);
+      d.close();
+      doiChoBao();
+    };
   }, []);
   return (
     <dialog
@@ -143,17 +183,15 @@ export function XacNhan({
         </>
       }
     >
-      <p>{cau}</p>
+      <p>
+        <CauMay cau={cau} />
+      </p>
       {canLyDo && (
         <O ten="Lý do" bat>
           <input value={lyDo} maxLength={200} placeholder="Ví dụ: khách đổi ý, nhập nhầm số lượng" onChange={(e) => datLyDo(e.target.value)} />
         </O>
       )}
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
-      )}
+      <CauLoi cau={l.loi} />
     </Hop>
   );
 }
@@ -591,6 +629,7 @@ export function Bang<T = Dong>({
   file?: string;
   /** Tên để nhớ các cột đã chọn, khi tên file hay địa chỉ đổi theo từng món. */
   tenCot?: string;
+  /** Chữ đang tìm: chỉ còn một dòng, hoặc có dòng mang đúng mã này, thì mở luôn chi tiết của dòng đó. */
   moSan?: string;
   lamMoi?: number;
   toanThoiGian?: () => void;
@@ -609,8 +648,12 @@ export function Bang<T = Dong>({
   // Giữ cả dòng chứ không chỉ mã: sang trang khác vẫn còn những dòng đã đánh dấu ở trang trước.
   const [danhDau, datDanhDau] = useState<Map<string, T>>(new Map());
   const lucMo = useRef(0);
+  const lucTuMo = useRef(0);
   const qCu = useRef(loc.q);
+  const daMoSan = useRef<string | undefined>(undefined);
   const batTat = (r: T) => {
+    // Kết quả vừa hiện, bảng tự mở đúng dòng người dùng đang bấm: giữ nguyên, đừng để cú bấm ấy đóng lại.
+    if (mo === maDong(r) && Date.now() - lucTuMo.current < 600) return;
     lucMo.current = Date.now();
     datMo(mo === maDong(r) ? null : maDong(r));
   };
@@ -623,17 +666,27 @@ export function Bang<T = Dong>({
     // Ô tìm trễ một nhịp mới đổi bộ lọc: vừa gõ xong bấm luôn vào dòng thì đừng đóng mất phiếu người dùng vừa mở.
     const doTim = qCu.current !== loc.q && Date.now() - lucMo.current < 350;
     qCu.current = loc.q;
+    daMoSan.current = undefined;
     if (!doTim) datMo(null);
   }, [l]);
-  const { data, loi, dang, cu, lai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(`${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`);
+  const duong = `${url}?${l}&co=${co}&trang=${trang}&sap=${sap}`;
+  const { data, loi, dang, cu, lai, url: daTai } = useTai<{ dong: T[]; tong_so: number; tong?: DongTong }>(duong);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ tải lại khi nơi gọi tăng lamMoi; lai đổi theo địa chỉ thì useTai đã tự tải
   useEffect(() => void (lamMoi && lai()), [lamMoi]);
+  // Mỗi lần tìm chỉ tự mở một lần: người dùng đã đóng, hoặc đã mở dòng khác, thì lần tải lại sau không giành mở nữa.
+  const dung = daTai === duong;
   // biome-ignore lint/correctness/useExhaustiveDependencies: khoa là hằng của từng bảng
   useEffect(() => {
-    if (moSan && data?.dong.length === 1) datMo(maDong(data.dong[0]!));
-  }, [data, moSan]);
+    if (!moSan || !data || !dung || daMoSan.current === moSan) return;
+    const r = data.dong.length === 1 ? data.dong[0] : data.dong.find((d) => (d as { ma?: unknown }).ma === moSan);
+    if (!r) return;
+    daMoSan.current = moSan;
+    lucTuMo.current = Date.now();
+    datMo(maDong(r));
+  }, [data, dung, moSan]);
   const l2 = useLenh();
   const duocXuat = useCo();
+  const ngoai = useContext(LamMoiCtx);
   if (loi)
     return (
       <div className="khoi">
@@ -654,7 +707,7 @@ export function Bang<T = Dong>({
   const cuoi = Math.max(1, Math.ceil((data?.tong_so ?? 0) / co));
   const chonDuoc = moiCot.length > 3;
   const dauO = !!chonDong || !!sao;
-  return (
+  const bang = (
     <div className={`khoi ${cu ? 'so-cu' : ''}`} style={{ padding: 0 }} aria-busy={dang}>
       {data && chonDuoc && (
         <div className="dau-bang">
@@ -823,6 +876,7 @@ export function Bang<T = Dong>({
       )}
     </div>
   );
+  return <LamMoiCtx.Provider value={() => (lai(), ngoai())}>{bang}</LamMoiCtx.Provider>;
 }
 
 export const the = ([chu, mau]: [string, string]) => <span className={`the ${mau}`}>{chu}</span>;

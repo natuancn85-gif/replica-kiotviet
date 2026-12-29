@@ -3,12 +3,16 @@ import { Plus, Printer, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { type CachThem, laiMotDonVi, type MucLuong } from '../../../shared/cong.ts';
 import type { GiaHoaHong, KyLuong, MaTen } from '../../../shared/kieu.ts';
+import type { PhieuNoi } from '../../../shared/kieu-noi.ts';
 import { locTen } from '../../../shared/tinh.ts';
-import { bo, gio, goi, gui, lay, ngayVN, soLe, useTai, vnd } from '../api.ts';
+import { bo, cuoiThang, gio, goi, gui, lay, ngayVN, soLe, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { an, inPhieu } from '../in.ts';
 import { khoaNgau } from '../khoa.ts';
-import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, O, OSo, OTim, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, GoiY, type HangTim, Hop, LamMoiCtx, O, OSo, OTim, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { MoPhieuBan } from './bao-cao/nguon.tsx';
+import { CacPhieuChi, SoNguoi } from './NhanVienNoi.tsx';
+import { LinkNoi, NoiDoiTac, NoiNguoi } from './Noi.tsx';
 import { useChi, useTraBang } from './TraBang.tsx';
 
 export const LOAI_LUONG: Record<string, [string, string]> = {
@@ -75,7 +79,7 @@ export function HoaHong() {
                   {h.dong.length}
                 </td>
                 <td className="so" data-ten="Người áp dụng">
-                  {h.so_nguoi}
+                  <SoNguoi so={h.so_nguoi} ten={`Người áp dụng ${h.ten}`} dung={(n) => n.bang_hoa_hong_id === h.id} />
                 </td>
                 <td className="ca-dong">
                   <span className="hang-nut mot-hang">
@@ -313,7 +317,10 @@ interface LuongThang {
   da_tra: number;
   trang_thai: string;
   hoat_dong: boolean;
-  ma_phieu?: string | null;
+  /** Các phiếu chi đã trả. Lương tạm tính thì chưa có. */
+  phieu?: PhieuNoi[];
+  /** Tài khoản đăng nhập của người này: hóa đơn ghi người bán theo tài khoản. */
+  nguoi_dung_id?: string | null;
   /** Hai ô này không có ở người đã nghỉ mà lương đã chốt. */
   gop?: number;
   no_ung?: number;
@@ -356,6 +363,11 @@ function tinhTrangBang(ds: LuongThang[], ky: KyLuong): [string, string] {
   if (chot < ds.length) return [`Đã chốt ${chot} trên ${ds.length} người`, 'vang'];
   return ds.every((n) => n.da_tra >= n.thuc_nhan) ? ['Đã chốt, đã trả đủ', 'xanh'] : ['Đã chốt', 'vang'];
 }
+/** Câu lịch sử cũ chỉ ghi tên: trong bảng có đúng một người tên đó thì mở được hồ sơ, có hai người trùng tên thì để nguyên chữ. */
+function TrongBang({ ds, ten, ma }: { ds: LuongThang[]; ten: string; ma: string | null }) {
+  const trung = ds.filter((n) => (ma && n.ma === ma) || n.ten === ten);
+  return <NoiDoiTac loai="nhan_vien" ma={trung.length === 1 ? trung[0]!.ma : null} ten={<b>{ten}</b>} />;
+}
 /** Mã, tên, kỳ, tình trạng của bảng lương, và những lần chốt, bỏ chốt. */
 function DauBang({ ky, ds }: { ky: KyLuong; ds: LuongThang[] }) {
   return (
@@ -374,10 +386,10 @@ function DauBang({ ky, ds }: { ky: KyLuong; ds: LuongThang[] }) {
             {ky.lich_su.map((d, i) => (
               <li key={i}>
                 <span>
-                  {the(d.viec === 'chot' ? ['Đã chốt', 'xanh'] : ['Đã hủy chốt', 'do'])} <b>{d.ten}</b> {d.thuc_nhan}
+                  {the(d.viec === 'chot' ? ['Đã chốt', 'xanh'] : ['Đã hủy chốt', 'do'])} <TrongBang ds={ds} ten={d.ten} ma={d.ma} /> {d.thuc_nhan}
                 </span>
                 <span className="mo">
-                  {gio(d.thoi_gian)}, {d.nguoi}
+                  {gio(d.thoi_gian)}, <NoiNguoi ten={d.nguoi} />
                 </span>
               </li>
             ))}
@@ -393,9 +405,10 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   const ky = useTai<KyLuong>(`/api/nhan-vien/luong/ky?thang=${thang}`);
   const kyNay = ky.cu ? undefined : ky.data;
   const [hop, datHop] = useState<{ viec: Viec; n: LuongHien } | { viec: 'het' } | null>(null);
-  const [boQua, datBoQua] = useState<{ ten: string; ly_do: string }[]>([]);
+  const [boQua, datBoQua] = useState<{ ma: string; ten: string; ly_do: string }[]>([]);
   const [q, datQ] = useState('');
   const l = useLenh();
+  const xemCong = useCo()('cham_cong.sua');
   const xong = () => (datHop(null), lai(), ky.lai());
   const dong = () => datHop(null);
   const ds = data?.map(
@@ -403,160 +416,168 @@ export function Luong({ thang, oThang }: { thang: string; oThang: ReactNode }) {
   );
   const hien = locTen(ds, q);
   const tong = (k: CotLuong) => ds?.reduce((a, n) => a + Number(n[k]), 0) ?? 0;
+  const oCong = (n: LuongHien) =>
+    xemCong && Number(n.cong) ? <LinkNoi toi={`/nhan-vien/cham-cong?${thamSo({ thang, q: n.ten })}`}>{soLe(n.cong)}</LinkNoi> : soLe(n.cong);
   const nut = (viec: Viec, chu: string, n: LuongHien, lop = '') => (
     <button type="button" className={`nut ${lop}`} onClick={() => datHop({ viec, n })}>
       {chu}
     </button>
   );
   return (
-    <section className="khoi cot">
-      <div className="hang-nut">
-        {oThang}
-        <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
-        <span className="hang-nut day">
-          <button
-            type="button"
-            className="nut"
-            disabled={l.dang || !ds?.length}
-            onClick={() =>
-              l.chay(() =>
-                taiExcel(
-                  `bang-luong-${kyNay?.ma ?? thang}`,
-                  ['Mã', 'Nhân viên', ...COT.map(([, t]) => t), 'Tình trạng'],
-                  ds!.map((n) => [n.ma, n.ten, ...COT.map(([k]) => Number(n[k])), TT[n.trang_thai]![0]]),
-                ),
-              )
+    <LamMoiCtx.Provider value={() => (lai(), ky.lai())}>
+      <section className="khoi cot">
+        <div className="hang-nut">
+          {oThang}
+          <OTim gt={q} doi={datQ} goiY="Tìm nhân viên" />
+          <span className="hang-nut day">
+            <button
+              type="button"
+              className="nut"
+              disabled={l.dang || !ds?.length}
+              onClick={() =>
+                l.chay(() =>
+                  taiExcel(
+                    `bang-luong-${kyNay?.ma ?? thang}`,
+                    ['Mã', 'Nhân viên', ...COT.map(([, t]) => t), 'Tình trạng'],
+                    ds!.map((n) => [n.ma, n.ten, ...COT.map(([k]) => Number(n[k])), TT[n.trang_thai]![0]]),
+                  ),
+                )
+              }
+            >
+              Xuất file
+            </button>
+            {ds?.some((n) => n.trang_thai === 'tam_tinh') && (
+              <button type="button" className="nut chinh" onClick={() => datHop({ viec: 'het' })}>
+                Chốt lương cả bảng
+              </button>
+            )}
+          </span>
+        </div>
+        {kyNay && ds && <DauBang ky={kyNay} ds={ds} />}
+        <p className="mo" style={{ margin: 0 }}>
+          Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
+        </p>
+        {loi && <p className="loi">{loi}</p>}
+        <Cuon>
+          <table className="the-dt nhan-2 luong">
+            <thead>
+              <tr>
+                <th>Nhân viên</th>
+                {COT.map(([k, t]) => (
+                  <th key={k} className="so">
+                    {t}
+                  </th>
+                ))}
+                <th>Tình trạng</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!!ds?.length && (
+                <tr className="tong">
+                  <td className="ca-dong">Tổng {ds.length} người</td>
+                  {COT.map(([k, t]) => (
+                    <td key={k} className="so" data-ten={t}>
+                      {k === 'cong' ? soLe(tong(k)) : vnd(tong(k))}
+                    </td>
+                  ))}
+                  <td />
+                  <td />
+                </tr>
+              )}
+              {hien?.map((n) => (
+                <tr key={n.id}>
+                  <td className="ca-dong ten">
+                    <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} /> {!n.hoat_dong && the(['Đã nghỉ', 'do'])}
+                    <div className="mo nho">{n.ma}</div>
+                  </td>
+                  {COT.map(([k, t]) => (
+                    <td key={k} className="so" data-ten={t}>
+                      {k === 'cong' ? oCong(n) : k === 'thuc_nhan' ? <b className={n[k] < 0 ? 'am' : ''}>{vnd(n[k])}</b> : vnd(n[k])}
+                    </td>
+                  ))}
+                  <td data-ten="Tình trạng">
+                    {the(TT[n.trang_thai]!)}
+                    {!!n.phieu?.length && (
+                      <div className="nho">
+                        <CacPhieuChi ds={n.phieu} />
+                      </div>
+                    )}
+                  </td>
+                  <td className="ca-dong viec">
+                    <span className="hang-nut">
+                      {nut('xem', 'Phiếu lương', n)}
+                      {n.trang_thai === 'tam_tinh' ? (
+                        <>
+                          {n.hoat_dong && thang === ngayVN().slice(0, 7) && nut('ung', 'Ứng tiền', n)}
+                          {nut('chot', 'Chốt', n)}
+                        </>
+                      ) : (
+                        <>
+                          {n.con_tra > 0 && nut('tra', 'Trả lương', n, 'chinh')}
+                          {!n.da_tra && nut('bo', 'Bỏ chốt', n)}
+                        </>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {hien?.length === 0 && <div className="trong-rong">{ds?.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}</div>}
+        </Cuon>
+        {hop?.viec === 'bo' && (
+          <XacNhan
+            cau={`Bỏ chốt lương của ${hop.n.ten}? Bảng lương quay về tạm tính, thưởng và phạt phải nhập lại.`}
+            nut="Bỏ chốt"
+            dong={dong}
+            lam={async () => (await gui(`/api/nhan-vien/${hop.n.id}/bo-chot`, { thang }), xong())}
+          />
+        )}
+        {hop?.viec === 'het' && (
+          <XacNhan
+            cau={`Chốt lương tháng ${thang.slice(5)}/${thang.slice(0, 4)} cho mọi người còn tạm tính? Ai có thưởng, phạt riêng thì hãy chốt riêng trước. ${nhacChuaHet(thang)}`}
+            nut="Chốt cả bảng"
+            thuong
+            dong={dong}
+            lam={async () => {
+              const r = await gui<{ chot: number; bo_qua: { ma: string; ten: string; ly_do: string }[] }>('/api/nhan-vien/chot-het', { thang });
+              bao(`Đã chốt lương ${r.chot} người${r.bo_qua.length ? `, bỏ qua ${r.bo_qua.length} người` : ''}`);
+              datBoQua(r.bo_qua);
+              xong();
+            }}
+          />
+        )}
+        {boQua.length > 0 && (
+          <Hop
+            ten="Những người chưa chốt được"
+            dong={() => datBoQua([])}
+            duoi={
+              <button type="button" className="nut chinh" onClick={() => datBoQua([])}>
+                Đã hiểu
+              </button>
             }
           >
-            Xuất file
-          </button>
-          {ds?.some((n) => n.trang_thai === 'tam_tinh') && (
-            <button type="button" className="nut chinh" onClick={() => datHop({ viec: 'het' })}>
-              Chốt lương cả bảng
-            </button>
-          )}
-        </span>
-      </div>
-      {kyNay && ds && <DauBang ky={kyNay} ds={ds} />}
-      <p className="mo" style={{ margin: 0 }}>
-        Thực nhận = lương chính + làm thêm + hoa hồng + phụ cấp + thưởng − giảm trừ, phạt − tiền đã ứng. Chốt rồi thì số không đổi nữa.
-      </p>
-      {loi && <p className="loi">{loi}</p>}
-      <Cuon>
-        <table className="the-dt nhan-2 luong">
-          <thead>
-            <tr>
-              <th>Nhân viên</th>
-              {COT.map(([k, t]) => (
-                <th key={k} className="so">
-                  {t}
-                </th>
+            <ul className="xep">
+              {boQua.map((n) => (
+                <li key={n.ma}>
+                  <NoiDoiTac loai="nhan_vien" ma={n.ma} ten={<b>{n.ten}</b>} />
+                  <span>{n.ly_do}</span>
+                </li>
               ))}
-              <th>Tình trạng</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!!ds?.length && (
-              <tr className="tong">
-                <td className="ca-dong">Tổng {ds.length} người</td>
-                {COT.map(([k, t]) => (
-                  <td key={k} className="so" data-ten={t}>
-                    {k === 'cong' ? soLe(tong(k)) : vnd(tong(k))}
-                  </td>
-                ))}
-                <td />
-                <td />
-              </tr>
-            )}
-            {hien?.map((n) => (
-              <tr key={n.id}>
-                <td className="ca-dong ten">
-                  <b>{n.ten}</b> {!n.hoat_dong && the(['Đã nghỉ', 'do'])}
-                  <div className="mo nho">{n.ma}</div>
-                </td>
-                {COT.map(([k, t]) => (
-                  <td key={k} className="so" data-ten={t}>
-                    {k === 'cong' ? soLe(n[k]) : k === 'thuc_nhan' ? <b className={n[k] < 0 ? 'am' : ''}>{vnd(n[k])}</b> : vnd(n[k])}
-                  </td>
-                ))}
-                <td data-ten="Tình trạng">
-                  {the(TT[n.trang_thai]!)}
-                  {n.ma_phieu && <div className="mo nho">{n.ma_phieu}</div>}
-                </td>
-                <td className="ca-dong viec">
-                  <span className="hang-nut">
-                    {nut('xem', 'Phiếu lương', n)}
-                    {n.trang_thai === 'tam_tinh' ? (
-                      <>
-                        {n.hoat_dong && thang === ngayVN().slice(0, 7) && nut('ung', 'Ứng tiền', n)}
-                        {nut('chot', 'Chốt', n)}
-                      </>
-                    ) : (
-                      <>
-                        {n.con_tra > 0 && nut('tra', 'Trả lương', n, 'chinh')}
-                        {!n.da_tra && nut('bo', 'Bỏ chốt', n)}
-                      </>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {hien?.length === 0 && <div className="trong-rong">{ds?.length ? 'Không có nhân viên nào khớp' : 'Chi nhánh này chưa có nhân viên'}</div>}
-      </Cuon>
-      {hop?.viec === 'bo' && (
-        <XacNhan
-          cau={`Bỏ chốt lương của ${hop.n.ten}? Bảng lương quay về tạm tính, thưởng và phạt phải nhập lại.`}
-          nut="Bỏ chốt"
-          dong={dong}
-          lam={async () => (await gui(`/api/nhan-vien/${hop.n.id}/bo-chot`, { thang }), xong())}
-        />
-      )}
-      {hop?.viec === 'het' && (
-        <XacNhan
-          cau={`Chốt lương tháng ${thang.slice(5)}/${thang.slice(0, 4)} cho mọi người còn tạm tính? Ai có thưởng, phạt riêng thì hãy chốt riêng trước. ${nhacChuaHet(thang)}`}
-          nut="Chốt cả bảng"
-          thuong
-          dong={dong}
-          lam={async () => {
-            const r = await gui<{ chot: number; bo_qua: { ten: string; ly_do: string }[] }>('/api/nhan-vien/chot-het', { thang });
-            bao(`Đã chốt lương ${r.chot} người${r.bo_qua.length ? `, bỏ qua ${r.bo_qua.length} người` : ''}`);
-            datBoQua(r.bo_qua);
-            xong();
-          }}
-        />
-      )}
-      {boQua.length > 0 && (
-        <Hop
-          ten="Những người chưa chốt được"
-          dong={() => datBoQua([])}
-          duoi={
-            <button type="button" className="nut chinh" onClick={() => datBoQua([])}>
-              Đã hiểu
-            </button>
-          }
-        >
-          <ul className="xep">
-            {boQua.map((n) => (
-              <li key={n.ten}>
-                <b>{n.ten}</b>
-                <span>{n.ly_do}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mo" style={{ margin: 0 }}>
-            Sửa giảm trừ ở nút Mức lương trong Hồ sơ nhân viên, hoặc bấm Chốt ở dòng người đó và ghi thưởng thêm cho đủ. Những người khác đã chốt
-            xong.
-          </p>
-        </Hop>
-      )}
-      {hop?.viec === 'xem' && <PhieuLuong n={hop.n} thang={thang} dong={dong} />}
-      {(hop?.viec === 'ung' || hop?.viec === 'chot' || hop?.viec === 'tra') && (
-        <HopLuong viec={hop.viec} n={hop.n} thang={thang} dong={dong} xong={xong} />
-      )}
-    </section>
+            </ul>
+            <p className="mo" style={{ margin: 0 }}>
+              Sửa giảm trừ ở nút Mức lương trong Hồ sơ nhân viên, hoặc bấm Chốt ở dòng người đó và ghi thưởng thêm cho đủ. Những người khác đã chốt
+              xong.
+            </p>
+          </Hop>
+        )}
+        {hop?.viec === 'xem' && <PhieuLuong n={hop.n} thang={thang} dong={dong} />}
+        {(hop?.viec === 'ung' || hop?.viec === 'chot' || hop?.viec === 'tra') && (
+          <HopLuong viec={hop.viec} n={hop.n} thang={thang} dong={dong} xong={xong} />
+        )}
+      </section>
+    </LamMoiCtx.Provider>
   );
 }
 
@@ -601,6 +622,8 @@ function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: ()
   const cach = n.lam_them ? cachLamThem(n) : [];
   const noUng = n.no_ung ?? 0;
   const ky = `${thang.slice(5)}/${thang.slice(0, 4)}`;
+  const co = useCo();
+  const cuaNguoi = { tu: `${thang}-01`, den: cuoiThang(thang), nguoi_ban: n.nguoi_dung_id };
   const in1 = () =>
     void inPhieu(
       `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu lương ${an(n.ten)}</title><style>@page{size:A5;margin:12mm}body{font:13px/1.5 'Be Vietnam Pro',Arial,sans-serif;margin:0}h1{font-size:18px;text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ccc}td+td{text-align:right}.t td{font-weight:700;font-size:15px;border-top:2px solid #000}.k{display:flex;justify-content:space-around;margin-top:20px;text-align:center}</style></head><body><b>${an(toi.thiet_lap.ten_cua_hang)}</b><h1>PHIẾU LƯƠNG THÁNG ${ky}</h1><p>Nhân viên: <b>${an(n.ten)}</b> (${an(n.ma)})</p><table>${d.map(([t, v]) => `<tr><td>${an(t)}</td><td>${an(v)}</td></tr>`).join('')}<tr class="t"><td>Thực nhận</td><td>${vnd(n.thuc_nhan)} đ</td></tr></table>${cach.length ? `<p><b>Cách tính tiền làm thêm</b><br>${cach.map(an).join('<br>')}</p>` : ''}${n.trang_thai === 'tam_tinh' ? '<p>Số tạm tính, chưa chốt.</p>' : ''}<div class="k"><span>Người nhận</span><span>Người trả lương</span></div></body></html>`,
@@ -627,6 +650,13 @@ function PhieuLuong({ n, thang, dong }: { n: LuongThang; thang: string; dong: ()
           </>
         )}
       </div>
+      {n.doanh_thu !== 0 && !!(n.hoa_hong || n.thuong_muc) && n.nguoi_dung_id && co('bao_cao.xem') && (
+        <p className="mo" style={{ margin: 0 }}>
+          Doanh thu {vnd(n.doanh_thu)} đ là tiền của <MoPhieuBan loai="HD" chu="các hóa đơn" co loc={cuaNguoi} />, trừ{' '}
+          <MoPhieuBan loai="TH" chu="các phiếu khách trả" co loc={cuaNguoi} /> trong tháng
+          {n.trang_thai !== 'tam_tinh' && ', tính đến lúc chốt lương'}.
+        </p>
+      )}
       {cach.length > 0 && (
         <div>
           <b>Cách tính tiền làm thêm</b>

@@ -1,9 +1,10 @@
 // Cột của bảng hóa đơn, phiếu trả, đơn đặt trong báo cáo. Số nhân với `dau` nên cộng các dòng đang hiện thì ra đúng dòng tổng.
-import type { PhieuBaoCao } from '../../../../shared/kieu.ts';
+import type { DongTong, PhieuBaoCao } from '../../../../shared/kieu.ts';
 import { phanTramCua } from '../../../../shared/tinh.ts';
 import { gio, soLe, TRANG_THAI, vnd } from '../../api.ts';
 import { type Cot, the } from '../../ui.tsx';
 import { NoiPhieu } from '../ChiTietPhieu.tsx';
+import { NoiBangGia, NoiDoiTac, NoiNguoi } from '../Noi.tsx';
 
 const so = (
   ten: string,
@@ -17,8 +18,14 @@ const so = (
   tong: (t) => vnd(t[k]),
   ...o,
 });
-const tinhTrang = (r: PhieuBaoCao) =>
+/** Vì sao một phiếu đã hủy vẫn đứng trong báo cáo của kỳ. */
+export const tinhTrang = (r: Pick<PhieuBaoCao, 'trang_thai' | 'dau'>) =>
   r.trang_thai !== 'huy' ? '' : r.dau < 0 ? 'Phiếu kỳ trước, hủy trong kỳ này' : r.dau > 0 ? 'Đã hủy sau kỳ này' : 'Đã hủy';
+
+/** Đầu dòng tổng: số phiếu tính vào kỳ, đúng bằng số phiếu ở báo cáo. Phiếu kỳ trước bị hủy trong kỳ này chỉ trừ tiền, không đếm. */
+export const tongPhieu = (t: DongTong) => `Tổng ${vnd(t.so_phieu)} phiếu`;
+
+const tenGia = (r: PhieuBaoCao) => r.bang_gia ?? (r.giao === null ? 'Không xác định' : 'Giá chung');
 
 export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBaoCao>[] {
   const tra = loai === 'TH';
@@ -39,11 +46,12 @@ export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBa
         </>
       ),
       csv: (r) => r.ma,
+      tong: tongPhieu,
     },
     { ten: 'Thời gian', sap: 'thoi_gian', ve: (r) => gio(r.thoi_gian) },
-    { ten: 'Khách', ve: (r) => r.doi_tac ?? 'Khách lẻ' },
-    { ten: 'Người bán', ve: (r) => r.nguoi_ban ?? '' },
-    { ten: 'Người tạo', an: true, ve: (r) => r.nguoi_tao },
+    { ten: 'Khách', ve: (r) => <NoiDoiTac loai="khach" ma={r.doi_tac_ma} ten={r.doi_tac ?? 'Khách lẻ'} />, csv: (r) => r.doi_tac ?? 'Khách lẻ' },
+    { ten: 'Người bán', ve: (r) => <NoiNguoi ten={r.nguoi_ban} />, csv: (r) => r.nguoi_ban ?? '' },
+    { ten: 'Người tạo', an: true, ve: (r) => <NoiNguoi ten={r.nguoi_tao} />, csv: (r) => r.nguoi_tao },
     ...(tra
       ? [
           {
@@ -57,7 +65,7 @@ export function cotPhieu(loai: 'HD' | 'TH' | 'DH', giamGia = false): Cot<PhieuBa
       ? [{ ten: 'Trạng thái', ve: (r: PhieuBaoCao) => the(TRANG_THAI[r.trang_thai]!), csv: (r: PhieuBaoCao) => TRANG_THAI[r.trang_thai]![0] }]
       : []),
     { ten: 'Kênh bán', an: true, ve: (r) => r.kenh || 'Chưa ghi kênh' },
-    { ten: 'Bảng giá', an: true, ve: (r) => r.bang_gia ?? (r.giao === null ? 'Không xác định' : 'Giá chung') },
+    { ten: 'Bảng giá', an: true, ve: (r) => <NoiBangGia id={r.bang_gia_id} ten={tenGia(r)} />, csv: tenGia },
     { ten: 'Cách bán', an: true, ve: (r) => (r.giao === null ? 'Không xác định' : r.giao ? 'Giao hàng' : 'Tại quầy') },
     { ten: 'Số lượng', so: true, an: !tra, ve: (r) => soLe(r.dau * Number(r.so_luong)), csv: (r) => r.dau * Number(r.so_luong) },
     { ten: 'Giảm trên từng dòng hàng', so: true, an: true, ve: (r) => vnd(r.dau * r.giam_dong), csv: (r) => r.dau * r.giam_dong },

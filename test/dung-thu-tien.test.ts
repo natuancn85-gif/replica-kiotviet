@@ -87,13 +87,13 @@ describe('phân tích', () => {
     await chu.post(`/api/so-quy/${p.id}/huy`);
     await chu.post(`/api/so-quy/${q.id}/huy`);
     const sau = await doc();
-    expect(sau.ds).toEqual([{ ten: 'Tiền điện tháng này', so_tien: 20_000 }]);
+    expect(sau.ds).toEqual([{ ten: 'Tiền điện tháng này', khoa: 'khac', so_tien: 20_000 }]);
     expect(sau.tong).toBe((await taiChinh()).chi_phi);
     for (let i = 1; i <= 13; i++) await chi(`Khoản lẻ ${i}`, i * 1000);
     const nhieu = await doc(); // 20.000 + (1 + 2 + … + 13) nghìn = 111.000
     expect(nhieu.tong).toBe(111_000);
     expect(nhieu.ds).toHaveLength(13);
-    expect(nhieu.ds.at(-1)).toEqual({ ten: 'Các khoản nhỏ khác', so_tien: 3_000 });
+    expect(nhieu.ds.at(-1)).toEqual({ ten: 'Các khoản nhỏ khác', khoa: '', so_tien: 3_000 });
     expect((await taiChinh()).chi_phi).toBe(111_000);
   });
 

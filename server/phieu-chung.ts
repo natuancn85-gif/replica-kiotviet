@@ -160,9 +160,11 @@ export async function khoaPhieuTam(t: Tx, c: NguCanh, id: string, loai: string) 
   return khoaChungTu(t, c, id, loai);
 }
 
+/** Mã phiếu của người khác vẫn hiện ở thẻ kho, sổ nợ, nên câu này phải nói rõ vì sao bấm vào mà không xem được. */
+export const PHIEU_NGUOI_KHAC = 'Phiếu này do người khác lập. Tài khoản của bạn chỉ xem và sửa được phiếu của mình';
 /** Hủy, sửa, ghi đè, kết thúc phiếu của người khác: phải là người được xem phiếu đó. */
 export function canPhieuMinh(c: NguCanh, ct: Pick<BangChungTu, 'nguoi_tao_id'>) {
-  if (ct.nguoi_tao_id !== c.nd.id) can(c, 'chung_tu.xem_het', 'Phiếu của người khác');
+  if (ct.nguoi_tao_id !== c.nd.id) can(c, 'chung_tu.xem_het', PHIEU_NGUOI_KHAC);
 }
 
 export interface Xuat {
@@ -223,19 +225,26 @@ export const chiHangKho = (dv: Iterable<Dv>, cau = 'Dịch vụ và combo không
 /** Dùng lại giao dịch đang mở khi một lệnh gồm nhiều chứng từ (đổi hàng). */
 export const trong = <T>(c: NguCanh, t: Tx | undefined, viec: (t: Tx) => Promise<T>) => (t ? viec(t) : motLan(c, viec));
 
-/** Lấy lại phiếu tạm để ghi đè, hoặc cấp mã mới. */
-export async function moPhieu(t: Tx, c: NguCanh, loai: string, b: { id?: string | null }): Promise<{ ma: string; cu?: BangChungTu }> {
+/** Phiếu tạm vừa lấy ra để ghi đè, kèm những người đã đánh dấu sao cho nó. */
+export type PhieuTam = BangChungTu & { sao: string[] };
+/** Lấy lại phiếu tạm để ghi đè, hoặc cấp mã mới. Ghi phiếu bằng ghiPhieu để phần của phiếu tạm không bị mất. */
+export async function moPhieu(t: Tx, c: NguCanh, loai: string, b: { id?: string | null }): Promise<{ ma: string; cu?: PhieuTam }> {
   if (!b.id) return { ma: await layMa(t, loai) };
   const r = await khoaPhieuTam(t, c, b.id, loai);
   if (r.trang_thai !== 'tam') throw vuong(`Phiếu ${r.ma} không còn là phiếu tạm`);
   canPhieuMinh(c, r);
   if (r.nguoi_tao_id !== c.nd.id) await nhatKy(t, c, 'chung_tu', `Làm tiếp phiếu tạm ${r.ma} của người khác`);
+  const sao = await t.q<{ id: string }>('select nguoi_dung_id as id from danh_dau_sao where chung_tu_id = $1', [r.id]);
   await t.q('delete from chung_tu where id = $1', [r.id]);
-  return { ma: r.ma, cu: r };
+  return { ma: r.ma, cu: { ...r, sao: sao.map((s) => s.id) } };
 }
-
-/** Lúc và người lưu tạm lần đầu, giữ lại khi phiếu tạm được sửa hoặc hoàn thành. */
-export const lapTam = (cu?: BangChungTu) => ({
-  lap_tam_luc: cu ? (cu.lap_tam_luc ?? cu.tao_luc) : null,
-  lap_tam_boi_id: cu ? (cu.lap_tam_boi_id ?? cu.nguoi_tao_id) : null,
-});
+/** Ghi phiếu mới. Ghi đè phiếu tạm `cu` thì giữ lúc và người lưu tạm lần đầu, và dấu sao mọi người đã đánh. */
+export async function ghiPhieu(t: Tx, cu: PhieuTam | undefined, o: Record<string, unknown>) {
+  const id = await chen(t, 'chung_tu', {
+    ...o,
+    lap_tam_luc: cu ? (cu.lap_tam_luc ?? cu.tao_luc) : null,
+    lap_tam_boi_id: cu ? (cu.lap_tam_boi_id ?? cu.nguoi_tao_id) : null,
+  });
+  if (cu?.sao.length) await t.q('insert into danh_dau_sao (nguoi_dung_id, chung_tu_id) select unnest($1::uuid[]), $2', [cu.sao, id]);
+  return id;
+}

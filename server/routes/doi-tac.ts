@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
 import { zTien } from '../chung-tu.ts';
+import { soatXoaDoiTac, soatXoaNhomKhach, UU_DAI_NHOM } from '../dang-dung.ts';
 import { canXem, cotHoSo, type DongHoSo, hoSo, khoaDoiTac, kiemPhuTrach, luuHoSo, quyenSua, TEN_LOAI, xemDu, zHoSo, zLoai } from '../ho-so.ts';
 import { cotTinh, locHoSo, oTinh, zDieuKien } from '../loc-ho-so.ts';
 import { Loi, vuong } from '../loi.ts';
@@ -43,6 +44,7 @@ const docDieuKien = (c: C) =>
     mua_trong_ngay: c.req.query('mua_trong_ngay') || undefined,
     vang_ngay: c.req.query('vang_ngay') || undefined,
     moi_trong_ngay: c.req.query('moi_trong_ngay') || undefined,
+    zalo: c.req.query('zalo') || undefined,
   });
 
 /** Bên giao hàng: số dương là mình trả phí, số âm là họ nộp tiền thu hộ. */
@@ -144,7 +146,7 @@ export function routeDoiTac(app: Hono<Bien>) {
     );
     const tsKhop = q ? [q, `${q.replace(/[\\%_]/g, '\\$&')}%`] : [];
     const dong = await x.db.q<DongHoSo & { nhom_giam: string | null; nhom_bang_gia: string | null }>(
-      `select ${cotHoSo('d')}, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, ${CHO_THU_HO} as cho_thu_ho from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
+      `select ${cotHoSo('d')}, n.giam as nhom_giam, n.bang_gia_id as nhom_bang_gia, (select w.ten from bang_gia w where w.id = n.bang_gia_id) as nhom_bang_gia_ten, ${CHO_THU_HO} as cho_thu_ho from doi_tac d left join nhom_khach n on d.loai = 'khach' and n.ten = d.nhom ${l.sql} ${sx} ${trang(c)}`,
       [...l.ts, ...tsKhop],
     );
     const tinh = await oTinh(
@@ -244,6 +246,7 @@ export function routeDoiTac(app: Hono<Bien>) {
         [d.id],
       );
       if (r) throw vuong('Đã có giao dịch nên không xóa được. Muốn ẩn đi thì bấm Sửa rồi bỏ chọn ô Đang giao dịch');
+      await soatXoaDoiTac(t, d.id);
       await t.q('delete from doi_tac where id = $1', [d.id]);
       await nhatKy(t, x, 'doi_tac', `Xóa ${d.ma}`);
     });
@@ -257,7 +260,9 @@ export function routeDoiTac(app: Hono<Bien>) {
     if (!d) throw new Loi(404, 'Không thấy đối tác ở chi nhánh này');
     if (!co(x, quyenSua(d.loai))) can(x, quyenNo(d.loai));
     const dong = await x.db.q(
-      `select s.*, p.ma as ma_phieu, p.da_huy from so_no s left join phieu_quy p on p.id = s.phieu_id where s.doi_tac_id = $1 order by s.stt desc ${trang(c)}`,
+      // Dòng thu hộ, phí giao chỉ ghi mã hóa đơn, không ghi chung_tu_id, vì hủy hóa đơn đảo nợ theo cột đó. Ở đây tra mã ra hóa đơn để bấm mở.
+      `select s.*, p.ma as ma_phieu, p.da_huy, coalesce(s.chung_tu_id, (select h.id from chung_tu h where h.ma = s.ma)) as mo_phieu_id
+         from so_no s left join phieu_quy p on p.id = s.phieu_id where s.doi_tac_id = $1 order by s.stt desc ${trang(c)}`,
       [id],
     );
     const [n] = await x.db.q<{ n: number }>('select count(*)::int as n from so_no where doi_tac_id = $1', [id]);
@@ -349,16 +354,15 @@ export function routeDoiTac(app: Hono<Bien>) {
   });
 
   // ---------------------------------------------------------------- nhóm khách
-  app.get('/api/nhom-khach', async (c) =>
-    c.json(
-      await c
-        .get('ctx')
-        .db.q(
-          `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and (d.nhom = n.ten or n.ten = any(d.nhom_phu)) and d.chi_nhanh_id = $1) as so_khach from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
-          [c.get('ctx').cn],
-        ),
-    ),
-  );
+  app.get('/api/nhom-khach', async (c) => {
+    const x = c.get('ctx');
+    return c.json(
+      await x.db.q(
+        `select n.*, b.ten as bang_gia, (select count(*)::int from doi_tac d where d.loai = 'khach' and (d.nhom = n.ten or n.ten = any(d.nhom_phu)) and d.chi_nhanh_id = $1) as so_khach, case when $2 then ${UU_DAI_NHOM} else '[]' end as uu_dai from nhom_khach n left join bang_gia b on b.id = n.bang_gia_id order by n.ten`,
+        [x.cn, co(x, 'khuyen_mai.sua')],
+      ),
+    );
+  });
   const zNhom = z.object({
     ten: z.string().trim().min(1, 'Chưa nhập tên nhóm').max(100),
     giam: z.coerce.number().min(0).max(100).default(0),
@@ -417,8 +421,9 @@ export function routeDoiTac(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'khuyen_mai.sua');
     await motLan(x, async (t) => {
-      const [r] = await t.q('delete from nhom_khach where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
+      const [r] = await t.q<{ ten: string }>('delete from nhom_khach where id = $1 returning ten', [zId.parse(c.req.param('id'))]);
       if (!r) throw new Loi(404, 'Không thấy nhóm này');
+      await soatXoaNhomKhach(t, r.ten);
       await t.q(`update doi_tac set nhom = '' where loai = 'khach' and nhom = $1`, [r.ten]);
       await t.q(`update doi_tac set nhom_phu = array_remove(nhom_phu, $1) where loai = 'khach' and $1 = any(nhom_phu)`, [r.ten]);
       await nhatKy(t, x, 'doi_tac', `Xóa nhóm khách ${r.ten}`);

@@ -15,12 +15,13 @@ export interface ChuongTrinh {
   hinh_thuc: HinhThuc;
   bac: BacKM[];
   mon: MonKm[];
-  dot: MaTen[];
+  dot: (MaTen & { ma: string })[];
   pham_vi: 'hoa_don' | 'nhom' | 'hang';
   nhom_id: string | null;
   nhom: string | null;
   hang_hoa_id: string | null;
   hang: string | null;
+  hang_ma: string | null;
   tien_tu: number;
   sl_tu: string;
   kem_tien_tu: number;
@@ -45,6 +46,9 @@ export interface ChuongTrinh {
   chua_toi: boolean;
   nguoi_tao: string | null;
   ghi_chu: string;
+  /** Hóa đơn còn hiệu lực đã được chương trình này giảm, tặng, và tổng tiền đã giảm. */
+  so_hoa_don: number;
+  da_giam: number;
 }
 export const THU: [number, string][] = [[1, 'Thứ hai'], [2, 'Thứ ba'], [3, 'Thứ tư'], [4, 'Thứ năm'], [5, 'Thứ sáu'], [6, 'Thứ bảy'], [0, 'Chủ nhật']]; // biome-ignore format: gọn
 export const SINH_NHAT: Record<string, string> = { ngay: 'Đúng ngày sinh nhật', tuan: 'Trong tuần sinh nhật', thang: 'Trong tháng sinh nhật' };

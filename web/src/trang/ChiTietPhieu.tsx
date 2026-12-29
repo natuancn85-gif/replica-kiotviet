@@ -1,16 +1,38 @@
-import { ArrowLeftRight, Copy, NotebookPen, PackageCheck, Pencil, Printer, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, Barcode, Copy, NotebookPen, PackageCheck, Pencil, Printer, Truck, Undo2, Wrench } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { LoaiKhoan } from '../../../shared/kieu.ts';
+import type { PhieuNoi } from '../../../shared/kieu-noi.ts';
 import type { Quyen } from '../../../shared/quyen.ts';
-import { gio, gui, layChiNhanh, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, useTai, vnd } from '../api.ts';
-import { diaChiDu, taGoi } from '../giao.ts';
+import { gio, gui, layChiNhanh, ngayCua, soLe, THUE_SUAT, TRANG_THAI, TT_GIAO, TT_SUA, TT_TIN, thamSo, useTai, vnd } from '../api.ts';
+import { catTen } from '../cat-ten.ts';
+import { diaChiDu } from '../giao.ts';
 import { baoGiaTu, inChungTu, type MauCo } from '../in.ts';
-import { bao, baoLoi, Cuon, Hop, the, useCo, useToi, XacNhan } from '../ui.tsx';
+import { bao, baoLoi, Cuon, Hop, LamMoiCtx, the, useCo, useToi, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { ChiTietDichVu } from './ChiTietDichVu.tsx';
+import { DsViec } from './DsViec.tsx';
 import { truocThue } from './dong-phieu.ts';
+import { NutNo } from './HopNo.tsx';
 import { HopGhiChu, HopKetThuc, HopNhan, HopTra, Lech, type PhieuXem } from './HopPhieu.tsx';
 import { ngayLo } from './Lo.tsx';
+import {
+  dongGoi,
+  duongUuDai,
+  LinkNoi,
+  NoiBangGia,
+  NoiDoiTac,
+  NoiDot,
+  NoiHang,
+  NoiLo,
+  NoiNguoi,
+  NoiQuy,
+  NoiSua,
+  NoiTkQuy,
+  NoiVoucher,
+  NutHop,
+  useDungSua,
+} from './Noi.tsx';
 
 export const LOAI: Record<string, { ten: string; quyen: Quyen[]; lap?: Quyen; rong: string }> = {
   HD: {
@@ -80,26 +102,24 @@ export const TEN_NGUOI: Record<string, string> = {
   SX: 'Người sản xuất',
 };
 /** Ngân hàng đã báo tiền về cho phiếu thu này chưa. */
-const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
+export const DaVe = ({ q }: { q: { so_tien: number; da_ve: number | null } }) =>
   the((q.da_ve ?? 0) >= q.so_tien ? ['Đã thấy tiền về', 'xanh'] : q.da_ve ? [`Mới về ${vnd(q.da_ve)} đ`, 'vang'] : ['Chưa thấy tiền về', 'vang']);
-/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. */
-export function NoiPhieu({ id, ma }: { id: string; ma: string }) {
-  const [mo, dat] = useState(false);
+/** Mã phiếu bấm được, mở chi tiết ngay tại chỗ. Người không xem được loại phiếu đó chỉ thấy chữ. Không có `loai` thì nhìn hai chữ đầu của mã. */
+export function NoiPhieu({ id, ma, loai = ma.slice(0, 2) }: { id: string; ma: string; loai?: string }) {
+  const co = useCo();
+  if (Object.hasOwn(LOAI, loai) && !co(...LOAI[loai]!.quyen)) return ma;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: khung chỉ bắt sự kiện nổi lên từ nút, đường dẫn bên trong; các nút đó đều dùng được bằng bàn phím
-    // biome-ignore lint/a11y/useKeyWithClickEvents: như dòng trên
-    <span onClick={(e) => e.stopPropagation()}>
-      <button type="button" className="nut trong" style={{ minHeight: 0, padding: 0, color: 'var(--accent)' }} onClick={() => dat(true)}>
-        {ma}
-      </button>
-      {mo && (
-        <Hop rong ten={`Phiếu ${ma}`} dong={() => dat(false)}>
-          <ChiTietPhieu id={id} lai={() => undefined} />
-        </Hop>
-      )}
-    </span>
+    <NutHop chu={ma} ten={`Phiếu ${ma}`}>
+      {(daDoi) => <ChiTietPhieu id={id} lai={daDoi} />}
+    </NutHop>
   );
 }
+
+export const HopPhieu = ({ id, ma, dong, daDoi }: { id: string; ma: string; dong: () => void; daDoi: () => void }) => (
+  <Hop rong ten={`Phiếu ${ma}`} dong={dong}>
+    <ChiTietPhieu id={id} lai={daDoi} />
+  </Hop>
+);
 
 /** Tên và số tiền từng khoản nằm trong ô phí ngay phía trên. */
 const Khoan = ({ p, loai }: { p: PhieuXem; loai: LoaiKhoan[] }) =>
@@ -120,9 +140,9 @@ function LichSuTien({ p }: { p: PhieuXem }) {
       <b>Lịch sử thanh toán</b>
       {p.quy.map((q) => (
         <div key={q.id} className="mo">
-          {gio(q.thoi_gian)}, {q.ma}: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ, {q.tai_khoan}, người {q.chieu === 'thu' ? 'thu' : 'chi'}{' '}
-          {q.nguoi_tao}
-          {q.dao_cua_id ? ', phiếu hủy' : ''}
+          {gio(q.thoi_gian)}, <NoiQuy id={q.id} ma={q.ma} />: {q.chieu === 'thu' ? 'thu' : 'chi'} {vnd(q.so_tien)} đ,{' '}
+          <NoiTkQuy id={q.tai_khoan_id} ten={q.tai_khoan} />, người {q.chieu === 'thu' ? 'thu' : 'chi'} <NoiNguoi ten={q.nguoi_tao} />
+          {q.dao_cua_id ? ', phiếu hủy' : ''}{' '}
           {q.chieu === 'thu' && q.phuong_thuc === 'chuyen_khoan' && !q.da_huy && !q.dao_cua_id && q.da_ve !== null && <DaVe q={q} />}
         </div>
       ))}
@@ -136,8 +156,8 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
         ['Giao hàng', the(TT_GIAO[g.trang_thai]!)],
         ['Người nhận', `${g.nguoi_nhan} ${g.sdt}`],
         ['Địa chỉ giao', diaChiDu(g)],
-        ['Bên giao', g.doi_tac],
-        ...taGoi(g),
+        ['Bên giao', g.doi_tac && <NoiDoiTac loai="giao_hang" ma={g.doi_tac_ma} ten={g.doi_tac} />],
+        ...dongGoi(g),
         ['Giao xong lúc', g.giao_luc && gio(g.giao_luc)],
         ['Nhờ thu hộ', g.thu_ho > 0 && `${vnd(g.thu_ho)} đ`],
         ['Phí trả bên giao', g.phi > 0 && `${vnd(g.phi)} đ`],
@@ -146,15 +166,163 @@ const giaoCua = ({ giao: g }: PhieuXem): [string, ReactNode][] =>
 
 const TT_TANG = (v: PhieuXem['voucher_tang'][number]) =>
   v.da_dung
-    ? `đã dùng${v.dung_o ? ` ở ${v.dung_o}` : ''}`
+    ? 'đã dùng'
     : !v.hoat_dong
       ? 'đã hủy'
       : v.het_vi_tra
         ? 'không dùng được nữa vì khách đã trả hàng'
         : `hạn dùng ${v.den_ngay.split('-').reverse().join('/')}`;
+const cacPhieu = <T extends PhieuNoi>(ds: T[], ve: (p: T) => ReactNode) =>
+  ds.length > 0 &&
+  ds.map((p, i) => (
+    <Fragment key={p.id}>
+      {i > 0 && ', '}
+      {ve(p)}
+    </Fragment>
+  ));
+const voucherTang = (p: PhieuXem) =>
+  p.voucher_tang.map((v, i) => (
+    <Fragment key={v.ma}>
+      {i > 0 && '; '}
+      <NoiVoucher ma={v.ma} /> (<NoiDot ten={v.ten} />
+      ), {TT_TANG(v)}
+      {v.dung_o && v.dung_o_id && (
+        <>
+          {' '}
+          ở <NoiPhieu id={v.dung_o_id} ma={v.dung_o} loai="HD" />
+        </>
+      )}
+    </Fragment>
+  ));
+/** Đơn đặt có hẹn giao: giao tới đâu, ai giao. */
+const henGiao = ({ giao_dat: g }: PhieuXem): [string, ReactNode][] =>
+  g
+    ? [
+        ['Giao đến', [g.nguoi_nhan, g.sdt, diaChiDu(g)].filter(Boolean).join(', ')],
+        ['Bên giao', g.doi_tac && <NoiDoiTac loai="giao_hang" ma={g.doi_tac_ma} ten={g.doi_tac} />],
+        ['Phí trả bên giao', g.phi && `${vnd(g.phi)} đ`],
+        ['Mã vận đơn', g.ma_van_don],
+        ...dongGoi(g),
+      ]
+    : [];
+/** Hàng trong combo, nguyên liệu của hàng sản xuất. */
+const MonCon = ({ ds }: { ds: NonNullable<PhieuXem['dong'][number]['thanh_phan']> }) =>
+  ds.map((x, i) => (
+    <Fragment key={x.ma}>
+      {i > 0 && ', '}
+      {soLe(x.so_luong)} <NoiHang ma={x.ma} ten={x.ten} />
+    </Fragment>
+  ));
+/** Các lô, serial của một dòng hàng. */
+function LoCuaHang({ d }: { d: PhieuXem['dong'][number] }) {
+  if (!d.lo) return null;
+  const serial = d.theo_doi === 'serial';
+  return (
+    <div className="nho">
+      {serial && 'Serial: '}
+      {d.lo.map((x, i) => (
+        <Fragment key={x.id}>
+          {i > 0 && (serial ? ', ' : '; ')}
+          <NoiLo id={x.id} ma={serial ? x.so_lo : `Lô ${x.so_lo}`} />
+          {!serial && `${x.han_dung ? `, hạn ${ngayLo(x.han_dung)}` : ''}: ${soLe(x.so_luong)}`}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+/** Ai đã làm gì với phiếu này, đọc từ Lịch sử thao tác của cửa hàng. */
+const LichSuPhieu = ({ id }: { id: string }) => (
+  <NutHop chu="Lịch sử thao tác" ten="Lịch sử thao tác của phiếu">
+    {() => <DsViec loc={{ phieu: id }} />}
+  </NutHop>
+);
+const soHoaDon = (kyHieu: string, so: string, ngay: string) => `Ký hiệu ${kyHieu}, số ${so}, ngày ${ngay.split('-').reverse().join('/')}`;
+/** Sang bảng kê thuế của ngày lập phiếu, hoặc danh sách hóa đơn còn phải điều chỉnh. */
+function NoiThue({ p, chua, children }: { p?: PhieuXem; chua?: boolean; children: string }) {
+  const co = useCo();
+  const { dung_thue } = useToi().thiet_lap;
+  const mua = p?.loai === 'PN' || p?.loai === 'TN';
+  if (!dung_thue || !co('bao_cao.xem') || (mua && !co('gia_von.xem', 'nhap.tao'))) return children;
+  const ngay = p && ngayCua(p.thoi_gian);
+  return <LinkNoi toi={`/bao-cao/thue?${thamSo(chua ? { chua: 1 } : { xem: mua && 'mua', tu: ngay, den: ngay })}`}>{children}</LinkNoi>;
+}
+/** Tiền thuế của phiếu. Phiếu tạm và đơn đặt chưa vào bảng kê nên chỉ là chữ. */
+const TienThue = ({ p }: { p: PhieuXem }) =>
+  p.trang_thai === 'hoan_thanh' && ['HD', 'TH', 'PN', 'TN'].includes(p.loai) ? <NoiThue p={p}>{vnd(p.tien_thue)}</NoiThue> : vnd(p.tien_thue);
+/** Những phiếu khác nối với phiếu này: hóa đơn sửa, đơn gộp, đặt nhà cung cấp cho đơn của khách, phiếu sửa chữa. */
+function noiCua(p: PhieuXem): [string, ReactNode][] {
+  const { noi: n, hoa_don_dt: h } = p;
+  const mo = (loai?: string) => (d: PhieuNoi) => <NoiPhieu id={d.id} ma={d.ma} loai={loai} />;
+  return [
+    ['Thay cho hóa đơn', n.thay_cho && mo()(n.thay_cho)],
+    ['Đã thay bằng hóa đơn', n.thay_boi && mo()(n.thay_boi)],
+    ['Gộp từ các đơn', cacPhieu(n.gop_tu, mo())],
+    ['Đã gộp vào đơn', n.gop_vao && mo()(n.gop_vao)],
+    ['Đặt cho đơn của khách', n.cho_don && mo('DH')(n.cho_don)],
+    [
+      'Đã đặt nhà cung cấp',
+      cacPhieu(n.dat_ncc, (d) => (
+        <>
+          {mo('DN')(d)} {the(TRANG_THAI[d.trang_thai]!)}
+        </>
+      )),
+    ],
+    [
+      p.loai === 'XH' ? 'Xuất cho phiếu sửa' : 'Phiếu sửa chữa',
+      cacPhieu(n.sua_chua, (s) => (
+        <>
+          <NoiSua id={s.id} ma={s.ma} /> {s.ten_hang} {the(TT_SUA[s.trang_thai]!)}
+        </>
+      )),
+    ],
+    ['Hóa đơn điện tử', h && <NoiThue p={p}>{soHoaDon(h.ky_hieu, h.so, h.ngay)}</NoiThue>],
+    ['Hóa đơn điều chỉnh sau khi hủy', h?.huy_so && soHoaDon(h.huy_ky_hieu!, h.huy_so, h.huy_ngay!)],
+    ['Hóa đơn điều chỉnh', p.phai_dieu_chinh && <NoiThue chua>Chưa lập, ghi số ở trang Thuế</NoiThue>],
+    ['Khách được cộng', n.diem_cong > 0 && `${vnd(n.diem_cong)} điểm`],
+    [
+      'Tin Zalo cảm ơn khách',
+      n.tin_zalo && (
+        <>
+          {the(TT_TIN[n.tin_zalo.trang_thai]!)} {[gio(n.tin_zalo.luc), n.tin_zalo.ghi_chu].filter(Boolean).join(', ')}
+        </>
+      ),
+    ],
+  ];
+}
+
+/** Đúng câu đã ghi ở hóa đơn, gồm cả giảm theo nhóm khách, trả bằng điểm. Tên chương trình, mã voucher trong câu thì bấm mở được. */
+function UuDai({ p }: { p: PhieuXem }) {
+  if (!useCo()('khuyen_mai.sua')) return p.khuyen_mai;
+  const noi = new Map<string, ReactNode>([
+    ...p.noi.khuyen_mai_ds.map((k): [string, ReactNode] => [
+      k.ten,
+      <LinkNoi key={k.id} toi={duongUuDai('km', k)}>
+        {k.ten}
+      </LinkNoi>,
+    ]),
+    ...[...p.voucher_ds, ...p.voucher_tang, ...(p.voucher ? [p.voucher] : [])].map((v): [string, ReactNode] => [
+      v.ma,
+      <NoiVoucher key={v.ma} ma={v.ma} />,
+    ]),
+  ]);
+  const manh = catTen(p.khuyen_mai, [...noi.keys()]);
+  // Chương trình đã đổi tên sau khi bán thì câu cũ không còn tên mới: để tên mới ở sau.
+  const doiTen = p.noi.khuyen_mai_ds.filter((k) => !manh.includes(k.ten)).map((k) => noi.get(k.ten));
+  return [...manh.map((m) => noi.get(m) ?? m), ...doiTen.flatMap((n) => [', nay là ', n])].map((m, i) => <Fragment key={i}>{m}</Fragment>);
+}
+
+const nguoiLam = (ten: string | null) => ten && <NoiNguoi ten={ten} />;
+const cauChu = (cau: string | null) => cau && <CauCoMa cau={cau} />;
+const lucAi = (luc: string | null, ten: string | null) =>
+  luc && (
+    <>
+      {gio(luc)}, {nguoiLam(ten)}
+    </>
+  );
 /** Các ô thông tin đầu phiếu; ô trống thì không hiện. */
 function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
   const nhap = ['PN', 'TN', 'DN'].includes(p.loai);
+  const nguoi = p.doi_tac ?? (p.loai === 'HD' || p.loai === 'TH' ? 'Khách lẻ' : 'Không có');
   const kiem = p.loai === 'KK' && p.trang_thai !== 'tam';
   return (
     <div className="luoi2" style={{ marginBottom: 12 }}>
@@ -162,38 +330,32 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
         ['Trạng thái', the(TRANG_THAI[p.trang_thai]!)],
         [kiem ? 'Ngày cân bằng' : 'Thời gian', gio(p.thoi_gian)],
         ['Thời gian tạo', p.lap_luc !== p.thoi_gian && gio(p.lap_luc)],
-        ['Người tạo', p.nguoi_lap],
-        [kiem ? 'Người cân bằng' : 'Người ghi sổ', (kiem || p.nguoi_lap !== p.nguoi_tao) && p.nguoi_tao],
-        [TEN_NGUOI[man] ?? '', TEN_NGUOI[man] && p.nguoi_lam],
-        ['Người nhận đặt', p.loai === 'DH' && (p.nguoi_ban ?? p.nguoi_tao)],
-        ['Người bán', p.loai === 'HD' && p.nguoi_ban],
+        ['Người tạo', nguoiLam(p.nguoi_lap)],
+        [kiem ? 'Người cân bằng' : 'Người ghi sổ', (kiem || p.nguoi_lap !== p.nguoi_tao) && nguoiLam(p.nguoi_tao)],
+        [TEN_NGUOI[man] ?? '', TEN_NGUOI[man] && nguoiLam(p.nguoi_lam)],
+        ['Người nhận đặt', p.loai === 'DH' && nguoiLam(p.nguoi_ban ?? p.nguoi_tao)],
+        ['Người bán', p.loai === 'HD' && nguoiLam(p.nguoi_ban)],
         ['Kênh bán', p.kenh],
-        ['Bảng giá đã dùng', p.bang_gia],
+        ['Bảng giá đã dùng', p.bang_gia && <NoiBangGia id={p.bang_gia_id} ten={p.bang_gia} />],
         ['Đổi hàng cùng', p.doi_cung && <NoiPhieu id={p.doi_cung.id} ma={p.doi_cung.ma} />],
         ...giaoCua(p),
-        ['Giao đến', p.giao_dat && [p.giao_dat.nguoi_nhan, p.giao_dat.sdt, diaChiDu(p.giao_dat)].filter(Boolean).join(', ')],
-        ['Bên giao', p.giao_dat?.doi_tac],
-        ['Phí trả bên giao', p.giao_dat?.phi && `${vnd(p.giao_dat.phi)} đ`],
-        ['Mã vận đơn', p.giao_dat?.ma_van_don],
-        ...(p.giao_dat ? taGoi(p.giao_dat) : []),
+        ...henGiao(p),
         ['Hẹn giao', p.hen_ngay?.split('-').reverse().join('/')],
-        ['Khuyến mại', p.khuyen_mai],
-        ['Voucher tặng kèm', p.voucher_tang.map((v) => `${v.ma} (${v.ten}), ${TT_TANG(v)}`).join('; ')],
+        ['Khuyến mại', p.khuyen_mai && <UuDai p={p} />],
+        ['Voucher tặng kèm', p.voucher_tang.length > 0 && voucherTang(p)],
         ['Bán lúc mất mạng', p.mat_mang_luc && gio(p.mat_mang_luc)],
-        [
-          nhap ? 'Nhà cung cấp' : 'Khách hàng',
-          !LA_KHO.includes(p.loai) && (p.doi_tac ?? (p.loai === 'HD' || p.loai === 'TH' ? 'Khách lẻ' : 'Không có')),
-        ],
+        [nhap ? 'Nhà cung cấp' : 'Khách hàng', !LA_KHO.includes(p.loai) && <NoiDoiTac loai={nhap ? 'ncc' : 'khach'} ma={p.doi_tac_ma} ten={nguoi} />],
         ['Từ', p.chi_nhanh_den && p.chi_nhanh],
         ['Đến', p.chi_nhanh_den],
         ['Theo phiếu', p.ma_goc && p.goc_id && <NoiPhieu id={p.goc_id} ma={p.ma_goc} />],
+        ...noiCua(p),
         ['Số hóa đơn của nhà cung cấp', p.so_ngoai],
-        [p.loai_xuat ? 'Loại xuất' : 'Lý do', p.ly_do],
+        [p.loai_xuat ? 'Loại xuất' : 'Lý do', cauChu(p.ly_do)],
         ['Người nhận', p.nguoi_nhan],
-        ['Nhận hàng', p.nhan_luc && `${gio(p.nhan_luc)}, ${p.nhan_boi}`],
-        ['Hủy', p.huy_luc && `${gio(p.huy_luc)}, ${p.huy_boi}`],
-        ['Lý do hủy', p.huy_ly_do],
-        ['Ghi chú', p.ghi_chu],
+        ['Nhận hàng', lucAi(p.nhan_luc, p.nhan_boi)],
+        ['Hủy', lucAi(p.huy_luc, p.huy_boi)],
+        ['Lý do hủy', cauChu(p.huy_ly_do)],
+        ['Ghi chú', cauChu(p.ghi_chu)],
       ]
         .filter((x): x is [string, ReactNode] => !!x[1])
         .map(([t, v], i) => (
@@ -204,6 +366,40 @@ function DauPhieu({ p, man }: { p: PhieuXem; man: string }) {
           </div>
         ))}
     </div>
+  );
+}
+
+/** Việc làm tiếp ở màn khác cho phiếu đã ghi sổ: thu nợ, trả nợ, xem đơn giao, nhận bảo hành, in tem hàng vừa nhập. `con`: phần phiếu này còn ghi nợ. */
+function ViecTiep({ p, con, xong }: { p: PhieuXem; con: number; xong: () => void }) {
+  const co = useCo();
+  const sua = useDungSua();
+  const ban = p.loai === 'HD';
+  const baoHanh = ban && p.dong.some((d) => (d.bao_hanh > 0 || d.bao_tri > 0) && Number(d.so_luong) > Number(d.so_da_tra));
+  const ma = encodeURIComponent(p.ma);
+  return (
+    <>
+      {(ban || p.loai === 'PN') && con > 0 && (p.doi_tac_no ?? 0) > 0 && p.doi_tac_id && (
+        <NutNo id={p.doi_tac_id} loai={ban ? 'khach' : 'ncc'} tu={{ ma: p.ma, so: con }} xong={xong} />
+      )}
+      {ban && p.giao && co('giao_hang.sua') && (
+        <Link className="nut" to={`/giao-hang?q=${ma}`}>
+          <Truck size={16} />
+          Đơn giao
+        </Link>
+      )}
+      {baoHanh && sua && (
+        <Link className="nut" to={`/bao-hanh/tra-cuu?q=${ma}`}>
+          <Wrench size={16} />
+          Bảo hành, nhận sửa
+        </Link>
+      )}
+      {p.loai === 'PN' && co('hang.xem') && (
+        <Link className="nut" to={`/in-tem?phieu=${p.id}`}>
+          <Barcode size={16} />
+          In tem mã
+        </Link>
+      )}
+    </>
   );
 }
 
@@ -228,6 +424,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const von = !tien && co('gia_von.xem');
   const coThue = p.dong.some((d) => d.thue);
   const laDon = p.loai === 'DH' || p.loai === 'DN';
+  const nhap = ['PN', 'TN'].includes(p.loai);
   const xong_ = p.trang_thai === 'hoan_thanh';
   const conGiao = laDon && ['cho', 'mot_phan'].includes(p.trang_thai);
   const cuaDay = p.chi_nhanh_id === layChiNhanh();
@@ -238,7 +435,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
   const lap = LOAI[man]!.lap;
   const con = laDon ? 0 : (p.tong ?? 0) - p.da_tra - p.tru_no;
   return (
-    <>
+    <LamMoiCtx.Provider value={() => (nap(), lai())}>
       {p.trang_thai === 'tam' && cuaDay && lap && co(lap) && (
         <Link className="nut chinh to lam-tiep" ref={hienRa} to={`/phieu/${man}/lap?id=${p.id}`} aria-label="Mở phiếu để làm tiếp">
           <Pencil size={16} />
@@ -280,21 +477,17 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
           <tbody>
             {p.dong.map((d) => (
               <tr key={d.id}>
-                <td>{d.ma}</td>
+                <td>
+                  <NoiHang ma={d.ma} ten={d.ma} />
+                </td>
                 <td>
                   {d.ten} {d.qua_km_id && <span className="the xanh">Hàng tặng</span>}
-                  {d.ghi_chu && <div className="mo nho">{d.ghi_chu}</div>}
-                  {d.lo && (
-                    <div className="nho">
-                      {d.theo_doi === 'serial'
-                        ? `Serial: ${d.lo.map((x) => x.so_lo).join(', ')}`
-                        : d.lo.map((x) => `Lô ${x.so_lo}${x.han_dung ? `, hạn ${ngayLo(x.han_dung)}` : ''}: ${soLe(x.so_luong)}`).join('; ')}
-                    </div>
-                  )}
+                  {d.ghi_chu && <div className="mo nho">{cauChu(d.ghi_chu)}</div>}
+                  <LoCuaHang d={d} />
                   {d.thanh_phan && (
                     <div className="mo nho">
                       {p.loai === 'SX' ? 'Nguyên liệu: ' : 'Gồm: '}
-                      {d.thanh_phan.map((x) => `${soLe(x.so_luong)} ${x.ten}`).join(', ')}
+                      <MonCon ds={d.thanh_phan} />
                     </div>
                   )}
                   {Number(d.so_da_tra) > 0 && (
@@ -338,6 +531,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
       <div className="hang-nut" style={{ alignItems: 'start', marginTop: 12 }}>
         <div>
           <LichSuTien p={p} />
+          {co('thiet_lap.sua') && <LichSuPhieu id={p.id} />}
           {p.tra.map((t) => (
             <div key={t.id}>
               {{ TH: 'Phiếu trả ', TN: 'Phiếu trả ', HD: 'Hóa đơn giao ', PN: 'Phiếu nhập ' }[t.loai as string]}
@@ -391,7 +585,9 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             {!!p.tien_thue && (
               <>
                 <span>Trong đó thuế GTGT</span>
-                <b>{vnd(p.tien_thue)}</b>
+                <b>
+                  <TienThue p={p} />
+                </b>
               </>
             )}
             {p.loai !== 'DN' && (
@@ -432,6 +628,14 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <>
                 <span>Ghi nợ</span>
                 <b className="am">{vnd(con)}</b>
+                {p.doi_tac_no !== null && (
+                  <>
+                    <span>{nhap ? 'Đang nợ nhà cung cấp lúc này' : 'Khách đang nợ lúc này'}</span>
+                    <b>
+                      <NoiDoiTac loai={nhap ? 'ncc' : 'khach'} ma={p.doi_tac_ma} ten={vnd(p.doi_tac_no)} />
+                    </b>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -468,11 +672,18 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
               <PackageCheck size={16} />
               {p.loai === 'DH' ? 'Giao hàng' : 'Nhập hàng về'}
             </Link>
+            {p.loai === 'DH' && co('nhap.tao') && (
+              <Link className="nut" to={`/phieu/DN/lap?cho=${p.id}`}>
+                <Truck size={16} />
+                Đặt nhà cung cấp
+              </Link>
+            )}
             <button type="button" className="nut" onClick={() => datHop('ket')}>
               Kết thúc đơn
             </button>
           </>
         )}
+        {xong_ && cuaDay && <ViecTiep p={p} con={con} xong={xong} />}
         {p.trang_thai !== 'tam' && (
           <>
             <button type="button" className="nut" onClick={() => void inChungTu(p, toi.thiet_lap, mau || undefined).catch(baoLoi)}>
@@ -514,7 +725,7 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
             Sửa ghi chú, người bán
           </button>
         )}
-        {p.loai === 'HD' && co('ban.tao') && (
+        {(p.loai === 'HD' || (p.loai === 'DH' && p.trang_thai !== 'tam')) && co('ban.tao') && (
           <Link className="nut" to={`/ban-hang?chep=${p.id}`}>
             <Copy size={16} />
             Sao chép
@@ -554,6 +765,6 @@ export function ChiTietPhieu({ id, lai }: { id: string; lai: () => void }) {
         />
       )}
       {hop === 'tra' && <HopTra p={p} dong={() => datHop(null)} xong={xong} />}
-    </>
+    </LamMoiCtx.Provider>
   );
 }

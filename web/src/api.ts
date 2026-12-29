@@ -228,6 +228,9 @@ export const vnd = (n: number | string | null | undefined) =>
   n === null || n === undefined ? '' : (Math.round(Number(n)) || 0).toLocaleString('vi-VN');
 export const soLe = (n: number | string | null | undefined, le = 3) =>
   n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: le });
+/** Mức giảm của một voucher, viết thành chữ. */
+export const giamVoucher = (v: { kieu: string; giam: number; giam_toi_da: number }) =>
+  v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`;
 export const gio = (s: string | null | undefined) =>
   s
     ? new Date(s).toLocaleString('vi-VN', {
@@ -239,11 +242,16 @@ export const gio = (s: string | null | undefined) =>
         minute: '2-digit',
       })
     : '';
+/** Ngày cuối của tháng `t`, dạng 2026-12. */
+export const cuoiThang = (t: string) => new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)), 0)).toISOString().slice(0, 10);
+/** Ngày ở Việt Nam của một thời điểm. */
+export const ngayCua = (luc: string) => new Date(Date.parse(luc) + 7 * 3600_000).toISOString().slice(0, 10);
 export const ngayVN = (lui = 0) => new Date(bayGio() + 7 * 3600_000 - lui * 86400_000).toISOString().slice(0, 10);
 export const KY: Record<string, [string, () => [string, string]]> = {
   hom_nay: ['Hôm nay', () => [ngayVN(), ngayVN()]],
   hom_qua: ['Hôm qua', () => [ngayVN(1), ngayVN(1)]],
   bay_ngay: ['7 ngày qua', () => [ngayVN(6), ngayVN()]],
+  ba_muoi_ngay: ['30 ngày qua', () => [ngayVN(29), ngayVN()]],
   thang_nay: ['Tháng này', () => [`${ngayVN().slice(0, 8)}01`, ngayVN()]],
   nam_nay: ['Năm nay', () => [`${ngayVN().slice(0, 4)}-01-01`, ngayVN()]],
   thang_truoc: [
@@ -254,6 +262,13 @@ export const KY: Record<string, [string, () => [string, string]]> = {
     },
   ],
   tat_ca: ['Toàn thời gian', () => ['', '']],
+};
+/** Khoảng ngày viết vào đường dẫn sang trang khác, để trang đó mở ra đúng khoảng đang xem. */
+export const kyVaoDuong = ([tu, den]: [string, string]) => (tu || den ? { tu, den } : { ky: 'tat_ca' });
+/** Khoảng ngày đọc từ đường dẫn. Đường dẫn không ghi thì lấy khoảng `macDinh`. */
+export const kyTuDuong = (ts: URLSearchParams, macDinh: string): [string, string] => {
+  const [tu, den] = ['tu', 'den'].map((k) => (/^\d{4}-\d{2}-\d{2}$/.test(ts.get(k) ?? '') ? ts.get(k)! : ''));
+  return tu || den ? [tu!, den!] : KY[ts.get('ky') === 'tat_ca' ? 'tat_ca' : macDinh]![1]();
 };
 export const PHUONG_THUC: Record<string, string> = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', the: 'Thẻ', vi: 'Ví' };
 export const TRANG_THAI: Record<string, [string, string]> = {
@@ -283,7 +298,48 @@ export const LOAI_QUY: Record<string, string> = {
   luong: 'Trả lương',
   chuyen_quy: 'Chuyển tiền giữa các quỹ',
   ban_voucher: 'Bán voucher',
+  lech_ca: 'Tiền thừa, thiếu khi kết ca',
   khac: 'Thu chi khác',
+};
+/** Kết quả của một tin Zalo cảm ơn khách. */
+export const TT_TIN: Record<string, [string, string]> = {
+  cho: ['Đang chờ', 'vang'],
+  dang_gui: ['Đang gửi', 'vang'],
+  da_gui: ['Zalo đã nhận', 'xanh'],
+  khong_ro: ['Không rõ khách nhận chưa', 'vang'],
+  bo: ['Không gửi', ''],
+  loi: ['Zalo không nhận', 'do'],
+};
+/** Việc sinh ra một dòng nợ. */
+/** Loại dòng thẻ kho. */
+export const LOAI_KHO: Record<string, string> = {
+  dau_ky: 'Tồn đầu',
+  ban: 'Bán hàng',
+  tra_hang: 'Khách trả',
+  nhap: 'Nhập hàng',
+  tra_nhap: 'Trả hàng nhập',
+  kiem_kho: 'Kiểm kho',
+  chuyen_di: 'Chuyển đi',
+  chuyen_den: 'Chuyển đến',
+  san_xuat: 'Sản xuất',
+  xuat_huy: 'Xuất hủy',
+  huy: 'Hủy phiếu',
+};
+export const LOAI_NO: Record<string, string> = {
+  ban_hang: 'Bán hàng',
+  tra_hang: 'Trả hàng',
+  nhap_hang: 'Nhập hàng',
+  tra_nhap: 'Trả hàng nhập',
+  mua_dich_vu: 'Mua dịch vụ',
+  sua_chua: 'Tiền sửa chữa',
+  thu_no: 'Thu nợ',
+  tra_no: 'Trả nợ',
+  dieu_chinh: 'Điều chỉnh',
+  chiet_khau: 'Chiết khấu',
+  thu_ho: 'Thu hộ',
+  phi_giao: 'Phí giao hàng',
+  can_tru: 'Cấn trừ nợ',
+  huy: 'Hủy',
 };
 export const DOI_TUONG: Record<string, string> = {
   khach: 'Khách hàng',
@@ -298,6 +354,13 @@ export const TT_GIAO: Record<string, [string, string]> = {
   da_giao: ['Đã giao', 'xanh'],
   dang_hoan: ['Đang chuyển hoàn', 'do'],
   da_hoan: ['Đã hoàn', 'do'],
+  huy: ['Đã hủy', 'do'],
+};
+export const TT_SUA: Record<string, [string, string]> = {
+  tiep_nhan: ['Mới nhận', 'vang'],
+  dang_sua: ['Đang sửa', 'vang'],
+  xong: ['Sửa xong, chờ lấy', 'xanh'],
+  da_tra: ['Đã trả khách', ''],
   huy: ['Đã hủy', 'do'],
 };
 export const THUE_SUAT: Record<string, string> = { KCT: 'Không chịu thuế', '0': '0%', '5': '5%', '8': '8%', '10': '10%' };

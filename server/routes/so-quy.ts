@@ -4,10 +4,13 @@ import { z } from 'zod';
 import type { LoaiThuChi, NguoiNop, NguoiTim, PhieuQuyDayDu, PhieuQuyXem } from '../../shared/kieu.ts';
 import type { Quyen } from '../../shared/quyen.ts';
 import { boDau } from '../../shared/tinh.ts';
+import { PHIEU_CUA_CA } from '../ca.ts';
 import { zTien } from '../chung-tu.ts';
+import { coDu } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
-import { Loi, sai, vuong } from '../loi.ts';
+import { noiQuy } from '../lien-quan.ts';
+import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { ghiQuy, layMa } from '../so-cai.ts';
 import {
@@ -15,15 +18,18 @@ import {
   cheNguoi,
   chuyenQuy,
   DOI_TUONG,
+  duocHuyQuy,
   huyPhieuQuy,
   kiemLoai,
   kiemNguoi,
   kiemNguoiLam,
+  locLoaiQuy,
   NHOM_NGUOI,
   NOI_NGUOI,
   quyDaGhi,
   zChu,
   zChuyenQuy,
+  zLoaiQuy,
   zNguoi,
 } from '../thu-chi.ts';
 import { xemKhach } from '../xem-khach.ts';
@@ -48,15 +54,17 @@ const zLoc = z.object({
   quy: z.enum(['tat_ca', 'tien_mat', 'ngan_hang', 'vi']).optional(),
   tai_khoan: zId.optional(),
   chieu: z.enum(['thu', 'chi']).optional(),
-  /** Loại máy ghi (ban_hang, thu_no...) hoặc `tu:` kèm mã loại tự đặt. `khac` là phiếu lập tay chưa ghi loại. */
-  loai: z
-    .string()
-    .regex(/^([a-z][a-z_]{0,19}|tu:[0-9a-f-]{36})$/)
-    .optional(),
+  loai: zLoaiQuy.optional(),
   trang_thai: z.enum(['con', 'da_huy', 'phieu_huy']).optional(),
   hach_toan: z.enum(['1', '0']).optional(),
   nguoi_tao: zId.optional(),
   nhan_vien: zId.optional(),
+  /** Phiếu ghi cho đúng một khách, nhà cung cấp, bên giao, một người trong danh bạ, một hồ sơ nhân viên. */
+  doi_tac: zId.optional(),
+  nguoi_nop: zId.optional(),
+  ho_so_nv: zId.optional(),
+  /** Phiếu tiền mặt tính vào một ca bán hàng. */
+  ca: zId.optional(),
   doi_tuong: z.enum(DOI_TUONG).optional(),
   /** Phiếu thu nợ, trả nợ: có làm đổi số nợ của khách, nhà cung cấp, bên giao. */
   cong_no: z.enum(['1', '0']).optional(),
@@ -72,19 +80,18 @@ const phamVi = (x: NguCanh, b: LocQuy) => {
   if (b.tai_khoan) l.them('p.tai_khoan_id = ?', b.tai_khoan);
   return l;
 };
-function locLoai(l: Loc, loai: string) {
-  if (loai.startsWith('tu:')) l.them('p.loai_thu_chi_id = ?', zId.parse(loai.slice(3)));
-  else if (loai === 'khac') l.them(`p.loai = 'khac' and p.loai_thu_chi_id is null`);
-  else l.them('p.loai = ?', loai);
-}
 /** Lọc hẹp trong phạm vi quỹ. Không dùng để tính tồn. */
 function locHep(l: Loc, b: LocQuy, q: string) {
   if (b.chieu) l.them('p.chieu = ?', b.chieu);
-  if (b.loai) locLoai(l, b.loai);
+  if (b.loai) locLoaiQuy(l, b.loai);
   if (b.trang_thai) l.them(TRANG_THAI[b.trang_thai]);
   if (b.hach_toan) l.them('p.hach_toan = ?', b.hach_toan === '1');
   if (b.nguoi_tao) l.them('p.nguoi_tao_id = ?', b.nguoi_tao);
   if (b.nhan_vien) l.them('coalesce(p.nguoi_lam_id, p.nguoi_tao_id) = ?', b.nhan_vien);
+  if (b.doi_tac) l.them('p.doi_tac_id = ?', b.doi_tac);
+  if (b.nguoi_nop) l.them('p.nguoi_nop_id = ?', b.nguoi_nop);
+  if (b.ho_so_nv) l.them('p.nhan_vien_id = ?', b.ho_so_nv);
+  if (b.ca) l.them(PHIEU_CUA_CA, b.ca);
   if (b.doi_tuong) l.them(`${NHOM_NGUOI} = ?`, b.doi_tuong);
   if (b.cong_no) l.them(`p.loai ${b.cong_no === '1' ? '' : 'not '}in ('thu_no','tra_no')`);
   if (q) l.them('p.tim like all (?::text[])', tuTim(q));
@@ -136,12 +143,12 @@ async function motPhieu(x: NguCanh, id: string): Promise<PhieuQuyDayDu> {
   can(x, 'quy.xem');
   const [r] = await x.db.q<PhieuQuyDayDu & { tim: string }>(
     `select h.*, cn.ten as chi_nhanh, cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt,
-       (select row_to_json(e) from (select g.id, g.ma, y.ten as tai_khoan from phieu_quy g join tai_khoan_quy y on y.id = g.tai_khoan_id where g.chuyen_tu_id = h.id or g.id = h.chuyen_tu_id limit 1) e) as cap
+       (select row_to_json(e) from (select g.id, g.ma, y.id as tai_khoan_id, y.ten as tai_khoan from phieu_quy g join tai_khoan_quy y on y.id = g.tai_khoan_id where g.chuyen_tu_id = h.id or g.id = h.chuyen_tu_id limit 1) e) as cap
      from (select ${COT} where p.id = $1 and p.chi_nhanh_id = $2) h join chi_nhanh cn on cn.id = h.chi_nhanh_id`,
     [id, x.cn],
   );
   if (!r) throw new Loi(404, 'Không thấy phiếu ở chi nhánh này');
-  const { tim: _, ...p } = r;
+  const { tim: _, ...p } = { ...r, noi: await noiQuy(x, id), duoc_huy: duocHuyQuy(x, r) };
   const che = cheNguoi(x, p, p.nhom_nguoi);
   if (p.nhom_nguoi !== 'khach' || !p.doi_tac_id) return che;
   const [k] = await xemKhach(x, [{ id: p.doi_tac_id, sdt: p.sdt_nguoi }], (d) => d.id);
@@ -217,8 +224,7 @@ const zTk = z.object({
 async function kiemChiNhanh(t: Tx, ids: string[] | null | undefined) {
   if (!ids) return ids;
   const duy = [...new Set(ids)];
-  const [r] = await t.q<{ n: number }>('select count(*)::int as n from chi_nhanh where id = any($1::uuid[])', [duy]);
-  if (r!.n !== duy.length) throw sai('Có chi nhánh không còn. Hãy chọn lại');
+  await coDu(t, 'chi_nhanh', 'id', duy, 'Có chi nhánh không còn. Hãy chọn lại');
   return duy;
 }
 
@@ -272,8 +278,10 @@ function routeTaiKhoan(app: Hono<Bien>) {
     can(x, 'thiet_lap.sua');
     return c.json(
       await motLan(x, async (t) => {
-        const [r] = await t.q(`delete from tai_khoan_quy where id = $1 and loai <> 'tien_mat' returning ten`, [zId.parse(c.req.param('id'))]);
+        const id = zId.parse(c.req.param('id'));
+        const [r] = await t.q(`delete from tai_khoan_quy where id = $1 and loai <> 'tien_mat' returning ten`, [id]);
         if (!r) throw new Loi(404, 'Không thấy tài khoản này');
+        await t.q('update cau_hinh_tien_ve set khong_theo_doi = array_remove(khong_theo_doi, $1) where $1 = any(khong_theo_doi)', [id]);
         await nhatKy(t, x, 'thiet_lap', `Xóa tài khoản ${r.ten}`);
         return { ok: true };
       }),
@@ -393,6 +401,16 @@ function routeNguoi(app: Hono<Bien>) {
     const dong = await x.db.q<NguoiNop>(`select ${COT_NOP} from nguoi_nop_nhan ${l.sql} ${theo} ${trang(c)}`, l.ts);
     const [n] = await x.db.q<{ n: number }>(`select count(*)::int as n from nguoi_nop_nhan ${l.sql}`, l.ts);
     return c.json({ dong, tong_so: n!.n });
+  });
+  app.get('/api/nguoi-nop-nhan/:id', async (c) => {
+    const x = c.get('ctx');
+    can(x, 'quy.xem');
+    const [r] = await x.db.q<NguoiNop>(`select ${COT_NOP} from nguoi_nop_nhan where id = $1 and chi_nhanh_id = $2`, [
+      zId.parse(c.req.param('id')),
+      x.cn,
+    ]);
+    if (!r) throw new Loi(404, 'Không thấy người này ở chi nhánh này');
+    return c.json(r);
   });
   app.post('/api/nguoi-nop-nhan', async (c) => {
     const x = c.get('ctx');

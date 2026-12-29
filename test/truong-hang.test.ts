@@ -430,7 +430,7 @@ describe('Làm một việc cho nhiều hàng', () => {
     expect(await cot('nhom_id')).toEqual([null, null]);
     expect(await lam('xoa')).toEqual({
       so_hang: 1,
-      bo_qua: [{ ten: 'Nhiều a', ly_do: 'Hàng đã có giao dịch nên không xóa được. Hãy chọn Ngừng bán' }],
+      bo_qua: [{ ma: a.ma, ten: 'Nhiều a', ly_do: 'Hàng đã có giao dịch nên không xóa được. Hãy chọn Ngừng bán' }],
     });
     expect((await chu.thu('GET', `/api/hang-hoa/${b.id}`)).status).toBe(404);
     const [nk] = await m.db.q(`select mo_ta from nhat_ky where mo_ta like 'Xóa 1 hàng%'`);

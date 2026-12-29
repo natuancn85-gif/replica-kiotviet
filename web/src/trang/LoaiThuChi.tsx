@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { LoaiThuChi } from '../../../shared/kieu.ts';
 import { bo, gui, sua, useTai } from '../api.ts';
-import { bao, Cuon, Hop, O, Tich, the, useLenh, XacNhan } from '../ui.tsx';
+import { bao, CauLoi, Cuon, Hop, O, Tich, the, useCo, useLenh, XacNhan } from '../ui.tsx';
+import { NoiLoaiQuy } from './Noi.tsx';
 
 /** Thêm hoặc sửa một loại. Chiều thu, chi không đổi được sau khi thêm. */
 export function HopLoai({ chieu, cu, dong, xong }: { chieu: 'thu' | 'chi'; cu?: LoaiThuChi; dong: () => void; xong: (l: LoaiThuChi) => void }) {
@@ -48,11 +49,7 @@ export function HopLoai({ chieu, cu, dong, xong }: { chieu: 'thu' | 'chi'; cu?: 
         <input value={b.ghi_chu} maxLength={300} onChange={(e) => dat({ ...b, ghi_chu: e.target.value })} />
       </O>
       {cu && <Tich ten="Đang dùng" co={b.hoat_dong} doi={(hoat_dong) => dat({ ...b, hoat_dong })} />}
-      {l.loi && (
-        <p className="loi" role="alert">
-          {l.loi}
-        </p>
-      )}
+      <CauLoi cau={l.loi} />
     </Hop>
   );
 }
@@ -62,6 +59,8 @@ export function LoaiThuChiTrang() {
   const { data, loi, lai } = useTai<LoaiThuChi[]>('/api/loai-thu-chi?tat_ca=1');
   const [hop, datHop] = useState<{ chieu: 'thu' | 'chi'; cu?: LoaiThuChi } | null>(null);
   const [xoa, datXoa] = useState<LoaiThuChi | null>(null);
+  const xemQuy = useCo()('quy.xem');
+  const mo = (l: LoaiThuChi, chu: string | number) => (l.so_phieu ? <NoiLoaiQuy loai={`tu:${l.id}`} ten={chu} /> : chu);
   return (
     <section className="khoi cot" style={{ maxWidth: 860 }}>
       <div>
@@ -100,11 +99,11 @@ export function LoaiThuChiTrang() {
                 .map((l) => (
                   <tr key={l.id}>
                     <td data-ten={chieu === 'chi' ? 'Loại chi' : 'Loại thu'}>
-                      <b>{l.ten}</b>
+                      <b>{mo(l, l.ten)}</b>
                     </td>
                     <td data-ten="Tính vào kết quả kinh doanh">{l.hach_toan ? 'Có' : 'Không'}</td>
                     <td className="so" data-ten="Số phiếu">
-                      {l.so_phieu}
+                      {mo(l, l.so_phieu)}
                     </td>
                     <td data-ten="Ghi chú">{l.ghi_chu}</td>
                     <td data-ten="Trạng thái">{the(l.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã ngừng', 'do'])}</td>
@@ -113,6 +112,7 @@ export function LoaiThuChiTrang() {
                         <button type="button" className="nut" aria-label={`Sửa ${l.ten}`} onClick={() => datHop({ chieu, cu: l })}>
                           Sửa
                         </button>
+                        {l.so_phieu > 0 && xemQuy && mo(l, 'Xem trong sổ quỹ')}
                         {!l.so_phieu && (
                           <button type="button" className="nut nguy" aria-label={`Xóa ${l.ten}`} onClick={() => datXoa(l)}>
                             Xóa

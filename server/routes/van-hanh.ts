@@ -9,7 +9,7 @@ import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, cheSdt, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { nhatKyThayDoi, PHIEN_BAN } from '../phien-ban.ts';
 import { CHO_THU_HO } from '../quay.ts';
-import { body, trang, zId } from './chung.ts';
+import { body, Loc, trang, zId } from './chung.ts';
 
 const chiChu = (x: NguCanh) => {
   if (x.nd.vaiTro !== 'chu') throw new Loi(403, 'Chỉ chủ cửa hàng xem được mục này');
@@ -22,10 +22,12 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
   app.get('/api/an-ninh', async (c) => {
     const x = c.get('ctx');
     chiChu(x);
-    const dong = await x.db.q(
-      `select s.*, n.ten as nguoi from su_kien s left join nguoi_dung n on n.id = s.nguoi_dung_id order by s.stt desc ${trang(c)}`,
-    );
-    return c.json({ dong, tong_so: (await x.db.q<{ n: number }>('select count(*)::int as n from su_kien'))[0]?.n ?? 0 });
+    const l = new Loc();
+    const nguoi = c.req.query('nguoi');
+    if (nguoi) l.them('n.ten = ?', nguoi);
+    const tu = `from su_kien s left join nguoi_dung n on n.id = s.nguoi_dung_id ${l.sql}`;
+    const dong = await x.db.q(`select s.*, n.ten as nguoi ${tu} order by s.stt desc ${trang(c)}`, l.ts);
+    return c.json({ dong, tong_so: (await x.db.q<{ n: number }>(`select count(*)::int as n ${tu}`, l.ts))[0]?.n ?? 0 });
   });
   app.post('/api/an-ninh/da-xem', async (c) => {
     const x = c.get('ctx');
@@ -58,7 +60,7 @@ export function routeVanHanh(app: Hono<Bien>, dem: DoLuong) {
     can(x, 'gia_von.xem', 'Bạn không có quyền xem giá vốn, lợi nhuận');
     const ngay = z.iso.date();
     const quy = await x.db.q(
-      `select k.ten, coalesce(sum(case p.chieu when 'thu' then p.so_tien end), 0)::bigint as thu, coalesce(sum(case p.chieu when 'chi' then p.so_tien end), 0)::bigint as chi, coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end), 0)::bigint as ton
+      `select k.id, k.ten, coalesce(sum(case p.chieu when 'thu' then p.so_tien end), 0)::bigint as thu, coalesce(sum(case p.chieu when 'chi' then p.so_tien end), 0)::bigint as chi, coalesce(sum(case p.chieu when 'thu' then p.so_tien else -p.so_tien end), 0)::bigint as ton
         from tai_khoan_quy k left join phieu_quy p on p.tai_khoan_id = k.id and p.chi_nhanh_id = $1 group by k.id order by k.loai = 'tien_mat' desc, k.ten`,
       [x.cn],
     );

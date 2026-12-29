@@ -7,7 +7,7 @@ type OSoTien = 'no_tu' | 'no_den' | 'mua_tu' | 'mua_den';
 type OSoNgay = 'ngay_no_tu' | 'ngay_no_den' | 'mua_trong_ngay' | 'vang_ngay' | 'moi_trong_ngay';
 type ONgay = 'mua_tu_ngay' | 'mua_den_ngay' | 'tao_tu' | 'tao_den' | 'gd_tu' | 'gd_den';
 const O_SO: (OSoTien | OSoNgay)[] = ['no_tu', 'no_den', 'mua_tu', 'mua_den', 'ngay_no_tu', 'ngay_no_den', 'mua_trong_ngay', 'vang_ngay', 'moi_trong_ngay']; // biome-ignore format: gọn
-const O_CHU: Exclude<keyof DieuKienKhach, OSoTien | OSoNgay>[] = ['nhom', 'mua_tu_ngay', 'mua_den_ngay', 'tao_tu', 'tao_den', 'gd_tu', 'gd_den', 'nguoi_tao', 'phu_trach', 'loai_khach', 'gioi_tinh', 'sinh_nhat', 'khu_vuc']; // biome-ignore format: gọn
+const O_CHU: Exclude<keyof DieuKienKhach, OSoTien | OSoNgay>[] = ['nhom', 'mua_tu_ngay', 'mua_den_ngay', 'tao_tu', 'tao_den', 'gd_tu', 'gd_den', 'nguoi_tao', 'phu_trach', 'loai_khach', 'gioi_tinh', 'sinh_nhat', 'khu_vuc', 'zalo']; // biome-ignore format: gọn
 
 /** Bộ lọc ghi sẵn trong địa chỉ trang, để nơi khác mở thẳng danh sách đã lọc. */
 export function docDieuKien(ts: URLSearchParams): DieuKienKhach {
@@ -50,7 +50,7 @@ export function OLocThem({
       <input type="date" value={dk[k] ?? ''} onChange={(e) => doi({ [k]: e.target.value || undefined })} />
     </O>
   );
-  const chon = (k: 'loai_khach' | 'gioi_tinh' | 'sinh_nhat', ten: string, ds: [string, string][]) => (
+  const chon = (k: 'loai_khach' | 'gioi_tinh' | 'sinh_nhat' | 'zalo', ten: string, ds: [string, string][]) => (
     <O ten={ten}>
       <select value={dk[k] ?? ''} onChange={(e) => doi({ [k]: e.target.value || undefined })}>
         <option value="">Tất cả</option>
@@ -127,6 +127,11 @@ export function OLocThem({
             ['thang', 'Tháng này'],
             ['thang_sau', 'Tháng sau'],
           ])}
+          {(trongForm || dk.zalo) &&
+            chon('zalo', 'Tin Zalo cảm ơn', [
+              ['co', 'Đã đồng ý nhận'],
+              ['khong', 'Chưa đồng ý'],
+            ])}
         </>
       )}
       {xemDu && <OKhuVuc chiTinh gt={{ khu_vuc: dk.khu_vuc ?? '', phuong_xa: '' }} doi={(v) => doi({ khu_vuc: v.khu_vuc || undefined })} />}

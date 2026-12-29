@@ -1,10 +1,12 @@
 import { Copy, Pencil, Plus } from 'lucide-react';
 import { useContext, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { MOI_QUYEN, QUYEN, type Quyen } from '../../../shared/quyen.ts';
 import { boDau } from '../../../shared/tinh.ts';
 import { bo, gio, goi, gui, sua, useTai } from '../api.ts';
 import { useGiuTrang } from '../giu-trang.tsx';
 import { bao, Cuon, Hop, O, OTim, Tich, ToiCtx, the, useCo, useLenh, useToi, XacNhan } from '../ui.tsx';
+import { LinkNoi, NoiDoiTac, NoiNguoi } from './Noi.tsx';
 
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 /** Thứ hai đứng đầu, như lịch ở nhà. */
@@ -44,6 +46,8 @@ interface NguoiDungDong extends NguoiSua {
   ma2_bat: boolean;
   co_pin: boolean;
   lan_cuoi: string | null;
+  /** Hồ sơ nhân viên gắn với tài khoản này. `o_day`: người đó làm ở chi nhánh đang xem, nên mở được hồ sơ. */
+  ho_so: { id: string; ma: string; ten: string; o_day: boolean } | null;
 }
 interface MaDatLai {
   ten_dang_nhap: string;
@@ -52,14 +56,19 @@ interface MaDatLai {
 }
 
 export function NguoiDung() {
+  return <DanhSach key={useLocation().key} />;
+}
+function DanhSach() {
   const toi = useToi();
   const { data, loi, lai } = useTai<NguoiDungDong[]>('/api/nguoi-dung');
   const vt = useTai<VaiTroDong[]>('/api/vai-tro').data;
   const cn = useTai<ChiNhanh[]>('/api/chi-nhanh').data;
   const [sua1, dat] = useState<NguoiSua | null>(null);
   const [xoa, datXoa] = useState<NguoiDungDong | null>(null);
-  const [q, datQ] = useState('');
-  const [loc, datLoc] = useState('');
+  const [ts] = useSearchParams();
+  const [q, datQ] = useState(ts.get('q') ?? '');
+  const [loc, datLoc] = useState(ts.get('vai_tro') ?? '');
+  const [noi, datNoi] = useState(ts.get('chi_nhanh') ?? '');
   const [ma, datMa] = useState<MaDatLai | null>(null);
   const [bo2, datBo2] = useState<NguoiDungDong | null>(null);
   const l = useLenh();
@@ -68,7 +77,9 @@ export function NguoiDung() {
   const ds = data?.filter(
     (n) =>
       boDau(`${n.ten} ${n.ten_dang_nhap} ${n.sdt}`).includes(boDau(q)) &&
-      (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k) => k.vai_tro === loc))),
+      (!loc || (loc === 'khoa' ? !n.hoat_dong : n.vai_tro === loc || n.chi_nhanh.some((k) => k.vai_tro === loc))) &&
+      // Chọn một chi nhánh là hỏi ai đang vào được chi nhánh đó, nên không kể tài khoản đã khóa, trừ khi đang tìm đúng những tài khoản khóa.
+      (!noi || ((n.hoat_dong || loc === 'khoa') && (n.vai_tro === 'chu' || n.chi_nhanh.some((k) => k.id === noi)))),
   );
   return (
     <section className="khoi cot">
@@ -87,6 +98,16 @@ export function NguoiDung() {
           ))}
           <option value="khoa">Đã khóa</option>
         </select>
+        {(cn?.length ?? 0) > 1 && (
+          <select aria-label="Lọc theo chi nhánh" style={{ width: 'auto' }} value={noi} onChange={(e) => datNoi(e.target.value)}>
+            <option value="">Mọi chi nhánh</option>
+            {cn?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.ten}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           className="nut chinh day"
@@ -126,12 +147,27 @@ export function NguoiDung() {
             {ds?.map((n) => (
               <tr key={n.id}>
                 <td data-ten="Tên">
-                  <b>{n.ten}</b>
+                  <b>
+                    <NoiNguoi ten={n.ten} />
+                  </b>
                   {n.sdt && <div className="mo nho">{n.sdt}</div>}
                 </td>
-                <td data-ten="Tên đăng nhập">{n.ten_dang_nhap}</td>
+                <td data-ten="Tên đăng nhập">
+                  {n.ten_dang_nhap}
+                  {toi.thiet_lap.dung_nhan_vien && (
+                    <div className="mo nho">
+                      {!n.ho_so && 'Chưa gắn hồ sơ nhân viên'}
+                      {n.ho_so &&
+                        (n.ho_so.o_day ? (
+                          <NoiDoiTac loai="nhan_vien" ma={n.ho_so.ma} ten={`Hồ sơ ${n.ho_so.ma}`} />
+                        ) : (
+                          `Hồ sơ ${n.ho_so.ma}, ở chi nhánh khác`
+                        ))}
+                    </div>
+                  )}
+                </td>
                 <td data-ten="Vai trò chung">
-                  {n.ten_vai_tro}
+                  <LinkNoi toi="/thiet-lap/vai-tro">{n.ten_vai_tro}</LinkNoi>
                   {(n.quyen_them.length > 0 || n.quyen_bot.length > 0) && (
                     <div className="mo nho">
                       Thêm {n.quyen_them.length}, bớt {n.quyen_bot.length} quyền riêng
@@ -148,7 +184,14 @@ export function NguoiDung() {
                         </div>
                       ))}
                 </td>
-                <td data-ten="Dùng gần nhất">{gio(n.lan_cuoi) || <span className="mo">Chưa dùng</span>}</td>
+                <td data-ten="Dùng gần nhất">
+                  {gio(n.lan_cuoi) || <span className="mo">Chưa dùng</span>}
+                  {toi.vai_tro === 'chu' && n.lan_cuoi && (
+                    <div className="nho">
+                      <LinkNoi toi={`/thiet-lap/an-ninh?q=${encodeURIComponent(n.ten)}`}>Máy đang dùng</LinkNoi>
+                    </div>
+                  )}
+                </td>
                 <td data-ten="Trạng thái">
                   {the(n.hoat_dong ? ['Đang dùng', 'xanh'] : ['Đã khóa', 'do'])}
                   {n.gio_vao && <div className="mo nho">Giới hạn giờ vào</div>}
@@ -496,7 +539,7 @@ export function VaiTro() {
                   <td>
                     <b>{v.ten}</b>
                   </td>
-                  <td className="so">{v.so_nguoi}</td>
+                  <td className="so">{v.so_nguoi ? <LinkNoi toi={`/thiet-lap/nguoi-dung?vai_tro=${v.ma}`}>{v.so_nguoi}</LinkNoi> : 0}</td>
                   <td>
                     <span className="hang-nut">
                       <button type="button" className="nut" onClick={() => datHop({ ma: v.ma, ten: v.ten, tu: '' })}>

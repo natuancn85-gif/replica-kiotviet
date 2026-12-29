@@ -49,4 +49,4 @@
 
 ### BUG-012: Đồng hồ của máy bán chạy sai thì khuyến mại theo khung giờ, bộ lọc Hôm nay và giờ bán lúc mất mạng sai theo
 - Mức độ: S2
-- Trạng thái: đã sửa ở bản 1.6.8 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-web.test.ts`, `test/ra-soat-1-6-7.test.ts`, `e2e/quay-mo-lau.spec.ts`
+- Trạng thái: đã sửa ở bản 1.7.2 (xem `CHANGELOG.md`); bài thử thường trực `test/ra-soat-web.test.ts`, `test/ra-soat-1-6-7.test.ts`, `e2e/quay-mo-lau.spec.ts`; `e2e/man.spec.ts` đi mọi màn bằng máy đặt sai ngày

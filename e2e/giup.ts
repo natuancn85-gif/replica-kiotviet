@@ -12,7 +12,12 @@ export async function soiMan(page: Page): Promise<string[]> {
     return r.violations.map((v: any) => `${v.id} (${v.impact}) ${v.nodes.length} chỗ: ${v.nodes[0].html.slice(0, 160)}`);
   });
 }
-export const tranNgang = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+/** Trang hoặc hộp đang mở rộng hơn màn hình, nên phải kéo ngang cả tiêu đề lẫn nút đóng. Bảng rộng thì chỉ được cuộn trong khung của nó. */
+export const tranNgang = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('dialog[open]')].some((d) => d.scrollWidth > d.clientWidth),
+  );
 /** Khối nội dung có trong trang mà mắt không thấy. Menu con được thay bằng ô chọn ở màn hẹp, mục đang gập thì bấm tên mục là mở, nên không tính. */
 export const khoiBiAn = (page: Page) =>
   page.evaluate(() =>
@@ -80,7 +85,7 @@ export async function vao(page: Page, ten = 'chu') {
   await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
 }
 /** Gọi thẳng máy chủ bằng phiên của trang, để dựng dữ liệu riêng cho từng bài thử, không dùng chung với bài khác. */
-export async function goi<T = any>(page: Page, cach: 'get' | 'post' | 'put', url: string, data?: unknown): Promise<T> {
+export async function goi<T = any>(page: Page, cach: 'get' | 'post' | 'put' | 'delete', url: string, data?: unknown): Promise<T> {
   const r = await page.request[cach](url, { headers: { 'x-ung-dung': '1' }, ...(data === undefined ? {} : { data }) });
   if (!r.ok()) throw new Error(`${cach} ${url}: ${r.status()} ${await r.text()}`);
   return r.json();

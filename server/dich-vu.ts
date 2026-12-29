@@ -96,7 +96,7 @@ export function muaDichVu(x: NguCanh, b: z.infer<typeof zDichVu>) {
 export const TU_DV = `from chung_tu c join loai_thu_chi l on l.id = c.loai_thu_chi_id join nguoi_dung n on n.id = c.nguoi_tao_id left join nguoi_dung m on m.id = c.nguoi_lam_id ${NOI_NGUOI('c', 'null::uuid')}`;
 /** Số chưa trả tính lúc lập phiếu; các lần trả nợ sau không gắn với từng phiếu, giống phiếu nhập hàng. */
 export const CON_NO = `case when c.trang_thai = 'huy' then 0 else c.tong - c.da_tra end`;
-export const COT_DV = `c.id, c.ma, c.thoi_gian, c.trang_thai, c.loai_thu_chi_id, l.ten as loai_chi, l.hach_toan, case when c.doi_tac_id is null then 'khac' else 'ncc' end as doi_tuong, c.doi_tac_id,
+export const COT_DV = `c.id, c.ma, c.thoi_gian, c.trang_thai, c.loai_thu_chi_id, l.ten as loai_chi, l.hach_toan, case when c.doi_tac_id is null then 'khac' else 'ncc' end as doi_tuong, c.doi_tac_id, c.nguoi_nop_id,
   coalesce(d.ten, c.nguoi_nhan) as nguoi, ${COT_NGUOI}, c.tong, c.da_tra, ${CON_NO} as con_no, c.so_ngoai, c.ghi_chu, n.ten as nguoi_tao, coalesce(m.ten, n.ten) as nguoi_lam ${TU_DV}`;
 
 export async function chiTietDichVu(x: NguCanh, id: string): Promise<ChiTietDichVu | null> {
@@ -115,7 +115,7 @@ export async function chiTietDichVu(x: NguCanh, id: string): Promise<ChiTietDich
  * Chi phí từ phiếu mua dịch vụ, mỗi dòng có `luc`, `tien`, `chi_nhanh_id`, `ten` loại chi. Hủy phiếu thì trừ lại vào ngày hủy, cùng luật với
  * phiếu quỹ bị hủy. Loại chi không tính vào kết quả kinh doanh thì không có dòng nào.
  */
-export const CHI_PHI_DV = `(select x.chi_nhanh_id, x.luc, x.tien, l.ten from (
+export const CHI_PHI_DV = `(select x.chi_nhanh_id, x.luc, x.tien, l.id as loai_id, l.ten from (
     select chi_nhanh_id, thoi_gian as luc, tong as tien, loai_thu_chi_id from chung_tu where loai = 'DV'
     union all select chi_nhanh_id, huy_luc, -tong, loai_thu_chi_id from chung_tu where loai = 'DV' and trang_thai = 'huy') x
   join loai_thu_chi l on l.id = x.loai_thu_chi_id where l.hach_toan)`;

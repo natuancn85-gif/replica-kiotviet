@@ -4,6 +4,7 @@ import { AnhSvg } from '../anh-svg.tsx';
 import { gio, gui, useTai } from '../api.ts';
 import { svgQr } from '../qr.ts';
 import { bao, Cuon, Hop, O, Tab, ToiCtx, the, useLenh, useToi } from '../ui.tsx';
+import { NoiTaiKhoan } from './Noi.tsx';
 
 const OMk = ({ ten, v, doi, ac = 'current-password' }: { ten: string; v: string; doi: (s: string) => void; ac?: string }) => (
   <O ten={ten}>
@@ -198,7 +199,7 @@ interface Phien {
   la_may_nay: boolean;
 }
 /** Các máy đang đăng nhập. `tatCa`: mọi người, chỉ chủ cửa hàng xem được. */
-export function MayDangNhap({ tatCa }: { tatCa?: boolean }) {
+export function MayDangNhap({ tatCa, cua }: { tatCa?: boolean; cua?: string }) {
   const { data, loi, lai } = useTai<Phien[]>(`/api/toi/phien${tatCa ? '?tat_ca=1' : ''}`);
   const l = useLenh();
   if (loi) return <p className="loi">{loi}</p>;
@@ -215,28 +216,34 @@ export function MayDangNhap({ tatCa }: { tatCa?: boolean }) {
           </tr>
         </thead>
         <tbody>
-          {data?.map((p) => (
-            <tr key={p.id}>
-              {tatCa && <td>{p.nguoi}</td>}
-              <td>{p.may}</td>
-              <td>{p.ip}</td>
-              <td>{gio(p.dung_luc)}</td>
-              <td>
-                {p.la_may_nay ? (
-                  the(['Máy này', 'xanh'])
-                ) : (
-                  <button
-                    type="button"
-                    className="nut"
-                    disabled={l.dang}
-                    onClick={() => l.chay(async () => (await gui(`/api/toi/phien/${p.id}/dang-xuat`), bao('Đã đăng xuất máy đó'), lai()))}
-                  >
-                    Đăng xuất máy này
-                  </button>
+          {data
+            ?.filter((p) => !cua || p.nguoi === cua)
+            .map((p) => (
+              <tr key={p.id}>
+                {tatCa && (
+                  <td>
+                    <NoiTaiKhoan ten={p.nguoi} />
+                  </td>
                 )}
-              </td>
-            </tr>
-          ))}
+                <td>{p.may}</td>
+                <td>{p.ip}</td>
+                <td>{gio(p.dung_luc)}</td>
+                <td>
+                  {p.la_may_nay ? (
+                    the(['Máy này', 'xanh'])
+                  ) : (
+                    <button
+                      type="button"
+                      className="nut"
+                      disabled={l.dang}
+                      onClick={() => l.chay(async () => (await gui(`/api/toi/phien/${p.id}/dang-xuat`), bao('Đã đăng xuất máy đó'), lai()))}
+                    >
+                      Đăng xuất máy này
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </Cuon>

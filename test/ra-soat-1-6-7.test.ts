@@ -1,4 +1,4 @@
-// Các chỗ sửa ở bản 1.6.7 và 1.6.8, phần máy chủ: giờ bán lúc mất mạng, tài khoản và đối tác đã ngừng, serial, hai người cùng sửa một hồ sơ.
+// Các chỗ sửa ở bản 1.6.7 và 1.7.2, phần máy chủ: giờ bán lúc mất mạng, tài khoản và đối tác đã ngừng, serial, hai người cùng sửa một hồ sơ.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BoDem } from '../server/chan.ts';
 import { doiSoat } from '../server/doi-soat.ts';

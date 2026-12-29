@@ -1,31 +1,47 @@
 // Đợt phát hành voucher: danh sách đợt, form đợt, tạo thêm mã, phát hành cho khách.
 import { Plus } from 'lucide-react';
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from 'react';
 import type { DotVoucher, MaTen } from '../../../shared/kieu.ts';
-import { gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
+import { giamVoucher, gui, ngayVN, sua, thamSo, useTai, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
-import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useLenh, useToi } from '../ui.tsx';
+import { Bang, bao, GoiY, Hop, O, OSo, OTim, Tich, the, useCho, useCo, useLenh, useToi } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
+import { LOAI } from './ChiTietPhieu.tsx';
 import { ChonMon, ChonNhieu } from './ChonNhieu.tsx';
-import { tenPhamVi } from './OChung.tsx';
+import { DsPhieu } from './DsNoi.tsx';
+import { cachPhay, NoiHang, NoiNguoi, NoiNhomHang, NoiNhomKhach, NutHop, NutNoi } from './Noi.tsx';
+import { OPhamVi, tenPhamVi } from './OChung.tsx';
 import { useTraBang } from './TraBang.tsx';
 
 export const ngay = (s: string) => s.split('-').reverse().join('/');
 export const tinhTrangDot = (chay: boolean, hetHan: boolean): [string, string] =>
   !chay ? ['Đã ngừng', 'do'] : hetHan ? ['Hết hạn', ''] : ['Đang phát hành', 'xanh'];
-const giamD = (d: { kieu: string; giam: number; giam_toi_da: number }) =>
-  d.kieu === 'tien' ? vnd(d.giam) : `${d.giam}%${d.giam_toi_da ? `, tối đa ${vnd(d.giam_toi_da)}` : ''}`;
 const hanD = (d: DotVoucher) =>
   d.den_ngay ? `${d.tu_ngay ? `${ngay(d.tu_ngay)} đến ` : 'Đến hết '}${ngay(d.den_ngay)}` : `${d.hieu_luc_ngay} ngày từ ngày phát hành`;
 const taiMa = (ds: string[], d: { ten: string; kieu: string; giam: number; giam_toi_da: number }, han: string) =>
   taiExcel(
     'voucher-moi',
     ['Mã', 'Đợt', 'Giảm', 'Hạn dùng'],
-    ds.map((m) => [m, d.ten, giamD(d), han]),
+    ds.map((m) => [m, d.ten, giamVoucher(d), han]),
   );
 
-export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: string }) => void }) {
+/** Số lần đã dùng của một mã, một đợt. Bấm vào thì thấy những hóa đơn đã dùng. */
+export function HoaDonDung({ chu, ten, loc }: { chu: ReactNode; ten: string; loc: Record<string, string> }) {
+  const xem = useCo()(...LOAI.HD!.quyen);
+  return xem ? (
+    <NutHop chu={chu} ten={`Hóa đơn đã dùng ${ten}`}>
+      {() => <DsPhieu loai="HD" nguoi loc={{ ...loc, trang_thai: 'hoan_thanh' }} />}
+    </NutHop>
+  ) : (
+    chu
+  );
+}
+
+/** Đợt đang xem mã, và tình trạng mã cần xem; không ghi là mọi mã của đợt. */
+export type DotXem = { id: string; ten: string; tt?: string };
+export function DotVoucherTrang({ qSan, xemMa }: { qSan: string; xemMa: (d: DotXem) => void }) {
   const toi = useToi();
-  const [q, datQ] = useState('');
+  const [q, datQ] = useState(qSan);
   const [tt, datTt] = useState('');
   const [hop, datHop] = useState<{ d: DotVoucher | null; viec: 'sua' | 'them' | 'phat' } | null>(null);
   const [lan, datLan] = useState(0);
@@ -72,7 +88,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             csv: (d) => d.ten,
           },
           { ten: 'Mã đợt', sap: 'ma', ve: (d) => d.ma },
-          { ten: 'Giảm', so: true, sap: 'giam', ve: giamD, csv: (d) => (d.kieu === 'tien' ? d.giam : giamD(d)) },
+          { ten: 'Giảm', so: true, sap: 'giam', ve: giamVoucher, csv: (d) => (d.kieu === 'tien' ? d.giam : giamVoucher(d)) },
           { ten: 'Hạn dùng', sap: 'den_ngay', ve: hanD },
           {
             ten: 'Số lượng của đợt',
@@ -85,8 +101,18 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             csv: (d) => d.so_luong,
           },
           { ten: 'Đã phát hành', so: true, ve: (d) => vnd(d.da_phat), csv: (d) => d.da_phat },
-          { ten: 'Đã dùng', so: true, ve: (d) => vnd(d.da_dung), csv: (d) => d.da_dung },
-          { ten: 'Còn phát được', so: true, ve: (d) => vnd(d.con_lai), csv: (d) => d.con_lai },
+          {
+            ten: 'Đã dùng',
+            so: true,
+            ve: (d) => (d.da_dung ? <HoaDonDung chu={vnd(d.da_dung)} ten={`voucher đợt ${d.ten}`} loc={{ dot_voucher: d.id }} /> : 0),
+            csv: (d) => d.da_dung,
+          },
+          {
+            ten: 'Còn phát được',
+            so: true,
+            ve: (d) => (d.con_lai ? <NutNoi bam={() => xemMa({ id: d.id, ten: d.ten, tt: 'chua_phat' })}>{vnd(d.con_lai)}</NutNoi> : 0),
+            csv: (d) => d.con_lai,
+          },
           { ten: 'Trạng thái', ve: (d) => the(tinhTrangDot(d.hoat_dong, d.het_han)), csv: (d) => tinhTrangDot(d.hoat_dong, d.het_han)[0] },
           {
             ten: 'Việc',
@@ -107,12 +133,23 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
             csv: () => null,
           },
           { ten: 'Hóa đơn từ', an: true, so: true, ve: (d) => vnd(d.don_tu), csv: (d) => d.don_tu },
-          { ten: 'Hàng phải có', an: true, ve: (d) => [...d.hang, ...d.nhom].map((h) => h.ten).join(', ') },
-          { ten: 'Nhóm khách', an: true, ve: (d) => d.nhom_khach.join(', ') || 'Mọi khách' },
+          {
+            ten: 'Hàng phải có',
+            an: true,
+            ve: (d) =>
+              cachPhay([...d.hang.map((h) => <NoiHang key={h.id} ma={h.ma} ten={h.ten} />), ...d.nhom.map((n) => <NoiNhomHang key={n.id} {...n} />)]),
+            csv: (d) => [...d.hang, ...d.nhom].map((h) => h.ten).join(', '),
+          },
+          {
+            ten: 'Nhóm khách',
+            an: true,
+            ve: (d) => (d.nhom_khach.length ? cachPhay(d.nhom_khach.map((t) => <NoiNhomKhach key={t} ten={t} />)) : 'Mọi khách'),
+            csv: (d) => d.nhom_khach.join(', ') || 'Mọi khách',
+          },
           { ten: 'Chi nhánh', an: true, ve: (d) => tenPhamVi(d.chi_nhanh_ids, toi.chi_nhanh) },
           { ten: 'Cho gộp', an: true, ve: (d) => (d.gop ? 'Có' : 'Không') },
-          { ten: 'Người tạo', an: true, ve: (d) => d.nguoi_tao },
-          { ten: 'Ghi chú', an: true, ve: (d) => d.ghi_chu },
+          { ten: 'Người tạo', an: true, ve: (d) => <NoiNguoi ten={d.nguoi_tao} />, csv: (d) => d.nguoi_tao },
+          { ten: 'Ghi chú', an: true, ve: (d) => <CauCoMa cau={d.ghi_chu} />, csv: (d) => d.ghi_chu },
         ]}
       />
       {hop?.viec === 'sua' && <FormDot d={hop.d} dong={dong} xong={xong} />}
@@ -122,7 +159,7 @@ export function DotVoucherTrang({ xemMa }: { xemMa: (d: { id: string; ten: strin
   );
 }
 
-const banDau = (d: DotVoucher | null, cn: MaTen[]) => ({
+const banDau = (d: DotVoucher | null) => ({
   ma: d?.ma ?? '',
   ten: d?.ten ?? '',
   kieu: d?.kieu ?? ('tien' as DotVoucher['kieu']),
@@ -136,7 +173,8 @@ const banDau = (d: DotVoucher | null, cn: MaTen[]) => ({
   hang: (d?.hang ?? []) as MaTen[],
   nhom: (d?.nhom ?? []) as MaTen[],
   nhom_khach: (d?.nhom_khach ?? []).map((ten) => ({ id: ten, ten })),
-  chi_nhanh: d?.chi_nhanh_ids?.map((id) => ({ id, ten: cn.find((c) => c.id === id)?.ten ?? 'Chi nhánh khác' })) ?? [],
+  /** Rỗng khác với mọi chi nhánh: nơi duy nhất được dùng đã bị xóa, phải chọn lại rồi mới lưu được. */
+  chi_nhanh_ids: d?.chi_nhanh_ids ?? null,
   gop: d?.gop ?? false,
   ghi_chu: d?.ghi_chu ?? '',
   hoat_dong: d?.hoat_dong ?? true,
@@ -157,16 +195,15 @@ const guiDot = (b: BanDot) => ({
   hang_ids: b.hang.map((h) => h.id),
   nhom_ids: b.nhom.map((n) => n.id),
   nhom_khach: b.nhom_khach.map((n) => n.ten),
-  chi_nhanh_ids: b.chi_nhanh.length ? b.chi_nhanh.map((c) => c.id) : null,
+  chi_nhanh_ids: b.chi_nhanh_ids,
   gop: b.gop,
   ghi_chu: b.ghi_chu,
   hoat_dong: b.hoat_dong,
 });
 function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> }) {
-  const cn = useToi().chi_nhanh;
   const nhomHang = useTai<MaTen[]>('/api/nhom-hang').data;
   const nhomKhach = useTai<MaTen[]>('/api/nhom-khach').data;
-  const [moSan] = useState(() => b.gop || [b.hang, b.nhom, b.nhom_khach, b.chi_nhanh, b.ghi_chu].some((x) => x.length));
+  const [moSan] = useState(() => b.gop || !!b.chi_nhanh_ids || [b.hang, b.nhom, b.nhom_khach, b.ghi_chu].some((x) => x.length));
   return (
     <details className="them-km" open={moSan}>
       <summary>Thông tin thêm: hàng phải mua, khách, chi nhánh, dùng nhiều voucher</summary>
@@ -186,7 +223,11 @@ function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> 
           gt={b.nhom_khach}
           doi={(nhom_khach) => dat({ ...b, nhom_khach })}
         />
-        <ChonNhieu ten="Chi nhánh được dùng" trong="Mọi chi nhánh" ds={cn} gt={b.chi_nhanh} doi={(chi_nhanh) => dat({ ...b, chi_nhanh })} />
+        <OPhamVi
+          gt={b.chi_nhanh_ids}
+          doi={(chi_nhanh_ids) => dat({ ...b, chi_nhanh_ids })}
+          dan="Chi nhánh không chọn sẽ không nhận voucher của đợt này."
+        />
         <Tich ten="Cho dùng nhiều voucher trên một hóa đơn" co={b.gop} doi={(gop) => dat({ ...b, gop })} />
         {b.gop && <p className="mo nho">Các voucher dùng chung một hóa đơn đều phải thuộc đợt cho gộp.</p>}
         <O ten="Ghi chú">
@@ -198,10 +239,14 @@ function ThemDot({ b, dat }: { b: BanDot; dat: Dispatch<SetStateAction<BanDot>> 
 }
 
 function FormDot({ d, dong, xong }: { d: DotVoucher | null; dong: () => void; xong: () => void }) {
-  const cn = useToi().chi_nhanh;
-  const [b, dat] = useState(() => banDau(d, cn));
+  const [b, dat] = useState(() => banDau(d));
   const l = useLenh();
-  const du = b.ten.trim() && b.giam > 0 && (b.theoNgay ? b.hieu_luc_ngay > 0 : b.den_ngay && b.den_ngay >= b.tu_ngay) && (d || b.so_luong > 0);
+  const du =
+    b.ten.trim() &&
+    b.giam > 0 &&
+    (b.theoNgay ? b.hieu_luc_ngay > 0 : b.den_ngay && b.den_ngay >= b.tu_ngay) &&
+    (d || b.so_luong > 0) &&
+    b.chi_nhanh_ids?.length !== 0;
   const luu = () =>
     l.chay(async () => {
       const gt = guiDot(b);

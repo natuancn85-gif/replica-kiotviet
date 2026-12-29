@@ -107,6 +107,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
     if (c.req.query('cho_xu_ly')) l.them(CHO_XU_LY);
     if (c.req.query('trang_thai')) l.them('g.trang_thai = any(?::text[])', c.req.query('trang_thai')!.split(','));
     if (c.req.query('doi_tac')) l.them('g.doi_tac_id = ?', zId.parse(c.req.query('doi_tac')));
+    if (c.req.query('khach')) l.them('c.doi_tac_id = ?', zId.parse(c.req.query('khach')));
     if (c.req.query('nguoi_giao')) l.them('g.nguoi_giao_id = ?', zId.parse(c.req.query('nguoi_giao')));
     if (c.req.query('dich_vu')) l.them('g.dich_vu = ?', zGoiHang.shape.dich_vu.parse(c.req.query('dich_vu')));
     if (c.req.query('khu_vuc')) l.them('lower(g.khu_vuc) = lower(?)', c.req.query('khu_vuc')!.trim());
@@ -121,7 +122,7 @@ export function routeGiaoHang(app: Hono<Bien>) {
       );
     const tu = `from giao_hang g join chung_tu c on c.id = g.chung_tu_id left join doi_tac d on d.id = g.doi_tac_id left join doi_tac k on k.id = c.doi_tac_id left join nhan_vien v on v.id = g.nguoi_giao_id ${l.sql}`;
     const dong = await x.db.q(
-      `select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, c.da_tra - c.tru_coc as khach_da_tra, ${CHO_XU_LY} as cho_xu_ly, d.ten as doi_tac, k.ten as khach, v.ten as nguoi_giao ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`,
+      `select g.*, g.hen_giao::text, g.chung_tu_id as id, c.ma, c.thoi_gian, c.tong, c.trang_thai as trang_thai_hd, c.da_tra - c.tru_coc as khach_da_tra, ${CHO_XU_LY} as cho_xu_ly, d.ten as doi_tac, d.ma as doi_tac_ma, k.ten as khach, k.ma as khach_ma, v.ten as nguoi_giao, v.ma as nguoi_giao_ma ${tu} order by c.thoi_gian desc, c.ma ${trang(c)}`,
       l.ts,
     );
     const [s] = await x.db.q<{ n: number; phi: number; thu_ho: number }>(

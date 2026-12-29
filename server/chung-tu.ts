@@ -19,7 +19,7 @@ import {
   tinhThanhToan,
 } from '../shared/tinh.ts';
 import type { BangChungTu, BangDong, Tx } from './db.ts';
-import { soatBanDuoc, soatConDat } from './hang.ts';
+import { soatBanDuoc, soatChoDon, soatConDat } from './hang.ts';
 import { chonVoucherTang, ghiDaAp, giuVoucher, khoaVoucherCua, kiemQua, kmDuocHuong, layVoucher, type VoucherTang } from './khuyen-mai-ban.ts';
 import { nhapLo, traLo, xuatLo } from './lo.ts';
 import { sai, vuong } from './loi.ts';
@@ -32,6 +32,7 @@ import {
   coBan,
   coKho,
   daGhi,
+  ghiPhieu,
   ghiTp,
   hangKho,
   type KetQuaLap,
@@ -41,7 +42,6 @@ import {
   kiemDoiTac,
   kiemKhoan,
   lamTp,
-  lapTam,
   layDonVi,
   luuTp,
   moPhieu,
@@ -80,6 +80,7 @@ import {
   zGoiHang,
 } from './quay.ts';
 import { daoChungTu, ghiDiem, ghiNo, ghiQuy, khoaTon, LOAI_QUY, layMa, tinhLaiDiem } from './so-cai.ts';
+import { type HoaDonCu, nhoHoaDonCu, theoHoaDonMoi } from './theo-phieu-moi.ts';
 
 export { le3, zTien } from './phieu-chung.ts';
 
@@ -137,6 +138,8 @@ export const zDat = z.object({
   tai_khoan_id: zId.nullish(),
   hen_ngay: z.iso.date().nullish(),
   ghi_chu: zChu,
+  /** Đơn đặt hàng nhập: đặt để giao cho đơn nào của khách. Không gửi thì giữ như phiếu tạm đang có. */
+  cho_don_id: zId.nullish(),
 });
 export const zTraHang = z.object({
   khoa_lap: zId,
@@ -252,6 +255,8 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       await soatNguoiGiao(t, c.cn, b.giao_dat.nguoi_giao_id ?? null);
     }
     const { ma, cu: tam } = await moPhieu(t, c, loai, b);
+    const choDon = b.cho_don_id === undefined ? (tam?.cho_don_id ?? null) : b.cho_don_id;
+    if (choDon) await soatChoDon(t, c.cn, choDon, loai, b.hoan_thanh);
     const dv = await layDonVi(
       t,
       b.dong.map((d) => d.don_vi_id),
@@ -296,9 +301,8 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
     }
     // Thuế của nhà cung cấp chỉ ghi trên đơn đặt hàng nhập; đơn của khách tính thuế lúc giao.
     const thue = kq.dong.map((d, i) => (loai === 'DN' ? thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue) : 0));
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
-      ...lapTam(tam),
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       kenh: loai === 'DH' ? b.kenh : '',
       giao_dat: loai === 'DH' && b.giao_dat ? JSON.stringify(b.giao_dat) : null,
@@ -318,6 +322,7 @@ export function datHang(c: NguCanh, loai: 'DH' | 'DN', b: z.infer<typeof zDat>):
       coc_con: b.coc,
       hen_ngay: b.hen_ngay,
       ghi_chu: b.ghi_chu,
+      cho_don_id: choDon,
     });
     for (const [i, d] of b.dong.entries()) {
       const u = dv.get(d.don_vi_id)!;
@@ -429,10 +434,12 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       b.dong.map((d) => d.don_vi_id),
     );
     let ma: string;
+    let hoaDonCu: HoaDonCu | undefined;
     if (goc) {
       const cu2 = await t.q<{ hang_hoa_id: string }>('select distinct hang_hoa_id from the_kho where chung_tu_id = $1', [goc.id]);
       await khoaVoucherCua(t, goc.id);
       await khoaTon(t, c.cn, [...hangKho(dv.values()), ...cu2.map((d) => d.hang_hoa_id)]);
+      hoaDonCu = await nhoHoaDonCu(t, goc.id);
       await huyTrong(t, c, goc, tl.cho_ban_am, 'Sửa hóa đơn', true);
       khach = await kiemDoiTac(t, c, b.khach_id, 'khach'); // nợ và điểm vừa được trả lại
       const [n] = await t.q<{ n: number }>(
@@ -595,7 +602,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
       kenh: b.kenh || don?.kenh || tl.kenh_ban[0],
       voucher_id: vc.length === 1 ? vc[0]!.id : null,
       diem_dung: b.diem_dung,
-      doi_cung_id: doiCung,
+      doi_cung_id: doiCung ?? goc?.doi_cung_id,
     });
     const bang = await khoaTon(t, c.cn, hangKho(dv.values()));
     const roi: Tp[] = [];
@@ -658,6 +665,7 @@ export function banHang(c: NguCanh, b: z.infer<typeof zBan>, t0?: Tx, doiCung?: 
         nguoiTao: c.nd.id,
       });
     }
+    if (hoaDonCu) await theoHoaDonMoi(t, hoaDonCu, id);
     await nhatKy(
       t,
       c,
@@ -945,9 +953,8 @@ export function nhapHang(c: NguCanh, b: z.infer<typeof zNhap>): Promise<KetQuaLa
 
     const thue = kq.dong.map((d, i) => thueTrong(d.thanhTien - d.giamPhanBo, b.dong[i]!.thue));
 
-    const id = await chen(t, 'chung_tu', {
+    const id = await ghiPhieu(t, tam, {
       khoa_lap: b.khoa_lap,
-      ...lapTam(tam),
       nguoi_lam_id: await nguoiLam(t, c, b.nguoi_lam_id, tam?.nguoi_lam_id),
       khoan_phu: kiemKhoan(b.khoan_phu, { chi_phi_ncc: b.chi_phi, chi_phi_khac: b.chi_phi_khac }),
       tien_thue: thue.reduce((a, n) => a + n, 0),

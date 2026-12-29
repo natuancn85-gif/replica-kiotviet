@@ -5,6 +5,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { SAI_TOI_DA, suKien } from '../an-ninh.ts';
 import type { CauHinh } from '../cau-hinh.ts';
 import { canTranhChu } from '../che-do-thu.ts';
+import { soatXoaNguoiDung } from '../dang-dung.ts';
 import type { Tx } from '../db.ts';
 import { Loi, vuong } from '../loi.ts';
 import { bamMa, kiemMatKhau, maNgan, taoMatKhau } from '../mat-khau.ts';
@@ -113,9 +114,13 @@ export function routeNguoiDung(app: Hono<Bien>, ch: CauHinh) {
     const x = c.get('ctx');
     can(x, 'thiet_lap.sua');
     return c.json(
-      await x.db.q(`select n.id, n.ten_dang_nhap, n.ten, n.vai_tro, v.ten as ten_vai_tro, n.hoat_dong, n.sdt, n.email, n.quyen_them, n.quyen_bot, n.gio_vao, n.ma2_bat, n.pin is not null as co_pin,
+      await x.db.q(
+        `select n.id, n.ten_dang_nhap, n.ten, n.vai_tro, v.ten as ten_vai_tro, n.hoat_dong, n.sdt, n.email, n.quyen_them, n.quyen_bot, n.gio_vao, n.ma2_bat, n.pin is not null as co_pin,
         coalesce((select json_agg(json_build_object('id', k.chi_nhanh_id, 'vai_tro', k.vai_tro)) from nguoi_dung_chi_nhanh k where k.nguoi_dung_id = n.id), '[]') as chi_nhanh,
-        (select max(k.thoi_gian) from nhat_ky k where k.nguoi_dung_id = n.id) as lan_cuoi from nguoi_dung n join vai_tro v on v.ma = n.vai_tro order by n.tao_luc`),
+        (select json_build_object('id', h.id, 'ma', h.ma, 'ten', h.ten, 'o_day', exists (select 1 from nhan_vien_chi_nhanh k where k.nhan_vien_id = h.id and k.chi_nhanh_id = $1)) from nhan_vien h where h.nguoi_dung_id = n.id) as ho_so,
+        (select max(k.thoi_gian) from nhat_ky k where k.nguoi_dung_id = n.id) as lan_cuoi from nguoi_dung n join vai_tro v on v.ma = n.vai_tro order by n.tao_luc`,
+        [x.cn],
+      ),
     );
   });
   const luuNguoi = async (c: C, id: string | null) => {
@@ -279,6 +284,7 @@ export function routeNguoiDung(app: Hono<Bien>, ch: CauHinh) {
       await suaDuoc(t, x, id);
       if ((await t.q('select 1 from nhat_ky where nguoi_dung_id = $1 limit 1', [id])).length)
         throw vuong('Người này đã dùng phần mềm nên phải giữ lại để tra lịch sử. Hãy bỏ dấu Được đăng nhập');
+      await soatXoaNguoiDung(t, id);
       const [n] = await t.q('delete from nguoi_dung where id = $1 returning ten_dang_nhap', [id]);
       await nhatKy(t, x, 'nguoi_dung', `Xóa người dùng ${n!.ten_dang_nhap}`);
     });

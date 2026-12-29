@@ -35,3 +35,5 @@ export const QUYEN = {
 
 export type Quyen = keyof typeof QUYEN;
 export const MOI_QUYEN = Object.keys(QUYEN) as Quyen[];
+/** Có một trong các quyền này thì xem được ít nhất một danh sách việc người khác đã làm, nên tên người bấm mở được. */
+export const XEM_NGUOI: Quyen[] = ['chung_tu.xem_het', 'bao_cao.xem', 'quy.xem', 'cham_cong.sua', 'luong.xem', 'thiet_lap.sua'];

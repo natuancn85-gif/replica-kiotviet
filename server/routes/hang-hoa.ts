@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { boDau, docThapPhan, THUE, veDong } from '../../shared/tinh.ts';
 import { moAnh, zAnh } from '../anh.ts';
 import { le3, zTien } from '../chung-tu.ts';
+import { coDu, soatBoDonVi, soatXoaHang } from '../dang-dung.ts';
 import { LOC_SAO, themSao } from '../dau-sao.ts';
 import type { Tx } from '../db.ts';
-import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, DON_MO, NANG, TON, VON } from '../hang.ts';
+import { anVon, BAN_30, BAN_DUOC, CAY_NHOM, CON_NGAY, COT_DAT, coHang, DON_MO, NANG, TON, VON } from '../hang.ts';
 import { Loi, vuong } from '../loi.ts';
 import { type Bien, can, co, docThietLap, motLan, type NguCanh, nhatKy } from '../ngu-canh.ts';
 import { ghiKho, khoaTon, layMa } from '../so-cai.ts';
@@ -167,8 +168,10 @@ async function ghiDonVi(t: Tx, c: NguCanh, hang: string, b: Hang) {
     ).map((d) => [d.id, d]),
   );
   const giu = new Set(b.don_vi_phu.map((d) => d.id).filter(Boolean));
+  const bo = [...cu.keys()].filter((id) => !giu.has(id));
+  if (bo.length) await soatBoDonVi(t, bo);
   // Đơn vị bị bỏ vẫn còn trong phiếu cũ, nên chỉ ngừng dùng và nhả mã vạch.
-  for (const id of cu.keys()) if (!giu.has(id)) await t.q('update don_vi_tinh set hoat_dong = false, ma_vach = null where id = $1', [id]);
+  for (const id of bo) await t.q('update don_vi_tinh set hoat_dong = false, ma_vach = null where id = $1', [id]);
   for (const d of b.don_vi_phu) {
     if (!d.id) {
       const [m] = await t.q<{ id: string }>(
@@ -244,8 +247,7 @@ async function soatDangDung(t: Tx, id: string) {
 /** Mọi cột của hàng ghi được từ form, cho cả thêm và sửa. */
 async function cotHang(t: Tx, b: Hang, ma: string): Promise<Record<string, unknown>> {
   const cn = b.chi_nhanh_ids ? [...new Set(b.chi_nhanh_ids)] : null;
-  if (cn && (await t.q('select 1 from chi_nhanh where id = any($1::uuid[])', [cn])).length !== cn.length)
-    throw new Loi(400, 'Có chi nhánh không còn trong danh sách');
+  await coDu(t, 'chi_nhanh', 'id', cn ?? [], 'Có chi nhánh không còn trong danh sách');
   // Bỏ ảnh đầu thì ảnh kế tiếp lên làm ảnh chính, để danh sách và quầy vẫn có hình.
   const [anh = '', ...anhPhu] = [b.anh, ...b.anh_phu].filter(Boolean);
   return {
@@ -345,13 +347,6 @@ const TU = `from hang_hoa h join don_vi_tinh d on d.hang_hoa_id = h.id and d.la_
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 const COLO = `(h.theo_doi <> 'khong' and d.la_goc and exists (select 1 from lo_hang o join ton_lo w on w.lo_id = o.id and w.so_luong > 0 and w.chi_nhanh_id = ? where o.hang_hoa_id = h.id and lower(o.so_lo) = lower(?)))`;
 
-/** Mã số lạ thì báo không thấy, không trả danh sách rỗng làm người xem tưởng hàng chưa có giao dịch. */
-const coHang = async (x: NguCanh, ma: string | undefined) => {
-  const id = zId.parse(ma);
-  if (!(await x.db.q('select 1 from hang_hoa where id = $1', [id])).length) throw new Loi(404, 'Không thấy hàng này');
-  return id;
-};
-
 /** Tìm theo từng ô: chữ gõ vào ô nào chỉ dò đúng ô đó. */
 const O_TIM: Record<string, string> = {
   tim_ten: 'h.ten_tim like all (?::text[])',
@@ -395,6 +390,8 @@ function locHang(x: NguCanh, c: Context<Bien>) {
     );
   if (c.req.query('thuong_hieu')) l.them('h.thuong_hieu = ?', c.req.query('thuong_hieu'));
   if (c.req.query('vi_tri')) l.them('h.vi_tri = ?', c.req.query('vi_tri'));
+  if (c.req.query('don_vi'))
+    l.them('exists (select 1 from don_vi_tinh v where v.hang_hoa_id = h.id and v.hoat_dong and v.ten = ?)', c.req.query('don_vi'));
   if (c.req.query('nhom')) l.them(`h.nhom_id in ${CAY_NHOM}`, zId.parse(c.req.query('nhom')));
   locThem(l, x, c);
   locNgay(l, c, 'h.tao_luc');
@@ -427,6 +424,7 @@ async function xoaHang(t: Tx, id: string) {
     [id],
   );
   if (cha) throw vuong(`Hàng đang là thành phần của ${cha.ten} nên không xóa được. Hãy bỏ khỏi đó trước`);
+  await soatXoaHang(t, 'hang', id);
   await t.q('delete from ton_kho where hang_hoa_id = $1', [id]);
   const [h] = await t.q<{ ma: string; ten: string }>('delete from hang_hoa where id = $1 returning ma, ten', [id]);
   if (!h) throw new Loi(404, 'Không thấy hàng này');
@@ -453,17 +451,19 @@ const DOI: Record<Exclude<Viec, 'xoa'>, [string, string]> = {
 interface KqNhieu {
   cau: string;
   xong: { ma: string }[];
-  bo_qua: { ten: string; ly_do: string }[];
+  bo_qua: { ma: string; ten: string; ly_do: string }[];
 }
 /** Món nào xóa không được thì để nguyên và ghi lại vì sao. */
 async function xoaNhieu(t: Tx, ids: string[]): Promise<KqNhieu> {
   const kq: KqNhieu = { cau: 'Xóa', xong: [], bo_qua: [] };
-  for (const h of await t.q<{ id: string; ten: string }>('select id, ten from hang_hoa where id = any($1::uuid[]) order by id', [ids]))
+  for (const h of await t.q<{ id: string; ma: string; ten: string }>('select id, ma, ten from hang_hoa where id = any($1::uuid[]) order by id', [
+    ids,
+  ]))
     try {
       kq.xong.push(await xoaHang(t, h.id));
     } catch (e) {
       if (!(e instanceof Loi)) throw e;
-      kq.bo_qua.push({ ten: h.ten, ly_do: e.message });
+      kq.bo_qua.push({ ma: h.ma, ten: h.ten, ly_do: e.message });
     }
   return kq;
 }
@@ -544,6 +544,8 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const l = locHang(x, c);
+    // Gõ đủ mã thì hàng đó phải đứng đầu, dù mã của nhiều hàng khác cũng chứa các chữ đó.
+    const q = boDau(c.req.query('q') ?? '');
     const sx = sapXep(
       c,
       {
@@ -561,9 +563,9 @@ export function routeHangHoa(app: Hono<Bien>) {
         ton_min: 'h.ton_min',
         ton_max: 'h.ton_max',
       },
-      'h.tao_luc desc, h.id',
+      `${q ? `(lower(h.ma) = $${l.ts.length + 1}) desc, ` : ''}h.tao_luc desc, h.id`,
     );
-    const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, l.ts);
+    const dong = await x.db.q(`select ${COT} ${TU} ${l.sql} ${sx} ${trang(c)}`, q ? [...l.ts, q] : l.ts);
     const [s] = await x.db.q<{ tong_so: number; ton: string; gia_tri: string; dat_khach: string; dat_ncc: string }>(
       `select count(*)::int as tong_so, coalesce(sum(k.so_luong),0) as ton, coalesce(sum(k.gia_tri),0) as gia_tri, coalesce(sum(o.khach),0) as dat_khach, coalesce(sum(o.ncc),0) as dat_ncc ${TU} ${l.sql}`,
       l.ts,
@@ -635,9 +637,9 @@ export function routeHangHoa(app: Hono<Bien>) {
   app.get('/api/hang-hoa/:id/the-kho', async (c) => {
     const x = c.get('ctx');
     can(x, 'hang.xem');
-    const ts = [x.cn, await coHang(x, c.req.param('id'))];
+    const ts = [x.cn, await coHang(x, zId.parse(c.req.param('id')))];
     const dong = await x.db.q<{ loai: string; gia_gd: number; gia_von: string }>(
-      `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac
+      `select k.stt, k.loai, k.chung_tu_id, k.ma_chung_tu, k.so_luong, k.gia_gd, k.gia_von, k.ton_cuoi, k.thoi_gian, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai
          from the_kho k left join chung_tu c on c.id = k.chung_tu_id left join doi_tac d on d.id = c.doi_tac_id
         where k.chi_nhanh_id = $1 and k.hang_hoa_id = $2 order by k.stt desc ${trang(c)}`,
       ts,
@@ -658,7 +660,7 @@ export function routeHangHoa(app: Hono<Bien>) {
       await x.db.q(
         `select l.id, l.so_lo, l.han_dung::text, coalesce(k.so_luong, 0) as ton, l.han_dung < (now() at time zone 'Asia/Ho_Chi_Minh')::date as het_han
         from lo_hang l left join ton_lo k on k.lo_id = l.id and k.chi_nhanh_id = $1 where l.hang_hoa_id = $2 and ($3 or k.so_luong > 0) order by l.han_dung nulls last, l.tao_luc, l.id limit 2000`,
-        [x.cn, await coHang(x, c.req.param('id')), !!c.req.query('tat_ca')],
+        [x.cn, await coHang(x, zId.parse(c.req.param('id'))), !!c.req.query('tat_ca')],
       ),
     );
   });
@@ -666,9 +668,9 @@ export function routeHangHoa(app: Hono<Bien>) {
     const x = c.get('ctx');
     can(x, 'hang.xem');
     const dong = await x.db.q(
-      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, u.ma, u.loai, d.ten as doi_tac from the_lo k join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
+      `select k.stt, k.so_luong, k.thoi_gian, n.ten as chi_nhanh, u.id as chung_tu_id, coalesce($3 in (u.chi_nhanh_id, u.chi_nhanh_den_id), false) as o_day, u.ma, u.loai, d.ten as doi_tac, d.ma as doi_tac_ma, d.loai as doi_tac_loai, h.theo_doi from the_lo k join lo_hang o on o.id = k.lo_id join hang_hoa h on h.id = o.hang_hoa_id join chi_nhanh n on n.id = k.chi_nhanh_id left join chung_tu u on u.id = k.chung_tu_id left join doi_tac d on d.id = u.doi_tac_id
         where k.lo_id = $1 and k.chi_nhanh_id = any($2::uuid[]) order by k.stt desc limit 500`,
-      [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id)],
+      [zId.parse(c.req.param('id')), x.nd.chiNhanh.map((n) => n.id), x.cn],
     );
     if (!dong.length) throw new Loi(404, 'Không thấy lô này ở chi nhánh bạn làm việc');
     return c.json(dong);

@@ -1,11 +1,14 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { DongVoucher } from '../../../shared/kieu.ts';
-import { gio, gui, ngayVN, vnd } from '../api.ts';
+import { giamVoucher, gio, gui, ngayVN, vnd } from '../api.ts';
 import { taiExcel } from '../excel.ts';
 import { Bang, bao, Hop, O, OSo, OTim, Tab, the, useCho, useLenh, XacNhan } from '../ui.tsx';
+import { CauCoMa } from './CauCoMa.tsx';
 import { NoiPhieu } from './ChiTietPhieu.tsx';
-import { DotVoucherTrang, ngay, PhatHanh, tinhTrangDot } from './DotVoucher.tsx';
+import { DotVoucherTrang, type DotXem, HoaDonDung, ngay, PhatHanh, tinhTrangDot } from './DotVoucher.tsx';
+import { NoiDoiTac, NoiDot, NoiNguoi, NoiQuy } from './Noi.tsx';
 
 const TT_V = (v: DongVoucher): [string, string] => {
   if (v.da_het || (v.so_lan > 1 && v.da_dung >= v.so_lan)) return ['Đã dùng', ''];
@@ -14,7 +17,6 @@ const TT_V = (v: DongVoucher): [string, string] => {
   if (v.dot_id && !v.phat_hanh_luc) return ['Chưa phát hành', 'vang'];
   return ['Còn dùng được', 'xanh'];
 };
-const giamV = (v: DongVoucher) => (v.kieu === 'tien' ? vnd(v.giam) : `${v.giam}%${v.giam_toi_da ? `, tối đa ${vnd(v.giam_toi_da)}` : ''}`);
 const luot = (v: DongVoucher) => (v.so_lan === 1 ? (v.da_het ? '1/1' : '0/1') : `${v.da_dung}/${v.so_lan || 'không giới hạn'}`);
 const han = (v: DongVoucher) => (v.den_ngay ? ngay(v.den_ngay) : `${v.hieu_luc_ngay} ngày từ ngày phát hành`);
 const nguoiMua = (v: DongVoucher) => v.nguoi_mua ?? (v.co_khach ? 'Khách của chi nhánh khác' : v.da_ban ? 'Khách lẻ' : '');
@@ -25,9 +27,15 @@ const cauHuy = (v: DongVoucher) =>
   }`;
 
 export function Voucher() {
-  const [tab, datTab] = useState('ma');
+  return <Trang key={useLocation().key} />;
+}
+function Trang() {
+  // Mở từ tên một đợt, từ một mã ở nơi khác thì sang thẳng danh sách đó, đã tìm sẵn.
+  const [ts] = useSearchParams();
+  const dotSan = ts.get('dot') ?? '';
+  const [tab, datTab] = useState(dotSan ? 'dot' : 'ma');
   // Bấm số mã của một đợt thì sang danh sách mã đã lọc đúng đợt đó.
-  const [dot, datDot] = useState<{ id: string; ten: string } | null>(null);
+  const [dot, datDot] = useState<DotXem | null>(null);
   return (
     <main className="trang">
       <div className="tua">
@@ -41,14 +49,18 @@ export function Voucher() {
         dang={tab}
         doi={(k) => (datTab(k), datDot(null))}
       />
-      {tab === 'ma' ? <DsMa dot={dot} boDot={() => datDot(null)} /> : <DotVoucherTrang xemMa={(d) => (datDot(d), datTab('ma'))} />}
+      {tab === 'ma' ? (
+        <DsMa qSan={ts.get('ma') ?? ''} dot={dot} boDot={() => datDot(null)} />
+      ) : (
+        <DotVoucherTrang qSan={dotSan} xemMa={(d) => (datDot(d), datTab('ma'))} />
+      )}
     </main>
   );
 }
 
-function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: () => void }) {
-  const [q, datQ] = useState('');
-  const [tt, datTt] = useState('');
+function DsMa({ qSan, dot, boDot }: { qSan: string; dot: DotXem | null; boDot: () => void }) {
+  const [q, datQ] = useState(dot ? '' : qSan);
+  const [tt, datTt] = useState(dot?.tt ?? '');
   const [tu, datTu] = useState('');
   const [den, datDen] = useState('');
   const [hop, datHop] = useState<{ v: DongVoucher | null; viec: 'tao' | 'huy' | 'phat' } | null>(null);
@@ -93,12 +105,17 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
         file="voucher"
         cot={[
           { ten: 'Mã', sap: 'ma', ve: (v) => <b>{v.ma}</b>, csv: (v) => v.ma },
-          { ten: 'Đợt', ve: (v) => v.dot },
-          { ten: 'Giảm', so: true, sap: 'giam', ve: giamV, csv: (v) => (v.kieu === 'tien' ? v.giam : giamV(v)) },
+          { ten: 'Đợt', ve: (v) => (v.dot_id ? <NoiDot ma={v.ma_dot} ten={v.dot} /> : v.dot), csv: (v) => v.dot },
+          { ten: 'Giảm', so: true, sap: 'giam', ve: giamVoucher, csv: (v) => (v.kieu === 'tien' ? v.giam : giamVoucher(v)) },
           { ten: 'Hóa đơn từ', so: true, sap: 'don_tu', ve: (v) => vnd(v.don_tu), csv: (v) => v.don_tu },
           { ten: 'Hạn dùng', sap: 'den_ngay', ve: han },
           { ten: 'Tình trạng', ve: (v) => the(TT_V(v)), csv: (v) => TT_V(v)[0] },
-          { ten: 'Đã dùng', so: true, ve: luot },
+          {
+            ten: 'Đã dùng',
+            so: true,
+            ve: (v) => (v.da_dung || v.da_het ? <HoaDonDung chu={luot(v)} ten={`mã ${v.ma}`} loc={{ voucher: v.id }} /> : luot(v)),
+            csv: luot,
+          },
           {
             ten: 'Dùng ở',
             ve: (v) =>
@@ -122,9 +139,15 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
               ),
             csv: noiDung,
           },
-          { ten: 'Mã đợt', an: true, ve: (v) => v.ma_dot },
+          { ten: 'Mã đợt', an: true, ve: (v) => v.ma_dot && <NoiDot ma={v.ma_dot} ten={v.ma_dot} />, csv: (v) => v.ma_dot },
           { ten: 'Từ ngày', an: true, sap: 'tu_ngay', ve: (v) => v.tu_ngay && ngay(v.tu_ngay) },
-          { ten: 'Người mua', an: true, ve: nguoiMua },
+          {
+            ten: 'Người mua',
+            an: true,
+            ve: (v) => (v.nguoi_mua ? <NoiDoiTac loai="khach" ma={v.nguoi_mua_ma} ten={v.nguoi_mua} /> : nguoiMua(v)),
+            csv: nguoiMua,
+          },
+          { ten: 'Phiếu thu tiền bán', an: true, ve: (v) => v.phieu_ban && <NoiQuy {...v.phieu_ban} />, csv: (v) => v.phieu_ban?.ma },
           { ten: 'Ngày phát hành', an: true, sap: 'phat_hanh_luc', ve: (v) => v.phat_hanh_luc && gio(v.phat_hanh_luc) },
           { ten: 'Ngày sử dụng', an: true, ve: (v) => v.dung_luc && gio(v.dung_luc) },
           {
@@ -136,15 +159,26 @@ function DsMa({ dot, boDot }: { dot: { id: string; ten: string } | null; boDot: 
             ve: (v) => (v.da_ban ? vnd(v.gia_ban) : ''),
             csv: (v) => (v.da_ban ? v.gia_ban : null),
           },
-          { ten: 'Tặng kèm hóa đơn', an: true, ve: (v) => (v.tang_kem && v.kem_da_tra ? `${v.tang_kem}, có trả hàng` : v.tang_kem) },
+          {
+            ten: 'Tặng kèm hóa đơn',
+            an: true,
+            ve: (v) =>
+              v.tang_kem && (
+                <>
+                  {v.tang_cho_id ? <NoiPhieu id={v.tang_cho_id} ma={v.tang_kem} loai="HD" /> : v.tang_kem}
+                  {v.kem_da_tra && ', có trả hàng'}
+                </>
+              ),
+            csv: (v) => (v.tang_kem && v.kem_da_tra ? `${v.tang_kem}, có trả hàng` : v.tang_kem),
+          },
           {
             ten: 'Trạng thái của đợt',
             an: true,
             ve: (v) => v.dot_chay !== null && the(tinhTrangDot(v.dot_chay, false)),
             csv: (v) => (v.dot_chay === null ? '' : tinhTrangDot(v.dot_chay, false)[0]),
           },
-          { ten: 'Người tạo', an: true, ve: (v) => v.nguoi_tao },
-          { ten: 'Ghi chú', an: true, ve: (v) => v.ghi_chu },
+          { ten: 'Người tạo', an: true, ve: (v) => <NoiNguoi ten={v.nguoi_tao} />, csv: (v) => v.nguoi_tao },
+          { ten: 'Ghi chú', an: true, ve: (v) => <CauCoMa cau={v.ghi_chu} />, csv: (v) => v.ghi_chu },
         ]}
       />
       {hop?.viec === 'tao' && <TaoVoucher dong={() => datHop(null)} xong={xong} />}

@@ -7,6 +7,14 @@ import { Loi, sai, vuong } from './loi.ts';
 import { can, type NguCanh, tien } from './ngu-canh.ts';
 
 const NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+/** Mọi lần một voucher được đưa ra dùng. Hóa đơn lập trước bản 1.5.0 chỉ ghi voucher ở ngay hóa đơn, không có dòng ở bảng riêng. */
+export const HD_VOUCHER =
+  '(select chung_tu_id, voucher_id from chung_tu_voucher union select id, voucher_id from chung_tu where voucher_id is not null)';
+/** Số hóa đơn đã dùng mã `v`. Mã một lần thì hóa đơn dùng nó còn ghi ngay trên mã. */
+export const LAN_DUNG = `(select count(*)::int from chung_tu u where u.voucher_id = v.id and u.trang_thai <> 'huy')`;
+/** Mã `v` đã hết lượt; mã `v` còn đưa ra dùng được. */
+export const VOUCHER_HET_LUOT = `(v.chung_tu_id is not null or (v.so_lan > 1 and v.so_lan <= ${LAN_DUNG}))`;
+export const VOUCHER_CON = `v.chung_tu_id is null and (v.so_lan = 0 or v.so_lan > ${LAN_DUNG}) and v.hoat_dong and v.den_ngay >= ${NAY}`;
 
 export interface KmChay extends KhuyenMai {
   bac: NonNullable<KhuyenMai['bac']>;
@@ -443,7 +451,7 @@ export async function voucherCuaHoaDon(t: Tx, cn: string, hoaDon: string) {
     [hoaDon],
   );
   const tang = await t.q<{ id: string; da_dung: boolean }>(
-    `select v.id, v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o
+    `select v.id, v.ma, v.dot as ten, v.den_ngay::text, v.hoat_dong, v.chung_tu_id is not null as da_dung, case when h.chi_nhanh_id = $2 then h.ma end as dung_o, case when h.chi_nhanh_id = $2 then h.id end as dung_o_id
       from voucher v left join chung_tu h on h.id = v.chung_tu_id where v.tang_cho_id = $1 order by v.ma`,
     [hoaDon, cn],
   );

@@ -16,10 +16,13 @@ import { doiSoKhach } from './zalo.ts';
 export const TEN_LOAI: Record<string, string> = { khach: 'khách hàng', ncc: 'nhà cung cấp', giao_hang: 'đối tác giao hàng' };
 const MA_LOAI = { khach: 'KH', ncc: 'NCC', giao_hang: 'GH' };
 export const quyenSua = (loai: string): Quyen => (loai === 'khach' ? 'khach.sua' : loai === 'ncc' ? 'ncc.sua' : 'giao_hang.sua');
-export function canXem(x: NguCanh, loai: string) {
+export function duocXem(x: NguCanh, loai: string) {
   const du: Quyen[] =
     loai === 'khach' ? ['khach.sua', 'khach.no', 'ban.tao'] : loai === 'ncc' ? ['ncc.sua', 'nhap.tao'] : ['giao_hang.sua', 'ban.tao'];
-  if (!du.some((q) => co(x, q))) throw new Loi(403, 'Bạn không có quyền xem danh sách này');
+  return du.some((q) => co(x, q));
+}
+export function canXem(x: NguCanh, loai: string) {
+  if (!duocXem(x, loai)) throw new Loi(403, 'Bạn không có quyền xem danh sách này');
 }
 /** Ai được xem đủ hồ sơ: căn cước, ngày sinh, email, thông tin xuất hóa đơn. Cùng mức với xem đủ số điện thoại. */
 export const xemDu = (x: NguCanh, loai: string) => co(x, quyenSua(loai)) || co(x, 'du_lieu.xuat');

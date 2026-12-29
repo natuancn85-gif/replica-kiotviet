@@ -2,8 +2,9 @@
 import { HandCoins, X } from 'lucide-react';
 import type { RefObject } from 'react';
 import { thamSo, useTai, vnd } from '../api.ts';
-import { GoiY, useCo, useToi } from '../ui.tsx';
+import { GoiY, LamMoiCtx, useCo, useToi } from '../ui.tsx';
 import type { DongKhach, HoaDon, Khach } from './gio-hang.ts';
+import { NoiKhachQuay } from './Noi.tsx';
 import { DongYZalo } from './Zalo.tsx';
 
 /** Khách còn khoản nợ cũ hơn số ngày đặt trong Thiết lập. Chỉ báo, không chặn bán. */
@@ -24,6 +25,7 @@ export function KhachQuay({
   bo,
   them,
   thuNo,
+  lai,
 }: {
   h: HoaDon;
   o: RefObject<HTMLInputElement | null>;
@@ -31,6 +33,8 @@ export function KhachQuay({
   bo: () => void;
   them: (ten: string) => void;
   thuNo: (k: Khach) => void;
+  /** Vừa thu nợ, sửa phiếu của khách trong hộp mở từ tên khách: lấy lại số nợ. */
+  lai: (k: Khach) => void;
 }) {
   const co = useCo();
   const { no_canh_bao_ngay } = useToi().thiet_lap;
@@ -63,7 +67,11 @@ export function KhachQuay({
     <>
       <div className="hang-nut" style={{ flexWrap: 'nowrap' }}>
         <div>
-          <b>{k.ten}</b>
+          <LamMoiCtx.Provider value={() => lai(k)}>
+            <b>
+              <NoiKhachQuay id={k.id} ten={k.ten} />
+            </b>
+          </LamMoiCtx.Provider>
           <div className="mo nho">
             {k.sdt}
             {k.no !== 0 && (

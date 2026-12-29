@@ -2,8 +2,9 @@
 import { Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import type { DanhMucHang, NhanHang, NhomHang as Nhom } from '../../../shared/kieu.ts';
-import { bo, gui, sua, useTai, vnd } from '../api.ts';
+import { bo, gui, sua, thamSo, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, useLenh, XacNhan } from '../ui.tsx';
+import { LinkNoi } from './Noi.tsx';
 
 type Loai = 'nhom' | 'thuong_hieu' | 'vi_tri' | 'don_vi' | 'thuoc_tinh' | 'gia_tri';
 const TEN: Record<Loai, string> = {
@@ -30,10 +31,14 @@ interface HangBang {
   ten: string;
   cap: number;
   so_hang: number;
+  /** Điều kiện lọc để mở đúng số hàng này ở trang Hàng hóa. */
+  loc: Record<string, string>;
   sua: () => void;
   xoa?: () => void;
 }
 
+const moHang = (n: HangBang, chu: string) =>
+  n.so_hang ? <LinkNoi toi={`/hang-hoa?${thamSo({ ...n.loc, trang_thai: 'tat_ca' })}`}>{chu}</LinkNoi> : chu;
 function BangTen({ ds, trong }: { ds: HangBang[] | undefined; trong: string }) {
   return (
     <Cuon>
@@ -48,8 +53,8 @@ function BangTen({ ds, trong }: { ds: HangBang[] | undefined; trong: string }) {
         <tbody>
           {ds?.map((n) => (
             <tr key={n.khoa}>
-              <td style={{ paddingLeft: 10 + (n.cap - 1) * 22 }}>{n.cap === 1 ? <b>{n.ten}</b> : n.ten}</td>
-              <td className="so">{vnd(n.so_hang)}</td>
+              <td style={{ paddingLeft: 10 + (n.cap - 1) * 22 }}>{n.cap === 1 ? <b>{moHang(n, n.ten)}</b> : moHang(n, n.ten)}</td>
+              <td className="so">{moHang(n, vnd(n.so_hang))}</td>
               <td>
                 <span className="hang-nut" style={{ flexWrap: 'nowrap' }}>
                   <button type="button" className="nut" onClick={n.sua}>
@@ -91,6 +96,7 @@ export function NhomHang() {
       ten: n.ten,
       cap: 1,
       so_hang: n.so_hang,
+      loc: loai === 'gia_tri' ? { thuoc_tinh: cua!, gia_tri: n.ten } : { [loai]: n.ten },
       sua: () => datHop({ loai, cu: n.ten, ten: n.ten, cha: '', cua }),
       // Hàng nào cũng phải có đơn vị nên chỉ đổi tên hoặc gộp được.
       xoa:
@@ -131,6 +137,7 @@ export function NhomHang() {
             ten: n.ten,
             cap: n.cap,
             so_hang: n.so_hang_ca,
+            loc: { nhom: n.id },
             sua: () => datHop({ loai: 'nhom', id: n.id, cu: n.ten, ten: n.ten, cha: n.cha_id ?? '' }),
             xoa: () =>
               datXoa({ cau: `Xóa nhóm ${n.ten}? Chỉ xóa được nhóm không còn hàng và không còn nhóm con.`, lam: () => bo(`/api/nhom-hang/${n.id}`) }),

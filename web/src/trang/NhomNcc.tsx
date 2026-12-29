@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { bo, gui, sua, useTai, vnd } from '../api.ts';
 import { bao, Cuon, Hop, O, useLenh, XacNhan } from '../ui.tsx';
+import { LinkNoi } from './Noi.tsx';
 
 export interface NhomNccDong {
   id: string;
@@ -9,6 +10,8 @@ export interface NhomNccDong {
   so_ncc: number;
 }
 
+const moNhom = (n: NhomNccDong, chu: string) =>
+  n.so_ncc ? <LinkNoi toi={`/doi-tac/nha-cung-cap?nhom=${encodeURIComponent(n.ten)}`}>{chu}</LinkNoi> : chu;
 /** Danh mục nhóm nhà cung cấp, mở ngay từ danh sách nhà cung cấp. */
 export function HopNhomNcc({ dong }: { dong: () => void }) {
   const { data, loi, lai } = useTai<NhomNccDong[]>('/api/nhom-ncc');
@@ -63,10 +66,10 @@ export function HopNhomNcc({ dong }: { dong: () => void }) {
               {data.map((n) => (
                 <tr key={n.id}>
                   <td className="ca-dong" data-ten="Tên nhóm">
-                    <b>{n.ten}</b>
+                    <b>{moNhom(n, n.ten)}</b>
                   </td>
                   <td className="so" data-ten="Số nhà cung cấp">
-                    {vnd(n.so_ncc)}
+                    {moNhom(n, vnd(n.so_ncc))}
                   </td>
                   <td data-ten="Ghi chú">{n.ghi_chu}</td>
                   <td className="ca-dong">

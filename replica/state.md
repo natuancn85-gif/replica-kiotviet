@@ -76,7 +76,24 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D59 ASSUMED: bấm Thanh toán lúc giá hoặc khuyến mại chưa về thì app nhớ lần bấm. Đủ số mà tiền không đổi thì tự ghi tiếp; tiền đổi thì báo để người bán xem lại; đã sửa giỏ hay mở hộp khác thì bỏ lần bấm đó
 - D60 ASSUMED: chọn bảng giá lúc mất mạng thì bán tạm theo giá lưu trên máy, có mạng lại thì tự thay bằng giá máy chủ và báo. Món đã quét từ trước thì vẫn theo D51
 - D61 ASSUMED: hồ sơ nhân viên chỉ gắn được tài khoản đăng nhập của chủ hoặc của người làm ở chi nhánh mà người đang sửa cũng làm; tài khoản đã gắn từ trước thì giữ được. Chủ gắn được mọi tài khoản
-- D62 ASSUMED: mọi giờ, ngày trên màn hình theo giờ máy chủ, lấy từ ô `x-gio` trong từng câu trả lời; mất mạng thì dùng độ lệch đã biết lần trước. Giờ bán lúc mất mạng nằm ở tương lai thì coi như vừa bán, không từ chối, bản 1.6.8
+- D62: 28/12 chủ dự án gửi sơ đồ liên kết của một phần mềm tương tự, yêu cầu kiểm tra và nối cho đủ -> `replica/lien-ket.csv` ghi mọi đường nối giữa các bảng, đứng ở đầu nào cũng mở được đầu kia hoặc ghi lý do vì sao không. `test/lien-ket.test.ts` giữ danh sách này: thêm bảng, thêm cột mã mà chưa khai thì hỏng
+- D63 ASSUMED: tiền thừa, thiếu lúc kết ca không tự ghi vào sổ quỹ, vì đếm nhầm thì đếm lại là hết lệch; người được lập phiếu thu chi xem rồi bấm. Phiếu tính vào kết quả kinh doanh, không tính vào ca của người bấm; mỗi ca chỉ có một phiếu còn hiệu lực; người ghi tự hủy được. App không biết cửa hàng đã tự lập phiếu tay cho khoản đó chưa, nên chỉ dặn trước khi ghi
+- D64 ASSUMED: phụ tùng sửa chữa lấy từ kho bằng phiếu xuất dùng nội bộ có ghi phiếu sửa; app cho biết giá bán của phụ tùng, không tự cộng vào tiền sửa. Phụ tùng chưa về kho thì không hủy được phiếu sửa
+- D65 ASSUMED: đặt nhà cung cấp cho đơn của khách: số gợi ý bằng số mọi khách đang chờ, trừ tồn, trừ hàng đang về, không quá phần của đơn đó chưa ai đặt giúp
+- D66 ASSUMED: thứ đang được nơi khác dùng mà nơi đó còn hiệu lực thì không xóa được, app nói rõ đang dùng ở đâu
+- D67 ASSUMED: người không được mở một loại phiếu, hoặc phiếu thuộc chi nhánh khác, thì chỉ thấy chữ. Phiếu của người khác thì mã ở thẻ kho, sổ nợ vẫn bấm được và mở ra câu nói rõ là chỉ xem được phiếu của mình; danh sách chỉ gồm phiếu của mình thì ghi rõ như vậy. Bảng mà bấm vào dòng là mở chi tiết thì trên dòng không có đường dẫn sang trang khác, đường dẫn nằm trong phần mở ra
+- D68 ASSUMED: Tổng quan nhắc ca lệch chưa ghi sổ trong 30 ngày gần đây, và ca mở quá 24 giờ mà chưa quá 30 ngày
+- D69: 28/12 chủ dự án yêu cầu rà lại lần nữa mọi nút, mọi chỗ nối, thiếu thì viết -> đi mọi trang bằng năm loại tài khoản, bấm từng nút, từng con số; các chỗ còn thiếu viết ở 1.7.1
+- D70 ASSUMED: khách lấy máy chưa trả đủ tiền sửa thì phần thiếu là nợ của khách, cùng luật cho nợ và hạn mức như lúc bán; khách lẻ phải trả đủ. Tiền sửa tính vào kết quả kinh doanh ở ngày trả máy, gồm phần thu và phần nợ; thu nợ về sau không tính lần nữa. Tiền sửa vừa bị máy khác ghi lại thì phải xem số mới rồi mới trả máy
+- D71 ASSUMED: sửa hóa đơn, gộp đơn thì dấu sao, phiếu sửa máy, phiếu đổi hàng, khoản tiền đã khớp, trạng thái đang giao đi theo phiếu mới. Khoản tiền chỉ đi theo khi phiếu thu mới cùng tài khoản, cùng số tiền; đang giao chỉ giữ khi vẫn bên giao, người giao đó. Hủy hẳn thì mọi thứ đứng yên ở phiếu đã hủy
+- D72 ASSUMED: tên người trên phiếu không kèm mã, nên bấm vào thì tìm người có đúng tên đó ở chi nhánh đang làm; trùng tên thì cho chọn
+- D73 ASSUMED: bấm vào một con số trong báo cáo thì danh sách mở ra gồm đúng những phiếu đã cộng thành số đó. Dòng theo ngày, theo tháng đếm hóa đơn tới hết ngày đó, tháng đó, nên hóa đơn hủy về sau vẫn được đếm ở ngày bán. Danh sách nào có tiền của từng phiếu nhập, kể cả sổ nợ nhà cung cấp, thì cần quyền như lúc xem phiếu nhập. `test/noi-so-lieu.test.ts` giữ luật này
+- D74 ASSUMED: mã nằm trong câu ghi chú, lịch sử, câu app báo thì bấm được khi người xem mở được mã đó; câu báo có mã để lâu 8 giây cho kịp bấm. Câu báo hiện trên một hộp đang mở thì mã nào mở thành hộp chồng lên mới bấm được; mã phải sang trang khác để chữ thường, để không mất phần đang nhập. Tên chi nhánh, tên ca trong lịch, mã vận đơn, chức danh, và tên hàng đứng cạnh mã đã bấm được thì để chữ thường
+- D75 ASSUMED: hóa đơn điện tử đã phát hành mà hóa đơn bị sửa thì coi là xong khi hóa đơn thay cho nó có số; bị hủy hẳn, hoặc phiếu trả đã có số bị hủy, thì xong khi ghi số của hóa đơn điều chỉnh lập sau khi hủy (`huy_so`). Số cũ không bao giờ bị ghi đè. Con số nhắc ở Tổng quan và danh sách ở trang thuế dùng chung một điều kiện trong `server/canh-bao.ts`
+- D76 ASSUMED: phiếu tiền mặt thuộc ca nào là theo đúng luật cộng Tiền mặt phải có; người không xem được báo cáo chỉ thấy ca của mình. Doanh thu trên phiếu lương mở ra hóa đơn và phiếu trả cả tháng; lương đã chốt thì ghi rõ số đó tính đến lúc chốt
+- D77 ASSUMED: thuế mua vào chỉ cộng dòng hàng có ghi thuế suất trên phiếu nhập, trừ hàng trả nhà cung cấp, kỳ tính như báo cáo nhập hàng. Phiếu mua dịch vụ, phiếu sửa chữa không có ô thuế suất nên không có trong bảng kê; trang Thuế nói rõ số tiền còn ngoài bảng và mở ra được từng phiếu, chờ chủ dự án quyết có thêm ô thuế suất hay không
+- D78 ASSUMED: trang Phân tích khách chỉ kể phiếu tới nay còn hiệu lực, nên danh sách mở ra từ một con số ở đó cũng chỉ lấy phiếu như vậy. Khách theo tuổi, giới tính, tỉnh thành chỉ mở được khi có quyền sửa khách hoặc xuất dữ liệu, như ô lọc ở danh sách khách. Trung bình một hóa đơn và dòng Các khoản nhỏ khác là số chia, số gộp nên để chữ thường
+- D79 ASSUMED: mọi giờ, ngày trên màn hình theo giờ máy chủ, lấy từ ô `x-gio` trong từng câu trả lời; mất mạng thì dùng độ lệch đã biết lần trước. Giờ bán lúc mất mạng nằm ở tương lai thì coi như vừa bán, không từ chối, bản 1.7.2
 
 ## open
 
@@ -109,4 +126,6 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-24 so lại 17 danh sách (D39): các nút khó thấy và phần làm nhiều dòng một lần còn thiếu, viết đủ, bản 1.6.0
 - 2026-12-24 bốn cách tính chủ dự án chọn sau vòng thử 1.6.4 (D45 đến D48), bản 1.6.6
 - 2026-12-24 rà lại toàn bộ mã (D49 đến D61), bản 1.6.7
-- 2026-12-25 bấm thử 1.6.7 trên máy thật, gặp máy bán có đồng hồ chậm gần 7 phút (D62), bản 1.6.8
+- 2026-12-25 bấm thử 1.6.7 trên máy thật, gặp máy bán có đồng hồ chậm gần 7 phút (D79), sửa ở bản 1.7.2
+- 2026-12-28 so từng đường nối dữ liệu với sơ đồ chủ dự án gửi (D62 đến D68), nối các chỗ còn thiếu, bản 1.7.0
+- 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D78), bản 1.7.1

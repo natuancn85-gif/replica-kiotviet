@@ -230,6 +230,8 @@ const taiKhoanMoi = async (x: Bo) => {
 };
 /** Gắn một tài khoản đăng nhập vào hồ sơ nhân viên. */
 const ganTaiKhoan = (d: string): TruongHop => ({ ma: taiKhoanMoi, lenh: (id) => mauCo(d, { nguoi_dung_id: id }) });
+const suaCua = async (x: Bo) =>
+  (await x.chu.post('/api/sua-chua', { doi_tac_id: x.n.khach, ten_hang: 'Máy khoan', tinh_trang: 'Không lên điện' })).id as string;
 const nguoiKhac = async (x: Bo) => (await x.chu.post('/api/nguoi-nop-nhan', { ten: `Chủ nhà ${++dem}` })).id as string;
 const thuChi = (doi_tuong: string, ma: TruongHop['ma']): TruongHop => ({ ma, lenh: (nguoi_id) => ({ url: '/api/so-quy', body: { khoa_lap: khoa(), chieu: 'thu', so_tien: 2000, dien_giai: 'Bài thử', doi_tuong, nguoi_id } }) }); // biome-ignore format: gọn
 
@@ -254,6 +256,8 @@ const TRUONG_HOP: Record<string, TruongHop | TruongHop[]> = {
   'POST /api/tra-hang tai_khoan_id': traCk('POST /api/tra-hang'),
   'POST /api/chung-tu/:id/ket-thuc tai_khoan_id': traCk('POST /api/chung-tu/:id/ket-thuc'),
   'POST /api/dat-hang tai_khoan_id': traCk('POST /api/dat-hang'),
+  'POST /api/dat-nhap cho_don_id': { ma: datCua, lenh: (id) => mauCo('POST /api/dat-nhap', { cho_don_id: id }) },
+  'POST /api/xuat-huy sua_chua_id': { ma: suaCua, lenh: (id) => mauCo('POST /api/xuat-huy', { loai_xuat: 'noi_bo', sua_chua_id: id }) },
   'POST /api/dich-vu tai_khoan_id': traCk('POST /api/dich-vu'),
   'POST /api/dich-vu nguoi_id': [
     { ma: (x) => x.n.ncc, lenh: (id) => mauCo('POST /api/dich-vu', { doi_tuong: 'ncc', nguoi_id: id }) },
@@ -418,8 +422,16 @@ const DUOC: [vi: string, loai: string, o: string[]][] = [
   [
     'Thiết lập chung: người có quyền sửa thiết lập chọn được mọi chi nhánh, mọi người bán',
     'nguoi_dung',
-    ['POST /api/khuyen-mai nguoi_ban_ids.0', 'PUT /api/khuyen-mai/:id nguoi_ban_ids.0'],
+    [
+      'POST /api/khuyen-mai nguoi_ban_ids.0',
+      'PUT /api/khuyen-mai/:id nguoi_ban_ids.0',
+      'POST /api/nhom-dieu-kien dieu_kien.nguoi_tao',
+      'POST /api/nhom-dieu-kien dieu_kien.phu_trach',
+      'PUT /api/nhom-dieu-kien/:id dieu_kien.nguoi_tao',
+      'PUT /api/nhom-dieu-kien/:id dieu_kien.phu_trach',
+    ],
   ],
+  ['Thiết lập chung: chọn được mọi tài khoản ngân hàng của cửa hàng', 'tai_khoan_quy ngan_hang', ['PUT /api/tien-ve/cau-hinh khong_theo_doi.0']],
   ['Chuyển hàng thì phải chọn chi nhánh kia', 'chi_nhanh', ['POST /api/chuyen-hang chi_nhanh_den_id']],
   ['Phiếu chuyển giữa A và B thì A xem được, nên đánh dấu sao được', 'chung_tu CH', ['PUT /api/dau-sao id (2)']],
   [
@@ -432,21 +444,10 @@ const DUOC: [vi: string, loai: string, o: string[]][] = [
       'POST /api/hang-hoa/don-vi bang_gia_id',
       'POST /api/phieu/hang hang.0',
       'POST /api/phieu/hang chi_nhanh_den_id',
+      'POST /api/phieu/hang ncc_id',
     ],
   ],
-  [
-    'Điều kiện lọc: mã lạ thì không khớp dòng nào',
-    MOI,
-    [
-      'POST /api/bang-gia/:id/cong-thuc loc.nhom',
-      'POST /api/bang-gia/:id/cong-thuc loc.so_gia',
-      'POST /api/nhom-dieu-kien dieu_kien.nguoi_tao',
-      'POST /api/nhom-dieu-kien dieu_kien.phu_trach',
-      'PUT /api/nhom-dieu-kien/:id dieu_kien.nguoi_tao',
-      'PUT /api/nhom-dieu-kien/:id dieu_kien.phu_trach',
-      'PUT /api/tien-ve/cau-hinh khong_theo_doi.0',
-    ],
-  ],
+  ['Điều kiện lọc: mã lạ thì không khớp dòng nào', MOI, ['POST /api/bang-gia/:id/cong-thuc loc.nhom', 'POST /api/bang-gia/:id/cong-thuc loc.so_gia']],
   [
     'Không khớp dòng nào của chi nhánh A thì không đổi gì',
     MOI,
@@ -474,7 +475,10 @@ const DUOC_GHI: Record<string, string> = {
   'PUT /api/dau-sao id (2)': 'danh_dau_sao',
 };
 /** Ô không có mã nào của chi nhánh A được nhận, nên không có đối chứng. */
-const KHONG_DOI_CHUNG: Record<string, string> = { 'POST /api/hang-hoa don_vi_phu.0.id': 'hàng đang tạo thì chưa có đơn vị phụ nào' };
+const KHONG_DOI_CHUNG: Record<string, string> = {
+  'POST /api/hang-hoa don_vi_phu.0.id': 'hàng đang tạo thì chưa có đơn vị phụ nào',
+  'POST /api/dat-hang cho_don_id': 'chỉ đơn đặt nhà cung cấp mới ghi đặt cho đơn nào của khách',
+};
 
 // ---------------------------------------------------------------- vòng thử
 /** Một ô của một lệnh, trong một trường hợp mà ô đó có nghĩa. */

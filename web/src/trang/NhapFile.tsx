@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { type Dong, gui, vnd } from '../api.ts';
 import { docExcel, taiExcel } from '../excel.ts';
-import { bao, Cuon, Hop, useLenh } from '../ui.tsx';
+import { bao, CauMay, Cuon, Hop, useLenh } from '../ui.tsx';
 
 const COT: [string, string][] = [
   ['ma', 'Mã hàng'],
@@ -192,7 +192,7 @@ export function NhapFile({ dong, xong }: { dong: () => void; xong: () => void })
                 {hien.map((d) => (
                   <tr key={d.so}>
                     <td>{d.so}</td>
-                    {kq.loi.length > 0 && <td className="am">{d.loi}</td>}
+                    {kq.loi.length > 0 && <td className="am">{d.loi && <CauMay cau={d.loi} />}</td>}
                     {COT.slice(0, 8).map(([k]) => (
                       <td key={k}>{typeof d.h[k] === 'number' ? vnd(d.h[k]) : String(d.h[k] ?? '')}</td>
                     ))}

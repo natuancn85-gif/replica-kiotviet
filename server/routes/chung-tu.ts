@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { GiaoDat } from '../../shared/kieu.ts';
 import { boDau } from '../../shared/tinh.ts';
+import { CHUA_DIEU_CHINH, DON_TRE, PHAI_DIEU_CHINH, TU_DIEU_CHINH } from '../canh-bao.ts';
 import {
   banHang,
   datHang,
@@ -22,7 +23,8 @@ import { datSao, LOC_SAO, themSao, zDauSao } from '../dau-sao.ts';
 import type { BangChungTu, BangDong } from '../db.ts';
 import { chiTietDichVu } from '../dich-vu.ts';
 import { gopDon, zGopDon } from '../gop-don.ts';
-import { voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
+import { HD_VOUCHER, voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
+import { noiPhieu } from '../lien-quan.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
 import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don.ts';
@@ -37,6 +39,15 @@ const COT_TEN = `${tenNguoi('c.nguoi_ban_id')} as nguoi_ban, ${tenNguoi('coalesc
 const COT_TEN_THEM = `${tenNguoi('c.nguoi_tao_id')} as nguoi_tao, ${tenNguoi('coalesce(c.nguoi_lam_id, c.nguoi_tao_id)')} as nguoi_lam`;
 
 const zCo = z.enum(['co', 'khong']);
+/** Đứng ở một hàng, một chương trình, một voucher, một phiếu sửa, một đơn của khách mà hỏi các phiếu của nó. Dấu ? là mã của thứ đó. */
+const LOC_NOI: Record<string, string> = {
+  hang: 'exists (select 1 from chung_tu_dong y where y.chung_tu_id = c.id and y.hang_hoa_id = ?)',
+  khuyen_mai: 'exists (select 1 from chung_tu_khuyen_mai m where m.chung_tu_id = c.id and m.khuyen_mai_id = ?)',
+  voucher: `exists (select 1 from ${HD_VOUCHER} m where m.chung_tu_id = c.id and m.voucher_id = ?)`,
+  dot_voucher: 'exists (select 1 from chung_tu_voucher m join voucher v on v.id = m.voucher_id where m.chung_tu_id = c.id and v.dot_id = ?)',
+  sua_chua: 'c.sua_chua_id = ?',
+  cho_don: 'c.cho_don_id = ?',
+};
 /** Các ô lọc riêng của từng danh sách. Giá trị lạ thì báo sai, không bỏ qua. */
 function locThem(l: Loc, c: C, x: NguCanh) {
   const lay = (ten: string | undefined) => (ten ? zId.parse(ten) : null);
@@ -45,6 +56,8 @@ function locThem(l: Loc, c: C, x: NguCanh) {
   if (tao) l.them('coalesce(c.lap_tam_boi_id, c.nguoi_tao_id) = ?', tao);
   if (lam) l.them('coalesce(c.nguoi_lam_id, c.nguoi_tao_id) = ?', lam);
   if (bangGia) l.them('c.bang_gia_id = ?', bangGia);
+  for (const [o, sql] of Object.entries(LOC_NOI)) if (c.req.query(o)) l.them(sql, zId.parse(c.req.query(o)));
+  if (c.req.query('tre')) l.them(DON_TRE);
   const soNgoai = c.req.query('so_ngoai');
   if (soNgoai) l.them(`strpos(lower(c.so_ngoai), lower(?)) > 0`, soNgoai);
   if (c.req.query('giao'))
@@ -309,7 +322,8 @@ export function routeChungTu(app: Hono<Bien>) {
     const x = c.get('ctx');
     const id = zId.parse(c.req.param('id'));
     const [dau] = await x.db.q<PhieuXem & { doi_tac_sdt: string | null }>(
-      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, cn.ten as chi_nhanh,
+      `select c.*, (select row_to_json(e) from (select ky_hieu, so, ngay::text, huy_ky_hieu, huy_so, huy_ngay::text from hoa_don_dien_tu where chung_tu_id = c.id) e) as hoa_don_dt,
+        exists(select 1 ${TU_DIEU_CHINH} where t.id = c.id and ${PHAI_DIEU_CHINH} and ${CHUA_DIEU_CHINH}) as phai_dieu_chinh, d.ten as doi_tac, d.ma as doi_tac_ma, d.sdt as doi_tac_sdt, d.dia_chi as doi_tac_dia_chi, d.no as doi_tac_no, d.diem as doi_tac_diem, c.hen_ngay::text, cn.ten as chi_nhanh,
         cn.dia_chi as chi_nhanh_dia_chi, cn.sdt as chi_nhanh_sdt, g.ma as ma_goc, ${tenNguoi('c.huy_boi_id')} as huy_boi, ${tenNguoi('c.nhan_boi_id')} as nhan_boi, ${COT_TEN}, ${COT_TEN_THEM},
         ${LAP_LUC} as lap_luc, (select w.ten from bang_gia w where w.id = c.bang_gia_id) as bang_gia
         ${TU} where c.id = $1`,
@@ -329,8 +343,8 @@ export function routeChungTu(app: Hono<Bien>) {
       [id, (await docThietLap(x.db)).dung_thue],
     );
     if (ct.giao_dat?.doi_tac_id || ct.giao_dat?.nguoi_giao_id) {
-      const [ten] = await x.db.q<Pick<GiaoDat, 'doi_tac' | 'nguoi_giao'>>(
-        'select (select ten from doi_tac where id = $1) as doi_tac, (select ten from nhan_vien where id = $2) as nguoi_giao',
+      const [ten] = await x.db.q<Pick<GiaoDat, 'doi_tac' | 'doi_tac_ma' | 'nguoi_giao' | 'nguoi_giao_ma'>>(
+        'select d.ten as doi_tac, d.ma as doi_tac_ma, v.ten as nguoi_giao, v.ma as nguoi_giao_ma from (select 1) x left join doi_tac d on d.id = $1 left join nhan_vien v on v.id = $2',
         [ct.giao_dat.doi_tac_id ?? null, ct.giao_dat.nguoi_giao_id ?? null],
       );
       Object.assign(ct.giao_dat, ten);
@@ -346,13 +360,17 @@ export function routeChungTu(app: Hono<Bien>) {
     const [giao] =
       ct.loai === 'HD'
         ? await x.db.q(
-            'select g.*, g.hen_giao::text, d.ten as doi_tac, v.ten as nguoi_giao from giao_hang g left join doi_tac d on d.id = g.doi_tac_id left join nhan_vien v on v.id = g.nguoi_giao_id where g.chung_tu_id = $1',
+            'select g.*, g.hen_giao::text, d.ten as doi_tac, d.ma as doi_tac_ma, v.ten as nguoi_giao, v.ma as nguoi_giao_ma from giao_hang g left join doi_tac d on d.id = g.doi_tac_id left join nhan_vien v on v.id = g.nguoi_giao_id where g.chung_tu_id = $1',
             [id],
           )
         : [];
     const [voucher] = ct.voucher_id ? await x.db.q('select ma, kieu, giam, giam_toi_da, don_tu from voucher where id = $1', [ct.voucher_id]) : [];
     const vc = ct.loai === 'HD' ? await voucherCuaHoaDon(x.db, x.cn, id) : { voucher_ds: [], voucher_tang: [] };
-    const [doi] = await x.db.q('select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 limit 1', [ct.doi_cung_id, id]);
+    // Hóa đơn đổi hàng đã sửa thì nhiều số cùng chỉ về một phiếu trả: lấy số đang dùng.
+    const [doi] = await x.db.q(
+      `select id, ma, loai from chung_tu where id = $1 or doi_cung_id = $2 order by trang_thai = 'huy', tao_luc desc limit 1`,
+      [ct.doi_cung_id, id],
+    );
     const [khach] = await xemKhach(x, [{ id: ct.doi_tac_id, sdt: ct.doi_tac_sdt }], (k) => k.id);
     return c.json({
       ...anVon(x, { ...ct, doi_tac_sdt: khach!.sdt }),
@@ -364,6 +382,7 @@ export function routeChungTu(app: Hono<Bien>) {
       quy,
       tra,
       dich_vu: ct.loai === 'DV' ? await chiTietDichVu(x, id) : null,
+      noi: await noiPhieu(x, id),
     });
   });
 }

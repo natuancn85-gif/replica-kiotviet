@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { MayDung, MayXin } from '../../../server/may.ts';
 import { gio, gui, lay, useTai } from '../api.ts';
 import { bao, Cuon, O, the, useLenh, XacNhan } from '../ui.tsx';
+import { NoiTaiKhoan } from './Noi.tsx';
 
 interface Zalo {
   co: boolean;
@@ -148,7 +149,8 @@ function NoiZalo({ z, lai }: { z: Zalo; lai: () => void }) {
 }
 
 type May = Pick<MayDung, 'nguoi' | 'thietBi' | 'ten' | 'may'>;
-export function MayDuocDung() {
+/** `cua`: chỉ hiện máy của người này. */
+export function MayDuocDung({ cua }: { cua: string }) {
   const { data, loi, lai } = useTai<TraVe>('/api/may');
   const [go, datGo] = useState<(May & { xin?: boolean }) | null>(null);
   const l = useLenh();
@@ -158,6 +160,7 @@ export function MayDuocDung() {
   }, [lai]);
   if (loi && !data) return <p className="loi">{loi}</p>;
   if (!data) return null;
+  const [xin, dung] = [data.xin.filter((m) => !cua || m.ten === cua), data.dung.filter((m) => !cua || m.ten === cua)];
   const nut = (m: May, chu: string, xin = false) => (
     <button type="button" className="nut" disabled={l.dang} onClick={() => datGo({ ...m, xin })}>
       {chu}
@@ -175,7 +178,7 @@ export function MayDuocDung() {
         ) : (
           <p className="mo">Bản chạy thử không giới hạn số máy.</p>
         )}
-        {data.xin.length > 0 && (
+        {xin.length > 0 && (
           <Cuon>
             <table className="the-dt nhan-2">
               <thead>
@@ -188,10 +191,12 @@ export function MayDuocDung() {
                 </tr>
               </thead>
               <tbody>
-                {data.xin.map((m) => (
+                {xin.map((m) => (
                   <tr key={m.nguoi + m.thietBi}>
                     <td className="ca-dong">
-                      <b>{m.ten}</b>
+                      <b>
+                        <NoiTaiKhoan ten={m.ten} />
+                      </b>
                     </td>
                     <td data-ten="Máy">{m.may}</td>
                     <td data-ten="Lúc">{gio(m.xin_luc)}</td>
@@ -217,15 +222,17 @@ export function MayDuocDung() {
               </tr>
             </thead>
             <tbody>
-              {data.dung.map((m) => (
+              {dung.map((m) => (
                 <tr key={m.nguoi + m.thietBi}>
-                  <td data-ten="Người dùng">{m.ten}</td>
+                  <td data-ten="Người dùng">
+                    <NoiTaiKhoan ten={m.ten} />
+                  </td>
                   <td data-ten="Máy">{m.may}</td>
                   <td data-ten="Dùng gần nhất">{gio(m.dung_luc)}</td>
                   <td className="canh-phai">{m.la_may_nay ? the(['Máy này', 'xanh']) : nut(m, 'Gỡ máy')}</td>
                 </tr>
               ))}
-              {!data.dung.length && (
+              {!dung.length && (
                 <tr>
                   <td className="ca-dong" colSpan={4}>
                     Chưa có máy nào
