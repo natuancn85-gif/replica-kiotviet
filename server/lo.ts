@@ -139,11 +139,17 @@ export async function nhapLo(t: Tx, o: Cho, h: HangLo, sl: bigint, ds: LoNhap[] 
   }
 }
 
+/**
+ * Một dòng phiếu gốc cùng các dòng đã trả lại của nó, để tìm trong sổ lô. Gom thành mảng thì dùng được chỉ mục theo dòng.
+ * Viết "là dòng này hoặc nằm trong các dòng trả" thì mỗi dòng phiếu phải đọc hết sổ lô và hết bảng dòng chứng từ.
+ */
+export const DONG_VA_TRA = (goc: string) => `any(array(select ${goc} union all select w.id from chung_tu_dong w where w.dong_goc_id = ${goc}))`;
+
 /** Các lô của một dòng phiếu gốc còn chưa trả lại. dau = -1: dòng bán; 1: dòng nhập. */
 const loCuaDong = (t: Tx, goc: string, hang: string, dau: 1 | -1) =>
   t.q<{ lo_id: string; con: string }>(
     `select k.lo_id, ($3 * sum(k.so_luong))::numeric(14,3) as con from the_lo k join lo_hang l on l.id = k.lo_id and l.hang_hoa_id = $2
-    where k.dong_id = $1 or k.dong_id in (select id from chung_tu_dong where dong_goc_id = $1) group by k.lo_id having $3 * sum(k.so_luong) > 0 order by min(k.stt)`,
+    where k.dong_id = ${DONG_VA_TRA('$1::uuid')} group by k.lo_id having $3 * sum(k.so_luong) > 0 order by min(k.stt)`,
     [goc, hang, dau],
   );
 

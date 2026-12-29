@@ -5,6 +5,7 @@ import { boDau } from '../../shared/tinh.ts';
 import { SUA_TRE } from '../canh-bao.ts';
 import { zTien } from '../chung-tu.ts';
 import type { BangDoiTac, BangQuy, Tx } from '../db.ts';
+import { DONG_VA_TRA } from '../lo.ts';
 import { Loi, sai, vuong } from '../loi.ts';
 import { type Bien, can, co, motLan, type NguCanh, nhatKy, tien } from '../ngu-canh.ts';
 import { nguoiLam, soatHanMuc } from '../quay.ts';
@@ -146,7 +147,7 @@ export function routeBaoHanh(app: Hono<Bien>) {
     const dong = await x.db.q<{ sdt: string | null; khach_id: string | null; theo_doi: string; lo: { so_lo: string }[] | null }>(
       `select y.id, c.id as chung_tu_id, c.ma, c.thoi_gian, h.ma as ma_hang, h.ten, h.theo_doi, y.so_luong - y.so_da_tra as so_luong, y.ten_don_vi, y.bao_hanh, y.bao_tri, k.id as khach_id, k.ma as khach_ma, k.ten as khach, k.sdt, ${HAN}::text as het_bao_hanh, ${HAN} - ${NAY} as con_ngay, ${BT}::text as bao_tri_toi,
         (select count(*)::int from sua_chua w where w.dong_id = y.id and w.trang_thai <> 'huy') as so_lan_sua,
-        (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo) order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = y.id or z.dong_id in (select id from chung_tu_dong where dong_goc_id = y.id) group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as lo ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
+        (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo) order by o.so_lo) from (select z.lo_id from the_lo z where z.dong_id = ${DONG_VA_TRA('y.id')} group by 1 having sum(z.so_luong) < 0) z join lo_hang o on o.id = z.lo_id) as lo ${tu} order by c.thoi_gian desc, y.thu_tu ${trang(c)}`,
       l.ts,
     );
     // Số lô thì cả trăm món chung một số, không phải số của đúng chiếc máy, nên không điền vào phiếu sửa.

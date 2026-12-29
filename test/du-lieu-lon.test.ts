@@ -204,7 +204,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dữ liệu ba năm', () => {
     const thieu = await m.db.q(`
       select c.conrelid::regclass::text || '.' || a.attname as cot from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
       where c.contype = 'f' and c.conrelid::regclass::text in ('chung_tu','chung_tu_dong','the_kho','so_no','phieu_quy','so_diem','the_lo','hang_hoa','don_vi_tinh')
-        and a.attname in ('chung_tu_id','hang_hoa_id','doi_tac_id','goc_id','nhom_id','lo_id')
+        and a.attname in ('chung_tu_id','hang_hoa_id','doi_tac_id','goc_id','dong_goc_id','dong_id','nhom_id','lo_id')
         and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and (i.indkey[0] = a.attnum or (i.indkey[1] = a.attnum)))`);
     expect(thieu.map((x) => x.cot)).toEqual([]);
   });

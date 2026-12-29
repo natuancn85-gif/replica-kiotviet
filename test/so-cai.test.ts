@@ -332,8 +332,9 @@ it('tiền ứng còn lại: chỉ phiếu tạm ứng chưa hủy, trừ phần
     tx((t) => ghiQuy(t, { chiNhanh: m.a, chieu: 'chi', soTien, loai, nhanVien: nv!.id, nguoiTao: nguoi }));
   await ung(300);
   await ung(99, 'khac');
-  const h = await ung(200);
-  await tx(async (t) => daoQuy(t, await quy(h.id), nguoi));
+  // Đọc phiếu trước khi mở giao dịch: cơ sở dữ liệu nhúng chỉ có một đường nối, đọc ở trong thì đợi nhau mãi.
+  const h = await quy((await ung(200)).id);
+  await tx((t) => daoQuy(t, h, nguoi));
   expect(await tx((t) => conUng(t, nv!.id, m.a))).toBe(300);
   expect(await tx((t) => conUng(t, nv!.id, m.b))).toBe(0);
   expect(await tx((t) => conUng(t, nv!.id, m.a, '2020-01-01'))).toBe(0);

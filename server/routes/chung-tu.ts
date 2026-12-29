@@ -25,6 +25,7 @@ import { chiTietDichVu } from '../dich-vu.ts';
 import { gopDon, zGopDon } from '../gop-don.ts';
 import { HD_VOUCHER, voucherCuaHoaDon } from '../khuyen-mai-ban.ts';
 import { noiPhieu } from '../lien-quan.ts';
+import { DONG_VA_TRA } from '../lo.ts';
 import { type Bien, can, co, docThietLap, type NguCanh } from '../ngu-canh.ts';
 import { nhanHang, phieuKho, sanXuat, zChuyen, zKiem, zNhanHang, zSanXuat, zXuat } from '../phieu-kho.ts';
 import { doiNguoiBan, suaHoaDon, zDoiNguoiBan, zSuaHoaDon } from '../sua-hoa-don.ts';
@@ -336,7 +337,7 @@ export function routeChungTu(app: Hono<Bien>) {
         (select json_agg(json_build_object('id', o.id, 'so_lo', o.so_lo, 'han_dung', o.han_dung, 'so_luong', s.sl) order by o.han_dung, o.so_lo)
            from (select z.lo_id, least(case c.loai when 'HD' then -sum(z.so_luong) else sum(z.so_luong) end, case when c.loai = 'PN' then k.so_luong end) as sl
                    from the_lo z left join ton_lo k on k.lo_id = z.lo_id and k.chi_nhanh_id = c.chi_nhanh_id
-                  where c.loai in ('HD','PN') and (z.dong_id = y.id or z.dong_id in (select w.id from chung_tu_dong w where w.dong_goc_id = y.id)) group by z.lo_id, k.so_luong) s
+                  where c.loai in ('HD','PN') and z.dong_id = ${DONG_VA_TRA('y.id')} group by z.lo_id, k.so_luong) s
            join lo_hang o on o.id = s.lo_id and o.hang_hoa_id = y.hang_hoa_id where s.sl > 0) as lo_con,
         (select v.ten from don_vi_tinh v where v.hang_hoa_id = y.hang_hoa_id and v.la_goc) as don_vi_goc,
         (select json_agg(json_build_object('ma', tp.ma, 'ten', tp.ten, 'so_luong', p.so_luong)) from chung_tu_tp p join hang_hoa tp on tp.id = p.hang_hoa_id where p.dong_id = y.id) as thanh_phan from chung_tu_dong y join chung_tu c on c.id = y.chung_tu_id join hang_hoa h on h.id = y.hang_hoa_id where y.chung_tu_id = $1 order by y.thu_tu`,

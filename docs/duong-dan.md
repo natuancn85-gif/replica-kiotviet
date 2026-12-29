@@ -590,7 +590,7 @@ Tổng cộng 290 đường dẫn.
 ### `GET /api/hang-hoa`
 
 - Ai dùng được: chu quan_ly thu_ngan ke_toan kho
-- Tham số trên địa chỉ: `q`, `thuong_hieu`, `vi_tri`, `don_vi`, `nhom`, `thuoc_tinh`, `gia_tri`, `nguoi_tao`, `sao`, `truc_tiep`, `du_kien`, `ncc`, `tu`, `den`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
+- Tham số trên địa chỉ: `q`, `trung_ten`, `thuong_hieu`, `vi_tri`, `don_vi`, `nhom`, `thuoc_tinh`, `gia_tri`, `nguoi_tao`, `sao`, `truc_tiep`, `du_kien`, `ncc`, `tu`, `den`, `loai`, `trang_thai`, `ton`, `sap`, `co`, `trang`
 
 ### `GET /api/hang-hoa/:id`
 
