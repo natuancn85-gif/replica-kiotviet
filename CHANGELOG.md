@@ -14,7 +14,7 @@ Sửa mấy chỗ lộ ra ở vòng thử thứ hai. Không đổi cơ sở dữ
 - Phiếu tạm mà người khác vừa hoàn thành hoặc xóa, khách hay nhà cung cấp mà người khác vừa xóa: app nói đúng chuyện vừa xảy ra và phải làm gì, thay vì chỉ báo không thấy.
 - Khách đang âm điểm mà bấm dùng điểm thì app nói khách đang âm bao nhiêu điểm. Trước đây câu báo là khách chỉ có -5 điểm.
 
-## 1.7.3 (chưa phát hành)
+## 1.7.3 (29/12/2026)
 
 Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100 lần. Cơ sở dữ liệu chỉ thêm ba chỉ mục (0025, 0026), không đổi số liệu nào.
 
