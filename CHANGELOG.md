@@ -26,7 +26,7 @@ Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100
 **Bớt thao tác, dễ thấy hơn**
 
 - **Tìm không ra thì có nút tìm rộng hơn.** Sổ quỹ đang xem một quỹ thì có nút Tìm ở mọi quỹ. Danh sách hàng, khách, nhà cung cấp, nhân viên đang ẩn phần đã ngừng thì có nút tìm cả phần đó.
-- **Sửa hóa đơn làm tổng tiền tăng thì có nút Khách trả thêm đúng số còn thiếu**, bấm một lần thay vì tự gõ lại tổng.
+- **Sửa hóa đơn làm tổng tiền tăng thì có nút Khách trả thêm đúng số còn thiếu**, bấm một lần thay vì tự gõ lại tổng. Nút nằm ngay trên nút Thanh toán, màn laptop thấp hay điện thoại đều thấy mà không phải cuộn.
 - Mở một hóa đơn cũ để sửa, sao chép, đổi hàng mà mạng chậm thì màn bán hàng ghi "Đang mở phiếu, đợi một chút". Trước đây giỏ hàng trống trơn vài giây.
 - Thêm hàng trùng tên với món đã có thì app nhắc mã món cũ ngay dưới ô tên. Vẫn lưu được.
 - Lịch sử thao tác ghi mã phiếu thay cho chữ Xem phiếu, xuất file cũng có mã. Phiếu ở chi nhánh khác thì ghi cả mã.

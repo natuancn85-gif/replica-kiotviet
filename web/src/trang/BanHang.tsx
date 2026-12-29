@@ -740,6 +740,12 @@ function Quay({ kho }: { kho: string }) {
       )}
     </button>
   );
+  // Sửa hóa đơn làm tổng tăng: một nút thu đúng phần thiếu. Nằm cùng dòng Còn nợ, chỗ luôn thấy dù màn thấp hay hẹp.
+  const nutThuDu = h.thayCho && !h.doi && mot && no > 0 && !h.giao?.thu_ho && (
+    <button type="button" className="nut thu-du" onClick={() => (doiTra({ so_tien: phaiThu }), chanBamDup())}>
+      Khách trả thêm {vnd(no)} đ cho đủ
+    </button>
+  );
 
   return (
     <div className="quay">
@@ -1208,12 +1214,8 @@ function Quay({ kho }: { kho: string }) {
                 <b className={no > 0 ? 'am' : ''} data-thua>
                   {vnd(no > 0 ? no - truTruoc : tt.thua)}
                 </b>
+                {nutThuDu}
               </div>
-              {h.thayCho && mot && no > 0 && !h.giao?.thu_ho && (
-                <button type="button" className="nut" onClick={() => doiTra({ so_tien: phaiThu })}>
-                  Khách trả thêm {vnd(no)} đ cho đủ
-                </button>
-              )}
             </>
           )}
           {quaNo && <p className="loi">Khách này được nợ tối đa {vnd(h.khach!.noToiDa)} đ. Hãy thu thêm tiền.</p>}
@@ -1262,6 +1264,7 @@ function Quay({ kho }: { kho: string }) {
       </main>
       {/* Màn hẹp: tiền phải trả và nút Thanh toán luôn nằm dưới tay, không phải cuộn qua cả màn mới thấy. */}
       <div className="thanh-tra">
+        {nutThuDu}
         <div>
           <span className="mo nho">{h.doi ? (chenh >= 0 ? 'Thu thêm' : 'Trả lại') : no > 0 ? `Còn nợ ${vnd(no)}` : 'Khách phải trả'}</span>
           <b>{vnd(h.doi ? Math.abs(chenh) : phaiThu)}</b>

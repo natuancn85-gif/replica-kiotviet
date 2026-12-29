@@ -65,11 +65,28 @@ test('mở hóa đơn cũ để sửa lúc mạng chậm thì màn bán nói đa
   const them = page.getByRole('button', { name: /^Khách trả thêm/ });
   await expect(them).toHaveCount(0);
   await page.getByLabel(`Số lượng ${h.ten}`).fill('3');
-  await expect(them).toHaveText('Khách trả thêm 100.000 đ cho đủ');
-  await page.setViewportSize({ width: 360, height: 740 });
-  expect([await soiMan(page), await tranNgang(page)]).toEqual([[], false]);
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await them.click();
+  // Nút phải thấy ngay, không cuộn mới có: Playwright tự cuộn khi bấm nên phải hỏi riêng chỗ này.
+  const thayNgay = () =>
+    them.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [768, 1024],
+    [1024, 700],
+    [1366, 657],
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    // biome-ignore format: gọn
+    await page.setViewportSize({ width, height });
+    await expect(them).toHaveText('Khách trả thêm 100.000 đ cho đủ');
+    await expect.poll(thayNgay, `màn ${width}x${height}`).toBe(true);
+    if (width < 400) expect([await soiMan(page), await tranNgang(page)]).toEqual([[], false]);
+  }
+  await them.dblclick();
   await expect(page.getByLabel('Khách đưa', { exact: true })).toHaveValue('150.000');
   await expect(them).toHaveCount(0);
   await page

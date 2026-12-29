@@ -779,6 +779,10 @@ dialog .duoi {
 .tra-tien .cap input {
   width: 140px;
 }
+.thu-du {
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+}
 .tong-lon {
   font-size: 28px;
   font-weight: 700;
@@ -1087,7 +1091,11 @@ dialog .duoi {
     grid-template-columns: minmax(0, 1fr);
     padding-bottom: 84px;
   }
-  .tra-tien > .nut.tra {
+  .san:has(+ .thanh-tra .thu-du) {
+    padding-bottom: 132px;
+  }
+  .tra-tien > .nut.tra,
+  .tra-tien .thu-du {
     display: none;
   }
   .thanh-tra {
@@ -1095,7 +1103,8 @@ dialog .duoi {
     inset: auto 0 0 0;
     z-index: 15;
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     align-items: center;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     background: var(--bg);
