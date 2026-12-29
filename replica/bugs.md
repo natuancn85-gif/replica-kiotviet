@@ -78,3 +78,31 @@
 ### BUG-019: Bấm đúp nút xóa một món ở giỏ hàng, phiếu nhập, phiếu trả nhanh thì mất luôn món kế
 - Mức độ: S2
 - Trạng thái: đã sửa ở bản 1.7.2; bài thử thường trực `e2e/mang-cham.spec.ts`
+
+### BUG-020: Bấm số của một mặt hàng trong báo cáo thì tổng ở hộp mở ra lớn hơn số vừa bấm
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, hộp có cột riêng của món; bài thử thường trực `test/noi-so-lieu.test.ts`, `e2e/xem-con-so.spec.ts`
+
+### BUG-021: Màn An ninh báo lịch sử thao tác bị sửa trong lúc cửa hàng đang ghi phiếu
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.3, đếm dòng và đọc số chốt trong cùng một câu hỏi; bài thử thường trực `test/an-ninh.test.ts`
+
+### BUG-022: Tắt tính năng Khuyến mại mà chương trình đang chạy vẫn giảm giá, menu để tắt thì đã ẩn
+- Mức độ: S2
+- Trạng thái: đã sửa ở bản 1.7.3; bài thử thường trực `test/truong-km.test.ts`
+
+### BUG-023: Ba dòng ở mục Cần để ý mở ra danh sách không đúng số đã đếm (lô hết hạn, phiếu chuyển chờ nhận, lương chưa trả)
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3; bài thử thường trực `e2e/can-de-y.spec.ts`
+
+### BUG-024: Màn Bảo hành chậm dần theo số hóa đơn
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, thêm hai chỉ mục (0025); bài thử thường trực `test/bao-cao-nhanh.test.ts`
+
+### BUG-025: Bảng kê thuế của kỳ có hàng nghìn hóa đơn làm màn hình đứng mấy giây
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, mỗi trang 1.000 dòng
+
+### BUG-026: Tìm theo mã mà không thấy vì màn đang lọc sẵn một quỹ, hoặc đang ẩn phần đã ngừng, không có câu nào nói vì sao
+- Mức độ: S3
+- Trạng thái: đã sửa ở bản 1.7.3, có nút tìm ở cả phần còn lại; bài thử thường trực `e2e/tim-thay.spec.ts`

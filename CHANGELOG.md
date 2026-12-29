@@ -2,6 +2,36 @@
 
 Mỗi bản phát hành một mục, bản mới nhất ở trên cùng. Số bản lấy từ `package.json` và hiện ở góc dưới thanh menu.
 
+## 1.7.3 (chưa phát hành)
+
+Sửa những chỗ lộ ra sau khi bấm thử mọi tính năng ít nhất 100 lần. Cơ sở dữ liệu chỉ thêm hai chỉ mục (0025), không đổi số liệu nào.
+
+**Con số bấm vào thì mở ra đúng bằng con số đó**
+
+- **Bấm số lượng hay số tiền của một mặt hàng, một nhóm hàng trong báo cáo thì hộp mở ra có thêm hai cột Số lượng món này và Tiền món này**, cộng lại đúng bằng số vừa bấm. Trước đây hộp chỉ có tiền của cả phiếu: phiếu có ba món thì tổng ở dưới lớn hơn số trong báo cáo, nhìn vào tưởng app cộng sai. Lọc theo thương hiệu, thuộc tính cũng vậy.
+- **Tổng quan, mục Cần để ý: ba dòng nay mở ra đúng những thứ đã đếm.**
+  - Lô hết hạn hoặc sắp hết hạn: trước đây danh sách mở ra thiếu các lô đã quá hạn. Màn Lô có thêm lựa chọn Đã hết hoặc sắp hết hạn. Màu vàng theo đúng số ngày báo trước đặt ở Thiết lập.
+  - Phiếu chuyển chờ nhận: trước đây lẫn cả phiếu chi nhánh mình gửi đi.
+  - Lương chưa trả đủ: trước đây đếm mọi tháng mà chỉ mở được một tháng. Nay đếm và mở tháng cũ nhất còn thiếu, có ghi rõ tháng nào; trả xong thì tới tháng sau.
+- **Tắt Khuyến mại, voucher ở Thiết lập thì các chương trình đang chạy thôi giảm giá.** Trước đây menu Khuyến mại ẩn đi nhưng chương trình vẫn giảm ở quầy, và không còn chỗ nào để tắt. Hóa đơn đã bán thì giữ nguyên.
+- **Màn An ninh thôi báo nhầm lịch sử thao tác bị sửa hoặc xóa.** Lúc cửa hàng đang ghi phiếu, app đếm hai lần cách nhau một chút nên hai số khác nhau. Nay đếm một lần. Bị sửa thật thì vẫn báo như cũ.
+
+**Nhanh hơn**
+
+- Màn Đối soát sổ sách tính nhanh gấp khoảng ba lần, kết quả như cũ.
+- Màn Bảo hành không còn chậm dần khi sổ dày lên: với sổ ba năm, từ 0,2 giây còn 0,02 giây.
+- Những danh sách ít đổi như tài khoản quỹ, nhóm hàng, bảng giá, nhân viên được trình duyệt nhớ nửa phút, không hỏi lại máy chủ mỗi lần mở màn. Các danh sách này chiếm khoảng ba phần mười số lần hỏi máy chủ. Máy mình vừa sửa thì thấy ngay; máy khác vừa sửa thì chậm nhất nửa phút sau mới thấy.
+- Bảng kê thuế dài hơn 1.000 dòng thì chia trang, màn không còn đứng mấy giây. Xuất file vẫn đủ mọi dòng.
+
+**Bớt thao tác, dễ thấy hơn**
+
+- **Tìm không ra thì có nút tìm rộng hơn.** Sổ quỹ đang xem một quỹ thì có nút Tìm ở mọi quỹ. Danh sách hàng, khách, nhà cung cấp, nhân viên đang ẩn phần đã ngừng thì có nút tìm cả phần đó.
+- **Sửa hóa đơn làm tổng tiền tăng thì có nút Khách trả thêm đúng số còn thiếu**, bấm một lần thay vì tự gõ lại tổng.
+- Mở một hóa đơn cũ để sửa, sao chép, đổi hàng mà mạng chậm thì màn bán hàng ghi "Đang mở phiếu, đợi một chút". Trước đây giỏ hàng trống trơn vài giây.
+- Thêm hàng trùng tên với món đã có thì app nhắc mã món cũ ngay dưới ô tên. Vẫn lưu được.
+- Lịch sử thao tác ghi mã phiếu thay cho chữ Xem phiếu, xuất file cũng có mã. Phiếu ở chi nhánh khác thì ghi cả mã.
+- Bỏ chốt lương xong thì app báo đã bỏ chốt của ai. Bảng lương của tháng khác nói rõ vì sao không có nút Ứng tiền.
+
 ## 1.7.2 (chưa phát hành)
 
 Đồng hồ chạy sai, ở máy bán hay ở máy chủ, không còn âm thầm làm sai số. Bấm đúp, chạm hai lần không còn chạy luôn việc kế tiếp. Không đổi cơ sở dữ liệu.

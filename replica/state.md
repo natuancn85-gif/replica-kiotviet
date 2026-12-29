@@ -96,6 +96,12 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - D79 ASSUMED: mọi giờ, ngày trên màn hình theo giờ máy chủ, lấy từ ô `x-gio` trong từng câu trả lời; mất mạng thì dùng độ lệch đã biết lần trước. Giờ bán lúc mất mạng nằm ở tương lai thì coi như vừa bán, không từ chối, bản 1.7.2
 - D80 ASSUMED: giờ máy chủ lệch quá 3 phút so với giờ Cloudflare ghi ở ô `date` thì mọi màn báo máy chủ sai giờ, và app theo giờ Cloudflare cho tới khi máy chủ đúng lại. Chỉ báo, không chặn lập phiếu. Vào thẳng máy chủ, không qua Cloudflare, thì không có giờ nào để so nên không báo, bản 1.7.2
 - D81 ASSUMED: ghi xong một hóa đơn thì nút Thanh toán và phím F9 khóa thêm 0,6 giây, vì màn đã sang hóa đơn kế tiếp mà bấm đúp là ghi luôn hóa đơn đó. Nút đổi tình trạng phiếu sửa chữa, nút Ngừng bán, Bán lại cũng vậy. Giữ phím chỉ tính một lần bấm. Đóng một hộp, chọn một dòng gợi ý, xóa một dòng hàng thì đúng chỗ vừa bấm (ô vuông 40 điểm ảnh) nghỉ nhận bấm 0,4 giây; chỗ khác vẫn bấm được ngay. Bấm nhanh nhiều lần để xóa liền mấy món thì phải chậm hơn 0,4 giây một lần. Muốn đổi số giây thì sửa ở `quaBamDup` và `chanBamDup` trong `web/src/ui.tsx`, bản 1.7.2
+- D82 ASSUMED: danh sách ít đổi (tài khoản quỹ, chi nhánh, bảng giá, tên người dùng, thương hiệu, các nhóm, khoản phụ, loại thu chi, mẫu in) được trình duyệt nhớ 30 giây. Máy này ghi gì ngoài hóa đơn bán thì quên ngay để lấy lại; máy khác sửa thì chậm nhất 30 giây sau mới thấy. Giá, tồn, quyền, thiết lập không nằm trong số này. Đổi số giây ở `GIU_DANH_MUC` trong `web/src/api.ts`, bản 1.7.3
+- D83 ASSUMED: hộp mở ra từ số của một mặt hàng, một nhóm hàng, một thương hiệu có hai cột riêng cho phần đó, cộng lại bằng số trong báo cáo; tiền của cả phiếu vẫn hiện, ghi rõ là cả phiếu, bản 1.7.3
+- D84 ASSUMED: sửa hóa đơn làm tổng tăng thì app không tự ghi khách trả thêm, vì chưa chắc khách đã đưa tiền; chỉ có nút để bấm một lần, bản 1.7.3
+- D85 ASSUMED: tắt tính năng Khuyến mại, voucher thì chương trình đang chạy thôi giảm. Hóa đơn cũ mở ra sửa vẫn giữ mức giảm đã có. Voucher đã phát thì còn nguyên, bật lại là dùng tiếp, bản 1.7.3
+- D86 ASSUMED: Tổng quan nhắc lương chưa trả đủ theo tháng cũ nhất còn thiếu, không cộng nhiều tháng vào một số, vì màn Bảng lương mở theo từng tháng, bản 1.7.3
+- D87 ASSUMED: hàng trùng tên chỉ nhắc, không chặn, vì có khi là hai món thật, bản 1.7.3
 
 ## open
 
@@ -132,3 +138,4 @@ Xong = `check.py audit` qua, test xanh, build xanh.
 - 2026-12-28 so từng đường nối dữ liệu với sơ đồ chủ dự án gửi (D62 đến D68), nối các chỗ còn thiếu, bản 1.7.0
 - 2026-12-29 rà lại lần nữa mọi nút, mọi chỗ nối (D69 đến D78), bản 1.7.1
 - 2026-12-29 máy chủ mất điện, lên lại thì chậm hơn hai ngày rưỡi mà app không báo; thêm dòng báo (D80), bản 1.7.2
+- 2026-12-29 vòng thử mọi tính năng ít nhất 100 lần trên bản 1.7.1, mọi lần đối soát đều khớp; các chỗ lộ ra sửa ở bản 1.7.3 (D82 đến D87, BUG-020 đến BUG-026)
